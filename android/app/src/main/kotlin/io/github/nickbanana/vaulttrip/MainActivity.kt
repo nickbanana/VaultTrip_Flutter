@@ -1,4 +1,4 @@
-package com.example.vault_trip
+package io.github.nickbanana.vaulttrip
 
 import io.flutter.embedding.android.FlutterActivity
 
