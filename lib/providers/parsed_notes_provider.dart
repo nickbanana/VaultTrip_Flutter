@@ -71,6 +71,8 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
   }
 
   Future<void> updateNotes() async {
+    // 重掃檔案清單（連結索引依賴它，會跟著更新），否則同步進來的新增、刪除不會反映
+    ref.invalidate(allVaultFilesProvider);
     ref.invalidateSelf();
     await future;
   }
