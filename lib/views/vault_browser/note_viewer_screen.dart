@@ -1,12 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/providers/note_provider.dart';
-import 'package:markdown_widget/markdown_widget.dart';
 import 'package:path/path.dart' as p;
+import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 
 class NoteViewerScreen extends ConsumerWidget {
   final String filePath;
-  const NoteViewerScreen({super.key, required this.filePath});
+
+  /// 開啟後要捲動到的標題，格式為 `#標題` 或 `#A#B`
+  final String subpath;
+  const NoteViewerScreen({
+    super.key,
+    required this.filePath,
+    this.subpath = '',
+  });
+
+  /// 重新讀取檔案內容
+  Future<void> _refresh(WidgetRef ref) async {
+    try {
+      ref.invalidate(noteContentProvider(filePath));
+      await ref.read(noteContentProvider(filePath).future);
+    } catch (_) {
+      // 錯誤由 build 中的 when 顯示
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -17,13 +34,25 @@ class NoteViewerScreen extends ConsumerWidget {
       ),
       body: asyncContent.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(
-          child: Padding(
+        error: (error, stackTrace) => RefreshIndicator(
+          onRefresh: () => _refresh(ref),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16.0),
-            child: Text('讀取檔案失敗:\n$error'),
-          )
+            children: [Text('讀取檔案失敗:\n$error')],
+          ),
         ),
-        data: (content) => MarkdownWidget(data: content, padding: EdgeInsets.all(8.0), selectable: true,),
+        data: (content) => RefreshIndicator(
+          onRefresh: () => _refresh(ref),
+          child: VaultMarkdownWidget(
+            data: content,
+            sourcePath: filePath,
+            subpath: subpath,
+            padding: const EdgeInsets.all(8.0),
+            // 內容不足一頁時也能下拉
+            physics: const AlwaysScrollableScrollPhysics(),
+          ),
+        ),
       ),
     );
   }

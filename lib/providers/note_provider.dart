@@ -18,4 +18,4 @@ final noteContentProvider = FutureProvider.family<String, String>((ref, filePath
     // 向上拋出錯誤，讓 UI 層的 .when() 可以捕捉到
     rethrow;
   }
-});
+}, retry: (_, _) => null); // 讀不到檔案時直接顯示錯誤，由使用者下拉重試

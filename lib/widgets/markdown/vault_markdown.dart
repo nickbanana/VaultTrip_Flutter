@@ -1,0 +1,138 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:markdown_widget/markdown_widget.dart';
+import 'package:vault_trip/providers/wikilink_index_provider.dart';
+import 'package:vault_trip/services/wikilink/wikilink_preprocessor.dart';
+import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
+import 'package:vault_trip/widgets/markdown/open_wikilink.dart';
+
+/// 支援 `[[ ]]` 內部連結的 [MarkdownBlock]
+class VaultMarkdownBlock extends ConsumerWidget {
+  final String data;
+
+  /// 內容所在筆記的絕對路徑
+  final String? sourcePath;
+
+  const VaultMarkdownBlock({
+    super.key,
+    required this.data,
+    required this.sourcePath,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MarkdownBlock(
+      data: preprocessWikiLinks(data),
+      generator: _buildGenerator(context, ref, sourcePath),
+    );
+  }
+}
+
+/// 支援 `[[ ]]` 內部連結的 [MarkdownWidget]
+class VaultMarkdownWidget extends ConsumerStatefulWidget {
+  final String data;
+
+  /// 內容所在筆記的絕對路徑
+  final String? sourcePath;
+  final EdgeInsetsGeometry? padding;
+  final ScrollPhysics? physics;
+
+  /// 顯示後要捲動到的標題，格式為 `#標題` 或 `#A#B`；空字串表示不捲動
+  final String subpath;
+
+  const VaultMarkdownWidget({
+    super.key,
+    required this.data,
+    required this.sourcePath,
+    this.padding,
+    this.physics,
+    this.subpath = '',
+  });
+
+  @override
+  ConsumerState<VaultMarkdownWidget> createState() =>
+      _VaultMarkdownWidgetState();
+}
+
+class _VaultMarkdownWidgetState extends ConsumerState<VaultMarkdownWidget> {
+  final _tocController = TocController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.subpath.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSubpath());
+    }
+  }
+
+  @override
+  void dispose() {
+    _tocController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToSubpath() {
+    if (!mounted) return;
+    final tocList = _tocController.tocList;
+    final index = findHeadingIndex([
+      for (final toc in tocList)
+        (
+          level: int.parse(toc.node.headingConfig.tag.substring(1)),
+          text: toc.node.childrenSpan.toPlainText(),
+        ),
+    ], widget.subpath);
+    if (index != null) _tocController.jumpToIndex(tocList[index].widgetIndex);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MarkdownWidget(
+      data: preprocessWikiLinks(widget.data),
+      padding: widget.padding,
+      physics: widget.physics,
+      tocController: _tocController,
+      markdownGenerator: _buildGenerator(context, ref, widget.sourcePath),
+    );
+  }
+}
+
+MarkdownGenerator _buildGenerator(
+  BuildContext context,
+  WidgetRef ref,
+  String? sourcePath,
+) {
+  // 索引尚未載入時先當成一般連結，點擊時會再解析一次
+  final index = ref.watch(wikiLinkIndexProvider).value;
+  final theme = Theme.of(context);
+
+  return MarkdownGenerator(
+    generators: [
+      SpanNodeGeneratorWithTag(
+        tag: MarkdownTag.a.name,
+        generator: (element, config, visitor) {
+          final target = decodeWikiLinkHref(element.attributes['href'] ?? '');
+          if (target == null) return LinkNode(element.attributes, config.a);
+
+          final isResolved =
+              index == null ||
+              index.resolve(target.path, sourcePath: sourcePath) != null;
+          final color = isResolved
+              ? theme.colorScheme.primary
+              : theme.disabledColor;
+          return LinkNode(
+            element.attributes,
+            LinkConfig(
+              style: TextStyle(
+                color: color,
+                decoration: TextDecoration.underline,
+                decorationColor: color,
+              ),
+              onTap: (_) =>
+                  openWikiLink(context, target, sourcePath: sourcePath),
+            ),
+          );
+        },
+      ),
+    ],
+  );
+}
