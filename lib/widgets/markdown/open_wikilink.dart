@@ -51,7 +51,7 @@ Future<void> openWikiLink(
       builder: (_) => switch (note) {
         ItineraryNote note => ItineraryDetailScreen(note: note),
         LocationNote note => LocationDetailScreen(note: note),
-        _ => NoteViewerScreen(filePath: filePath),
+        _ => NoteViewerScreen(filePath: filePath, subpath: target.subpath),
       },
     ),
   );

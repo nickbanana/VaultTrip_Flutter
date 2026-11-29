@@ -6,7 +6,14 @@ import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 
 class NoteViewerScreen extends ConsumerWidget {
   final String filePath;
-  const NoteViewerScreen({super.key, required this.filePath});
+
+  /// 開啟後要捲動到的標題，格式為 `#標題` 或 `#A#B`
+  final String subpath;
+  const NoteViewerScreen({
+    super.key,
+    required this.filePath,
+    this.subpath = '',
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,6 +33,7 @@ class NoteViewerScreen extends ConsumerWidget {
         data: (content) => VaultMarkdownWidget(
           data: content,
           sourcePath: filePath,
+          subpath: subpath,
           padding: const EdgeInsets.all(8.0),
         ),
       ),

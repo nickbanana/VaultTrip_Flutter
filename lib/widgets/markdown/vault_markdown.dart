@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:markdown_widget/markdown_widget.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/wikilink/wikilink_preprocessor.dart';
+import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
 import 'package:vault_trip/widgets/markdown/open_wikilink.dart';
 
 /// 支援 `[[ ]]` 內部連結的 [MarkdownBlock]
@@ -28,29 +29,66 @@ class VaultMarkdownBlock extends ConsumerWidget {
 }
 
 /// 支援 `[[ ]]` 內部連結的 [MarkdownWidget]
-class VaultMarkdownWidget extends ConsumerWidget {
+class VaultMarkdownWidget extends ConsumerStatefulWidget {
   final String data;
 
   /// 內容所在筆記的絕對路徑
   final String? sourcePath;
   final EdgeInsetsGeometry? padding;
-  final TocController? tocController;
+
+  /// 顯示後要捲動到的標題，格式為 `#標題` 或 `#A#B`；空字串表示不捲動
+  final String subpath;
 
   const VaultMarkdownWidget({
     super.key,
     required this.data,
     required this.sourcePath,
     this.padding,
-    this.tocController,
+    this.subpath = '',
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<VaultMarkdownWidget> createState() =>
+      _VaultMarkdownWidgetState();
+}
+
+class _VaultMarkdownWidgetState extends ConsumerState<VaultMarkdownWidget> {
+  final _tocController = TocController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.subpath.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSubpath());
+    }
+  }
+
+  @override
+  void dispose() {
+    _tocController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToSubpath() {
+    if (!mounted) return;
+    final tocList = _tocController.tocList;
+    final index = findHeadingIndex([
+      for (final toc in tocList)
+        (
+          level: int.parse(toc.node.headingConfig.tag.substring(1)),
+          text: toc.node.childrenSpan.toPlainText(),
+        ),
+    ], widget.subpath);
+    if (index != null) _tocController.jumpToIndex(tocList[index].widgetIndex);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return MarkdownWidget(
-      data: preprocessWikiLinks(data),
-      padding: padding,
-      tocController: tocController,
-      markdownGenerator: _buildGenerator(context, ref, sourcePath),
+      data: preprocessWikiLinks(widget.data),
+      padding: widget.padding,
+      tocController: _tocController,
+      markdownGenerator: _buildGenerator(context, ref, widget.sourcePath),
     );
   }
 }

@@ -26,6 +26,7 @@ Future<void> pumpOverview(
   WidgetTester tester,
   String content, {
   bool parseFails = false,
+  String hotelContent = '住宿內容',
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -47,7 +48,7 @@ Future<void> pumpOverview(
           return path == day1 ? itinerary : null;
         }),
         noteContentProvider.overrideWith(
-          (ref, path) async => path == overview ? content : '住宿內容',
+          (ref, path) async => path == overview ? content : hotelContent,
         ),
       ],
       child: const MaterialApp(home: NoteViewerScreen(filePath: overview)),
@@ -110,6 +111,41 @@ void main() {
     await tapText(tester, '松江');
     expect(find.text('找不到筆記：松江'), findsOneWidget);
     expect(find.text('00_總覽.md'), findsOneWidget);
+  });
+
+  group('標題錨點', () {
+    final hotelContent = [
+      '# 住宿',
+      for (var i = 0; i < 60; i++) '段落 $i',
+      '## 🚆 Sunrise 出雲 臥鋪列車｜備案整理',
+      for (var i = 60; i < 120; i++) '段落 $i',
+    ].join('\n\n');
+
+    Finder heading() => find.textContaining('備案整理', findRichText: true);
+
+    testWidgets('捲動到指定標題', (tester) async {
+      await pumpOverview(
+        tester,
+        '[[預定資訊/住宿#🚆 Sunrise 出雲 臥鋪列車｜備案整理|備案]]',
+        hotelContent: hotelContent,
+      );
+      await tapText(tester, '備案');
+      expect(find.text('住宿.md'), findsOneWidget);
+      expect(heading().hitTestable(), findsOneWidget);
+      // 捲到畫面頂端附近
+      expect(tester.getTopLeft(heading()).dy, lessThan(150));
+    });
+
+    testWidgets('標題不存在時停在頁面頂端', (tester) async {
+      await pumpOverview(
+        tester,
+        '[[住宿#不存在|備案]]',
+        hotelContent: hotelContent,
+      );
+      await tapText(tester, '備案');
+      expect(find.text('住宿.md'), findsOneWidget);
+      expect(heading(), findsNothing);
+    });
   });
 
   testWidgets('已解析與未解析連結的顏色', (tester) async {
