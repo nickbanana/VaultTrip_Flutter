@@ -148,6 +148,47 @@ void main() {
     });
   });
 
+  testWidgets('筆記頁下拉會重新讀取內容，短內容與讀取失敗時也可下拉', (tester) async {
+    String? content = '舊內容';
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          wikiLinkIndexProvider.overrideWith(
+            (ref) => VaultLinkIndex(vaultPath: vault, filePaths: [overview]),
+          ),
+          noteContentProvider.overrideWith(
+            (ref, path) async => content ?? (throw Exception('讀不到檔案')),
+          ),
+        ],
+        child: const MaterialApp(home: NoteViewerScreen(filePath: overview)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> pullDown() async {
+      await tester.flingFrom(const Offset(400, 200), const Offset(0, 300), 1000);
+      await tester.pumpAndSettle();
+    }
+
+    Finder text(String text) => find.textContaining(text, findRichText: true);
+
+    expect(text('舊內容'), findsOneWidget);
+
+    content = '新內容';
+    await pullDown();
+    expect(text('新內容'), findsOneWidget);
+    expect(text('舊內容'), findsNothing);
+
+    content = null;
+    await pullDown();
+    expect(text('讀取檔案失敗'), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    content = '恢復內容';
+    await pullDown();
+    expect(text('恢復內容'), findsOneWidget);
+  });
+
   testWidgets('已解析與未解析連結的顏色', (tester) async {
     await pumpOverview(tester, '[[預定資訊/住宿]] [[松江]]');
     final theme = Theme.of(tester.element(find.byType(NoteViewerScreen)));

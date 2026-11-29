@@ -35,6 +35,7 @@ class VaultMarkdownWidget extends ConsumerStatefulWidget {
   /// 內容所在筆記的絕對路徑
   final String? sourcePath;
   final EdgeInsetsGeometry? padding;
+  final ScrollPhysics? physics;
 
   /// 顯示後要捲動到的標題，格式為 `#標題` 或 `#A#B`；空字串表示不捲動
   final String subpath;
@@ -44,6 +45,7 @@ class VaultMarkdownWidget extends ConsumerStatefulWidget {
     required this.data,
     required this.sourcePath,
     this.padding,
+    this.physics,
     this.subpath = '',
   });
 
@@ -87,6 +89,7 @@ class _VaultMarkdownWidgetState extends ConsumerState<VaultMarkdownWidget> {
     return MarkdownWidget(
       data: preprocessWikiLinks(widget.data),
       padding: widget.padding,
+      physics: widget.physics,
       tocController: _tocController,
       markdownGenerator: _buildGenerator(context, ref, widget.sourcePath),
     );

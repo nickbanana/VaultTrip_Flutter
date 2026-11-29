@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/parsing_models.dart';
 import 'package:vault_trip/providers/all_vault_files_provider.dart';
+import 'package:vault_trip/providers/note_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/template_provider.dart';
 import 'package:vault_trip/services/markdown_parser_service.dart';
@@ -73,6 +74,7 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
   Future<void> updateNotes() async {
     // 重掃檔案清單（連結索引依賴它，會跟著更新），否則同步進來的新增、刪除不會反映
     ref.invalidate(allVaultFilesProvider);
+    ref.invalidate(noteContentProvider);
     ref.invalidateSelf();
     await future;
   }
