@@ -1,0 +1,61 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/providers/parsed_notes_provider.dart';
+import 'package:vault_trip/providers/wikilink_index_provider.dart';
+import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
+import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
+import 'package:vault_trip/views/location/location_detail_screen.dart';
+import 'package:vault_trip/views/vault_browser/note_viewer_screen.dart';
+
+/// 開啟內部連結的目標筆記；找不到時提示使用者
+Future<void> openWikiLink(
+  BuildContext context,
+  WikiLinkTarget target, {
+  required String? sourcePath,
+}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+
+  String? path;
+  try {
+    final index = await container
+        .read(wikiLinkIndexProvider.future)
+        .timeout(_loadTimeout);
+    path = index.resolve(target.path, sourcePath: sourcePath);
+  } catch (e) {
+    debugPrint('建立連結索引失敗: $e');
+  }
+  if (!context.mounted) return;
+
+  if (path == null) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('找不到筆記：${target.displayText}')));
+    return;
+  }
+
+  ParsedNote? note;
+  try {
+    note = await container
+        .read(noteByPathProvider(path).future)
+        .timeout(_loadTimeout);
+  } catch (e) {
+    // 解析失敗時仍可用一般筆記檢視頁開啟
+    debugPrint('取得已解析筆記失敗: $e');
+  }
+  if (!context.mounted) return;
+
+  final filePath = path;
+  await Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => switch (note) {
+        ItineraryNote note => ItineraryDetailScreen(note: note),
+        LocationNote note => LocationDetailScreen(note: note),
+        _ => NoteViewerScreen(filePath: filePath),
+      },
+    ),
+  );
+}
+
+/// Riverpod 會自動重試失敗的 provider，期間 future 不會結束，因此設定等待上限
+const _loadTimeout = Duration(seconds: 10);

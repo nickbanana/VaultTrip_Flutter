@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:markdown_widget/markdown_widget.dart';
+import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 import '../../models/parsed_notes.dart';
 
 /// 顯示單一、已解析的行程筆記的詳細內容
@@ -88,8 +89,9 @@ class ItineraryDetailScreen extends StatelessWidget {
                 if (dayContent != null && dayContent.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(left: 8.0, top: 4.0),
-                    child: MarkdownBlock(
+                    child: VaultMarkdownBlock(
                       data: dayContent,
+                      sourcePath: note.filePath,
                     ),
                   ),
               ],
@@ -101,7 +103,7 @@ class ItineraryDetailScreen extends StatelessWidget {
 
     // Case 2: value 是一個單純的 Markdown 字串區塊
     if (value is String && value.trim().isNotEmpty) {
-      return MarkdownBlock(data: value);
+      return VaultMarkdownBlock(data: value, sourcePath: note.filePath);
     }
 
     // 如果區塊是空的或類型未知

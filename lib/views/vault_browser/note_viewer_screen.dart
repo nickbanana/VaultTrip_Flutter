@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/providers/note_provider.dart';
-import 'package:markdown_widget/markdown_widget.dart';
 import 'package:path/path.dart' as p;
+import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 
 class NoteViewerScreen extends ConsumerWidget {
   final String filePath;
@@ -23,7 +23,11 @@ class NoteViewerScreen extends ConsumerWidget {
             child: Text('讀取檔案失敗:\n$error'),
           )
         ),
-        data: (content) => MarkdownWidget(data: content, padding: EdgeInsets.all(8.0), selectable: true,),
+        data: (content) => VaultMarkdownWidget(
+          data: content,
+          sourcePath: filePath,
+          padding: const EdgeInsets.all(8.0),
+        ),
       ),
     );
   }

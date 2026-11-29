@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:markdown_widget/widget/all.dart';
 import 'package:vault_trip/widgets/map/location_map_widget.dart';
+import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 
 class LocationItemDetailScreen extends StatelessWidget {
   final Map<String, dynamic> itemData;
-  const LocationItemDetailScreen({super.key, required this.itemData});
+
+  /// 景點所在筆記的路徑，用於解析內部連結
+  final String? sourcePath;
+  const LocationItemDetailScreen({
+    super.key,
+    required this.itemData,
+    this.sourcePath,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -45,9 +52,9 @@ class LocationItemDetailScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       // 這裡我們也用 MarkdownBody 來渲染，以便未來支援連結等
-                      MarkdownBlock(
+                      VaultMarkdownBlock(
                         data: value.toString(),
-                        selectable: true,
+                        sourcePath: sourcePath,
                       ),
                     ],
                   ),

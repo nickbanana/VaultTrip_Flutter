@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:markdown_widget/widget/all.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vault_trip/views/location/location_item_detail_screen.dart';
 import 'package:vault_trip/widgets/map/location_map_widget.dart';
+import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 
 class LocationDetailScreen extends ConsumerWidget {
   final LocationNote note;
@@ -127,7 +127,10 @@ class LocationDetailScreen extends ConsumerWidget {
                           onTap: () {
                             Navigator.of(context).push(
                               MaterialPageRoute(
-                                builder: (_) => LocationItemDetailScreen(itemData: item),
+                                builder: (_) => LocationItemDetailScreen(
+                                  itemData: item,
+                                  sourcePath: note.filePath,
+                                ),
                               ),
                             );
                             // 未來可以在這裡增加點擊後的互動，例如開啟網址或地圖
@@ -159,9 +162,9 @@ class LocationDetailScreen extends ConsumerWidget {
                           ),
                           const Divider(height: 16),
                           // 直接使用 MarkdownBody 渲染文字內容
-                          MarkdownBlock(
+                          VaultMarkdownBlock(
                             data: categoryValue,
-                            selectable: true,
+                            sourcePath: note.filePath,
                           ),
                         ],
                       ),

@@ -77,3 +77,9 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
 }
 
 final parsedNotesProvider = AsyncNotifierProvider<ParsedNotesNotifier, ParsedNotesState>(ParsedNotesNotifier.new);
+
+/// 依檔案的絕對路徑取得已解析的筆記；模板、非 markdown 等未解析的檔案回傳 null
+final noteByPathProvider = FutureProvider.family<ParsedNote?, String>((ref, filePath) async {
+  final state = await ref.watch(parsedNotesProvider.future);
+  return state.notes.where((note) => note.filePath == filePath).firstOrNull;
+});
