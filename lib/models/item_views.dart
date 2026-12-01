@@ -1,4 +1,5 @@
 import 'vault_schema.dart';
+import '../services/maps_url.dart';
 import '../services/markdown_parser_service.dart';
 
 /// 經緯度
@@ -48,16 +49,10 @@ class PlaceItemView {
     return (latitude: lat, longitude: lng);
   }
 
-  /// 從連結裡的 `?q=緯度,經度` 取得經緯度（沒有座標欄位時的備援）
+  /// 從 Google 地圖連結取得經緯度（沒有座標欄位時的備援），支援的格式見 [parseMapsUrlCoordinates]
   GeoPoint? get coordinatesFromMapsUrl {
     final url = mapsUrl;
-    if (url == null) return null;
-    final match = RegExp(r'[?&]q=(-?\d+\.?\d*),(-?\d+\.?\d*)').firstMatch(url);
-    if (match == null) return null;
-    final lat = double.tryParse(match.group(1)!);
-    final lng = double.tryParse(match.group(2)!);
-    if (lat == null || lng == null) return null;
-    return (latitude: lat, longitude: lng);
+    return url == null ? null : parseMapsUrlCoordinates(url);
   }
 }
 
