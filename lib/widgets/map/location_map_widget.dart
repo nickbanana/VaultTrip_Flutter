@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:vault_trip/models/item_views.dart';
 
 /// 單一景點地圖 Widget
 class LocationItemMapWidget extends StatefulWidget {
-  final Map<String, dynamic> itemData;
+  final PlaceItemView item;
   final double height;
 
   const LocationItemMapWidget({
     super.key,
-    required this.itemData,
+    required this.item,
     this.height = 250,
   });
 
@@ -27,74 +28,19 @@ class _LocationItemMapWidgetState extends State<LocationItemMapWidget> {
     _extractCoordinates();
   }
 
-  /// 從 itemData 中提取經緯度
-  /// 支援的格式:
-  /// 1. 分開的欄位: '經度' 和 '緯度'
-  /// 2. 組合欄位: '座標' 格式 "lat,lng" 或 "緯度,經度"
-  /// 3. Google Maps 連結
+  /// 取得經緯度：優先用 schema 的座標角色，沒有時再從連結的 `?q=緯度,經度` 取得
   void _extractCoordinates() {
-    // 方式 1: 直接的經緯度欄位
-    final lat = _parseDouble(widget.itemData['緯度'] ?? widget.itemData['latitude']);
-    final lng = _parseDouble(widget.itemData['經度'] ?? widget.itemData['longitude']);
-
-    if (lat != null && lng != null) {
-      _coordinates = LatLng(lat, lng);
-      return;
+    final point = widget.item.coordinates ?? widget.item.coordinatesFromMapsUrl;
+    if (point != null) {
+      _coordinates = LatLng(point.latitude, point.longitude);
     }
-
-    // 方式 2: 組合座標欄位
-    final coordString = widget.itemData['座標'] ?? widget.itemData['coordinates'];
-    if (coordString != null && coordString.toString().contains(',')) {
-      final parts = coordString.toString().split(',');
-      if (parts.length == 2) {
-        final parsedLat = _parseDouble(parts[0].trim());
-        final parsedLng = _parseDouble(parts[1].trim());
-        if (parsedLat != null && parsedLng != null) {
-          _coordinates = LatLng(parsedLat, parsedLng);
-          return;
-        }
-      }
-    }
-
-    // 方式 3: 從 Google Maps URL 提取
-    final url = widget.itemData['網址'] ?? widget.itemData['url'];
-    if (url != null) {
-      final coords = _extractCoordinatesFromUrl(url.toString());
-      if (coords != null) {
-        _coordinates = coords;
-        return;
-      }
-    }
-  }
-
-  /// 從 Google Maps URL 提取座標
-  /// 支援格式: https://maps.google.com/?q=25.0330,121.5654
-  LatLng? _extractCoordinatesFromUrl(String url) {
-    final regex = RegExp(r'[?&]q=(-?\d+\.?\d*),(-?\d+\.?\d*)');
-    final match = regex.firstMatch(url);
-    if (match != null && match.groupCount >= 2) {
-      final lat = double.tryParse(match.group(1)!);
-      final lng = double.tryParse(match.group(2)!);
-      if (lat != null && lng != null) {
-        return LatLng(lat, lng);
-      }
-    }
-    return null;
-  }
-
-  double? _parseDouble(dynamic value) {
-    if (value == null) return null;
-    if (value is double) return value;
-    if (value is int) return value.toDouble();
-    if (value is String) return double.tryParse(value);
-    return null;
   }
 
   /// 在 Google Maps App 中開啟
   Future<void> _openInGoogleMaps() async {
     if (_coordinates == null) return;
 
-    final name = widget.itemData['景點名稱'] ?? widget.itemData['name'] ?? '';
+    final name = widget.item.name ?? '';
     final lat = _coordinates!.latitude;
     final lng = _coordinates!.longitude;
 
@@ -159,7 +105,7 @@ class _LocationItemMapWidgetState extends State<LocationItemMapWidget> {
       );
     }
 
-    final name = widget.itemData['景點名稱'] ?? widget.itemData['name'] ?? '景點位置';
+    final name = widget.item.name ?? '景點位置';
 
     return SizedBox(
       height: widget.height,
@@ -237,7 +183,7 @@ class _LocationItemMapWidgetState extends State<LocationItemMapWidget> {
 
 /// 多個景點地圖 Widget (用於 LocationDetailScreen)
 class LocationListMapWidget extends StatefulWidget {
-  final List<Map<String, dynamic>> items;
+  final List<PlaceItemView> items;
   final String regionName;
   final double height;
 
@@ -269,11 +215,12 @@ class _LocationListMapWidgetState extends State<LocationListMapWidget> {
 
     for (var i = 0; i < widget.items.length; i++) {
       final item = widget.items[i];
-      final coords = _extractCoordinates(item);
+      final point = item.coordinates;
 
-      if (coords != null) {
+      if (point != null) {
+        final coords = LatLng(point.latitude, point.longitude);
         positions.add(coords);
-        final name = item['景點名稱'] ?? item['name'] ?? '景點 ${i + 1}';
+        final name = item.name ?? '景點 ${i + 1}';
 
         _markers.add(
           Marker(
@@ -301,39 +248,6 @@ class _LocationListMapWidgetState extends State<LocationListMapWidget> {
         totalLng / positions.length,
       );
     }
-  }
-
-  LatLng? _extractCoordinates(Map<String, dynamic> itemData) {
-    // 方式 1: 直接的經緯度欄位
-    final lat = _parseDouble(itemData['緯度'] ?? itemData['latitude']);
-    final lng = _parseDouble(itemData['經度'] ?? itemData['longitude']);
-
-    if (lat != null && lng != null) {
-      return LatLng(lat, lng);
-    }
-
-    // 方式 2: 組合座標欄位
-    final coordString = itemData['座標'] ?? itemData['coordinates'];
-    if (coordString != null && coordString.toString().contains(',')) {
-      final parts = coordString.toString().split(',');
-      if (parts.length == 2) {
-        final parsedLat = _parseDouble(parts[0].trim());
-        final parsedLng = _parseDouble(parts[1].trim());
-        if (parsedLat != null && parsedLng != null) {
-          return LatLng(parsedLat, parsedLng);
-        }
-      }
-    }
-
-    return null;
-  }
-
-  double? _parseDouble(dynamic value) {
-    if (value == null) return null;
-    if (value is double) return value;
-    if (value is int) return value.toDouble();
-    if (value is String) return double.tryParse(value);
-    return null;
   }
 
   Future<void> _openInGoogleMaps() async {

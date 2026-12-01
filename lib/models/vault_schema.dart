@@ -18,6 +18,38 @@ enum FieldType {
   checkbox,
 }
 
+/// 景點項目裡的「角色」：UI 與地圖等功能靠角色取值，不依賴 key 的名稱。
+/// 在 schema.yml 的 `roles:` 把角色對應到實際的 key。
+enum ItemRole {
+  /// 景點名稱（標題行裡的 key，必填）
+  name('name'),
+
+  /// Google Maps 連結（link 欄位）
+  mapsUrl('maps_url'),
+
+  /// 地址（text 欄位）
+  address('address'),
+
+  /// 座標（latlng 欄位，兩個 key：緯度、經度）
+  coordinates('coordinates'),
+
+  /// Google 的 place id（text 欄位）
+  placeId('place_id'),
+
+  /// 預算（number 欄位）
+  budget('budget'),
+
+  /// 是否已預約（checkbox 欄位）
+  reserved('reserved'),
+
+  /// 備註（text 欄位）
+  note('note');
+
+  /// 在 schema.yml 裡的寫法
+  final String yamlName;
+  const ItemRole(this.yamlName);
+}
+
 /// 項目（單日、景點）裡的一個欄位行，例如 `- 網址：{{網址}}`
 @immutable
 class FieldSchema {
@@ -49,10 +81,14 @@ class ItemSchema {
   final List<String> headerKeys;
   final List<FieldSchema> fields;
 
+  /// 角色對應的 key。`coordinates` 有兩個（緯度、經度），其餘一個。
+  final Map<ItemRole, List<String>> roles;
+
   const ItemSchema({
     required this.header,
     required this.headerKeys,
     required this.fields,
+    this.roles = const {},
   });
 }
 

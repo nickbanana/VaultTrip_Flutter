@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/widgets/map/location_map_widget.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 
 class LocationItemDetailScreen extends StatelessWidget {
-  final Map<String, dynamic> itemData;
+  final PlaceItemView item;
 
   /// 景點所在筆記的路徑，用於解析內部連結
   final String? sourcePath;
   const LocationItemDetailScreen({
     super.key,
-    required this.itemData,
+    required this.item,
     this.sourcePath,
   });
 
   @override
   Widget build(BuildContext context) {
-    final name = itemData['景點名稱'] ?? '無名稱';
+    final name = item.name ?? '無名稱';
     // 取得所有 key 來動態顯示
+    final itemData = item.data;
     final keys = itemData.keys.toList();
 
     return Scaffold(
@@ -27,7 +29,7 @@ class LocationItemDetailScreen extends StatelessWidget {
         children: [
           // 地圖區域 - 固定在頂部
           LocationItemMapWidget(
-            itemData: itemData,
+            item: item,
             height: 250,
           ),
           // 可滾動的內容區域

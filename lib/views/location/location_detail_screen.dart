@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vault_trip/views/location/location_item_detail_screen.dart';
 import 'package:vault_trip/widgets/map/location_map_widget.dart';
@@ -54,15 +56,27 @@ class LocationDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final schema = ref.watch(activeSchemaProvider);
+    if (schema == null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(note.title)),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    PlaceItemView viewOf(Map<String, dynamic> data) =>
+        PlaceItemView(schema.placeItem, data);
+
     // 從 note.data 中取得所有頂層的 keys (也就是 H2 分類標題)
     final categoryKeys = note.data.keys.toList();
 
     // 收集所有景點項目用於地圖顯示
-    final List<Map<String, dynamic>> allItems = [];
+    final List<PlaceItemView> allItems = [];
     for (var categoryKey in categoryKeys) {
       final categoryValue = note.data[categoryKey];
       if (categoryValue is List) {
-        allItems.addAll(categoryValue.cast<Map<String, dynamic>>());
+        allItems.addAll(
+          categoryValue.cast<Map<String, dynamic>>().map(viewOf),
+        );
       }
     }
 
@@ -108,11 +122,11 @@ class LocationDetailScreen extends ConsumerWidget {
                         categoryKey,
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                       ),
-                      children: items.map((item) {
-                        // 從項目 Map 中讀取資料，key 對應模板中的 placeholder
-                        final name = item['景點名稱'] ?? '無名稱';
-                        final url = item['網址'];
-                        final remarks = item['備註'];
+                      children: items.map(viewOf).map((item) {
+                        // 透過 schema 的角色取值，不依賴 key 的名稱
+                        final name = item.name ?? '無名稱';
+                        final url = item.mapsUrl;
+                        final remarks = item.note;
 
                         return ListTile(
                           title: Text(name),
@@ -128,7 +142,7 @@ class LocationDetailScreen extends ConsumerWidget {
                             Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (_) => LocationItemDetailScreen(
-                                  itemData: item,
+                                  item: item,
                                   sourcePath: note.filePath,
                                 ),
                               ),

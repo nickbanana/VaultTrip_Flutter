@@ -52,6 +52,17 @@ items:
   # 景點項目：標題 + 固定順序的欄位行；其餘行視為自由文字（「內容」）
   place_item:
     header: "### {景點名稱}"
+    # 角色：UI 與地圖靠角色取值，不依賴 key 的名稱。
+    # 之後要改 key 或換成英文 key，只要改這裡的對應即可。
+    roles:
+      name: 景點名稱
+      maps_url: 網址
+      address: 地址
+      coordinates: [緯度, 經度]
+      place_id: placeId
+      budget: 預算
+      reserved: 已預約
+      note: 備註
     fields:
       - label: 網址
         key: 網址

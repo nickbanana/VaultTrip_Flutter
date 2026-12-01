@@ -35,8 +35,8 @@ class SchemaLoader {
       version: version,
       itinerary: _note(notes['itinerary'], 'notes.itinerary'),
       placeList: _note(notes['place_list'], 'notes.place_list'),
-      dayItem: _item(items['day_item'], 'items.day_item'),
-      placeItem: _item(items['place_item'], 'items.place_item'),
+      dayItem: _item(items['day_item'], 'items.day_item', hasRoles: false),
+      placeItem: _item(items['place_item'], 'items.place_item', hasRoles: true),
     );
   }
 
@@ -81,7 +81,7 @@ class SchemaLoader {
 
   // --- 項目 ---
 
-  ItemSchema _item(Object? raw, String path) {
+  ItemSchema _item(Object? raw, String path, {required bool hasRoles}) {
     final map = _map(raw, path);
     final header = _singleLine(map['header'], '$path.header');
     final headerKeys = _placeholderKeys(header, '$path.header');
@@ -149,8 +149,125 @@ class SchemaLoader {
       );
     }
 
-    return ItemSchema(header: header, headerKeys: headerKeys, fields: fields);
+    final roles = _roles(
+      map['roles'],
+      '$path.roles',
+      headerKeys: headerKeys,
+      fields: fields,
+      allowed: hasRoles,
+    );
+
+    return ItemSchema(
+      header: header,
+      headerKeys: headerKeys,
+      fields: fields,
+      roles: roles,
+    );
   }
+
+  // --- 角色 ---
+
+  /// 角色需要的來源與型別
+  Map<ItemRole, List<String>> _roles(
+    Object? raw,
+    String path, {
+    required List<String> headerKeys,
+    required List<FieldSchema> fields,
+    required bool allowed,
+  }) {
+    if (!allowed) {
+      if (raw != null) {
+        throw FormatException('$path：這種項目目前沒有可用的角色');
+      }
+      return const {};
+    }
+    if (raw == null) {
+      throw FormatException('$path：缺少，至少要指定 name（哪個 key 是景點名稱）');
+    }
+    final map = _map(raw, path);
+
+    FieldSchema? fieldOf(String key) {
+      for (final field in fields) {
+        if (field.keys.contains(key)) return field;
+      }
+      return null;
+    }
+
+    final roles = <ItemRole, List<String>>{};
+    final usedBy = <String, ItemRole>{};
+    for (final entry in map.entries) {
+      final roleName = entry.key;
+      final role = ItemRole.values
+          .where((r) => r.yamlName == roleName)
+          .firstOrNull;
+      if (role == null) {
+        final supported = ItemRole.values.map((r) => r.yamlName).join(', ');
+        throw FormatException('$path：不支援的角色「$roleName」（目前支援：$supported）');
+      }
+      final rolePath = '$path.${role.yamlName}';
+
+      final List<String> keys;
+      if (role == ItemRole.coordinates) {
+        final list = _list(entry.value, rolePath);
+        if (list.length != 2) {
+          throw FormatException('$rolePath：必須剛好兩個 key（緯度、經度）');
+        }
+        keys = [
+          for (var i = 0; i < 2; i++) _keyName(list[i], '$rolePath[$i]'),
+        ];
+        final field = fieldOf(keys[0]);
+        if (field == null ||
+            field.type != FieldType.latlng ||
+            field.keys[0] != keys[0] ||
+            field.keys[1] != keys[1]) {
+          throw FormatException('$rolePath：必須是某個 latlng 欄位的兩個 key（依序）');
+        }
+      } else {
+        final key = _keyName(entry.value, rolePath);
+        keys = [key];
+        if (role == ItemRole.name) {
+          if (!headerKeys.contains(key)) {
+            throw FormatException('$rolePath：「$key」不是標題行裡的 {key}');
+          }
+        } else {
+          final expected = _roleFieldType(role);
+          final field = fieldOf(key);
+          if (field == null) {
+            throw FormatException('$rolePath：找不到 key「$key」的欄位');
+          }
+          if (field.type != expected) {
+            throw FormatException(
+              '$rolePath：「$key」是 ${field.type.name} 欄位，這個角色需要 ${expected.name}',
+            );
+          }
+        }
+      }
+
+      for (final key in keys) {
+        final other = usedBy[key];
+        if (other != null) {
+          throw FormatException(
+            '$rolePath：key「$key」已經被角色「${other.yamlName}」使用',
+          );
+        }
+        usedBy[key] = role;
+      }
+      roles[role] = keys;
+    }
+
+    if (!roles.containsKey(ItemRole.name)) {
+      throw FormatException('$path：必須指定 name（哪個 key 是景點名稱）');
+    }
+    return roles;
+  }
+
+  FieldType _roleFieldType(ItemRole role) => switch (role) {
+    ItemRole.mapsUrl => FieldType.link,
+    ItemRole.budget => FieldType.number,
+    ItemRole.reserved => FieldType.checkbox,
+    ItemRole.address || ItemRole.placeId || ItemRole.note => FieldType.text,
+    ItemRole.name || ItemRole.coordinates => throw StateError('不是欄位角色'),
+  };
 
   FieldType _fieldType(Object? raw, String path) {
     final name = _string(raw, path);

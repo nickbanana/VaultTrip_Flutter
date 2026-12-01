@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:markdown_widget/markdown_widget.dart';
+import 'package:vault_trip/models/item_views.dart';
+import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 import '../../models/parsed_notes.dart';
 
@@ -61,43 +65,15 @@ class ItineraryDetailScreen extends StatelessWidget {
       if (items.isEmpty) {
         return const Text('此區塊沒有內容。', style: TextStyle(color: Colors.grey));
       }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: items.map((item) {
-          final dateStr =
-              "### 📆 ${item['年'] ?? '?'}/${item['月'] ?? '?'}/${item['日'] ?? '?'}（${item['星期幾'] ?? ''}）";
-          final dayContent = item['內容'] as String?;
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4.0),
-            // 使用 Markdown 來渲染 H3 標題，保持樣式一致
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                MarkdownBlock(
-                  data: dateStr,
-                  config: MarkdownConfig(
-                    configs: [
-                      H3Config(
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (dayContent != null && dayContent.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8.0, top: 4.0),
-                    child: VaultMarkdownBlock(
-                      data: dayContent,
-                      sourcePath: note.filePath,
-                    ),
-                  ),
-              ],
-            ),
-          );
-        }).toList(),
+      // 只有單日項目列表才需要 schema（用來組出日期標題）
+      return Consumer(
+        builder: (context, ref, _) {
+          final schema = ref.watch(activeSchemaProvider);
+          if (schema == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return _buildDays(items, schema);
+        },
       );
     }
 
@@ -108,5 +84,45 @@ class ItineraryDetailScreen extends StatelessWidget {
 
     // 如果區塊是空的或類型未知
     return const Text('此區塊沒有內容。', style: TextStyle(color: Colors.grey));
+  }
+
+  Widget _buildDays(List<Map<String, dynamic>> items, VaultSchema schema) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: items.map((data) {
+        final day = DayItemView(schema.dayItem, data);
+        final dayContent = day.content;
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4.0),
+          // 使用 Markdown 來渲染 H3 標題，保持樣式一致
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              MarkdownBlock(
+                data: day.title,
+                config: MarkdownConfig(
+                  configs: [
+                    H3Config(
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (dayContent != null && dayContent.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8.0, top: 4.0),
+                  child: VaultMarkdownBlock(
+                    data: dayContent,
+                    sourcePath: note.filePath,
+                  ),
+                ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
   }
 }

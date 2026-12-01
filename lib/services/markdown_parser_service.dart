@@ -9,6 +9,9 @@ class MarkdownParserService {
   static const String itineraryDayTemplatePlaceholder = '行程單日模板';
   static const String locationItemTemplatePlaceholder = '景點項目模板';
   static const String singleEntityPrefixPlaceholder = '單筆';
+
+  /// 項目標題底下沒有對應欄位的文字，解析後存放的 key
+  static const String itemContentKey = '內容';
   static const String multiEntityPrefixPlaceholder = '多筆';
 
   // =================================================================
@@ -100,7 +103,7 @@ class MarkdownParserService {
     void commitCurrentItem() {
       if (currentItemData != null) {
         if (currentItemContentLines.isNotEmpty) {
-          currentItemData!['內容'] = currentItemContentLines.join('\n').trim();
+          currentItemData![itemContentKey] = currentItemContentLines.join('\n').trim();
         }
         currentItemsList.add(currentItemData!);
         currentItemData = null;

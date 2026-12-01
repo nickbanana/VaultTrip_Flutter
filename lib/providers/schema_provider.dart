@@ -114,3 +114,8 @@ class SchemaActions {
 }
 
 final schemaActionsProvider = Provider((ref) => SchemaActions(ref));
+
+/// 目前使用的 schema；載入中或失敗時為 null
+final activeSchemaProvider = Provider<VaultSchema?>(
+  (ref) => ref.watch(schemaStatusProvider).value?.schema,
+);

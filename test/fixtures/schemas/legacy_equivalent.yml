@@ -48,6 +48,14 @@ items:
   # 景點項目：標題 + 固定順序的欄位行；其餘行視為自由文字（「內容」）
   place_item:
     header: "### {景點名稱}"
+    # （角色是之後才加的；加入不影響與舊模板的等價，只為了通過載入器驗證）
+    roles:
+      name: 景點名稱
+      maps_url: 網址
+      address: 地址
+      coordinates: [緯度, 經度]
+      place_id: placeId
+      note: 備註
     fields:
       - label: 網址
         key: 網址

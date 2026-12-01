@@ -167,6 +167,9 @@ layout:
   - `schema.yml` 格式有誤或無法讀取：顯示錯誤位置與原因，改用內建 schema（唯讀），**不覆蓋**原檔。
   - 尚未選擇資料夾：使用內建 schema。
 - 舊版模板檔（含 `{{…}}`）若仍留在資料夾，會依內容標記被略過，不會被當成行程或景點筆記；使用者可自行刪除。
+- **UI 已改為靠「角色」取值**：`place_item` 在 schema.yml 的 `roles:` 把角色對應到實際的 key（`name`、`maps_url`、`address`、`coordinates`、`place_id`、`budget`、`reserved`、`note`）。`name` 必填且必須是標題行裡的 key；其餘角色指到的欄位型別必須相符（例如 `maps_url` 要是 `link`、`coordinates` 要是某個 `latlng` 欄位的兩個 key）；同一個 key 不可同時是兩個角色。`day_item` 目前沒有角色，標題行由 schema 的 `header` 格式組出。UI 透過 `PlaceItemView` / `DayItemView` 取值，`lib` 內除了解析器之外不再有寫死的中文 key；測試以全英文 key 的自訂 schema 證明這一點。
+- 舊的 `schema.yml`（不含 `roles`）會被視為格式有誤，退回內建 schema 並在設定頁顯示原因（見上方缺檔／有誤處理）。
+- 地圖原有的「`座標` 單一欄位」與英文 key 備援已移除（角色取代了它們）；保留「連結 `?q=緯度,經度`」的座標備援。
 - 尚未實作：新建旅途時自動寫入 `schema.yml`（需要「新建旅途」流程）。
 
 ### 遷移原則
