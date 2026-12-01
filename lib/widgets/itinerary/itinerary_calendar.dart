@@ -84,6 +84,24 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
     return DateTime(last.year, last.month);
   }
 
+  /// 「回到今天」：今天在可瀏覽範圍內才有意義；
+  /// 不在範圍內時改回行程的第一個月（行程尚未開始）或最後一個月（已結束）。
+  DateTime get _todayTarget {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final month = DateTime(today.year, today.month);
+    if (month.isBefore(_minMonth)) return widget.days.first.date;
+    if (month.isAfter(_maxMonth)) return widget.days.last.date;
+    return today;
+  }
+
+  void _goToToday() {
+    final target = _todayTarget;
+    setState(() {
+      _month = DateTime(target.year, target.month);
+      _selected = target;
+    });
+  }
+
   bool _canChangeMonth(int delta) {
     final target = DateTime(_month.year, _month.month + delta);
     return !target.isBefore(_minMonth) && !target.isAfter(_maxMonth);
@@ -129,9 +147,19 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
                 icon: const Icon(Icons.chevron_left),
                 onPressed: _canChangeMonth(-1) ? () => _changeMonth(-1) : null,
               ),
-              Text(
-                '${_month.year} 年 ${_month.month} 月',
-                style: theme.textTheme.titleMedium,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${_month.year} 年 ${_month.month} 月',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  IconButton(
+                    tooltip: '回到今天',
+                    icon: const Icon(Icons.today),
+                    onPressed: widget.days.isEmpty ? null : _goToToday,
+                  ),
+                ],
               ),
               IconButton(
                 tooltip: '下個月',

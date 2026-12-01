@@ -100,4 +100,28 @@ void main() {
     await tester.pump();
     expect(find.text('2025 年 4 月'), findsOneWidget);
   });
+
+  testWidgets('回到今天：今天不在行程範圍時回到行程的第一個月', (tester) async {
+    final base = collectCalendarDays([await sample()], schema).first;
+    // 行程在過去（2025/3 與 2025/5），今天已超過最後一個月
+    final days = [
+      for (final date in [DateTime(2025, 3, 31), DateTime(2025, 5, 2)])
+        CalendarDay(date, base.note, base.view),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(home: Scaffold(body: ItineraryCalendar(days: days))),
+      ),
+    );
+    await tester.tap(find.byTooltip('上個月').first, warnIfMissed: false);
+    await tester.pump();
+    await tester.tap(find.byTooltip('下個月'));
+    await tester.pump();
+    expect(find.text('2025 年 4 月'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('回到今天'));
+    await tester.pump();
+    // 今天（晚於 2025/5）→ 回到最後一個行程日所在月份
+    expect(find.text('2025 年 5 月'), findsOneWidget);
+  });
 }
