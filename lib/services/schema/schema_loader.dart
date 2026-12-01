@@ -1,0 +1,203 @@
+import 'package:yaml/yaml.dart';
+
+import '../../models/vault_schema.dart';
+
+/// 讀取並驗證 `schema.yml`。格式有誤時丟出 [FormatException]，
+/// 訊息包含出錯的位置（例如 `items.place_item.fields[2].type`）。
+class SchemaLoader {
+  static const int supportedVersion = 1;
+
+  static final RegExp _placeholder = RegExp(r'\{([^{}]*)\}');
+
+  VaultSchema parse(String source) {
+    final Object? root;
+    try {
+      root = loadYaml(source);
+    } on YamlException catch (e) {
+      throw FormatException('schema.yml 不是有效的 YAML：${e.message}');
+    }
+    final rootMap = _map(root, 'schema.yml');
+
+    final version = rootMap['schema_version'];
+    if (version is! int) {
+      throw const FormatException('schema_version：必須是整數');
+    }
+    if (version != supportedVersion) {
+      throw FormatException(
+        'schema_version：不支援版本 $version（目前只支援 $supportedVersion）',
+      );
+    }
+
+    final notes = _map(rootMap['notes'], 'notes');
+    final items = _map(rootMap['items'], 'items');
+
+    return VaultSchema(
+      version: version,
+      itinerary: _note(notes['itinerary'], 'notes.itinerary'),
+      placeList: _note(notes['place_list'], 'notes.place_list'),
+      dayItem: _item(items['day_item'], 'items.day_item'),
+      placeItem: _item(items['place_item'], 'items.place_item'),
+    );
+  }
+
+  // --- 筆記與區塊 ---
+
+  NoteSchema _note(Object? raw, String path) {
+    final map = _map(raw, path);
+    final sectionsRaw = _list(map['sections'], '$path.sections');
+    if (sectionsRaw.isEmpty) {
+      throw FormatException('$path.sections：至少要有一個區塊');
+    }
+
+    final sections = <SectionSchema>[];
+    final seen = <String>{};
+    for (var i = 0; i < sectionsRaw.length; i++) {
+      final sectionPath = '$path.sections[$i]';
+      final section = _map(sectionsRaw[i], sectionPath);
+      final heading = _string(section['heading'], '$sectionPath.heading');
+      if (!seen.add(heading)) {
+        throw FormatException('$sectionPath.heading：標題重複「$heading」');
+      }
+      final itemsRef = section['items'];
+      if (itemsRef != null && itemsRef != _expectedItems(path)) {
+        throw FormatException(
+          '$sectionPath.items：這種筆記的項目只能是「${_expectedItems(path)}」',
+        );
+      }
+      sections.add(
+        SectionSchema(heading: heading, hasItems: itemsRef != null),
+      );
+    }
+    if (!sections.any((s) => s.hasItems)) {
+      throw FormatException(
+        '$path.sections：至少要有一個區塊設定 items: ${_expectedItems(path)}',
+      );
+    }
+    return NoteSchema(sections: sections);
+  }
+
+  String _expectedItems(String notePath) =>
+      notePath.endsWith('itinerary') ? 'day_item' : 'place_item';
+
+  // --- 項目 ---
+
+  ItemSchema _item(Object? raw, String path) {
+    final map = _map(raw, path);
+    final header = _singleLine(map['header'], '$path.header');
+    final headerKeys = _placeholderKeys(header, '$path.header');
+    if (headerKeys.isEmpty) {
+      throw FormatException('$path.header：標題至少要有一個 {key}');
+    }
+
+    final fieldsRaw = map['fields'] == null
+        ? const <Object?>[]
+        : _list(map['fields'], '$path.fields');
+    final usedKeys = <String>{};
+    final usedLabels = <String>{};
+    void useKey(String key, String where) {
+      if (!usedKeys.add(key)) {
+        throw FormatException('$where：key「$key」重複');
+      }
+    }
+
+    for (final key in headerKeys) {
+      useKey(key, '$path.header');
+    }
+
+    final fields = <FieldSchema>[];
+    for (var i = 0; i < fieldsRaw.length; i++) {
+      final fieldPath = '$path.fields[$i]';
+      final field = _map(fieldsRaw[i], fieldPath);
+      final label = _singleLine(field['label'], '$fieldPath.label');
+      if (!usedLabels.add(label)) {
+        throw FormatException('$fieldPath.label：標籤重複「$label」');
+      }
+      final type = _fieldType(field['type'], '$fieldPath.type');
+
+      final List<String> keys;
+      if (type == FieldType.latlng) {
+        if (field.containsKey('key')) {
+          throw FormatException('$fieldPath：latlng 要用 keys（兩個），不是 key');
+        }
+        final keysRaw = _list(field['keys'], '$fieldPath.keys');
+        if (keysRaw.length != 2) {
+          throw FormatException('$fieldPath.keys：latlng 必須剛好兩個 key（緯度、經度）');
+        }
+        keys = [
+          for (var k = 0; k < 2; k++)
+            _keyName(keysRaw[k], '$fieldPath.keys[$k]'),
+        ];
+      } else {
+        if (field.containsKey('keys')) {
+          throw FormatException('$fieldPath：${type.name} 要用 key（一個），不是 keys');
+        }
+        keys = [_keyName(field['key'], '$fieldPath.key')];
+      }
+      for (final key in keys) {
+        useKey(key, fieldPath);
+      }
+      fields.add(FieldSchema(label: label, keys: keys, type: type));
+    }
+
+    return ItemSchema(header: header, headerKeys: headerKeys, fields: fields);
+  }
+
+  FieldType _fieldType(Object? raw, String path) {
+    final name = _string(raw, path);
+    for (final type in FieldType.values) {
+      if (type.name == name) return type;
+    }
+    final supported = FieldType.values.map((t) => t.name).join(', ');
+    throw FormatException('$path：不支援的型別「$name」（目前支援：$supported）');
+  }
+
+  /// 取出標題中的 `{key}`，並確認沒有殘留的大括號
+  List<String> _placeholderKeys(String text, String path) {
+    final keys = <String>[];
+    for (final match in _placeholder.allMatches(text)) {
+      final key = match.group(1)!.trim();
+      if (key.isEmpty) {
+        throw FormatException('$path：不可以有空的 {}');
+      }
+      keys.add(key);
+    }
+    final rest = text.replaceAll(_placeholder, '');
+    if (rest.contains('{') || rest.contains('}')) {
+      throw FormatException('$path：大括號沒有成對');
+    }
+    return keys;
+  }
+
+  String _keyName(Object? raw, String path) {
+    final key = _string(raw, path);
+    if (key.contains('{') || key.contains('}')) {
+      throw FormatException('$path：key 不可包含大括號');
+    }
+    return key;
+  }
+
+  // --- 基本型別檢查 ---
+
+  Map<dynamic, dynamic> _map(Object? raw, String path) {
+    if (raw is Map) return raw;
+    throw FormatException('$path：必須是一組 key: value');
+  }
+
+  List<dynamic> _list(Object? raw, String path) {
+    if (raw is List) return raw;
+    throw FormatException('$path：必須是清單');
+  }
+
+  String _string(Object? raw, String path) {
+    if (raw is String && raw.trim().isNotEmpty) return raw.trim();
+    throw FormatException('$path：必須是非空白的文字');
+  }
+
+  String _singleLine(Object? raw, String path) {
+    final text = _string(raw, path);
+    if (text.contains('\n')) {
+      throw FormatException('$path：不可以換行');
+    }
+    return text;
+  }
+}
