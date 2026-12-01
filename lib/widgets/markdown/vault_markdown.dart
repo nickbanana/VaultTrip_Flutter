@@ -24,7 +24,7 @@ class VaultMarkdownBlock extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return MarkdownBlock(
       data: preprocessWikiLinks(data),
-      config: _buildConfig(),
+      config: _buildConfig(context),
       generator: _buildGenerator(context, ref, sourcePath),
     );
   }
@@ -93,21 +93,26 @@ class _VaultMarkdownWidgetState extends ConsumerState<VaultMarkdownWidget> {
       padding: widget.padding,
       physics: widget.physics,
       tocController: _tocController,
-      config: _buildConfig(),
+      config: _buildConfig(context),
       markdownGenerator: _buildGenerator(context, ref, widget.sourcePath),
     );
   }
 }
 
-/// 寬表格可左右捲動，其餘沿用預設樣式
-MarkdownConfig _buildConfig() => MarkdownConfig(
-  configs: [
-    TableConfig(
-      defaultColumnWidth: const LimitedColumnWidth(),
-      wrapper: (table) => ScrollableTable(child: table),
-    ),
-  ],
-);
+/// 寬表格可左右捲動；深色主題改用深色樣式，
+/// 否則行內程式碼、引用區塊等會是淺色底配淺色字
+MarkdownConfig _buildConfig(BuildContext context) {
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  final base = isDark ? MarkdownConfig.darkConfig : MarkdownConfig.defaultConfig;
+  return base.copy(
+    configs: [
+      TableConfig(
+        defaultColumnWidth: const LimitedColumnWidth(),
+        wrapper: (table) => ScrollableTable(child: table),
+      ),
+    ],
+  );
+}
 
 MarkdownGenerator _buildGenerator(
   BuildContext context,
