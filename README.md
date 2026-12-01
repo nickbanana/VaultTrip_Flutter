@@ -1,16 +1,21 @@
 # vault_trip (蕉遊)
 
-一個將旅遊markdown筆記視覺化的App，根據markdown模板來分析筆記
+一個將旅遊 markdown 筆記視覺化的 App，依旅途資料夾裡的 `schema.yml` 來分析筆記。
 
 ## 目前功能
 
-- 選擇筆記資料夾/模板路徑
-- markdown檔案瀏覽
-- 景點瀏覽（包含地圖）
-- 行程瀏覽
+- 選擇旅途資料夾（Android 以系統資料夾選擇器授權，不需要「所有檔案存取」權限）
+- 首次引導：空資料夾可建立 `schema.yml` 與範例筆記；既有資料夾顯示辨識結果
+- 以 `schema.yml` 定義筆記結構（沒有時使用內建 schema）
+- 首頁：今天／明天的行程
+- 行程瀏覽：清單與月曆模式
+- 景點瀏覽（包含地圖）、預算合計、已預約篩選
+- markdown 檔案瀏覽（支援 `[[ ]]` 內部連結）
 
 ## 未來可加入 TODO
 
-- 更好的模板彈性
-- 當日/未來行程（放在首頁）
 - 路徑安排
+- 手機端編輯／新增景點與行程
+- Google 地圖分享匯入
+
+詳細的規劃與順序見 [roadmap.md](roadmap.md)，設計筆記在 [docs/design-notes](docs/design-notes/editor-and-standalone.md)。
