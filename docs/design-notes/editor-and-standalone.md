@@ -219,7 +219,15 @@ layout:
 - **`lib` 內除了 `IoVaultStorage` 之外不再使用 `dart:io`。** 筆記的身分（`ParsedNote.filePath`、`noteContentProvider`、`NoteViewerScreen`、wikilink 索引、檔案瀏覽）全部改為相對路徑。
 - 解析改為：主 isolate 透過儲存層讀好內容，再把文字交給背景 isolate 解析（儲存實作如 SAF 可能只能在主 isolate 使用）。
 - 暫存檔命名為 `.<檔名>.vaulttrip-tmp-<時間>`（隱藏檔）；若使用 Syncthing，建議在 `.stignore` 加入 `.*.vaulttrip-tmp-*`。
-- **尚未實作：** SAF 版本的 `VaultStorage`（Android 以使用者選的資料夾存取）、SAF 授權的持久化、首次引導。這兩項需要在實機上驗證，且 `file_picker` 目前回傳的是檔案路徑。移除 `MANAGE_EXTERNAL_STORAGE` 要等 SAF 實作完成後。
+### SAF 實作（已完成，待實機驗證）
+
+- **原生端**（`MainActivity.kt`，channel `vault_trip/saf`）：選資料夾（`ACTION_OPEN_DOCUMENT_TREE`，取得後 `takePersistableUriPermission`，App 重啟後仍有授權）、列出、遞迴列出、stat、讀、寫。只用 `DocumentsContract`，沒有額外依賴。路徑以顯示名稱一路往下查（不假設特定的檔案提供者）。
+- **Dart 端**：`SafVaultStorage` 實作 `VaultStorage`；`vaultStorageProvider` 依設定值決定實作——`content://` 開頭用 SAF，否則用 `IoVaultStorage`（桌面開發）。設定值存的是 tree URI；顯示用 `vaultLocationLabel`。
+- **授權狀態**：`vaultAccessProvider` 檢查授權是否仍有效；失效（被撤銷、資料夾被刪除或移走）或是舊版留下的檔案路徑時，設定頁會提示重新選擇。
+- **寫入不是原子的**：SAF 沒有「原子取代」，已存在的檔案是截斷後寫入，同步工具可能在寫入途中讀到不完整內容；`IoVaultStorage` 則是寫暫存檔再取代。編輯功能上線時需留意（寫入前比對 `stat`、必要時等同步完成）。
+- `listFilesRecursive` 新增 `includeHidden`：SAF 端在原生就跳過隱藏資料夾，不會去走 `.stversions` 底下大量的歷史檔案。
+- 已移除 `MANAGE_EXTERNAL_STORAGE`、`READ/WRITE_EXTERNAL_STORAGE` 權限與 `permission_handler` 依賴。
+- **尚未做：** 首次引導（建立新旅途、選到空資料夾時初始化內建 schema）。
 
 其他：
 - 首次使用可直接**建立新 vault**，不預設使用者已有 Obsidian。

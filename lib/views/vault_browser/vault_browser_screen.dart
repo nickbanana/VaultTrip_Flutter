@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vault_trip/services/storage/vault_location.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import '../../providers/settings_provider.dart';
@@ -18,7 +19,7 @@ class VaultBrowserScreen extends ConsumerWidget {
     if (currentPath.isEmpty) {
       return (vaultPath == null || vaultPath.isEmpty)
           ? '筆記瀏覽'
-          : p.basename(vaultPath);
+          : vaultLocationName(vaultPath);
     }
     return p.basename(currentPath);
   }

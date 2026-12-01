@@ -23,7 +23,7 @@ void main() {
   );
 
   Future<ItineraryNote> sample() async {
-    final note = await service.parseContent(
+    final note = service.parseContent(
       filePath: 'itinerary_sample.md',
       content: File('test/fixtures/sample_trip/itinerary_sample.md')
           .readAsStringSync(),

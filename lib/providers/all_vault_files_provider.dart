@@ -5,10 +5,7 @@ import 'vault_storage_provider.dart';
 /// 隱藏檔與隱藏資料夾（例如 Syncthing 的 `.stversions`）底下的內容不會列入。
 final allVaultFilesProvider = FutureProvider<List<String>>((ref) async {
   final storage = await ref.watch(vaultStorageProvider.future);
-  final entries = await storage.listFilesRecursive();
-  final paths = [
-    for (final entry in entries)
-      if (!entry.path.split('/').any((part) => part.startsWith('.'))) entry.path,
-  ]..sort();
+  final entries = await storage.listFilesRecursive('', false);
+  final paths = [for (final entry in entries) entry.path]..sort();
   return paths;
 });

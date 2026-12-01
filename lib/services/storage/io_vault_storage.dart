@@ -63,14 +63,22 @@ class IoVaultStorage implements VaultStorage {
   }
 
   @override
-  Future<List<VaultEntry>> listFilesRecursive([String directory = '']) async {
+  Future<List<VaultEntry>> listFilesRecursive([
+    String directory = '',
+    bool includeHidden = true,
+  ]) async {
     final dir = Directory(_absolute(directory));
     if (!await dir.exists()) return const [];
     try {
       final entries = <VaultEntry>[];
       await for (final entity in dir.list(recursive: true, followLinks: false)) {
         if (entity is File) {
-          entries.add(VaultEntry(path: _relative(entity.path), isDirectory: false));
+          final relative = _relative(entity.path);
+          if (!includeHidden &&
+              relative.split('/').any((part) => part.startsWith('.'))) {
+            continue;
+          }
+          entries.add(VaultEntry(path: relative, isDirectory: false));
         }
       }
       return entries;

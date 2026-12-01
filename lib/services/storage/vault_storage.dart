@@ -92,9 +92,13 @@ abstract class VaultStorage {
   /// 資料夾不存在時回傳空清單。
   Future<List<VaultEntry>> list(String directory);
 
-  /// 遞迴列出 [directory] 底下所有**檔案**（含隱藏的，不跟隨符號連結，順序不保證）。
-  /// 資料夾不存在時回傳空清單。
-  Future<List<VaultEntry>> listFilesRecursive([String directory = '']);
+  /// 遞迴列出 [directory] 底下所有**檔案**（不跟隨符號連結，順序不保證）。
+  /// [includeHidden] 為 false 時，隱藏的檔案與資料夾（例如 Syncthing 的 `.stversions`）
+  /// 連同底下的內容都不列出。資料夾不存在時回傳空清單。
+  Future<List<VaultEntry>> listFilesRecursive([
+    String directory = '',
+    bool includeHidden = true,
+  ]);
 
   /// 讀取文字檔。檔案不存在時丟出 [VaultStorageException]（`isNotFound`）。
   Future<String> readString(String path);
@@ -134,8 +138,10 @@ class NoVaultStorage implements VaultStorage {
   Future<List<VaultEntry>> list(String directory) async => const [];
 
   @override
-  Future<List<VaultEntry>> listFilesRecursive([String directory = '']) async =>
-      const [];
+  Future<List<VaultEntry>> listFilesRecursive([
+    String directory = '',
+    bool includeHidden = true,
+  ]) async => const [];
 
   @override
   Future<String> readString(String path) => Future.error(_notFound(path));

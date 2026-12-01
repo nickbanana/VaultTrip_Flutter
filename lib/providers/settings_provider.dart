@@ -1,6 +1,10 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:vault_trip/services/storage/saf_vault_storage.dart';
+import 'package:vault_trip/services/storage/vault_location.dart';
 import 'package:vault_trip/states/settings_state.dart';
 
 class SettingsNotifier extends AsyncNotifier<SettingsState> {
@@ -14,26 +18,33 @@ class SettingsNotifier extends AsyncNotifier<SettingsState> {
   
   Future<void> selectAndSaveVaultPath() async {
     final path = await pickFolder();
+    // 取消選擇時維持原本的設定
+    if (path == null || path.isEmpty) return;
+    final previous = state.value?.vaultPath;
+    if (previous != null && previous != path && isSafLocation(previous)) {
+      await const SafPlatform().release(previous);
+    }
     final prefs = SharedPreferencesAsync();
     await prefs.setString(_vaultPathKey, path);
     state = AsyncValue.data(state.value!.copyWith(vaultPath: path));
   }
 
-  Future<String> pickFolder() async {
-    String? selectedDirectory = await FilePicker.platform.getDirectoryPath(
+  /// Android 用 SAF（回傳 tree URI，授權會持久化）；其他平台（桌面開發）用一般路徑。
+  /// 取消時回傳 null。
+  Future<String?> pickFolder() async {
+    if (Platform.isAndroid) return const SafPlatform().pickDirectory();
+    return FilePicker.platform.getDirectoryPath(
       dialogTitle: '選擇資料夾',
       lockParentWindow: true,
     );
-
-    if (selectedDirectory != null) {
-      return selectedDirectory;
-    }
-
-    return '';
   }
 
   Future<void> clearVaultPath() async {
+    final previous = state.value?.vaultPath;
     state = AsyncValue.data(state.value!.copyWith(isLoading: true));
+    if (previous != null && isSafLocation(previous)) {
+      await const SafPlatform().release(previous);
+    }
     final prefs = SharedPreferencesAsync();
     await prefs.remove(_vaultPathKey);
     state = AsyncValue.data(SettingsState(isLoading: false));
@@ -41,3 +52,30 @@ class SettingsNotifier extends AsyncNotifier<SettingsState> {
 }
 
 final settingsProvider = AsyncNotifierProvider<SettingsNotifier, SettingsState>(SettingsNotifier.new);
+
+/// 旅途資料夾的存取狀態
+enum VaultAccess {
+  /// 尚未選擇資料夾
+  none,
+
+  /// 可以存取
+  ok,
+
+  /// SAF 授權失效（被撤銷、或資料夾被刪除／移走），需要重新選擇
+  lost,
+
+  /// Android 上舊版留下的檔案路徑：沒有「所有檔案存取」權限就讀不到，需要重新選擇
+  legacyPath,
+}
+
+final vaultAccessProvider = FutureProvider<VaultAccess>((ref) async {
+  final settings = await ref.watch(settingsProvider.future);
+  final location = settings.vaultPath;
+  if (location == null || location.isEmpty) return VaultAccess.none;
+  if (isSafLocation(location)) {
+    return await const SafPlatform().hasAccess(location)
+        ? VaultAccess.ok
+        : VaultAccess.lost;
+  }
+  return Platform.isAndroid ? VaultAccess.legacyPath : VaultAccess.ok;
+});

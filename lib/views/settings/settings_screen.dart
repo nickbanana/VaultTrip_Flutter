@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/services/storage/vault_location.dart';
 import 'package:vault_trip/widgets/settings/path_container.dart';
 import 'package:vault_trip/widgets/settings/schema_status_card.dart';
 
@@ -38,18 +38,32 @@ class SettingsScreen extends ConsumerWidget {
             child: ListView(
               children: [
                 const Text(
-                  'Obsidian Vault 路徑',
+                  '旅途資料夾',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 10),
                 PathContainer(
-                  path: settingsState.vaultPath,
+                  path: settingsState.vaultPath == null
+                      ? null
+                      : vaultLocationLabel(settingsState.vaultPath!),
                   decoration: BoxDecoration(
                     color: Theme.of(
                       context,
                     ).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
                   ),
+                ),
+                ref.watch(vaultAccessProvider).maybeWhen(
+                  data: (access) => switch (access) {
+                    VaultAccess.lost => const _AccessNotice(
+                      '資料夾的存取授權已失效（被撤銷，或資料夾被刪除、移走）。請重新選擇資料夾。',
+                    ),
+                    VaultAccess.legacyPath => const _AccessNotice(
+                      '這是舊版設定的檔案路徑，新版不再要求「所有檔案存取」權限，請重新選擇資料夾。',
+                    ),
+                    _ => const SizedBox.shrink(),
+                  },
+                  orElse: () => const SizedBox.shrink(),
                 ),
                 const SizedBox(height: 10),
                 // 選擇路徑的按鈕
@@ -58,7 +72,7 @@ class SettingsScreen extends ConsumerWidget {
                   children: [
                     ElevatedButton.icon(
                       icon: const Icon(Icons.folder_open),
-                      label: const Text('選擇 Vault 資料夾'),
+                      label: const Text('選擇旅途資料夾'),
                       onPressed: () {
                         // 按下按鈕時，呼叫 Provider 的方法來處理邏輯
                         // 這裡使用 context.read 是因為我們在一個 callback 中，不需要監聽變化
@@ -74,44 +88,6 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                       onPressed: () {
                         settingsNotifier.clearVaultPath();
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ElevatedButton.icon(
-                      icon: const Icon(Icons.check),
-                      label: const Text('檢查並授予權限'),
-                      onPressed: () async {
-                        // 請求權限
-                        var storageStatus = await Permission.storage.status;
-                        if (!storageStatus.isGranted) {
-                          await Permission.storage.request();
-                        }
-
-                        var manageStatus =
-                            await Permission.manageExternalStorage.status;
-                        if (!manageStatus.isGranted) {
-                          // 這個權限比較特殊，通常需要引導使用者去設定頁開啟
-                          await Permission.manageExternalStorage.request();
-                        }
-                        // 檢查最終狀態並提示使用者
-                        if (await Permission.manageExternalStorage.isGranted &&
-                            context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('已獲得所有檔案存取權限！')),
-                          );
-                        } else {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('權限不足，無法讀取檔案。')),
-                            );
-                          }
-                        }
                       },
                     ),
                   ],
@@ -140,6 +116,36 @@ class SettingsScreen extends ConsumerWidget {
       },
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, s) => Center(child: Text('Error: $e')),
+    );
+  }
+}
+
+class _AccessNotice extends StatelessWidget {
+  final String message;
+  const _AccessNotice(this.message);
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.errorContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.warning_amber, color: scheme.onErrorContainer),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(color: scheme.onErrorContainer),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
