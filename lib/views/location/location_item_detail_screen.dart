@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:vault_trip/models/item_views.dart';
+import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/utils/number_format.dart';
 import 'package:vault_trip/widgets/map/location_map_widget.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 
@@ -41,6 +43,41 @@ class LocationItemDetailScreen extends StatelessWidget {
                 if (value == null || value.toString().trim().isEmpty) {
                   return const SizedBox.shrink();
                 }
+                // 核取方塊欄位：方框內的 x 是資料，顯示成勾選圖示
+                final isCheckbox = item.schema.fields.any(
+                  (f) => f.type == FieldType.checkbox && f.keys.contains(key),
+                );
+                if (isCheckbox) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8.0),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.check_box,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          key,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                // 數字欄位：附上 schema 設定的單位（單位不寫入檔案）
+                final unit = item.schema.fields
+                    .where((f) => f.type == FieldType.number && f.keys.contains(key))
+                    .map((f) => f.unit)
+                    .firstOrNull;
+                final isNumber = item.schema.fields.any(
+                  (f) => f.type == FieldType.number && f.keys.contains(key),
+                );
+                final shown = isNumber
+                    ? formatThousands(value.toString())
+                    : value.toString();
+                final text = unit == null ? shown : '$shown $unit';
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8.0),
                   child: Column(
@@ -55,7 +92,7 @@ class LocationItemDetailScreen extends StatelessWidget {
                       const SizedBox(height: 4),
                       // 這裡我們也用 MarkdownBody 來渲染，以便未來支援連結等
                       VaultMarkdownBlock(
-                        data: value.toString(),
+                        data: text,
                         sourcePath: sourcePath,
                       ),
                     ],
