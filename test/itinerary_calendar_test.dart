@@ -59,7 +59,44 @@ void main() {
     expect(find.textContaining('2025/03/02'), findsOneWidget);
     expect(find.textContaining('2025/03/01'), findsNothing);
 
+    // 行程只在 2025/3，不能翻到沒有行程的月份
     await tester.tap(find.byTooltip('下個月'));
+    await tester.pump();
+    expect(find.text('2025 年 3 月'), findsOneWidget);
+    expect(
+      tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.chevron_right)).onPressed,
+      isNull,
+    );
+    expect(
+      tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.chevron_left)).onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('跨月行程：只能在第一個月到最後一個月之間翻動', (tester) async {
+    final base = collectCalendarDays([await sample()], schema).first;
+    final days = [
+      for (final date in [DateTime(2025, 3, 31), DateTime(2025, 5, 2)])
+        CalendarDay(date, base.note, base.view),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(home: Scaffold(body: ItineraryCalendar(days: days))),
+      ),
+    );
+    expect(find.text('2025 年 3 月'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('下個月'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('下個月'));
+    await tester.pump();
+    expect(find.text('2025 年 5 月'), findsOneWidget);
+
+    // 已在最後一個月，再往後翻不動；往前仍可
+    await tester.tap(find.byTooltip('下個月'));
+    await tester.pump();
+    expect(find.text('2025 年 5 月'), findsOneWidget);
+    await tester.tap(find.byTooltip('上個月'));
     await tester.pump();
     expect(find.text('2025 年 4 月'), findsOneWidget);
   });

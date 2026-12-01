@@ -73,7 +73,24 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
   List<CalendarDay> _daysOn(DateTime date) =>
       widget.days.where((d) => d.date == date).toList();
 
+  /// 可瀏覽的月份範圍：第一天所在月份到最後一天所在月份（沒有行程時只有當月）
+  DateTime get _minMonth {
+    final first = widget.days.isEmpty ? DateTime.now() : widget.days.first.date;
+    return DateTime(first.year, first.month);
+  }
+
+  DateTime get _maxMonth {
+    final last = widget.days.isEmpty ? DateTime.now() : widget.days.last.date;
+    return DateTime(last.year, last.month);
+  }
+
+  bool _canChangeMonth(int delta) {
+    final target = DateTime(_month.year, _month.month + delta);
+    return !target.isBefore(_minMonth) && !target.isAfter(_maxMonth);
+  }
+
   void _changeMonth(int delta) {
+    if (!_canChangeMonth(delta)) return;
     setState(() {
       _month = DateTime(_month.year, _month.month + delta);
     });
@@ -110,7 +127,7 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
               IconButton(
                 tooltip: '上個月',
                 icon: const Icon(Icons.chevron_left),
-                onPressed: () => _changeMonth(-1),
+                onPressed: _canChangeMonth(-1) ? () => _changeMonth(-1) : null,
               ),
               Text(
                 '${_month.year} 年 ${_month.month} 月',
@@ -119,7 +136,7 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
               IconButton(
                 tooltip: '下個月',
                 icon: const Icon(Icons.chevron_right),
-                onPressed: () => _changeMonth(1),
+                onPressed: _canChangeMonth(1) ? () => _changeMonth(1) : null,
               ),
             ],
           ),
