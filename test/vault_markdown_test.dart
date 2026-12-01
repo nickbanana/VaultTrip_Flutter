@@ -11,10 +11,10 @@ import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 import 'package:vault_trip/views/vault_browser/note_viewer_screen.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
-const vault = '/storage/vault';
-const overview = '$vault/00_總覽.md';
-const hotel = '$vault/02_預定資訊/住宿.md';
-const day1 = '$vault/01_行程/D01.md';
+// 筆記路徑一律是相對於旅途資料夾的路徑
+const overview = '00_總覽.md';
+const hotel = '02_預定資訊/住宿.md';
+const day1 = '01_行程/D01.md';
 
 final itinerary = ItineraryNote(
   filePath: day1,
@@ -34,12 +34,11 @@ Future<void> pumpOverview(
       overrides: [
         wikiLinkIndexProvider.overrideWith(
           (ref) => VaultLinkIndex(
-            vaultPath: vault,
             filePaths: [
               overview,
               hotel,
               day1,
-              '$vault/.stversions/松江.md',
+              '.stversions/松江.md',
             ],
           ),
         ),
@@ -154,7 +153,7 @@ void main() {
       ProviderScope(
         overrides: [
           wikiLinkIndexProvider.overrideWith(
-            (ref) => VaultLinkIndex(vaultPath: vault, filePaths: [overview]),
+            (ref) => VaultLinkIndex(filePaths: [overview]),
           ),
           noteContentProvider.overrideWith(
             (ref, path) async => content ?? (throw Exception('讀不到檔案')),

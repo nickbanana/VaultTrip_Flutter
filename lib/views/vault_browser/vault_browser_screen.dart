@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+import '../../providers/settings_provider.dart';
 import '../../providers/vault_provider.dart';
 import 'note_viewer_screen.dart';
 
@@ -11,6 +11,17 @@ class VaultBrowserScreen extends ConsumerWidget {
     super.key,
     this.isSelectMode = false,
   });
+
+  /// 標題：資料夾名稱；根目錄用旅途資料夾本身的名稱
+  String _title(String? currentPath, String? vaultPath) {
+    if (currentPath == null) return isSelectMode ? '選擇模板檔案' : '筆記瀏覽';
+    if (currentPath.isEmpty) {
+      return (vaultPath == null || vaultPath.isEmpty)
+          ? '筆記瀏覽'
+          : p.basename(vaultPath);
+    }
+    return p.basename(currentPath);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -33,9 +44,10 @@ class VaultBrowserScreen extends ConsumerWidget {
                 )
               : null,
           title: Text(
-            vaultState.currentPath != null
-                ? p.basename(vaultState.currentPath!)
-                : isSelectMode ? '選擇模板檔案' : '筆記瀏覽',
+            _title(
+              vaultState.currentPath,
+              ref.watch(settingsProvider).value?.vaultPath,
+            ),
           ),
         ),
         body: vaultState.isLoading
@@ -43,24 +55,24 @@ class VaultBrowserScreen extends ConsumerWidget {
             : ListView.builder(
                 itemCount: vaultState.currentFiles.length,
                 itemBuilder: (context, index) {
-                  final entity = vaultState.currentFiles[index];
-                  final isDirectory = entity is Directory;
+                  final entry = vaultState.currentFiles[index];
+                  final isDirectory = entry.isDirectory;
 
                   return ListTile(
                     leading: Icon(
                       isDirectory ? Icons.folder : Icons.article_outlined,
                     ),
-                    title: Text(p.basename(entity.path)), // 只顯示檔名
+                    title: Text(entry.name), // 只顯示檔名
                     onTap: () {
                       if (isDirectory) {
                         // 如果是資料夾，呼叫導覽方法
-                        vaultNotifier.navigateToDirectory(entity.path);
+                        vaultNotifier.navigateToDirectory(entry.path);
                       } else if (isSelectMode) {
-                        Navigator.of(context).pop(entity.path);
+                        Navigator.of(context).pop(entry.path);
                       } else {
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => NoteViewerScreen(filePath: entity.path),
+                            builder: (_) => NoteViewerScreen(filePath: entry.path),
                           ),
                         );
                       }

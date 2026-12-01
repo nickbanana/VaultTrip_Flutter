@@ -328,7 +328,7 @@ void main() {
           overrides: [
             activeSchemaProvider.overrideWithValue(builtIn),
             wikiLinkIndexProvider.overrideWith(
-              (ref) => VaultLinkIndex(vaultPath: '/vault', filePaths: const []),
+              (ref) => VaultLinkIndex(filePaths: const []),
             ),
           ],
           child: MaterialApp(home: ItineraryDetailScreen(note: note)),

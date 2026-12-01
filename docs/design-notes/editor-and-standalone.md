@@ -212,6 +212,15 @@ layout:
 - **SAF URI 權限需持久化**，否則 app 重啟後失去存取。這是常見的坑，建議先以小 prototype 驗證。
 - 首次引導需處理兩種情境：選到空資料夾（初始化內建 schema 與範例）／選到已有內容的資料夾（偵測並讓使用者確認模板對應）。
 
+### 檔案層抽象化（已完成）
+
+- **`VaultStorage` 介面**（`lib/services/storage/vault_storage.dart`）：`exists`、`isDirectory`、`list`、`listFilesRecursive`、`readString`、`readStringIfExists`、`createIfMissing`（絕不覆蓋）、`writeString`（原子寫入：寫暫存檔再取代）、`stat`。**所有路徑都是相對於旅途資料夾、以 `/` 分隔**（根目錄是空字串）；`normalizeVaultPath` 拒絕絕對路徑、`.`、`..`、空片段與反斜線，不能跳出旅途資料夾。錯誤統一為 `VaultStorageException`（`isNotFound` 與一般 io 兩類）。
+- **實作：** `IoVaultStorage`（`dart:io`，唯一知道絕對路徑的地方）與 `NoVaultStorage`（尚未選資料夾）。`vaultStorageProvider` 是 app 唯一決定「用哪種儲存實作」的地方，會等設定載入完才給出結果。
+- **`lib` 內除了 `IoVaultStorage` 之外不再使用 `dart:io`。** 筆記的身分（`ParsedNote.filePath`、`noteContentProvider`、`NoteViewerScreen`、wikilink 索引、檔案瀏覽）全部改為相對路徑。
+- 解析改為：主 isolate 透過儲存層讀好內容，再把文字交給背景 isolate 解析（儲存實作如 SAF 可能只能在主 isolate 使用）。
+- 暫存檔命名為 `.<檔名>.vaulttrip-tmp-<時間>`（隱藏檔）；若使用 Syncthing，建議在 `.stignore` 加入 `.*.vaulttrip-tmp-*`。
+- **尚未實作：** SAF 版本的 `VaultStorage`（Android 以使用者選的資料夾存取）、SAF 授權的持久化、首次引導。這兩項需要在實機上驗證，且 `file_picker` 目前回傳的是檔案路徑。移除 `MANAGE_EXTERNAL_STORAGE` 要等 SAF 實作完成後。
+
 其他：
 - 首次使用可直接**建立新 vault**，不預設使用者已有 Obsidian。
 - 全部本機處理、不收集資料，利於隱私與 Play 資料安全表單（避免引入不必要的連網 SDK）。
@@ -331,7 +340,7 @@ App（Flutter UI）
 
 ## 10. 建議的進行順序（待確認）
 
-1. 儲存位置決策 + 檔案層抽象化（影響最廣）。
+1. ~~儲存位置決策 + 檔案層抽象化~~（已完成；SAF 實作待做）。
 2. 解析時保留 source span；做「單一欄位 patch」並以 round-trip 測試驗證。
 3. 先寫與現有四個模板等價的 `schema.yml` 並以測試驗證解析結果一致；再把寫死的模板名稱與規則抽成 schema（含 `schema_version`）；之後加入預算、預約欄位。
 4. Block / 表單式編輯 UI（新增、刪除、排序）。

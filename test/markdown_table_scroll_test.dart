@@ -13,8 +13,7 @@ import 'package:vault_trip/widgets/markdown/scrollable_table.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
-const vault = '/storage/vault';
-const source = '$vault/note.md';
+const source = 'note.md';
 
 const wideTable = '''
 | 航空公司 | 航班編號 | 出發 | 抵達 | 票價 | 行李 | 備註 |
@@ -42,7 +41,7 @@ Future<void> pumpMarkdown(
     ProviderScope(
       overrides: [
         wikiLinkIndexProvider.overrideWith(
-          (ref) => VaultLinkIndex(vaultPath: vault, filePaths: [source, '$vault/目標.md']),
+          (ref) => VaultLinkIndex(filePaths: [source, '目標.md']),
         ),
         noteByPathProvider.overrideWith((ref, path) async => null),
         noteContentProvider.overrideWith((ref, path) async => '目標內容'),

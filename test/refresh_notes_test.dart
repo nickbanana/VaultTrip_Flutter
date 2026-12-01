@@ -45,7 +45,7 @@ void main() {
         (await container.read(wikiLinkIndexProvider.future)).resolve(link);
 
     Future<String> content(String name) =>
-        container.read(noteContentProvider(note(name).path).future);
+        container.read(noteContentProvider(name).future);
 
     expect(await titles(), {'上野', '舊筆記'});
     expect(await content('上野.md'), '上野');
@@ -60,7 +60,7 @@ void main() {
 
     expect(await titles(), {'上野', '松江'});
     expect(await content('上野.md'), '上野（已更新）');
-    expect(await resolve('松江'), note('松江.md').path);
+    expect(await resolve('松江'), '松江.md');
     expect(await resolve('舊筆記'), isNull);
   });
 }

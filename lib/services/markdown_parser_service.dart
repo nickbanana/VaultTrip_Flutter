@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import '../models/parsing_models.dart';
-import 'dart:io';
 import 'package:path/path.dart' as p;
 
 class MarkdownParserService {
@@ -206,23 +205,7 @@ class MarkdownParserService {
   // ===================================================================
   // == Phase 3: 將解析後的結果轉換成 ParsedNote 物件 (Parse Result to ParsedNote) ==
   // ===================================================================
-  Future<ParsedNote> parseFile(
-    String filePath,
-    Map<String, TemplateBlueprint> allBlueprints,
-  ) async {
-    final file = File(filePath);
-    if (!await file.exists()) {
-      throw Exception('File not found at $filePath');
-    }
-    final content = await file.readAsString();
-    return parseContent(
-      filePath: filePath,
-      content: content,
-      allBlueprints: allBlueprints,
-    );
-  }
-
-  /// 解析已讀入的筆記內容（[parseFile] 的純文字部分）
+  /// 解析一份筆記的內容。[filePath] 只用來取標題與記錄來源，不會讀檔。
   ParsedNote parseContent({
     required String filePath,
     required String content,

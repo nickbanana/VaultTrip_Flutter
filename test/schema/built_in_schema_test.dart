@@ -35,7 +35,11 @@ void main() {
   Future<ParsedNote> parse(
     String fileName,
     Map<String, TemplateBlueprint> blueprints,
-  ) => service.parseFile('$_sampleDir/$fileName', blueprints);
+  ) async => service.parseContent(
+      filePath: fileName,
+      content: _read('$_sampleDir/$fileName'),
+      allBlueprints: blueprints,
+    );
 
   group('內建 schema 的欄位', () {
     final labels = schema.placeItem.fields.map((f) => f.label).toList();

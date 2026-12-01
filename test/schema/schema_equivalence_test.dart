@@ -111,7 +111,11 @@ void main() {
     Future<ParsedNote> parse(
       String fileName,
       Map<String, TemplateBlueprint> blueprints,
-    ) => service.parseFile('$_sampleDir/$fileName', blueprints);
+    ) async => service.parseContent(
+      filePath: fileName,
+      content: _read('$_sampleDir/$fileName'),
+      allBlueprints: blueprints,
+    );
 
     test('行程筆記：兩邊解析結果完全相同', () async {
       final legacy = await parse('itinerary_sample.md', legacyBlueprints);

@@ -1,12 +1,15 @@
-import 'dart:io' show FileSystemException;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
-import 'package:vault_trip/services/schema/schema_file_service.dart';
+import 'package:vault_trip/providers/vault_storage_provider.dart';
+import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 
 const String builtInSchemaAsset = 'assets/schemas/trip_schema_v1.yml';
+
+/// 旅途資料夾根目錄裡的 schema 檔名
+const String schemaFileName = 'schema.yml';
 
 /// 目前使用的 schema 來自哪裡
 enum SchemaOrigin {
@@ -35,8 +38,6 @@ class SchemaStatus {
   });
 }
 
-final schemaFileServiceProvider = Provider((ref) => const SchemaFileService());
-
 /// 內建 schema 的原始文字（測試時可以覆寫）
 final builtInSchemaSourceProvider = FutureProvider<String>(
   (ref) => rootBundle.loadString(builtInSchemaAsset),
@@ -59,12 +60,13 @@ final schemaStatusProvider = FutureProvider<SchemaStatus>((ref) async {
 
   final String? text;
   try {
-    text = await ref.read(schemaFileServiceProvider).read(vaultPath);
-  } on FileSystemException catch (e) {
+    final storage = await ref.watch(vaultStorageProvider.future);
+    text = await storage.readStringIfExists(schemaFileName);
+  } on VaultStorageException catch (e) {
     return SchemaStatus(
       schema: builtIn,
       origin: SchemaOrigin.builtIn,
-      error: '無法讀取 schema.yml：$e',
+      error: '無法讀取 schema.yml：${e.message}',
     );
   } on FormatException catch (e) {
     return SchemaStatus(
@@ -105,9 +107,8 @@ class SchemaActions {
       throw StateError('尚未選擇旅途資料夾');
     }
     final source = await _ref.read(builtInSchemaSourceProvider.future);
-    final created = await _ref
-        .read(schemaFileServiceProvider)
-        .createIfMissing(vaultPath, source);
+    final storage = await _ref.read(vaultStorageProvider.future);
+    final created = await storage.createIfMissing(schemaFileName, source);
     _ref.invalidate(schemaStatusProvider);
     return created;
   }

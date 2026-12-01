@@ -1,14 +1,15 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
+import '../services/storage/vault_storage.dart';
 import 'settings_provider.dart';
+import 'vault_storage_provider.dart';
 
 @immutable
 class VaultState {
   final bool isLoading;
+  /// 瀏覽過的資料夾（相對於旅途資料夾；根目錄是空字串）
   final List<String> navigationStack;
-  final List<FileSystemEntity> currentFiles;
+  final List<VaultEntry> currentFiles;
   String? get currentPath =>
       navigationStack.isNotEmpty ? navigationStack.last : null;
   bool get canNavigateBack => navigationStack.length > 1;
@@ -29,7 +30,7 @@ class VaultState {
   VaultState copyWith({
     bool? isLoading,
     List<String>? navigationStack,
-    List<FileSystemEntity>? currentFiles,
+    List<VaultEntry>? currentFiles,
   }) {
     return VaultState(
       isLoading: isLoading ?? this.isLoading,
@@ -47,10 +48,12 @@ class VaultNotifier extends Notifier<VaultState> {
       data: (settings) {
         final vaultPath = settings.vaultPath;
         if (vaultPath != null && vaultPath.isNotEmpty) {
+          // 換了資料夾（儲存實作）就要重新列出
+          ref.watch(vaultStorageProvider);
           WidgetsBinding.instance.addPostFrameCallback((_) {  
             _updateFileList();  
           });
-          return VaultState.initial().copyWith(navigationStack: [vaultPath]);
+          return VaultState.initial().copyWith(navigationStack: ['']);
         }
         return VaultState.initial();
       },
@@ -60,7 +63,8 @@ class VaultNotifier extends Notifier<VaultState> {
   }
 
   Future<void> navigateToDirectory(String directoryPath) async {
-    if (await FileSystemEntity.isDirectory(directoryPath)) {
+    final storage = await ref.read(vaultStorageProvider.future);
+    if (await storage.isDirectory(directoryPath)) {
       final newStack = List<String>.from(state.navigationStack)
         ..add(directoryPath);
       state = state.copyWith(navigationStack: newStack);
@@ -80,28 +84,20 @@ class VaultNotifier extends Notifier<VaultState> {
     if (state.currentPath == null) return;
 
     state = state.copyWith(isLoading: true);
-    List<FileSystemEntity> files = [];
+    List<VaultEntry> files = [];
     try {
-      final directory = Directory(state.currentPath!);
-      if (await directory.exists()) {
-        final allEntities = await directory.list().toList();
-        files = allEntities.where((entity) {
-          if (p.basename(entity.path).startsWith('.')) return false;
-          return entity is Directory || entity.path.endsWith('.md');
-        }).toList();
-
-        files.sort((a, b) {
-          final aIsDir = a is Directory;
-          final bIsDir = b is Directory;
-          if (aIsDir != bIsDir) return aIsDir ? -1 : 1;
-          return p
-              .basename(a.path)
-              .toLowerCase()
-              .compareTo(p.basename(b.path).toLowerCase());
+      final storage = await ref.read(vaultStorageProvider.future);
+      final entries = await storage.list(state.currentPath!);
+      files = entries
+          .where((entry) => !entry.isHidden)
+          .where((entry) => entry.isDirectory || entry.name.endsWith('.md'))
+          .toList()
+        ..sort((a, b) {
+          if (a.isDirectory != b.isDirectory) return a.isDirectory ? -1 : 1;
+          return a.name.toLowerCase().compareTo(b.name.toLowerCase());
         });
-      }
     } catch (e) {
-      print('Error updating file list: $e');
+      debugPrint('Error updating file list: $e');
       // 可以考慮在這裡設定一個錯誤狀態
     }
     state = state.copyWith(isLoading: false, currentFiles: files);

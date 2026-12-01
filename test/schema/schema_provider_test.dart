@@ -9,7 +9,6 @@ import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/template_provider.dart';
-import 'package:vault_trip/services/schema/schema_file_service.dart';
 import 'package:vault_trip/services/schema/template_file_detector.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/states/settings_state.dart';
@@ -50,22 +49,6 @@ void main() {
     addTearDown(() => vault.delete(recursive: true));
   });
   File schemaFile() => File(p.join(vault.path, 'schema.yml'));
-
-  group('SchemaFileService', () {
-    const service = SchemaFileService();
-
-    test('檔案不存在時 read 回傳 null', () async {
-      expect(await service.read(vault.path), isNull);
-    });
-
-    test('createIfMissing 建立檔案；已存在時不覆蓋', () async {
-      expect(await service.createIfMissing(vault.path, 'first'), isTrue);
-      expect(await service.read(vault.path), 'first');
-
-      expect(await service.createIfMissing(vault.path, 'second'), isFalse);
-      expect(await service.read(vault.path), 'first');
-    });
-  });
 
   group('schemaStatusProvider', () {
     test('尚未選擇資料夾：用內建 schema', () async {
