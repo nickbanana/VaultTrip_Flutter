@@ -69,8 +69,13 @@ class SchemaTemplateAdapter {
       ),
     );
     for (final field in item.fields) {
-      final values = field.keys.map((key) => '{{$key}}').join(', ');
-      buffer.writeln('- ${field.label}：$values');
+      if (field.type == FieldType.checkbox) {
+        // `- [x] 標籤`：方框內的字元是資料（x 或空白）
+        buffer.writeln('- [{{${field.keys.single}}}] ${field.label}');
+      } else {
+        final values = field.keys.map((key) => '{{$key}}').join(', ');
+        buffer.writeln('- ${field.label}：$values');
+      }
     }
     return buffer.toString();
   }

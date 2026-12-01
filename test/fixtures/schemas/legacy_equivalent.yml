@@ -1,0 +1,69 @@
+# Vault Trip 旅途資料夾的 schema（第 1 版）
+#
+# 這份 schema 與舊版「四份 md 模板」完全等價：
+#   itinerary      <-> 行程模板
+#   place_list     <-> 景點清單模板
+#   items.day_item <-> 行程單日模板
+#   items.place_item <-> 景點項目模板
+# key 沿用舊版資料欄位名稱（例如「景點名稱」「緯度」），UI 不需要任何改動。
+# 預算、預約等新欄位與英文 key 會在之後的步驟加入。
+
+schema_version: 1
+
+notes:
+  # 行程筆記：同一個旅途可以有多份（分段行程）
+  itinerary:
+    sections:
+      - heading: "📋 行程概要"
+        items: day_item
+      - heading: "✈️ 航班資訊"
+      - heading: "🚇 交通安排"
+      - heading: "🛏️ 住宿"
+      - heading: "🛍️ 購物/代購事項"
+      - heading: "📎 備註"
+
+  # 景點清單筆記：區塊（H2）即類別
+  place_list:
+    sections:
+      - heading: "🏨 住宿"
+        items: place_item
+      - heading: "🗺️ 周邊地點"
+        items: place_item
+      - heading: "🛍️ 購物重點"
+        items: place_item
+      - heading: "🍜 美食推薦"
+        items: place_item
+      - heading: "🚉 交通資訊"
+        items: place_item
+      - heading: "🧳 行李寄放"
+        items: place_item
+      - heading: "📝 備註"
+
+items:
+  # 單日項目：標題底下一律是自由文字（解析後放在「內容」）
+  day_item:
+    header: "### 📆 {年}/{月}/{日}（{星期幾}）"
+    fields: []
+
+  # 景點項目：標題 + 固定順序的欄位行；其餘行視為自由文字（「內容」）
+  place_item:
+    header: "### {景點名稱}"
+    fields:
+      - label: 網址
+        key: 網址
+        type: link
+      - label: 地址
+        key: 地址
+        type: text
+      - label: 分類
+        key: 分類
+        type: text
+      - label: 經緯度
+        keys: [緯度, 經度]
+        type: latlng
+      - label: 地圖ID
+        key: placeId
+        type: text
+      - label: 備註
+        key: 備註
+        type: text

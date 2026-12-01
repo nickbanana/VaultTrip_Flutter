@@ -8,7 +8,8 @@ import 'package:vault_trip/services/markdown_parser_service.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_template_adapter.dart';
 
-const _schemaPath = 'assets/schemas/trip_schema_v1.yml';
+// 與舊四份模板完全等價的 schema（凍結的副本，用來證明轉接機制正確）
+const _schemaPath = 'test/fixtures/schemas/legacy_equivalent.yml';
 const _legacyDir = 'test/fixtures/legacy_templates';
 const _sampleDir = 'test/fixtures/sample_trip';
 
@@ -60,7 +61,7 @@ void main() {
     locationItemTplContent: generated.locationItem,
   );
 
-  group('內建 schema.yml', () {
+  group('等價 schema（凍結副本）', () {
     test('可以被載入，版本為 1', () {
       expect(schema.version, 1);
       expect(schema.itinerary.sections.length, 6);

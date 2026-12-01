@@ -1,12 +1,16 @@
 # Vault Trip 旅途資料夾的 schema（第 1 版）
 #
-# 這份 schema 與舊版「四份 md 模板」完全等價：
-#   itinerary      <-> 行程模板
-#   place_list     <-> 景點清單模板
-#   items.day_item <-> 行程單日模板
-#   items.place_item <-> 景點項目模板
+# 對應舊版的四份 md 模板：
+#   notes.itinerary    <-> 行程模板
+#   notes.place_list   <-> 景點清單模板
+#   items.day_item     <-> 行程單日模板
+#   items.place_item   <-> 景點項目模板
 # key 沿用舊版資料欄位名稱（例如「景點名稱」「緯度」），UI 不需要任何改動。
-# 預算、預約等新欄位與英文 key 會在之後的步驟加入。
+#
+# 與舊模板的差異（皆為刻意）：
+#   - 移除「分類」：類別由景點所在的區塊（H2）表達。
+#   - 新增「預算」「已預約」，放在「備註」之前。
+# 舊檔案沒有這兩行也能正常解析（欄位缺值）。
 
 schema_version: 1
 
@@ -55,15 +59,20 @@ items:
       - label: 地址
         key: 地址
         type: text
-      - label: 分類
-        key: 分類
-        type: text
       - label: 經緯度
         keys: [緯度, 經度]
         type: latlng
       - label: 地圖ID
         key: placeId
         type: text
+      - label: 預算
+        key: 預算
+        type: number
+        unit: 円
+      - label: 已預約
+        key: 已預約
+        type: checkbox
+      # 備註永遠是最後一個欄位
       - label: 備註
         key: 備註
         type: text

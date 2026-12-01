@@ -10,6 +10,12 @@ enum FieldType {
 
   /// 同一行的兩個數字：`緯度, 經度`
   latlng,
+
+  /// 數字（檔案只存數值，單位寫在 schema 的 `unit`，僅供顯示）
+  number,
+
+  /// 核取方塊：`- [ ] 標籤` / `- [x] 標籤`。解析值為 `x`（已勾選）或空字串
+  checkbox,
 }
 
 /// 項目（單日、景點）裡的一個欄位行，例如 `- 網址：{{網址}}`
@@ -22,10 +28,14 @@ class FieldSchema {
   final List<String> keys;
   final FieldType type;
 
+  /// 數字欄位的顯示單位（例如「円」），不寫入檔案
+  final String? unit;
+
   const FieldSchema({
     required this.label,
     required this.keys,
     required this.type,
+    this.unit,
   });
 }
 

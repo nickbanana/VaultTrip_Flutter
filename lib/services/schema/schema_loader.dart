@@ -136,7 +136,17 @@ class SchemaLoader {
       for (final key in keys) {
         useKey(key, fieldPath);
       }
-      fields.add(FieldSchema(label: label, keys: keys, type: type));
+
+      String? unit;
+      if (field['unit'] != null) {
+        if (type != FieldType.number) {
+          throw FormatException('$fieldPath.unit：只有 number 型別可以設定 unit');
+        }
+        unit = _singleLine(field['unit'], '$fieldPath.unit');
+      }
+      fields.add(
+        FieldSchema(label: label, keys: keys, type: type, unit: unit),
+      );
     }
 
     return ItemSchema(header: header, headerKeys: headerKeys, fields: fields);
