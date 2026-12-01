@@ -262,51 +262,59 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
     }
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      children: [
-        for (final day in selectedDays)
-          Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: InkWell(
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => ItineraryDetailScreen(note: day.note),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            day.view.title.replaceFirst(RegExp(r'^#+\s*'), ''),
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                        const Icon(Icons.chevron_right),
-                      ],
-                    ),
-                    Text(
-                      day.note.title,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    if ((day.view.content ?? '').isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: VaultMarkdownBlock(
-                          data: day.view.content!,
-                          sourcePath: day.note.filePath,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
+      children: [for (final day in selectedDays) CalendarDayCard(day: day)],
+    );
+  }
+}
+
+/// 某一天的行程卡片：標題、來源筆記、當天內容；點擊進入該份行程筆記
+class CalendarDayCard extends StatelessWidget {
+  final CalendarDay day;
+  const CalendarDayCard({super.key, required this.day});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => ItineraryDetailScreen(note: day.note),
           ),
-      ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      day.view.title.replaceFirst(RegExp(r'^#+\s*'), ''),
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
+              Text(
+                day.note.title,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              if ((day.view.content ?? '').isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: VaultMarkdownBlock(
+                    data: day.view.content!,
+                    sourcePath: day.note.filePath,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
