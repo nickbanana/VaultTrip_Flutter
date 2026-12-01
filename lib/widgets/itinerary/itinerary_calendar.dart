@@ -1,0 +1,295 @@
+import 'package:flutter/material.dart';
+import 'package:vault_trip/models/item_views.dart';
+import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
+import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
+
+/// 行程裡的某一天（來自某份行程筆記的單日項目）
+class CalendarDay {
+  final DateTime date;
+  final ItineraryNote note;
+  final DayItemView view;
+  const CalendarDay(this.date, this.note, this.view);
+}
+
+/// 從所有行程筆記收集有日期的單日項目。
+/// 日期取自單日標題裡的 `年`、`月`、`日` 三個 key；缺漏或不是合法日期的項目略過。
+List<CalendarDay> collectCalendarDays(
+  Iterable<ItineraryNote> notes,
+  VaultSchema schema,
+) {
+  final days = <CalendarDay>[];
+  for (final note in notes) {
+    for (final value in note.data.values) {
+      if (value is! List) continue;
+      for (final item in value) {
+        if (item is! Map<String, dynamic>) continue;
+        final y = int.tryParse('${item['年'] ?? ''}'.trim());
+        final m = int.tryParse('${item['月'] ?? ''}'.trim());
+        final d = int.tryParse('${item['日'] ?? ''}'.trim());
+        if (y == null || m == null || d == null) continue;
+        final date = DateTime(y, m, d);
+        if (date.year != y || date.month != m || date.day != d) continue;
+        days.add(CalendarDay(date, note, DayItemView(schema.dayItem, item)));
+      }
+    }
+  }
+  days.sort((a, b) => a.date.compareTo(b.date));
+  return days;
+}
+
+/// 月曆模式：點日期，下方顯示當天的行程
+class ItineraryCalendar extends StatefulWidget {
+  final List<CalendarDay> days;
+  const ItineraryCalendar({super.key, required this.days});
+
+  @override
+  State<ItineraryCalendar> createState() => _ItineraryCalendarState();
+}
+
+class _ItineraryCalendarState extends State<ItineraryCalendar> {
+  static const _weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+
+  late DateTime _month; // 該月 1 號
+  DateTime? _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    final today = DateUtils.dateOnly(DateTime.now());
+    final days = widget.days;
+    DateTime start = today;
+    if (days.isNotEmpty) {
+      final first = days.first.date;
+      final last = days.last.date;
+      // 今天在行程範圍內就從今天開始，否則從第一天開始
+      start = (today.isBefore(first) || today.isAfter(last)) ? first : today;
+    }
+    _month = DateTime(start.year, start.month);
+    _selected = days.any((d) => d.date == start) ? start : null;
+  }
+
+  List<CalendarDay> _daysOn(DateTime date) =>
+      widget.days.where((d) => d.date == date).toList();
+
+  void _changeMonth(int delta) {
+    setState(() {
+      _month = DateTime(_month.year, _month.month + delta);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final today = DateUtils.dateOnly(DateTime.now());
+    final daysInMonth = DateUtils.getDaysInMonth(_month.year, _month.month);
+    final leading = _month.weekday % 7; // 週日為 0
+    final rows = ((leading + daysInMonth) / 7).ceil();
+    final planned = {
+      for (final d in widget.days)
+        if (d.date.year == _month.year && d.date.month == _month.month)
+          d.date.day,
+    };
+    final selectedDays = _selected == null
+        ? <CalendarDay>[]
+        : _daysOn(_selected!);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragEnd: (details) {
+        final v = details.primaryVelocity ?? 0;
+        if (v < -300) _changeMonth(1);
+        if (v > 300) _changeMonth(-1);
+      },
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              IconButton(
+                tooltip: '上個月',
+                icon: const Icon(Icons.chevron_left),
+                onPressed: () => _changeMonth(-1),
+              ),
+              Text(
+                '${_month.year} 年 ${_month.month} 月',
+                style: theme.textTheme.titleMedium,
+              ),
+              IconButton(
+                tooltip: '下個月',
+                icon: const Icon(Icons.chevron_right),
+                onPressed: () => _changeMonth(1),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                for (final w in _weekdays)
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        w,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Column(
+              children: [
+                for (var r = 0; r < rows; r++)
+                  Row(
+                    children: [
+                      for (var c = 0; c < 7; c++)
+                        Expanded(
+                          child: _cell(
+                            context,
+                            r * 7 + c - leading + 1,
+                            daysInMonth,
+                            today,
+                            planned,
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          const Divider(height: 24),
+          Expanded(child: _detail(context, selectedDays)),
+        ],
+      ),
+    );
+  }
+
+  Widget _cell(
+    BuildContext context,
+    int day,
+    int daysInMonth,
+    DateTime today,
+    Set<int> planned,
+  ) {
+    if (day < 1 || day > daysInMonth) return const SizedBox(height: 48);
+    final theme = Theme.of(context);
+    final date = DateTime(_month.year, _month.month, day);
+    final isSelected = _selected == date;
+    final isToday = date == today;
+    final hasPlan = planned.contains(day);
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(24),
+      onTap: () => setState(() => _selected = date),
+      child: SizedBox(
+        height: 48,
+        child: Center(
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isSelected ? theme.colorScheme.primary : null,
+              border: isToday && !isSelected
+                  ? Border.all(color: theme.colorScheme.primary)
+                  : null,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  '$day',
+                  style: TextStyle(
+                    color: isSelected
+                        ? theme.colorScheme.onPrimary
+                        : hasPlan
+                        ? theme.colorScheme.onSurface
+                        : theme.colorScheme.onSurfaceVariant,
+                    fontWeight: hasPlan ? FontWeight.bold : FontWeight.normal,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Container(
+                  width: 5,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: hasPlan
+                        ? (isSelected
+                              ? theme.colorScheme.onPrimary
+                              : theme.colorScheme.primary)
+                        : Colors.transparent,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _detail(BuildContext context, List<CalendarDay> selectedDays) {
+    if (_selected == null) {
+      return const Center(child: Text('點選日期查看當天行程'));
+    }
+    if (selectedDays.isEmpty) {
+      return const Center(child: Text('這天沒有行程'));
+    }
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      children: [
+        for (final day in selectedDays)
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: InkWell(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ItineraryDetailScreen(note: day.note),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            day.view.title.replaceFirst(RegExp(r'^#+\s*'), ''),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right),
+                      ],
+                    ),
+                    Text(
+                      day.note.title,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if ((day.view.content ?? '').isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: VaultMarkdownBlock(
+                          data: day.view.content!,
+                          sourcePath: day.note.filePath,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

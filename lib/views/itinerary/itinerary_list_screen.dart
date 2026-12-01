@@ -3,18 +3,35 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:path/path.dart' as p;
 import '../../models/parsed_notes.dart';
+import '../../providers/schema_provider.dart';
+import '../../widgets/itinerary/itinerary_calendar.dart';
 import 'itinerary_detail_screen.dart';
 
-class ItineraryListScreen extends ConsumerWidget {
+class ItineraryListScreen extends ConsumerStatefulWidget {
   const ItineraryListScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ItineraryListScreen> createState() =>
+      _ItineraryListScreenState();
+}
+
+class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
+  bool _calendarMode = false;
+
+  @override
+  Widget build(BuildContext context) {
     final parsedNotesAsync = ref.watch(parsedNotesProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('行程導覽'),
+        actions: [
+          IconButton(
+            tooltip: _calendarMode ? '清單模式' : '月曆模式',
+            icon: Icon(_calendarMode ? Icons.view_list : Icons.calendar_month),
+            onPressed: () => setState(() => _calendarMode = !_calendarMode),
+          ),
+        ],
       ),
       body: Builder(
         builder: (context) {
@@ -39,6 +56,15 @@ class ItineraryListScreen extends ConsumerWidget {
                 (a, b) =>
                     p.basename(a.filePath).compareTo(p.basename(b.filePath)),
               );
+              if (_calendarMode) {
+                final schema = ref.watch(activeSchemaProvider);
+                if (schema == null) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                return ItineraryCalendar(
+                  days: collectCalendarDays(itineraryNotes, schema),
+                );
+              }
               return RefreshIndicator(
                 onRefresh: () => ref.read(parsedNotesProvider.notifier).updateNotes(),
                 child: ListView.builder(
