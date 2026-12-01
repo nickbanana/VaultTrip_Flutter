@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/models/budget.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
@@ -8,9 +9,33 @@ import 'package:vault_trip/views/location/location_item_detail_screen.dart';
 import 'package:vault_trip/widgets/map/location_map_widget.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 
-class LocationDetailScreen extends ConsumerWidget {
+class LocationDetailScreen extends ConsumerStatefulWidget {
   final LocationNote note;
   const LocationDetailScreen({super.key, required this.note});
+
+  @override
+  ConsumerState<LocationDetailScreen> createState() =>
+      _LocationDetailScreenState();
+}
+
+/// 預約狀態篩選
+enum _ReservedFilter {
+  all('全部'),
+  reserved('已預約'),
+  unreserved('未預約');
+
+  final String label;
+  const _ReservedFilter(this.label);
+
+  bool matches(PlaceItemView item) => switch (this) {
+    _ReservedFilter.all => true,
+    _ReservedFilter.reserved => item.reserved,
+    _ReservedFilter.unreserved => !item.reserved,
+  };
+}
+
+class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
+  _ReservedFilter _filter = _ReservedFilter.all;
 
   /// 【全新】輔助函式，從可能是 Markdown 格式的字串中提取出純 URL
   String? _extractUrl(String? rawString) {
@@ -55,24 +80,24 @@ class LocationDetailScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final schema = ref.watch(activeSchemaProvider);
     if (schema == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(note.title)),
+        appBar: AppBar(title: Text(widget.note.title)),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     PlaceItemView viewOf(Map<String, dynamic> data) =>
         PlaceItemView(schema.placeItem, data);
 
-    // 從 note.data 中取得所有頂層的 keys (也就是 H2 分類標題)
-    final categoryKeys = note.data.keys.toList();
+    // 從 widget.note.data 中取得所有頂層的 keys (也就是 H2 分類標題)
+    final categoryKeys = widget.note.data.keys.toList();
 
     // 收集所有景點項目用於地圖顯示
     final List<PlaceItemView> allItems = [];
     for (var categoryKey in categoryKeys) {
-      final categoryValue = note.data[categoryKey];
+      final categoryValue = widget.note.data[categoryKey];
       if (categoryValue is List) {
         allItems.addAll(
           categoryValue.cast<Map<String, dynamic>>().map(viewOf),
@@ -80,17 +105,27 @@ class LocationDetailScreen extends ConsumerWidget {
       }
     }
 
+    final unit = budgetUnit(schema.placeItem);
+    final visibleItems = allItems.where(_filter.matches).toList();
+    final hasBudget = !summarizeBudget(allItems).isEmpty;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(note.title),
+        title: Text(widget.note.title),
       ),
       body: Column(
         children: [
           // 地圖區域 - 固定在頂部
           LocationListMapWidget(
             items: allItems,
-            regionName: note.title,
+            regionName: widget.note.title,
             height: 300,
+          ),
+          _FilterBar(
+            filter: _filter,
+            onChanged: (value) => setState(() => _filter = value),
+            summary: hasBudget ? summarizeBudget(visibleItems) : null,
+            unit: unit,
           ),
           // 可滾動的內容區域
           Expanded(
@@ -99,18 +134,23 @@ class LocationDetailScreen extends ConsumerWidget {
               itemCount: categoryKeys.length,
               itemBuilder: (context, index) {
                 final categoryKey = categoryKeys[index];
-                final categoryValue = note.data[categoryKey];
+                final categoryValue = widget.note.data[categoryKey];
 
                 // --- 根據 value 的類型，動態決定要渲染的 Widget ---
 
                 // Case 1: 如果 value 是一個 List，代表這是一個包含多個景點項目的分類
                 if (categoryValue is List) {
-                  final items = categoryValue.cast<Map<String, dynamic>>();
+                  final items = categoryValue
+                      .cast<Map<String, dynamic>>()
+                      .map(viewOf)
+                      .where(_filter.matches)
+                      .toList();
 
-                  // 如果列表是空的，可以選擇不顯示或顯示提示
+                  // 沒有項目（或被篩選掉了）就不顯示這個區塊
                   if (items.isEmpty) {
                       return const SizedBox.shrink();
                   }
+                  final subtotal = summarizeBudget(items);
 
                   return Card(
                     margin: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 8.0),
@@ -122,15 +162,30 @@ class LocationDetailScreen extends ConsumerWidget {
                         categoryKey,
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                       ),
-                      children: items.map(viewOf).map((item) {
+                      subtitle: subtotal.isEmpty
+                          ? null
+                          : Text('預算 ${formatAmount(subtotal.total)}${unit == null ? '' : ' $unit'}'),
+                      children: items.map((item) {
                         // 透過 schema 的角色取值，不依賴 key 的名稱
                         final name = item.name ?? '無名稱';
                         final url = item.mapsUrl;
                         final remarks = item.note;
 
+                        final amount = parseAmount(item.budget);
+                        final details = [
+                          if (amount != null)
+                            '${formatAmount(amount)}${unit == null ? '' : ' $unit'}',
+                          if (remarks != null && remarks.isNotEmpty) remarks,
+                        ];
                         return ListTile(
+                          leading: item.reserved
+                              ? Icon(
+                                  Icons.check_box,
+                                  color: Theme.of(context).colorScheme.primary,
+                                )
+                              : null,
                           title: Text(name),
-                          subtitle: remarks != null && remarks.isNotEmpty ? Text(remarks) : null,
+                          subtitle: details.isEmpty ? null : Text(details.join(' · ')),
                           trailing: (_extractUrl(url) != null)
                            ?
                             IconButton(icon: const Icon(Icons.link), selectedIcon: const Icon(Icons.link_outlined),
@@ -143,7 +198,7 @@ class LocationDetailScreen extends ConsumerWidget {
                               MaterialPageRoute(
                                 builder: (_) => LocationItemDetailScreen(
                                   item: item,
-                                  sourcePath: note.filePath,
+                                  sourcePath: widget.note.filePath,
                                 ),
                               ),
                             );
@@ -178,7 +233,7 @@ class LocationDetailScreen extends ConsumerWidget {
                           // 直接使用 MarkdownBody 渲染文字內容
                           VaultMarkdownBlock(
                             data: categoryValue,
-                            sourcePath: note.filePath,
+                            sourcePath: widget.note.filePath,
                           ),
                         ],
                       ),
@@ -191,6 +246,61 @@ class LocationDetailScreen extends ConsumerWidget {
               },
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 預約狀態篩選與預算合計
+class _FilterBar extends StatelessWidget {
+  final _ReservedFilter filter;
+  final ValueChanged<_ReservedFilter> onChanged;
+
+  /// 目前篩選結果的預算合計；整份清單都沒填預算時為 null（不顯示）
+  final BudgetSummary? summary;
+  final String? unit;
+
+  const _FilterBar({
+    required this.filter,
+    required this.onChanged,
+    required this.summary,
+    required this.unit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final suffix = unit == null ? '' : ' $unit';
+    final summary = this.summary;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final option in _ReservedFilter.values)
+                ChoiceChip(
+                  label: Text(option.label),
+                  selected: filter == option,
+                  onSelected: (_) => onChanged(option),
+                ),
+            ],
+          ),
+          if (summary != null && !summary.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                '預算合計 ${formatAmount(summary.total)}$suffix'
+                '（已預約 ${formatAmount(summary.reservedTotal)}$suffix，'
+                '未預約 ${formatAmount(summary.unreservedTotal)}$suffix）',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
         ],
       ),
     );
