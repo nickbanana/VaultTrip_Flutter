@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:vault_trip/providers/note_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
+import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/template_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
@@ -31,6 +32,9 @@ void main() {
       overrides: [
         settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
         templateProvider.overrideWith((ref) async => {}),
+        builtInSchemaSourceProvider.overrideWith(
+          (ref) async => File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
+        ),
       ],
     );
     Future<Set<String>> titles() async =>

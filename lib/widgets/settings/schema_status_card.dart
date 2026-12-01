@@ -1,0 +1,59 @@
+import 'package:flutter/material.dart';
+import 'package:vault_trip/providers/schema_provider.dart';
+
+/// 顯示目前使用哪一份 schema，並在旅途資料夾缺少 schema.yml 時提供建立按鈕
+class SchemaStatusCard extends StatelessWidget {
+  final SchemaStatus status;
+  final bool hasVault;
+  final VoidCallback? onCreate;
+
+  const SchemaStatusCard({
+    super.key,
+    required this.status,
+    required this.hasVault,
+    this.onCreate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final hasError = status.error != null;
+    final String message;
+    if (!hasVault) {
+      message = '尚未選擇旅途資料夾，目前使用內建 schema。';
+    } else if (hasError) {
+      message = 'schema.yml 無法使用，目前改用內建 schema'
+          '（唯讀，不會覆蓋你的檔案）。\n${status.error}';
+    } else if (status.fileMissing) {
+      message = '資料夾內沒有 schema.yml，目前使用內建 schema。';
+    } else {
+      message = '使用旅途資料夾內的 schema.yml（版本 ${status.schema.version}）。';
+    }
+
+    return Container(
+      key: const Key('schema-status-card'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: hasError
+            ? colors.errorContainer
+            : colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(message, style: const TextStyle(fontSize: 16)),
+          if (hasVault && status.fileMissing) ...[
+            const SizedBox(height: 10),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.note_add_outlined),
+              label: const Text('在資料夾建立 schema.yml'),
+              onPressed: onCreate,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

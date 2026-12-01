@@ -70,6 +70,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # 內建 schema（旅途資料夾沒有 schema.yml 時使用）
+  assets:
+    - assets/schemas/
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

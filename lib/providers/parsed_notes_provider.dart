@@ -6,9 +6,11 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/parsing_models.dart';
 import 'package:vault_trip/providers/all_vault_files_provider.dart';
 import 'package:vault_trip/providers/note_provider.dart';
+import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/template_provider.dart';
 import 'package:vault_trip/services/markdown_parser_service.dart';
+import 'package:vault_trip/services/schema/template_file_detector.dart';
 
 class ParsedNotesState {
   final bool isLoading;
@@ -32,16 +34,21 @@ Future<List<ParsedNote>> parseAllNotesInIsolate(
   final service = MarkdownParserService(); // 在 Isolate 中建立新的實例
   final allFiles = args['allFiles'] as List<File>;
   final allBlueprints = args['allBlueprints'] as Map<String, TemplateBlueprint>;
-  final templateRelativePaths = args['templateRelativePaths'] as Set<String>;
-  final vaultPath = args['vaultPath'] as String;
+  final templateMarkers = args['templateMarkers'] as Set<String>;
+  const detector = TemplateFileDetector();
   final List<ParsedNote> parsedNotes = [];
   for (final file in allFiles.where((f) => f.path.endsWith('.md'))) {
-    final relativePath = file.path.replaceFirst('$vaultPath/', '');
-    if (templateRelativePaths.contains(relativePath)) {
-      continue; // 跳過此模板檔案
+    final content = await file.readAsString();
+    if (detector.looksLikeTemplate(content, templateMarkers)) {
+      continue; // 舊版模板檔不是旅途內容
     }
-    final note = await service.parseFile(file.path, allBlueprints);
-    parsedNotes.add(note);
+    parsedNotes.add(
+      service.parseContent(
+        filePath: file.path,
+        content: content,
+        allBlueprints: allBlueprints,
+      ),
+    );
   }
   return parsedNotes;
 }
@@ -50,23 +57,19 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
   @override
   Future<ParsedNotesState> build() async {
     final allFiles = await ref.read(allVaultFilesProvider.future);
-    final allBlueprints = await ref.read(templateProvider.future);
+    final allBlueprints = await ref.watch(templateProvider.future);
+    final schemaStatus = await ref.watch(schemaStatusProvider.future);
     final settings = await ref.read(settingsProvider.future);
     final vaultPath = settings.vaultPath;
     if (vaultPath == null) {
       return ParsedNotesState(isLoading: false, notes: []);
     }
-    final templateRelativePaths = [
-      settings.itineraryTemplatePath,
-      settings.itineraryDayTemplatePath,
-      settings.locationListTemplatePath,
-      settings.locationItemTemplatePath,
-    ].whereType<String>().toSet(); // 使用 Set 以提高查找效率
     final parsedNotes = await compute(parseAllNotesInIsolate, {
       'allFiles': allFiles,
       'allBlueprints': allBlueprints,
-      'templateRelativePaths': templateRelativePaths,
-      'vaultPath': vaultPath,
+      'templateMarkers': const TemplateFileDetector().markersOf(
+        schemaStatus.schema,
+      ),
     });
     return ParsedNotesState(isLoading: false, notes: parsedNotes);
   }

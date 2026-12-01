@@ -212,6 +212,19 @@ class MarkdownParserService {
       throw Exception('File not found at $filePath');
     }
     final content = await file.readAsString();
+    return parseContent(
+      filePath: filePath,
+      content: content,
+      allBlueprints: allBlueprints,
+    );
+  }
+
+  /// 解析已讀入的筆記內容（[parseFile] 的純文字部分）
+  ParsedNote parseContent({
+    required String filePath,
+    required String content,
+    required Map<String, TemplateBlueprint> allBlueprints,
+  }) {
     final title = parseTitle(content, p.basenameWithoutExtension(filePath));
 
     // 依序嘗試匹配主模板

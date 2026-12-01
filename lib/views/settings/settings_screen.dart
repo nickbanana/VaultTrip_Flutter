@@ -1,52 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:path/path.dart' as p;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
-import 'package:vault_trip/views/vault_browser/vault_browser_screen.dart';
+import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/widgets/settings/path_container.dart';
-import 'package:vault_trip/widgets/settings/template_setting.dart';
+import 'package:vault_trip/widgets/settings/schema_status_card.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  Future<void> _pickTemplateFile(
-    BuildContext context,
-    WidgetRef ref,
-    String prefKey,
-  ) async {
-    final settingsNotifier = ref.read(settingsProvider.notifier);
-    final settingsAsync = ref.read(settingsProvider);
-
-    // Handle the AsyncValue to get the actual settings
-    final settings = settingsAsync.when(
-      data: (settings) => settings,
-      loading: () => null,
-      error: (error, stack) => null,
-    );
-    final vaultPath = settings?.vaultPath;
-
-    if (vaultPath == null || vaultPath.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('請先設定Vault路徑!')));
-      return;
-    }
-    final selectedAbsolutePath = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => VaultBrowserScreen(isSelectMode: true)),
-    );
-
-    if (selectedAbsolutePath != null) {
-      final selectedRelativePath = p.relative(
-        selectedAbsolutePath,
-        from: vaultPath,
+  Future<void> _createSchema(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final created = await ref.read(schemaActionsProvider).createFolderSchema();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(created ? '已建立 schema.yml' : '資料夾內已有 schema.yml，未覆蓋'),
+        ),
       );
-      await settingsNotifier.saveTemplatePath(prefKey, selectedRelativePath);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('已設定模板: ${p.basename(selectedRelativePath)}')),
-        );
-      }
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('無法建立 schema.yml：$e')));
     }
   }
 
@@ -144,42 +117,22 @@ class SettingsScreen extends ConsumerWidget {
                   ],
                 ),
                 const Divider(height: 16),
-                TemplateSettingWidget(
-                  templateType: '行程模板',
-                  templatePath: settingsState.itineraryTemplatePath,
-                  buttonPressedEvent: () => _pickTemplateFile(
-                    context,
-                    ref,
-                    SettingsNotifier.itineraryTemplatePathKey,
-                  ),
+                const Text(
+                  '旅途 schema',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
-                TemplateSettingWidget(
-                  templateType: '行程單日模板',
-                  templatePath: settingsState.itineraryDayTemplatePath,
-                  buttonPressedEvent: () => _pickTemplateFile(
-                    context,
-                    ref,
-                    SettingsNotifier.itineraryDayTemplatePathKey,
-                  ),
-                ),
-                TemplateSettingWidget(
-                  templateType: '景點清單模板',
-                  templatePath: settingsState.locationListTemplatePath,
-                  buttonPressedEvent: () => _pickTemplateFile(
-                    context,
-                    ref,
-                    SettingsNotifier.locationListTemplatePathKey,
-                  ),
-                ),
-                TemplateSettingWidget(
-                  templateType: '景點項目模板',
-                  templatePath: settingsState.locationItemTemplatePath,
-                  buttonPressedEvent: () => _pickTemplateFile(
-                    context,
-                    ref,
-                    SettingsNotifier.locationItemTemplatePathKey,
-                  ),
-                ),
+                const SizedBox(height: 10),
+                ref
+                    .watch(schemaStatusProvider)
+                    .when(
+                      data: (status) => SchemaStatusCard(
+                        status: status,
+                        hasVault: (settingsState.vaultPath ?? '').isNotEmpty,
+                        onCreate: () => _createSchema(context, ref),
+                      ),
+                      loading: () => const LinearProgressIndicator(),
+                      error: (e, s) => Text('無法載入 schema：$e'),
+                    ),
               ],
             ),
           ),

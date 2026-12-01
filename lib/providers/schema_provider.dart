@@ -1,0 +1,116 @@
+import 'dart:io' show FileSystemException;
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/services/schema/schema_file_service.dart';
+import 'package:vault_trip/services/schema/schema_loader.dart';
+
+const String builtInSchemaAsset = 'assets/schemas/trip_schema_v1.yml';
+
+/// 目前使用的 schema 來自哪裡
+enum SchemaOrigin {
+  /// 旅途資料夾裡的 schema.yml
+  folder,
+
+  /// App 內建（資料夾沒有、格式有誤，或尚未選擇資料夾）
+  builtIn,
+}
+
+class SchemaStatus {
+  final VaultSchema schema;
+  final SchemaOrigin origin;
+
+  /// 已選了資料夾，但裡面沒有 schema.yml
+  final bool fileMissing;
+
+  /// schema.yml 存在但無法使用的原因（此時改用內建 schema）
+  final String? error;
+
+  const SchemaStatus({
+    required this.schema,
+    required this.origin,
+    this.fileMissing = false,
+    this.error,
+  });
+}
+
+final schemaFileServiceProvider = Provider((ref) => const SchemaFileService());
+
+/// 內建 schema 的原始文字（測試時可以覆寫）
+final builtInSchemaSourceProvider = FutureProvider<String>(
+  (ref) => rootBundle.loadString(builtInSchemaAsset),
+);
+
+/// 決定 App 這次使用哪一份 schema：
+/// 旅途資料夾的 schema.yml 優先；沒有或有誤時退回內建 schema。
+/// 這裡只讀不寫，絕不動使用者的檔案。
+final schemaStatusProvider = FutureProvider<SchemaStatus>((ref) async {
+  final settings = await ref.watch(settingsProvider.future);
+  final builtInSource = await ref.watch(builtInSchemaSourceProvider.future);
+  final loader = SchemaLoader();
+  // 內建檔案若有誤是程式錯誤，直接丟出
+  final builtIn = loader.parse(builtInSource);
+
+  final vaultPath = settings.vaultPath;
+  if (vaultPath == null || vaultPath.isEmpty) {
+    return SchemaStatus(schema: builtIn, origin: SchemaOrigin.builtIn);
+  }
+
+  final String? text;
+  try {
+    text = await ref.read(schemaFileServiceProvider).read(vaultPath);
+  } on FileSystemException catch (e) {
+    return SchemaStatus(
+      schema: builtIn,
+      origin: SchemaOrigin.builtIn,
+      error: '無法讀取 schema.yml：$e',
+    );
+  } on FormatException catch (e) {
+    return SchemaStatus(
+      schema: builtIn,
+      origin: SchemaOrigin.builtIn,
+      error: 'schema.yml 不是有效的文字檔：${e.message}',
+    );
+  }
+  if (text == null) {
+    return SchemaStatus(
+      schema: builtIn,
+      origin: SchemaOrigin.builtIn,
+      fileMissing: true,
+    );
+  }
+
+  try {
+    return SchemaStatus(schema: loader.parse(text), origin: SchemaOrigin.folder);
+  } on FormatException catch (e) {
+    return SchemaStatus(
+      schema: builtIn,
+      origin: SchemaOrigin.builtIn,
+      error: e.message,
+    );
+  }
+});
+
+/// 使用者主動要求時，才在旅途資料夾建立 schema.yml
+class SchemaActions {
+  final Ref _ref;
+  const SchemaActions(this._ref);
+
+  /// 回傳 true 表示已建立；false 表示資料夾裡已有 schema.yml，未覆蓋。
+  Future<bool> createFolderSchema() async {
+    final settings = await _ref.read(settingsProvider.future);
+    final vaultPath = settings.vaultPath;
+    if (vaultPath == null || vaultPath.isEmpty) {
+      throw StateError('尚未選擇旅途資料夾');
+    }
+    final source = await _ref.read(builtInSchemaSourceProvider.future);
+    final created = await _ref
+        .read(schemaFileServiceProvider)
+        .createIfMissing(vaultPath, source);
+    _ref.invalidate(schemaStatusProvider);
+    return created;
+  }
+}
+
+final schemaActionsProvider = Provider((ref) => SchemaActions(ref));
