@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
 
 /// 首頁：今天與明天的行程
@@ -14,6 +16,11 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final hasVault = (settings.value?.vaultPath ?? '').isNotEmpty;
+    if (settings.hasValue && !hasVault) {
+      return const _Welcome();
+    }
     final notesAsync = ref.watch(parsedNotesProvider);
     final schema = ref.watch(activeSchemaProvider);
 
@@ -134,6 +141,47 @@ class _DaySection extends StatelessWidget {
           else
             for (final day in entries) CalendarDayCard(day: day),
         ],
+      ),
+    );
+  }
+}
+
+/// 還沒選旅途資料夾時的歡迎畫面
+class _Welcome extends ConsumerWidget {
+  const _Welcome();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('首頁')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.luggage, size: 64, color: theme.colorScheme.primary),
+              const SizedBox(height: 16),
+              Text('歡迎使用 Vault Trip', style: theme.textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Text(
+                '先選一個旅途資料夾：可以是你的 Obsidian 旅途資料夾，'
+                '也可以選一個空資料夾，由我們建立範例。',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                icon: const Icon(Icons.folder_open),
+                label: const Text('選擇旅途資料夾'),
+                onPressed: () => pickFolderWithOnboarding(context, ref),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

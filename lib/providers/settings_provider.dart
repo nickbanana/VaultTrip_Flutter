@@ -16,10 +16,11 @@ class SettingsNotifier extends AsyncNotifier<SettingsState> {
     return SettingsState(vaultPath: savedVaultPath, isLoading: false);
   }
   
-  Future<void> selectAndSaveVaultPath() async {
+  /// 選擇並儲存旅途資料夾。回傳 true 表示選了新的資料夾；
+  /// 取消選擇時維持原本的設定並回傳 false。
+  Future<bool> selectAndSaveVaultPath() async {
     final path = await pickFolder();
-    // 取消選擇時維持原本的設定
-    if (path == null || path.isEmpty) return;
+    if (path == null || path.isEmpty) return false;
     final previous = state.value?.vaultPath;
     if (previous != null && previous != path && isSafLocation(previous)) {
       await const SafPlatform().release(previous);
@@ -27,6 +28,7 @@ class SettingsNotifier extends AsyncNotifier<SettingsState> {
     final prefs = SharedPreferencesAsync();
     await prefs.setString(_vaultPathKey, path);
     state = AsyncValue.data(state.value!.copyWith(vaultPath: path));
+    return true;
   }
 
   /// Android 用 SAF（回傳 tree URI，授權會持久化）；其他平台（桌面開發）用一般路徑。

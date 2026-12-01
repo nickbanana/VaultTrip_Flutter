@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/services/storage/vault_location.dart';
+import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
 import 'package:vault_trip/widgets/settings/path_container.dart';
 import 'package:vault_trip/widgets/settings/schema_status_card.dart';
 
@@ -73,11 +74,7 @@ class SettingsScreen extends ConsumerWidget {
                     ElevatedButton.icon(
                       icon: const Icon(Icons.folder_open),
                       label: const Text('選擇旅途資料夾'),
-                      onPressed: () {
-                        // 按下按鈕時，呼叫 Provider 的方法來處理邏輯
-                        // 這裡使用 context.read 是因為我們在一個 callback 中，不需要監聽變化
-                        settingsNotifier.selectAndSaveVaultPath();
-                      },
+                      onPressed: () => pickFolderWithOnboarding(context, ref),
                     ),
                     // 清除路徑的按鈕 (可選)
                     ElevatedButton.icon(

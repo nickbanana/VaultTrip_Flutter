@@ -227,7 +227,7 @@ layout:
 - **寫入不是原子的**：SAF 沒有「原子取代」，已存在的檔案是截斷後寫入，同步工具可能在寫入途中讀到不完整內容；`IoVaultStorage` 則是寫暫存檔再取代。編輯功能上線時需留意（寫入前比對 `stat`、必要時等同步完成）。
 - `listFilesRecursive` 新增 `includeHidden`：SAF 端在原生就跳過隱藏資料夾，不會去走 `.stversions` 底下大量的歷史檔案。
 - 已移除 `MANAGE_EXTERNAL_STORAGE`、`READ/WRITE_EXTERNAL_STORAGE` 權限與 `permission_handler` 依賴。
-- **尚未做：** 首次引導（建立新旅途、選到空資料夾時初始化內建 schema）。
+- **首次引導（已完成）：** 選好資料夾後依狀況處理——空資料夾（隱藏檔不算）詢問是否建立 `schema.yml` 與兩份範例筆記（行程、景點）；已有內容但沒有 `schema.yml` 時顯示辨識結果（行程／景點清單／其他各幾份）並詢問是否建立；已有 `schema.yml` 只顯示辨識結果。所有寫入都是「不覆蓋」。還沒選資料夾時，首頁顯示歡迎畫面與選擇按鈕。
 
 其他：
 - 首次使用可直接**建立新 vault**，不預設使用者已有 Obsidian。

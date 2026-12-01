@@ -7,6 +7,8 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/providers/vault_storage_provider.dart';
+import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/services/markdown_parser_service.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
@@ -23,6 +25,12 @@ class _FakeNotes extends ParsedNotesNotifier {
 }
 
 class _FakeSettings extends SettingsNotifier {
+  @override
+  Future<SettingsState> build() async =>
+      const SettingsState(isLoading: false, vaultPath: '/trip');
+}
+
+class _NoVaultSettings extends SettingsNotifier {
   @override
   Future<SettingsState> build() async => const SettingsState(isLoading: false);
 }
@@ -50,6 +58,7 @@ void main() {
       ProviderScope(
         overrides: [
           settingsProvider.overrideWith(() => _FakeSettings()),
+          vaultStorageProvider.overrideWith((ref) async => const NoVaultStorage()),
           parsedNotesProvider.overrideWith(() => _FakeNotes([note])),
           builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
         ],
@@ -83,5 +92,22 @@ void main() {
     await pumpHome(tester, DateTime(2025, 2, 28));
     expect(find.textContaining('今天還沒出發'), findsOneWidget);
     expect(find.textContaining('2025/03/01（六）'), findsOneWidget);
+  });
+
+  testWidgets('還沒選資料夾：顯示歡迎畫面與選擇按鈕', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(() => _NoVaultSettings()),
+          parsedNotesProvider.overrideWith(() => _FakeNotes(const [])),
+          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+        ],
+        child: const MaterialApp(home: HomeScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('歡迎使用 Vault Trip'), findsOneWidget);
+    expect(find.text('選擇旅途資料夾'), findsOneWidget);
+    expect(find.text('今天'), findsNothing);
   });
 }
