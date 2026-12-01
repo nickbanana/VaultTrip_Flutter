@@ -74,7 +74,7 @@
 
 ### 欄位型別（內建行為）
 
-`text`、`time`、`date`、`number`、`select`（可定義顏色，可篩選）、`checkbox`、`place`（座標、`maps_url`、`place_id`）、`link`（wikilink 或網址）。功能依欄位語意運作（地圖需 `place`、類別著色需 `select`），所以內建語意欄位（`alias`、`place`、`category`）不可刪除。
+`text`、`time`、`date`、`number`、`select`（可定義顏色，可篩選）、`checkbox`、`place`（座標、`maps_url`、`place_id`）、`link`（wikilink 或網址）。功能依欄位或結構的語意運作（地圖需座標、導航需 `maps_url`、類別著色依所在區塊），所以內建語意欄位（`alias`、座標、`maps_url`）不可刪除。座標以 `latlng` 型別存於同一行（`- 經緯度：{lat}, {lng}`），不使用合併 `place` 複合型別，與既有檔案格式一致。
 
 ### 欄位操作的範圍
 
@@ -87,33 +87,73 @@
 | 刪除 | 預設只「隱藏」，不從檔案刪資料 | 之後 |
 | 換型別 | 舊值可能不合法，需轉換規則或警告 | 之後 |
 
+### 現有檔案觀察（依使用者提供的真實樣本）
+
+- 行程筆記：`## 📋 行程概要` 底下是多個單日項目（`### 📆 2025/10/18（六）`，月日補 0），日期標題下是自由文字（bullet、wikilink）；其餘 H2（航班、交通、住宿、購物、備註）都是自由文字區塊。
+- 景點清單筆記：每個 H2 區塊（🏨 住宿、🗺️ 周邊地點、🛍️ 購物重點、🍜 美食推薦、🚉 交通資訊、🧳 行李寄放）底下是多個景點項目；`## 📝 備註` 為自由文字。
+- 景點項目的欄位行為：`網址`、`地址`、`經緯度`、`地圖ID`、`備註`；**沒有 `分類` 行，分類由所在的 H2 區塊表達**。
+- `網址` 為 `https://www.google.com/maps/search/?api=1&query=…&query_place_id=ChIJ…`，其中已含 place ID，與 `地圖ID` 重複存放。
+- 旅途資料夾內不只兩份筆記：有子資料夾與其他筆記（如 `預定資訊/住宿`、`代購事項/川越代購`），且一個旅途可有多份分段的行程筆記（檔名形如 `D02-D03_2025-10-18_…`）。schema 須允許同種筆記多份，並原樣保留不認識的檔案。
+- 版面慣例：H2 後空兩行、項目之間空一行、區塊之間空兩行；空欄位仍保留 `- 備註：`。新增項目須沿用，寫回採局部 patch、不整檔重排。
+- 既有檔案中的地址與座標來自先前的 Places 流程（見 8.2）；自用不處理，但不作為新流程會產生的內容，也不作為日後對外的範例。
+
+### 已決定（依樣本）
+
+- **類別 = 區塊（H2）**，不另設 `category` 欄位。換類別即把項目搬到另一個 H2；地圖著色、篩選以區塊名為準，區塊的顏色／圖示定義在 `schema.yml`。避免「區塊」與「欄位」兩個來源互相矛盾。
+- **自訂欄位（預算、預約狀態）放在項目欄位的前面，`備註` 永遠是最後一個欄位。**
+- **`網址` 與 `地圖ID` 兩行先都保留**，不改既有檔案格式。新流程可用「別名 + `place_id`」組出同格式網址，不需儲存任何 Places 內容。
+
 ### `schema.yml` 草稿（示意，非定案）
 
 ```yaml
 schema_version: 1
+notes:
+  itinerary:
+    sections:
+      - { heading: "📋 行程概要", items: day_item }
+      - { heading: "✈️ 航班資訊" }      # 自由文字
+      - { heading: "🚇 交通安排" }
+      - { heading: "🛏️ 住宿" }
+      - { heading: "🛍️ 購物/代購事項" }
+      - { heading: "📎 備註" }
+  place_list:
+    sections:                           # 區塊即類別
+      - { heading: "🏨 住宿",     items: place_item, color: blue }
+      - { heading: "🗺️ 周邊地點", items: place_item, color: green }
+      - { heading: "🛍️ 購物重點", items: place_item, color: pink }
+      - { heading: "🍜 美食推薦", items: place_item, color: orange }
+      - { heading: "🚉 交通資訊", items: place_item, color: gray }
+      - { heading: "🧳 行李寄放", items: place_item, color: gray }
+      - { heading: "📝 備註" }
+day_item:
+  header: "### 📆 {date:YYYY/MM/DD}（{weekday}）"   # 月日補 0；weekday 由日期推得
 place_item:
   header: "### {alias}"
-  fields:
-    - key: category
-      label: 類別
-      type: select
-      options: [餐廳, 景點, 住宿]
-    - key: budget
-      label: 預算
-      type: number
-      unit: 円
-    - key: reserved
-      label: 已預約
-      type: checkbox
+  fields:                               # 備註永遠最後
+    - { key: maps_url,    label: 網址,   type: link,   role: maps_url }
+    - { key: address,     label: 地址,   type: text }
+    - { key: coordinates, label: 經緯度, type: latlng }
+    - { key: place_id,    label: 地圖ID, type: text,   role: place_id }
+    - { key: budget,      label: 預算,   type: number, unit: 円 }
+    - { key: reserved,    label: 已預約, type: checkbox }
+    - { key: note,        label: 備註,   type: text }
+layout:
+  after_heading_blank_lines: 2
+  between_items_blank_lines: 1
+  between_sections_blank_lines: 2
 ```
 
-對應的 markdown：
+對應的 markdown（預算與預約為新增欄位）：
 
 ```markdown
 ### 淺草寺
-- 類別：景點
+- 網址：https://www.google.com/maps/search/?api=1&query=…&query_place_id=ChIJ…
+- 地址：…
+- 經緯度：35.7148, 139.7967
+- 地圖ID：ChIJ…
 - 預算：1000 円
 - [x] 已預約
+- 備註：
 ```
 
 ### 遷移原則
@@ -199,14 +239,14 @@ place_item:
 | 欄位 | 來源 | 備註 |
 |---|---|---|
 | `alias` | 使用者 | 顯示名稱（行程與地圖都用它）；不另存 Google 的正式名稱 |
-| `category` | 使用者 | 從 schema 的類別清單選 |
+| 類別 | 使用者 | 即所在的 H2 區塊（見第 5 節），不另設欄位 |
 | `lat` / `lng` | 使用者確認 | 見 8.5 |
-| `maps_url` | 分享進來 | 開啟地點、導航入口 |
+| `maps_url` | 分享進來，或由別名 + `place_id` 組出 | 開啟地點、導航入口；與 `place_id` 重複存放，暫時兩者都保留 |
 | `note` | 使用者 | 備註 |
 | `address` | 使用者，可選 | 不自動填 |
 | `place_id` | 可選 | 可長期保存；建議同時記錄取得時間（如 `place_id_checked`），超過 12 個月以「只要求 place ID 欄位」的 Place Details 免費更新 |
 
-類別清單（名稱、顏色、圖示）定義在 schema 檔內，使用者可新增修改。地圖預設顯示該行程所有有座標的景點，依類別著色，可依類別篩選；沒有座標的景點列在地圖外清單，標註「尚未設定位置」。
+區塊（即類別）的名稱、顏色、圖示定義在 `schema.yml`，使用者可新增修改。地圖預設顯示該行程所有有座標的景點，依所在區塊著色，可依區塊篩選；沒有座標的景點列在地圖外清單，標註「尚未設定位置」。
 
 ### 8.5 景點輸入與座標取得
 
@@ -229,7 +269,7 @@ place_item:
 
 1. **名稱搜尋**：輸入關鍵字，列出候選地點。
 2. **點選位置**：在地圖上找到該地點並點一下，app 儲存**使用者點下的座標**。
-3. **填別名與類別**：別名自行輸入，類別從 schema 清單選。
+3. **填別名與選擇區塊**：別名自行輸入，類別即把項目放進哪一個 H2 區塊。
 4. **存檔**：寫入 markdown（含 `place_id`，若搜尋結果帶有）。
 
 搜尋來源（待決定）：
