@@ -60,7 +60,8 @@ class MainActivity : FlutterActivity() {
 
     private fun sharedText(intent: Intent): String? =
         if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
-            intent.getStringExtra(Intent.EXTRA_TEXT)
+            // 有些來源給的是帶樣式的 CharSequence，getStringExtra 會拿到 null
+            intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
         } else {
             null
         }

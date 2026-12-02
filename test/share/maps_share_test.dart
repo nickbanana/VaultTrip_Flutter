@@ -28,6 +28,20 @@ void main() {
     ));
   });
 
+  test('?q= 格式：逗號前當名稱；q 是座標時取座標', () {
+    expect(
+      _parse(
+        'https://www.google.com/maps?q=%E6%B7%BA%E8%8D%89%E5%AF%BA,+Tokyo&ftid=0x1',
+      ),
+      (name: '淺草寺', latitude: null, longitude: null),
+    );
+    expect(_parse('https://www.google.com/maps?q=35.1,139.2'), (
+      name: null,
+      latitude: '35.1',
+      longitude: '139.2',
+    ));
+  });
+
   test('名稱的 + 轉空白', () {
     expect(_parse(_place('Hotel+Welco+Narita')).name, 'Hotel Welco Narita');
   });

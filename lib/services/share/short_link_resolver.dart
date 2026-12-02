@@ -25,7 +25,10 @@ Future<Uri?> resolveMapsUrl(
       if (_isLongMapsUrl(current)) return current;
       if (i == _maxRedirects) return null;
       final location = await fetch(current);
-      if (location == null) return null;
+      // 手機分享的連結可能停在 `/maps?q=…`；短連結本身沒轉址才算失敗
+      if (location == null) {
+        return current.host == 'maps.app.goo.gl' ? null : current;
+      }
       current = current.resolve(location);
     }
     return null;

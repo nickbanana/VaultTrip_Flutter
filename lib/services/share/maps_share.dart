@@ -38,7 +38,8 @@ SharedPlace parseSharedPlace(Uri longUrl) {
   final text = longUrl.toString();
   final match =
       RegExp('!3d$number!4d$number').firstMatch(text) ??
-      RegExp('/maps/search/$number,(?:\\+|%20)*$number').firstMatch(text);
+      RegExp('/maps/search/$number,(?:\\+|%20)*$number').firstMatch(text) ??
+      RegExp('[?&]q=$number(?:,|%2C)(?:\\+|%20)*$number').firstMatch(text);
   var latitude = match?.group(1);
   var longitude = match?.group(2);
   if (latitude != null &&
@@ -49,15 +50,28 @@ SharedPlace parseSharedPlace(Uri longUrl) {
   return (name: _placeName(longUrl), latitude: latitude, longitude: longitude);
 }
 
-String? _placeName(Uri url) {
-  final raw = RegExp(r'/maps/place/([^/]+)').firstMatch(url.path)?.group(1);
+/// `?q=名稱,+地址` 的名稱部分；q 是座標時沒有名稱
+String? _queryName(Uri url) {
+  final raw = RegExp(r'(?:^|&)q=([^&]+)').firstMatch(url.query)?.group(1);
   if (raw == null) return null;
-  var name = raw.replaceAll('+', ' ');
+  final name = _decode(raw).split(',').first;
+  return RegExp(r'^\s*-?\d+(\.\d+)?\s*$').hasMatch(name) ? null : name;
+}
+
+String _decode(String raw) {
+  final text = raw.replaceAll('+', ' ');
   try {
-    name = Uri.decodeComponent(name);
+    return Uri.decodeComponent(text);
   } catch (_) {
     // 編碼壞掉就保留原字串，讓使用者自己改
+    return text;
   }
+}
+
+String? _placeName(Uri url) {
+  final raw = RegExp(r'/maps/place/([^/]+)').firstMatch(url.path)?.group(1);
+  var name = raw != null ? _decode(raw) : _queryName(url);
+  if (name == null) return null;
   // 名稱會寫進標題行：不能換行，也不能自帶 #
   name = name
       .replaceAll(RegExp(r'\s*[\r\n]+\s*'), ' ')

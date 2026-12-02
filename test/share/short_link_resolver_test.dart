@@ -49,6 +49,12 @@ void main() {
     }
   });
 
+  test('短連結之後停在沒有 /maps/ 的 Google 網址：回傳它', () async {
+    const target = 'https://www.google.com/maps?q=Name,+Address&ftid=0x1';
+    final fetch = fake({_short.toString(): target});
+    expect((await resolveMapsUrl(_short, fetch: fetch)).toString(), target);
+  });
+
   test('超過 5 次：null', () async {
     final fetch = fake({_short.toString(): _short.toString()});
     expect(await resolveMapsUrl(_short, fetch: fetch), isNull);
