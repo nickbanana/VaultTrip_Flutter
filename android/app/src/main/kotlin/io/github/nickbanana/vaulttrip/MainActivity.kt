@@ -2,6 +2,7 @@ package io.github.nickbanana.vaulttrip
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
@@ -23,6 +24,10 @@ class MainActivity : FlutterActivity() {
     private val pickRequestCode = 4201
     private var pendingPick: MethodChannel.Result? = null
 
+    // 分享進來的文字，等 Dart 端取走
+    private var pendingShare: String? = null
+    private var shareChannel: MethodChannel? = null
+
     // SAF 的查詢與讀寫都是 IO，放到背景執行緒，結果再回到主執行緒
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -37,8 +42,41 @@ class MainActivity : FlutterActivity() {
         val size: Long?,
     )
 
+    // ---- 接收分享 ----
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // 重建畫面或從最近使用清單回來時，intent 還是舊的分享，不可再處理一次
+        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !fromHistory) pendingShare = sharedText(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val text = sharedText(intent) ?: return
+        pendingShare = text
+        shareChannel?.invokeMethod("sharedTextAvailable", null)
+    }
+
+    private fun sharedText(intent: Intent): String? =
+        if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            intent.getStringExtra(Intent.EXTRA_TEXT)
+        } else {
+            null
+        }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vault_trip/share").apply {
+            setMethodCallHandler { call, result ->
+                if (call.method == "takeSharedText") {
+                    result.success(pendingShare)
+                    pendingShare = null
+                } else {
+                    result.notImplemented()
+                }
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 if (call.method == "pickDirectory") {

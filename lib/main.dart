@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/providers/theme_provider.dart';
+import 'package:vault_trip/services/share/share_channel.dart';
+import 'package:vault_trip/views/share/share_import_screen.dart';
 import 'package:vault_trip/theme/app_theme.dart';
 import 'package:vault_trip/views/vault_browser/vault_browser_screen.dart';
 import 'package:vault_trip/views/home/home_screen.dart';
@@ -46,6 +48,19 @@ class MainPage extends StatefulWidget {
 
 class MainPageState extends State<MainPage> {
   int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // 每次分享各開一個匯入流程，疊在目前畫面上，不動到填到一半的表單
+    ShareChannel().listen((text) {
+      if (!mounted) return;
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => ShareImportScreen(sharedText: text)),
+      );
+    });
+  }
+
   final List<Widget> _pages = [
     HomeScreen(),
     ItineraryListScreen(),
