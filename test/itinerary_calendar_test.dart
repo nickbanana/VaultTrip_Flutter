@@ -1,12 +1,13 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
+import 'package:vault_trip/theme/legacy_material_bridge.dart';
 
 void main() {
   final schema = SchemaLoader().parse(
@@ -35,7 +36,7 @@ void main() {
     final days = collectCalendarDays([await sample()], schema);
     await tester.pumpWidget(
       ProviderScope(
-        child: MaterialApp(
+        child: MaterialApp(builder: legacyMaterialBridge, 
           home: Scaffold(body: ItineraryCalendar(days: days)),
         ),
       ),
@@ -72,7 +73,7 @@ void main() {
     ];
     await tester.pumpWidget(
       ProviderScope(
-        child: MaterialApp(home: Scaffold(body: ItineraryCalendar(days: days))),
+        child: MaterialApp(builder: legacyMaterialBridge, home: Scaffold(body: ItineraryCalendar(days: days))),
       ),
     );
     expect(find.text('2025 年 3 月'), findsOneWidget);
@@ -101,7 +102,7 @@ void main() {
     ];
     await tester.pumpWidget(
       ProviderScope(
-        child: MaterialApp(home: Scaffold(body: ItineraryCalendar(days: days))),
+        child: MaterialApp(builder: legacyMaterialBridge, home: Scaffold(body: ItineraryCalendar(days: days))),
       ),
     );
     await tester.tap(find.byTooltip('上個月').first, warnIfMissed: false);

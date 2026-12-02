@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
@@ -13,6 +13,7 @@ import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/views/home/home_screen.dart';
+import 'package:vault_trip/theme/legacy_material_bridge.dart';
 
 class _FakeNotes extends ParsedNotesNotifier {
   final List<ParsedNote> notes;
@@ -52,7 +53,7 @@ void main() {
           parsedNotesProvider.overrideWith(() => _FakeNotes([note])),
           builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
         ],
-        child: MaterialApp(home: HomeScreen(clock: () => now)),
+        child: MaterialApp(builder: legacyMaterialBridge, home: HomeScreen(clock: () => now)),
       ),
     );
     await tester.pumpAndSettle();
@@ -92,7 +93,7 @@ void main() {
           parsedNotesProvider.overrideWith(() => _FakeNotes(const [])),
           builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
         ],
-        child: const MaterialApp(home: HomeScreen()),
+        child: const MaterialApp(builder: legacyMaterialBridge, home: HomeScreen()),
       ),
     );
     await tester.pumpAndSettle();

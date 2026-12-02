@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/utils/number_format.dart';

@@ -35,9 +35,12 @@ class SettingsNotifier extends AsyncNotifier<SettingsState> {
   /// 取消時回傳 null。
   Future<String?> pickFolder() async {
     if (Platform.isAndroid) return const SafPlatform().pickDirectory();
-    return FilePicker.platform.getDirectoryPath(
+    // pickDirectory() 回傳 Uri；這裡只在桌面開發使用，需要的是一般路徑。
+    // ignore: deprecated_member_use
+    return FilePicker.getDirectoryPath(
       dialogTitle: '選擇資料夾',
-      lockParentWindow: true,
+      windowsOptions: const WindowsOptions(lockParentWindow: true),
+      linuxOptions: const LinuxOptions(lockParentWindow: true),
     );
   }
 

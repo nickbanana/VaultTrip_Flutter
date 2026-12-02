@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/item_views.dart';
@@ -11,6 +11,7 @@ import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
+import 'package:vault_trip/theme/legacy_material_bridge.dart';
 
 const _builtInPath = 'assets/schemas/trip_schema_v1.yml';
 const _sampleDir = 'test/fixtures/sample_trip';
@@ -317,7 +318,7 @@ void main() {
               (ref) => VaultLinkIndex(filePaths: const []),
             ),
           ],
-          child: MaterialApp(home: ItineraryDetailScreen(note: note)),
+          child: MaterialApp(builder: legacyMaterialBridge, home: ItineraryDetailScreen(note: note)),
         ),
       );
       await tester.pumpAndSettle();

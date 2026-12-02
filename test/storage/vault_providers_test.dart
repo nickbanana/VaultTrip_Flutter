@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +13,7 @@ import 'package:vault_trip/services/storage/io_vault_storage.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/views/vault_browser/vault_browser_screen.dart';
+import 'package:vault_trip/theme/legacy_material_bridge.dart';
 
 class _FakeSettings extends SettingsNotifier {
   final String? vaultPath;
@@ -115,7 +116,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: _overrides(vault.path),
-          child: const MaterialApp(home: VaultBrowserScreen()),
+          child: const MaterialApp(builder: legacyMaterialBridge, home: VaultBrowserScreen()),
         ),
       );
       await settle(tester);

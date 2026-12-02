@@ -1,6 +1,6 @@
 // ignore_for_file: depend_on_referenced_packages
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
@@ -10,6 +10,7 @@ import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 import 'package:vault_trip/views/vault_browser/note_viewer_screen.dart';
 import 'package:visibility_detector/visibility_detector.dart';
+import 'package:vault_trip/theme/legacy_material_bridge.dart';
 
 // 筆記路徑一律是相對於旅途資料夾的路徑
 const overview = '00_總覽.md';
@@ -50,7 +51,7 @@ Future<void> pumpOverview(
           (ref, path) async => path == overview ? content : hotelContent,
         ),
       ],
-      child: const MaterialApp(home: NoteViewerScreen(filePath: overview)),
+      child: const MaterialApp(builder: legacyMaterialBridge, home: NoteViewerScreen(filePath: overview)),
     ),
   );
   await tester.pumpAndSettle();
@@ -159,7 +160,7 @@ void main() {
             (ref, path) async => content ?? (throw Exception('讀不到檔案')),
           ),
         ],
-        child: const MaterialApp(home: NoteViewerScreen(filePath: overview)),
+        child: const MaterialApp(builder: legacyMaterialBridge, home: NoteViewerScreen(filePath: overview)),
       ),
     );
     await tester.pumpAndSettle();

@@ -1,6 +1,6 @@
 // ignore_for_file: depend_on_referenced_packages
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +12,7 @@ import 'package:vault_trip/views/vault_browser/note_viewer_screen.dart';
 import 'package:vault_trip/widgets/markdown/scrollable_table.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 import 'package:visibility_detector/visibility_detector.dart';
+import 'package:vault_trip/theme/legacy_material_bridge.dart';
 
 const source = 'note.md';
 
@@ -46,7 +47,7 @@ Future<void> pumpMarkdown(
         noteByPathProvider.overrideWith((ref, path) async => null),
         noteContentProvider.overrideWith((ref, path) async => '目標內容'),
       ],
-      child: MaterialApp(
+      child: MaterialApp(builder: legacyMaterialBridge, 
         home: Scaffold(
           body: asBlock
               ? ListView(
@@ -105,7 +106,7 @@ void main() {
         expect(scrollable.position.maxScrollExtent, 0);
 
         await tester.pumpWidget(
-          MaterialApp(
+          MaterialApp(builder: legacyMaterialBridge, 
             home: Scaffold(
               body: ListView(
                 children: [MarkdownBlock(data: '$narrowTable\n\n結尾')],

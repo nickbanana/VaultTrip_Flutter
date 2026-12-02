@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/widgets/map/map_parts.dart';

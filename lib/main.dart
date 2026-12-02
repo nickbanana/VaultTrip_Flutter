@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/providers/theme_provider.dart';
 import 'package:vault_trip/theme/app_theme.dart';
@@ -7,6 +7,7 @@ import 'package:vault_trip/views/home/home_screen.dart';
 import 'package:vault_trip/views/itinerary/itinerary_list_screen.dart';
 import 'package:vault_trip/views/location/location_list_screen.dart';
 import 'package:vault_trip/views/settings/settings_screen.dart';
+import 'package:vault_trip/theme/legacy_material_bridge.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +31,7 @@ class MyApp extends ConsumerWidget {
       themeMode: mode.materialThemeMode,
       theme: buildLightTheme(),
       darkTheme: buildDarkTheme(amoled: mode == AppThemeMode.amoled),
+      builder: legacyMaterialBridge,
       home: const MainPage(),
     );
   }

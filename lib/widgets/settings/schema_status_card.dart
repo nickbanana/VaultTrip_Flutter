@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 
 /// 顯示目前使用哪一份 schema，並在旅途資料夾缺少 schema.yml 時提供建立按鈕

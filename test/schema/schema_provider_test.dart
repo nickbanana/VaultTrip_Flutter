@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -13,6 +13,7 @@ import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/views/settings/settings_screen.dart';
 import 'package:vault_trip/widgets/settings/schema_status_card.dart';
+import 'package:vault_trip/theme/legacy_material_bridge.dart';
 
 const _builtInPath = 'assets/schemas/trip_schema_v1.yml';
 const _legacyDir = 'test/fixtures/legacy_templates';
@@ -200,7 +201,7 @@ void main() {
       bool hasVault = true,
       VoidCallback? onCreate,
     }) => tester.pumpWidget(
-      MaterialApp(
+      MaterialApp(builder: legacyMaterialBridge, 
         home: Scaffold(
           body: SchemaStatusCard(
             status: status,
@@ -271,7 +272,7 @@ void main() {
               (ref) async => _read(_builtInPath),
             ),
           ],
-          child: const MaterialApp(home: SettingsScreen()),
+          child: const MaterialApp(builder: legacyMaterialBridge, home: SettingsScreen()),
         ),
       );
       // 真實的檔案 IO 不會跟著假時鐘前進：讓它跑完再重繪。
