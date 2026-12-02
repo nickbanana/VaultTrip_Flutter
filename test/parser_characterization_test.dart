@@ -30,8 +30,16 @@ void main() {
       expect(parse('## 📋 行程概要\n### 📆 2025/03/01（六）\n'), isA<ItineraryNote>());
     });
 
-    test('H2 以景點清單的 emoji 開頭 → 景點清單筆記', () {
+    test('有放景點的區塊標題 → 景點清單筆記', () {
       expect(parse('## 🏨 住宿\n### 飯店\n'), isA<LocationNote>());
+    });
+
+    test('剛建立、還沒有景點的空區塊也算景點清單', () {
+      expect(parse('# 東京\r\n## 🛍️ 購物重點\r\n'), isA<LocationNote>());
+    });
+
+    test('只有相同 emoji、標題不同 → 一般筆記', () {
+      expect(parse('## 🏨 住宿比較\n### 飯店\n'), isA<GenericNote>());
     });
 
     test('都不符合 → 一般筆記，保留原文', () {
@@ -46,10 +54,9 @@ void main() {
       );
     });
 
-    test('現況：一般筆記只要有 H2 以景點清單的 emoji 開頭（如 📝），就被當成景點清單', () {
-      final note = parse('# 隨手記\n## 📝 想法\n內容\n');
-      expect(note, isA<LocationNote>());
-      expect((note as LocationNote).data, {'📝 想法': '內容'});
+    test('自由文字區塊（📝 備註）不算 → 一般筆記', () {
+      expect(parse('# 隨手記\n## 📝 想法\n內容\n'), isA<GenericNote>());
+      expect(parse('## 📝 備註\n內容\n'), isA<GenericNote>());
     });
   });
 

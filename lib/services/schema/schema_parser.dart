@@ -20,9 +20,11 @@ class SchemaParser {
     schema.placeItem,
     identityKey: schema.placeItem.roles[ItemRole.placeId]?.firstOrNull,
   );
-  late final RegExp? _placeListFingerprint = _headingFingerprint(
-    schema.placeList,
-  );
+  /// 景點清單裡「放景點」的區塊標題
+  late final Set<String> _placeHeadings = {
+    for (final section in schema.placeList.sections)
+      if (section.hasItems) section.heading,
+  };
 
   SchemaParser(this.schema);
 
@@ -30,7 +32,7 @@ class SchemaParser {
   ParsedNote parse({required String filePath, required String content}) {
     final title = parseTitle(content, p.basenameWithoutExtension(filePath));
 
-    // 行程：內容裡有單日標題；景點清單：有 H2 以景點清單區塊的 emoji 開頭
+    // 行程：內容裡有單日標題；景點清單：有 H2 與放景點的區塊同名
     if (_dayItem.header.hasMatch(content)) {
       return ItineraryNote(
         filePath: filePath,
@@ -38,7 +40,7 @@ class SchemaParser {
         data: _parseSections(content, schema.itinerary, _dayItem),
       );
     }
-    if (_placeListFingerprint?.hasMatch(content) ?? false) {
+    if (_hasPlaceSection(content)) {
       return LocationNote(
         filePath: filePath,
         title: title,
@@ -53,18 +55,12 @@ class SchemaParser {
     return h1Match?.group(1)?.trim() ?? fallback;
   }
 
-  /// 景點清單的辨識：H2 標題的第一個字元（emoji）集合。
-  /// 例如 `^##\s*(🏨|🗺|🛍)`。沒有任何區塊時回傳 null（永遠不符合）。
-  static RegExp? _headingFingerprint(NoteSchema note) {
-    final fingerprints = <String>{
-      for (final section in note.sections)
-        if (section.heading.trim().isNotEmpty)
-          String.fromCharCode(section.heading.trim().runes.first),
-    };
-    if (fingerprints.isEmpty) return null;
-    final joined = fingerprints.map(RegExp.escape).join('|');
-    return RegExp('^##\\s*($joined)', multiLine: true);
-  }
+  /// 景點清單的辨識：整個 H2 標題相同才算（與區塊解析用同一套規則）。
+  /// 自由文字區塊（如「📝 備註」）不算，一般筆記也常用這類標題。
+  bool _hasPlaceSection(String content) => content.split('\n').any((line) {
+    final h2 = _h2.firstMatch(line.trim());
+    return h2 != null && _placeHeadings.contains(h2.group(1)!.trim());
+  });
 
   // ---------------------------------------------------------------
   // 區塊與項目的逐行解析
