@@ -147,6 +147,15 @@ void main() {
     }
   });
 
+  test('預算與 App 讀取規則一致：接受千分位，拒絕非有限數字', () {
+    String? check(String budget) =>
+        validatePlaceValues(_schema.placeItem, {'景點名稱': '乙', '預算': budget});
+    expect(check('1,000'), isNull);
+    for (final bad in ['NaN', 'Infinity', '1e400']) {
+      expect(check(bad), isNotNull, reason: bad);
+    }
+  });
+
   test('不合法的值：validatePlaceValues 回報、insertPlaceItem 丟例外', () {
     final bad = <Map<String, String>>[
       {'景點名稱': '   '},

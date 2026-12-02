@@ -72,7 +72,9 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
           }
           values[field.keys[0]] = parsed?.latitude ?? '';
           values[field.keys[1]] = parsed?.longitude ?? '';
-        case FieldType.text || FieldType.link || FieldType.number:
+        case FieldType.link:
+          values[key] = cleanLinkInput(text(key));
+        case FieldType.text || FieldType.number:
           values[key] = text(key);
       }
     }

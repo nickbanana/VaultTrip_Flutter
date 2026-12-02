@@ -1,3 +1,4 @@
+import '../../models/budget.dart';
 import '../../models/vault_schema.dart';
 
 /// 無法把景點插入筆記（區塊不存在、欄位值會破壞結構…）
@@ -42,7 +43,9 @@ String? validatePlaceValues(ItemSchema item, Map<String, String> values) {
           return '${field.label}的換行內容不可以 # 開頭或寫成欄位行';
         }
       }
-      if (field.type == FieldType.number && num.tryParse(value) == null) {
+      // 與預算合計用同一套讀法（接受千分位）；NaN、Infinity 會讓金額顯示出錯
+      if (field.type == FieldType.number &&
+          !(parseAmount(value)?.isFinite ?? false)) {
         return '${field.label}要是數字';
       }
     }

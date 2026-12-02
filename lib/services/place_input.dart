@@ -23,6 +23,16 @@ final _plainCoordinates = RegExp(
   );
 }
 
+/// 連結欄位的內容：貼上分享的整段文字時只留網址。
+/// Markdown 連結、wikilink 與不含網址的文字原樣保留。
+///
+/// 單行輸入框會直接刪掉換行，所以網址前面可能緊貼著名稱。
+String cleanLinkInput(String input) {
+  final text = input.trim();
+  if (text.startsWith('[')) return text;
+  return RegExp(r'https?://\S+').firstMatch(text)?.group(0) ?? text;
+}
+
 /// 網址裡的 `query_place_id`；沒有回傳 null
 String? placeIdFromUrl(String input) =>
     RegExp(r'[?&]query_place_id=([A-Za-z0-9_-]+)').firstMatch(input)?.group(1);

@@ -155,6 +155,17 @@ void main() {
     expect(file.readAsStringSync(), contains('- 地圖ID：ChIJ_n'));
   });
 
+  testWidgets('網址欄貼上分享的整段文字：只存網址', (tester) async {
+    await openForm(tester);
+    await tester.enterText(input(_name), '新景點');
+    await tester.enterText(input(_url), '淺草寺\nhttps://maps.app.goo.gl/abc');
+    await save(tester);
+    expect(
+      file.readAsStringSync(),
+      contains('- 網址：https://maps.app.goo.gl/abc\n'),
+    );
+  });
+
   testWidgets('重複地圖ID先詢問', (tester) async {
     await openForm(tester);
     await tester.enterText(input(_name), '新景點');
