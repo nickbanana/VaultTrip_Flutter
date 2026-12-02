@@ -11,6 +11,7 @@
 - SAF 儲存實作：以使用者選的資料夾存取，授權持久化，已在實機驗證（設計筆記 §7）。
 - 首次引導：空資料夾建立 schema 與範例、既有資料夾顯示辨識結果（設計筆記 §7）。
 - 首頁顯示今天與明天的行程。
+- 外觀設定：以 `ColorScheme.fromSeed` 配色，設定頁可選跟隨系統／淺色／深色／純黑（AMOLED）。
 
 ## 1. 手機端獨立編輯／新增（優先）
 
@@ -88,7 +89,6 @@ ACTION_SEND (text/plain)
 
 - 路徑安排。
 - 預算、預約欄位在編輯 UI 的呈現。
-- 主題設定：目前寫死深色（`ThemeMode.dark`），且用 `ThemeData.dark()` 的預設配色，背景約 `#121212`，並非純黑。改為 `ColorScheme.fromSeed`，並在設定頁提供「淺色／深色／純黑（AMOLED）／跟隨系統」。純黑以 `surface` 與 `scaffoldBackgroundColor` 覆寫為黑；卡片、導覽列用的 `surfaceContainer*` 是否也轉黑要看層次是否足夠，全黑時需補邊框或分隔線。
 - 遠期項目（多旅途管理、景點拆單檔、匯出 KML／CSV、衝突偵測、上架）見設計筆記 §12。
 - 行程月曆的 weekly／daily 檢視（GitHub issue #1 的 advanced）；需要行程資料先有「小時」的粒度。月曆目前讀單日標題固定的 `年`、`月`、`日` key，之後可改由 schema 指定日期角色。
 

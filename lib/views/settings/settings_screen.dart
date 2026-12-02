@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/providers/theme_provider.dart';
+import 'package:vault_trip/theme/app_theme.dart';
 import 'package:vault_trip/services/storage/vault_location.dart';
 import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
 import 'package:vault_trip/widgets/settings/path_container.dart';
@@ -87,6 +89,24 @@ class SettingsScreen extends ConsumerWidget {
                         settingsNotifier.clearVaultPath();
                       },
                     ),
+                  ],
+                ),
+                const Divider(height: 16),
+                const Text(
+                  '外觀',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final mode in AppThemeMode.values)
+                      ChoiceChip(
+                        label: Text(mode.label),
+                        selected: ref.watch(themeProvider) == mode,
+                        onSelected: (_) =>
+                            ref.read(themeProvider.notifier).select(mode),
+                      ),
                   ],
                 ),
                 const Divider(height: 16),
