@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/models/place_proximity.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
@@ -86,13 +86,21 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
     return values;
   }
 
-  bool _isDuplicate(ItemSchema item, String placeId) =>
-      placeId.isNotEmpty &&
-      widget.note.data.values.whereType<List>().any(
-        (items) => items.cast<Map<String, dynamic>>().any(
-          (data) => PlaceItemView(item, data).placeId == placeId,
-        ),
-      );
+  bool _isDuplicate(ItemSchema item, Map<String, String> values) {
+    String value(String? key) => values[key] ?? '';
+    final keys = item.roles[ItemRole.coordinates];
+    final lat = double.tryParse(value(keys?[0]));
+    final lng = double.tryParse(value(keys?[1]));
+    return isLikelyDuplicate(
+      widget.note,
+      item,
+      name: value(item.roles[ItemRole.name]?.first),
+      placeId: value(item.roles[ItemRole.placeId]?.first),
+      point: lat == null || lng == null
+          ? null
+          : (latitude: lat, longitude: lng),
+    );
+  }
 
   Future<bool> _confirmDuplicate() async =>
       await showDialog<bool>(
@@ -122,10 +130,7 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
       final error = validatePlaceValues(item, values);
       if (error != null) throw PlaceInsertException(error);
 
-      final idKey = item.roles[ItemRole.placeId]?.first;
-      if (idKey != null &&
-          _isDuplicate(item, values[idKey]!) &&
-          !await _confirmDuplicate()) {
+      if (_isDuplicate(item, values) && !await _confirmDuplicate()) {
         return;
       }
       if (!mounted) return;

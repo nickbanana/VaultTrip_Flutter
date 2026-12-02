@@ -182,6 +182,14 @@ void main() {
     expect(file.readAsStringSync(), contains('### 新景點'));
   });
 
+  testWidgets('同名的景點先詢問', (tester) async {
+    await openForm(tester);
+    await tester.enterText(input(_name), '舊景點');
+    await save(tester);
+    expect(find.text('清單裡已經有這個地點'), findsOneWidget);
+    expect(file.readAsStringSync(), _original);
+  });
+
   testWidgets('連點儲存只新增一筆', (tester) async {
     await openForm(tester);
     await tester.enterText(input(_name), '新景點');
