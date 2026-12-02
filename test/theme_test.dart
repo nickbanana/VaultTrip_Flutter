@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vault_trip/providers/theme_provider.dart';
 import 'package:vault_trip/theme/app_theme.dart';
 
 void main() {
@@ -27,5 +29,21 @@ void main() {
     final dark = buildDarkTheme();
     expect(dark.colorScheme.surface, isNot(Colors.black));
     expect(dark.scaffoldBackgroundColor, isNot(Colors.black));
+  });
+
+  test('外觀的初始值由啟動時讀到的設定帶入', () {
+    final container = ProviderContainer(
+      overrides: [
+        initialThemeModeProvider.overrideWithValue(AppThemeMode.amoled),
+      ],
+    );
+    addTearDown(container.dispose);
+    expect(container.read(themeProvider), AppThemeMode.amoled);
+  });
+
+  test('沒有帶入時預設深色', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect(container.read(themeProvider), AppThemeMode.dark);
   });
 }

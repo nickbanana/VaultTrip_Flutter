@@ -3,32 +3,33 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vault_trip/theme/app_theme.dart';
 
-/// 外觀設定。啟動時先用預設（深色），讀到儲存的值後再更新；
-/// 讀取期間使用者若已手動選擇，以使用者的選擇為準。
-class ThemeNotifier extends Notifier<AppThemeMode> {
-  static const String _key = 'theme_mode';
-  bool _chosen = false;
+const String _themeModeKey = 'theme_mode';
 
-  @override
-  AppThemeMode build() {
-    _load();
+/// 讀取儲存的外觀設定；沒有或讀取失敗時回傳深色。
+/// 在 `runApp` 之前呼叫，讓第一個畫面就是正確的外觀，不會先閃一下預設值。
+Future<AppThemeMode> loadSavedThemeMode() async {
+  try {
+    final saved = await SharedPreferencesAsync().getString(_themeModeKey);
+    return AppThemeMode.fromStorage(saved);
+  } catch (e) {
+    debugPrint('讀取外觀設定失敗：$e');
     return AppThemeMode.dark;
   }
+}
 
-  Future<void> _load() async {
-    try {
-      final saved = await SharedPreferencesAsync().getString(_key);
-      if (!_chosen && saved != null) state = AppThemeMode.fromStorage(saved);
-    } catch (e) {
-      debugPrint('讀取外觀設定失敗：$e');
-    }
-  }
+/// 啟動時讀到的外觀；由 `main()` 以 override 帶入，測試不帶入則為深色。
+final initialThemeModeProvider = Provider<AppThemeMode>(
+  (ref) => AppThemeMode.dark,
+);
+
+class ThemeNotifier extends Notifier<AppThemeMode> {
+  @override
+  AppThemeMode build() => ref.read(initialThemeModeProvider);
 
   Future<void> select(AppThemeMode mode) async {
-    _chosen = true;
     state = mode;
     try {
-      await SharedPreferencesAsync().setString(_key, mode.storageValue);
+      await SharedPreferencesAsync().setString(_themeModeKey, mode.storageValue);
     } catch (e) {
       debugPrint('儲存外觀設定失敗：$e');
     }

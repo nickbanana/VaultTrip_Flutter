@@ -8,8 +8,15 @@ import 'package:vault_trip/views/itinerary/itinerary_list_screen.dart';
 import 'package:vault_trip/views/location/location_list_screen.dart';
 import 'package:vault_trip/views/settings/settings_screen.dart';
 
-void main() {
-  runApp(ProviderScope(child: MyApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final themeMode = await loadSavedThemeMode();
+  runApp(
+    ProviderScope(
+      overrides: [initialThemeModeProvider.overrideWithValue(themeMode)],
+      child: MyApp(),
+    ),
+  );
 }
 
 class MyApp extends ConsumerWidget {
