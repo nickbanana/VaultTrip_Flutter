@@ -5,12 +5,12 @@ import 'package:vault_trip/providers/theme_provider.dart';
 import 'package:vault_trip/theme/app_theme.dart';
 
 void main() {
-  test('儲存值對照，未知或空值退回深色', () {
+  test('儲存值對照，未知或空值退回跟隨系統', () {
     for (final m in AppThemeMode.values) {
       expect(AppThemeMode.fromStorage(m.storageValue), m);
     }
-    expect(AppThemeMode.fromStorage(null), AppThemeMode.dark);
-    expect(AppThemeMode.fromStorage('???'), AppThemeMode.dark);
+    expect(AppThemeMode.fromStorage(null), AppThemeMode.system);
+    expect(AppThemeMode.fromStorage('???'), AppThemeMode.system);
   });
 
   test('純黑與深色都使用 Material 的深色模式', () {
@@ -41,9 +41,9 @@ void main() {
     expect(container.read(themeProvider), AppThemeMode.amoled);
   });
 
-  test('沒有帶入時預設深色', () {
+  test('沒有帶入時預設跟隨系統', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    expect(container.read(themeProvider), AppThemeMode.dark);
+    expect(container.read(themeProvider), AppThemeMode.system);
   });
 }

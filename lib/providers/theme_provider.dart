@@ -5,7 +5,7 @@ import 'package:vault_trip/theme/app_theme.dart';
 
 const String _themeModeKey = 'theme_mode';
 
-/// 讀取儲存的外觀設定；沒有或讀取失敗時回傳深色。
+/// 讀取儲存的外觀設定；沒有或讀取失敗時回傳「跟隨系統」。
 /// 在 `runApp` 之前呼叫，讓第一個畫面就是正確的外觀，不會先閃一下預設值。
 Future<AppThemeMode> loadSavedThemeMode() async {
   try {
@@ -13,13 +13,13 @@ Future<AppThemeMode> loadSavedThemeMode() async {
     return AppThemeMode.fromStorage(saved);
   } catch (e) {
     debugPrint('讀取外觀設定失敗：$e');
-    return AppThemeMode.dark;
+    return AppThemeMode.system;
   }
 }
 
-/// 啟動時讀到的外觀；由 `main()` 以 override 帶入，測試不帶入則為深色。
+/// 啟動時讀到的外觀；由 `main()` 以 override 帶入，測試不帶入則為「跟隨系統」。
 final initialThemeModeProvider = Provider<AppThemeMode>(
-  (ref) => AppThemeMode.dark,
+  (ref) => AppThemeMode.system,
 );
 
 class ThemeNotifier extends Notifier<AppThemeMode> {

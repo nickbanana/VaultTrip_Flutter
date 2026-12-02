@@ -24,7 +24,7 @@ enum AppThemeMode {
   static AppThemeMode fromStorage(String? value) {
     return AppThemeMode.values.firstWhere(
       (m) => m.storageValue == value,
-      orElse: () => AppThemeMode.dark,
+      orElse: () => AppThemeMode.system,
     );
   }
 
