@@ -49,28 +49,28 @@ class MainPageState extends State<MainPage> {
       bottomNavigationBar: NavigationBar(
         destinations: [
           NavigationDestination(
-            icon: Icon(Icons.home),
-            selectedIcon: Icon(Icons.home_outlined),
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
             label: '首頁',
           ),
           NavigationDestination(
-            icon: Icon(Icons.calendar_today),
-            selectedIcon: Icon(Icons.calendar_today_outlined),
+            icon: Icon(Icons.calendar_today_outlined),
+            selectedIcon: Icon(Icons.calendar_today),
             label: '行程導覽',
           ),
           NavigationDestination(
-            icon: Icon(Icons.map),
-            selectedIcon: Icon(Icons.map_outlined),
+            icon: Icon(Icons.map_outlined),
+            selectedIcon: Icon(Icons.map),
             label: '景點導覽',
           ),
           NavigationDestination(
-            icon: Icon(Icons.notes),
-            selectedIcon: Icon(Icons.notes_outlined),
+            icon: Icon(Icons.notes_outlined),
+            selectedIcon: Icon(Icons.notes),
             label: '筆記瀏覽',
           ),
           NavigationDestination(
-            icon: Icon(Icons.settings),
-            selectedIcon: Icon(Icons.settings_outlined),
+            icon: Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings),
             label: '設定',
           ),
         ],

@@ -30,7 +30,6 @@ class MarkdownParserService {
       rules: [], // 它本身沒有 H2/H3 規則
       itemHeaderTemplate: locationItemRegex['itemHeaderTemplate'],
       itemBodyTemplates: locationItemRegex['itemBodyTemplates'],
-      // itemBodyKeywords: locationItemRegex['itemBodyKeywords'],
     );
 
     // 2. 分析景點清單模板
@@ -55,7 +54,6 @@ class MarkdownParserService {
       rules: [],
       itemHeaderTemplate: dayItemRegex['itemHeaderTemplate'],
       itemBodyTemplates: dayItemRegex['itemBodyTemplates'],
-      // itemBodyKeywords: dayItemRegex['itemBodyKeywords'],
     );
 
     // 4. 分析行程模板
@@ -152,7 +150,6 @@ class MarkdownParserService {
           orElse: () => ParsingRule(level: 2, key: currentH2Key!),
         );
       } else if (h3Match != null) {
-        // 【核心修正】在主迴圈中直接處理 H3
         commitCurrentItem(); // 提交上一個子項目
         currentItemData = {};
         for (int i = 0; i < h3HeaderTemplate!.placeholders.length; i++) {
@@ -161,7 +158,6 @@ class MarkdownParserService {
           currentItemData![key] = value;
         }
       } else if (currentItemData != null && subTemplate != null) {
-        // --- 【你選中程式碼的最終修正版】 ---
         bool lineMatched = false;
         // 檢查子模板是否有「結構化」的內容行規則
         if (subTemplate.itemBodyTemplates.isNotEmpty) {
@@ -187,12 +183,7 @@ class MarkdownParserService {
             currentItemContentLines.add(line);
         }
       } else if (currentH2Key != null) {
-        // 既不是 H2 也不是 H3，是內容行
-        // if (currentItemData != null) {
-          // 如果當前正在處理一個子項目，內容就屬於它
-          // currentItemContentLines.add(line);
-        // }
-        // 否則，內容屬於當前的 H2 區塊
+        // 既不是 H2 也不是 H3，也不屬於子項目：內容屬於當前的 H2 區塊
         currentBlockContent.add(line);
       }
     }
@@ -292,7 +283,6 @@ class MarkdownParserService {
         final key = h2Match.group(1)!.trim();
         String? detectedSubTemplateName;
 
-        // --- 【核心修正】 ---
         // 找到 H2 標題後，開始向前掃描尋找 placeholder
         for (int j = i + 1; j < lines.length; j++) {
           final nextLine = lines[j].trim();
@@ -311,7 +301,6 @@ class MarkdownParserService {
           // 因為 placeholder 必須是 H2 後的第一個有意義的內容
           break;
         }
-        // --- 【修正結束】 ---
 
         rules.add(
           ParsingRule(
@@ -337,7 +326,6 @@ class MarkdownParserService {
     final headerTemplate = createLineTemplate(header);
 
     // 2. 分析內容 (剩餘行)
-    // final Map<String, String> bodyKeywords = {};
     final List<LineTemplate> bodyTemplates = [];
     for (int i = 1; i < lines.length; i++) {
       final line = lines[i];
@@ -347,7 +335,6 @@ class MarkdownParserService {
 
     return {
       'itemHeaderTemplate': headerTemplate,
-      // 'itemBodyKeywords': bodyKeywords,
       'itemBodyTemplates': bodyTemplates,
     };
   }
@@ -367,7 +354,7 @@ class MarkdownParserService {
     // 3. 對每一個靜態文字片段進行轉義，以防其中包含 RegExp 的特殊字元
     final escapedParts = parts.map((part) => RegExp.escape(part)).toList();
 
-    // 4. 【核心修正】重新組合
+    // 4. 重新組合
     var regexString = '^';
     for (int i = 0; i < escapedParts.length; i++) {
       regexString += escapedParts[i];
