@@ -1,5 +1,4 @@
 import '../../models/vault_schema.dart';
-import '../markdown_parser_service.dart';
 
 /// 舊版的模板檔（含 `{{…}}` placeholder）仍可能留在資料夾裡。
 /// 它們不是旅途內容，不應該被當成行程或景點筆記。
@@ -18,7 +17,7 @@ class TemplateFileDetector {
         ...field.keys,
     };
     return {
-      '{{${MarkdownParserService.multiEntityPrefixPlaceholder}',
+      '{{多筆',
       for (final key in keys) '{{$key}}',
     };
   }

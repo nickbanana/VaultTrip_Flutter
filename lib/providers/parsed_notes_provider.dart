@@ -1,14 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
-import 'package:vault_trip/models/parsing_models.dart';
+import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/all_vault_files_provider.dart';
 import 'package:vault_trip/providers/note_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
-import 'package:vault_trip/providers/template_provider.dart';
-import 'package:vault_trip/services/markdown_parser_service.dart';
+import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/schema/template_file_detector.dart';
 
 class ParsedNotesState {
@@ -32,9 +31,8 @@ class ParsedNotesState {
 Future<List<ParsedNote>> parseAllNotesInIsolate(
   Map<String, dynamic> args,
 ) async {
-  final service = MarkdownParserService(); // 在 Isolate 中建立新的實例
   final contents = args['contents'] as Map<String, String>;
-  final allBlueprints = args['allBlueprints'] as Map<String, TemplateBlueprint>;
+  final parser = SchemaParser(args['schema'] as VaultSchema); // 在 Isolate 中建立
   final templateMarkers = args['templateMarkers'] as Set<String>;
   const detector = TemplateFileDetector();
   final List<ParsedNote> parsedNotes = [];
@@ -43,11 +41,7 @@ Future<List<ParsedNote>> parseAllNotesInIsolate(
       continue; // 舊版模板檔不是旅途內容
     }
     parsedNotes.add(
-      service.parseContent(
-        filePath: entry.key,
-        content: entry.value,
-        allBlueprints: allBlueprints,
-      ),
+      parser.parse(filePath: entry.key, content: entry.value),
     );
   }
   return parsedNotes;
@@ -57,7 +51,6 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
   @override
   Future<ParsedNotesState> build() async {
     final allFiles = await ref.watch(allVaultFilesProvider.future);
-    final allBlueprints = await ref.watch(templateProvider.future);
     final schemaStatus = await ref.watch(schemaStatusProvider.future);
     final storage = await ref.watch(vaultStorageProvider.future);
 
@@ -76,7 +69,7 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
 
     final parsedNotes = await compute(parseAllNotesInIsolate, {
       'contents': contents,
-      'allBlueprints': allBlueprints,
+      'schema': schemaStatus.schema,
       'templateMarkers': const TemplateFileDetector().markersOf(
         schemaStatus.schema,
       ),

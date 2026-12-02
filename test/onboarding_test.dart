@@ -3,10 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
-import 'package:vault_trip/services/markdown_parser_service.dart';
 import 'package:vault_trip/services/onboarding/trip_onboarding.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
-import 'package:vault_trip/services/schema/schema_template_adapter.dart';
+import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/storage/io_vault_storage.dart';
 
 void main() {
@@ -69,19 +68,11 @@ void main() {
 
     test('範例能被內建 schema 正確解析（行程 2 天、景點含預算與預約）', () async {
       await createTripScaffold(storage, schemaSource: schemaSource, now: now);
-      final service = MarkdownParserService();
-      final generated = const SchemaTemplateAdapter().toTemplates(schema);
-      final blueprints = service.analyzeTemplates(
-        itineraryTplContent: generated.itinerary,
-        itineraryDayTplContent: generated.itineraryDay,
-        locationListTplContent: generated.locationList,
-        locationItemTplContent: generated.locationItem,
-      );
+      final parser = SchemaParser(schema);
 
-      final itinerary = service.parseContent(
+      final itinerary = parser.parse(
         filePath: sampleItineraryPath,
         content: await storage.readString(sampleItineraryPath),
-        allBlueprints: blueprints,
       );
       expect(itinerary, isA<ItineraryNote>());
       final days = (itinerary as ItineraryNote).data.values
@@ -95,10 +86,9 @@ void main() {
         '### 📆 2030/02/07（四）',
       ]);
 
-      final places = service.parseContent(
+      final places = parser.parse(
         filePath: samplePlacesPath,
         content: await storage.readString(samplePlacesPath),
-        allBlueprints: blueprints,
       );
       expect(places, isA<LocationNote>());
       final items = (places as LocationNote).data.values

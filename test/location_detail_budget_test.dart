@@ -6,9 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
-import 'package:vault_trip/services/markdown_parser_service.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
-import 'package:vault_trip/services/schema/schema_template_adapter.dart';
+import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/views/location/location_detail_screen.dart';
 
@@ -18,23 +17,12 @@ class _FakeSettings extends SettingsNotifier {
 }
 
 void main() {
-  final service = MarkdownParserService();
   final schemaSource = File('assets/schemas/trip_schema_v1.yml').readAsStringSync();
-  final generated = const SchemaTemplateAdapter().toTemplates(
-    SchemaLoader().parse(schemaSource),
-  );
-  final blueprints = service.analyzeTemplates(
-    itineraryTplContent: generated.itinerary,
-    itineraryDayTplContent: generated.itineraryDay,
-    locationListTplContent: generated.locationList,
-    locationItemTplContent: generated.locationItem,
-  );
   // 示範飯店 12000（已預約）、示範神社（無預算）、舊格式景點（無預算）
-  final note = service.parseContent(
+  final note = SchemaParser(SchemaLoader().parse(schemaSource)).parse(
     filePath: 'location_list_budget_sample.md',
     content: File('test/fixtures/sample_trip/location_list_budget_sample.md')
         .readAsStringSync(),
-    allBlueprints: blueprints,
   ) as LocationNote;
 
   Future<void> pumpDetail(WidgetTester tester) async {

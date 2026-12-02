@@ -2,64 +2,19 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
-import 'package:vault_trip/models/parsing_models.dart';
 import 'package:vault_trip/models/vault_schema.dart';
-import 'package:vault_trip/services/markdown_parser_service.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
-import 'package:vault_trip/services/schema/schema_template_adapter.dart';
+import 'package:vault_trip/services/schema/schema_parser.dart';
 
-// 與舊四份模板完全等價的 schema（凍結的副本，用來證明轉接機制正確）
+// 與舊版四份模板等價的 schema（凍結的副本）：確保舊格式的旅途資料夾持續可用
 const _schemaPath = 'test/fixtures/schemas/legacy_equivalent.yml';
-const _legacyDir = 'test/fixtures/legacy_templates';
 const _sampleDir = 'test/fixtures/sample_trip';
 
 String _read(String path) => File(path).readAsStringSync();
 
-/// 比較「有內容的行」：忽略空行與行尾空白
-List<String> _contentLines(String text) => text
-    .split('\n')
-    .map((l) => l.trimRight())
-    .where((l) => l.isNotEmpty)
-    .toList();
-
-String? _lineTemplate(LineTemplate? t) =>
-    t == null ? null : '${t.regex.pattern} | ${t.placeholders.join(',')}';
-
-String _rule(ParsingRule r) => '${r.level}|${r.key}|${r.subTemplateName}';
-
-void _expectSameBlueprint(TemplateBlueprint actual, TemplateBlueprint expected) {
-  expect(actual.name, expected.name);
-  expect(actual.rules.map(_rule).toList(), expected.rules.map(_rule).toList());
-  expect(
-    _lineTemplate(actual.itemHeaderTemplate),
-    _lineTemplate(expected.itemHeaderTemplate),
-  );
-  expect(actual.fingerprintRegex?.pattern, expected.fingerprintRegex?.pattern);
-  expect(
-    actual.itemBodyTemplates.map(_lineTemplate).toList(),
-    expected.itemBodyTemplates.map(_lineTemplate).toList(),
-  );
-}
-
 void main() {
-  final service = MarkdownParserService();
   final schema = SchemaLoader().parse(_read(_schemaPath));
-  final generated = const SchemaTemplateAdapter().toTemplates(schema);
-
-  // 舊版：直接用四份模板檔
-  final legacyBlueprints = service.analyzeTemplates(
-    itineraryTplContent: _read('$_legacyDir/itinerary.md'),
-    itineraryDayTplContent: _read('$_legacyDir/itinerary_day.md'),
-    locationListTplContent: _read('$_legacyDir/location_list.md'),
-    locationItemTplContent: _read('$_legacyDir/location_item.md'),
-  );
-  // 新版：由 schema.yml 產生
-  final schemaBlueprints = service.analyzeTemplates(
-    itineraryTplContent: generated.itinerary,
-    itineraryDayTplContent: generated.itineraryDay,
-    locationListTplContent: generated.locationList,
-    locationItemTplContent: generated.locationItem,
-  );
+  final parser = SchemaParser(schema);
 
   group('等價 schema（凍結副本）', () {
     test('可以被載入，版本為 1', () {
@@ -77,76 +32,17 @@ void main() {
       expect(schema.placeItem.fields[3].type, FieldType.latlng);
       expect(schema.placeItem.fields[3].keys, ['緯度', '經度']);
     });
-
-    test('產生的四份模板與舊模板檔的有效內容逐行相同', () {
-      expect(
-        _contentLines(generated.itinerary),
-        _contentLines(_read('$_legacyDir/itinerary.md')),
-      );
-      expect(
-        _contentLines(generated.itineraryDay),
-        _contentLines(_read('$_legacyDir/itinerary_day.md')),
-      );
-      expect(
-        _contentLines(generated.locationList),
-        _contentLines(_read('$_legacyDir/location_list.md')),
-      );
-      expect(
-        _contentLines(generated.locationItem),
-        _contentLines(_read('$_legacyDir/location_item.md')),
-      );
-    });
   });
 
-  group('藍圖等價', () {
-    test('兩邊產生同一組藍圖', () {
-      expect(schemaBlueprints.keys.toSet(), legacyBlueprints.keys.toSet());
-      for (final name in legacyBlueprints.keys) {
-        _expectSameBlueprint(schemaBlueprints[name]!, legacyBlueprints[name]!);
-      }
-    });
-  });
-
-  group('解析等價（以虛構的範例筆記）', () {
-    Future<ParsedNote> parse(
-      String fileName,
-      Map<String, TemplateBlueprint> blueprints,
-    ) async => service.parseContent(
+  group('解析（以虛構的範例筆記）', () {
+    ParsedNote parse(String fileName) => parser.parse(
       filePath: fileName,
       content: _read('$_sampleDir/$fileName'),
-      allBlueprints: blueprints,
     );
 
-    test('行程筆記：兩邊解析結果完全相同', () async {
-      final legacy = await parse('itinerary_sample.md', legacyBlueprints);
-      final fromSchema = await parse('itinerary_sample.md', schemaBlueprints);
-
-      expect(legacy, isA<ItineraryNote>());
-      expect(fromSchema, isA<ItineraryNote>());
-      expect(
-        (fromSchema as ItineraryNote).data,
-        equals((legacy as ItineraryNote).data),
-      );
-    });
-
-    test('景點清單筆記：兩邊解析結果完全相同', () async {
-      final legacy = await parse('location_list_sample.md', legacyBlueprints);
-      final fromSchema = await parse(
-        'location_list_sample.md',
-        schemaBlueprints,
-      );
-
-      expect(legacy, isA<LocationNote>());
-      expect(fromSchema, isA<LocationNote>());
-      expect(
-        (fromSchema as LocationNote).data,
-        equals((legacy as LocationNote).data),
-      );
-    });
-
-    test('解析結果不是空的（避免測試空轉）：行程', () async {
+    test('行程筆記', () {
       final note =
-          await parse('itinerary_sample.md', schemaBlueprints) as ItineraryNote;
+          parse('itinerary_sample.md') as ItineraryNote;
       final days = note.data['📋 行程概要'] as List;
       expect(days.length, 2);
       final first = days.first as Map;
@@ -159,10 +55,9 @@ void main() {
       expect(note.data['✈️ 航班資訊'], '- 無');
     });
 
-    test('解析結果不是空的（避免測試空轉）：景點', () async {
+    test('景點清單筆記', () {
       final note =
-          await parse('location_list_sample.md', schemaBlueprints)
-              as LocationNote;
+          parse('location_list_sample.md') as LocationNote;
 
       final hotel = (note.data['🏨 住宿'] as List).single as Map;
       expect(hotel['景點名稱'], '示範飯店');

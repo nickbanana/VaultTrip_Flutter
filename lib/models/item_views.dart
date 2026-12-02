@@ -1,6 +1,6 @@
 import 'vault_schema.dart';
 import '../services/maps_url.dart';
-import '../services/markdown_parser_service.dart';
+import '../services/schema/schema_parser.dart';
 
 /// 經緯度
 typedef GeoPoint = ({double latitude, double longitude});
@@ -37,7 +37,7 @@ class PlaceItemView {
   bool get reserved => _text(ItemRole.reserved)?.trim().toLowerCase() == 'x';
 
   /// 項目標題底下、不屬於任何欄位的自由文字
-  String? get content => data[MarkdownParserService.itemContentKey]?.toString();
+  String? get content => data[SchemaParser.itemContentKey]?.toString();
 
   /// 由座標角色解析出的經緯度；缺漏或不是數字時為 null
   GeoPoint? get coordinates {
@@ -73,5 +73,5 @@ class DayItemView {
   );
 
   /// 日期標題底下的自由文字
-  String? get content => data[MarkdownParserService.itemContentKey] as String?;
+  String? get content => data[SchemaParser.itemContentKey] as String?;
 }

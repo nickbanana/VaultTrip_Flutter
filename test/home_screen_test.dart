@@ -10,9 +10,8 @@ import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/states/settings_state.dart';
-import 'package:vault_trip/services/markdown_parser_service.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
-import 'package:vault_trip/services/schema/schema_template_adapter.dart';
+import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/views/home/home_screen.dart';
 
 class _FakeNotes extends ParsedNotesNotifier {
@@ -36,21 +35,12 @@ class _NoVaultSettings extends SettingsNotifier {
 }
 
 void main() {
-  final service = MarkdownParserService();
   final schemaSource = File('assets/schemas/trip_schema_v1.yml').readAsStringSync();
   final schema = SchemaLoader().parse(schemaSource);
-  final generated = const SchemaTemplateAdapter().toTemplates(schema);
-  final blueprints = service.analyzeTemplates(
-    itineraryTplContent: generated.itinerary,
-    itineraryDayTplContent: generated.itineraryDay,
-    locationListTplContent: generated.locationList,
-    locationItemTplContent: generated.locationItem,
-  );
   // 範例行程只有 2025/03/01、2025/03/02 兩天
-  final note = service.parseContent(
+  final note = SchemaParser(schema).parse(
     filePath: 'itinerary_sample.md',
     content: File('test/fixtures/sample_trip/itinerary_sample.md').readAsStringSync(),
-    allBlueprints: blueprints,
   );
 
   Future<void> pumpHome(WidgetTester tester, DateTime now) async {

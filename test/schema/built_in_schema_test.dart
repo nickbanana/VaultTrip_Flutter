@@ -2,44 +2,21 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
-import 'package:vault_trip/models/parsing_models.dart';
 import 'package:vault_trip/models/vault_schema.dart';
-import 'package:vault_trip/services/markdown_parser_service.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
-import 'package:vault_trip/services/schema/schema_template_adapter.dart';
+import 'package:vault_trip/services/schema/schema_parser.dart';
 
 const _builtInPath = 'assets/schemas/trip_schema_v1.yml';
-const _legacyDir = 'test/fixtures/legacy_templates';
 const _sampleDir = 'test/fixtures/sample_trip';
 
 String _read(String path) => File(path).readAsStringSync();
 
 void main() {
-  final service = MarkdownParserService();
   final schema = SchemaLoader().parse(_read(_builtInPath));
-  final generated = const SchemaTemplateAdapter().toTemplates(schema);
+  final parser = SchemaParser(schema);
 
-  final builtInBlueprints = service.analyzeTemplates(
-    itineraryTplContent: generated.itinerary,
-    itineraryDayTplContent: generated.itineraryDay,
-    locationListTplContent: generated.locationList,
-    locationItemTplContent: generated.locationItem,
-  );
-  final legacyBlueprints = service.analyzeTemplates(
-    itineraryTplContent: _read('$_legacyDir/itinerary.md'),
-    itineraryDayTplContent: _read('$_legacyDir/itinerary_day.md'),
-    locationListTplContent: _read('$_legacyDir/location_list.md'),
-    locationItemTplContent: _read('$_legacyDir/location_item.md'),
-  );
-
-  Future<ParsedNote> parse(
-    String fileName,
-    Map<String, TemplateBlueprint> blueprints,
-  ) async => service.parseContent(
-      filePath: fileName,
-      content: _read('$_sampleDir/$fileName'),
-      allBlueprints: blueprints,
-    );
+  ParsedNote parse(String fileName) =>
+      parser.parse(filePath: fileName, content: _read('$_sampleDir/$fileName'));
 
   group('內建 schema 的欄位', () {
     final labels = schema.placeItem.fields.map((f) => f.label).toList();
@@ -58,50 +35,29 @@ void main() {
       );
       expect(reserved.type, FieldType.checkbox);
     });
-
-    test('產生的景點項目模板', () {
-      expect(generated.locationItem.trimRight().split('\n'), [
-        '### {{景點名稱}}',
-        '- 網址：{{網址}}',
-        '- 地址：{{地址}}',
-        '- 經緯度：{{緯度}}, {{經度}}',
-        '- 地圖ID：{{placeId}}',
-        '- 預算：{{預算}}',
-        '- [{{已預約}}] 已預約',
-        '- 備註：{{備註}}',
-      ]);
-    });
   });
 
   group('相容舊檔案', () {
-    test('舊的範例行程筆記解析結果不變', () async {
-      final legacy = await parse('itinerary_sample.md', legacyBlueprints);
-      final current = await parse('itinerary_sample.md', builtInBlueprints);
-      expect(
-        (current as ItineraryNote).data,
-        equals((legacy as ItineraryNote).data),
-      );
+    test('舊的範例行程筆記照常解析', () {
+      final note = parse('itinerary_sample.md');
+      expect(note, isA<ItineraryNote>());
+      expect(((note as ItineraryNote).data['📋 行程概要'] as List).length, 2);
     });
 
-    test('沒有預算與預約行的舊景點清單，解析結果不變', () async {
-      final legacy = await parse('location_list_sample.md', legacyBlueprints);
-      final current = await parse(
-        'location_list_sample.md',
-        builtInBlueprints,
-      );
-      expect(
-        (current as LocationNote).data,
-        equals((legacy as LocationNote).data),
-      );
+    test('沒有預算與預約行的舊景點清單照常解析，且沒有這兩個欄位', () {
+      final note = parse('location_list_sample.md');
+      expect(note, isA<LocationNote>());
+      final hotel = ((note as LocationNote).data['🏨 住宿'] as List).single as Map;
+      expect(hotel['景點名稱'], '示範飯店');
+      expect(hotel.containsKey('預算'), isFalse);
+      expect(hotel.containsKey('已預約'), isFalse);
     });
   });
 
   group('預算、已預約、移除分類', () {
     late LocationNote note;
-    setUpAll(() async {
-      note =
-          await parse('location_list_budget_sample.md', builtInBlueprints)
-              as LocationNote;
+    setUpAll(() {
+      note = parse('location_list_budget_sample.md') as LocationNote;
     });
 
     test('有值：預算為數字文字，已勾選為 x', () {
@@ -132,14 +88,14 @@ void main() {
       expect(old['內容'], '- 分類：景點');
     });
 
-    test('一般的待辦項目不會被誤判成已預約', () async {
-      final blueprint = builtInBlueprints['景點項目模板']!;
-      final reserved = blueprint.itemBodyTemplates.firstWhere(
-        (t) => t.placeholders.contains('已預約'),
-      );
-      expect(reserved.regex.hasMatch('- [x] 已預約'), isTrue);
-      expect(reserved.regex.hasMatch('- [ ] 已預約'), isTrue);
-      expect(reserved.regex.hasMatch('- [x] 買伴手禮'), isFalse);
+    test('一般的待辦項目不會被誤判成已預約', () {
+      final data = (parser.parse(
+        filePath: 'x.md',
+        content: '## 🏨 住宿\n### 甲\n- [x] 已預約\n- [x] 買伴手禮\n',
+      ) as LocationNote).data;
+      final item = (data['🏨 住宿'] as List).single as Map;
+      expect(item['已預約'], 'x');
+      expect(item['內容'], '- [x] 買伴手禮');
     });
   });
 

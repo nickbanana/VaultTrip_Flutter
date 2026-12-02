@@ -4,30 +4,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
-import 'package:vault_trip/services/markdown_parser_service.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
-import 'package:vault_trip/services/schema/schema_template_adapter.dart';
+import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
 
 void main() {
-  final service = MarkdownParserService();
   final schema = SchemaLoader().parse(
     File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
   );
-  final generated = const SchemaTemplateAdapter().toTemplates(schema);
-  final blueprints = service.analyzeTemplates(
-    itineraryTplContent: generated.itinerary,
-    itineraryDayTplContent: generated.itineraryDay,
-    locationListTplContent: generated.locationList,
-    locationItemTplContent: generated.locationItem,
-  );
+  final parser = SchemaParser(schema);
 
   Future<ItineraryNote> sample() async {
-    final note = service.parseContent(
+    final note = parser.parse(
       filePath: 'itinerary_sample.md',
       content: File('test/fixtures/sample_trip/itinerary_sample.md')
           .readAsStringSync(),
-      allBlueprints: blueprints,
     );
     return note as ItineraryNote;
   }

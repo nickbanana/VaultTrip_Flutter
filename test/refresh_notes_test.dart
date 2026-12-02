@@ -7,7 +7,6 @@ import 'package:vault_trip/providers/note_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
-import 'package:vault_trip/providers/template_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/states/settings_state.dart';
 
@@ -31,7 +30,6 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-        templateProvider.overrideWith((ref) async => {}),
         builtInSchemaSourceProvider.overrideWith(
           (ref) async => File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
         ),

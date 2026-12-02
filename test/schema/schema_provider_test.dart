@@ -8,7 +8,6 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
-import 'package:vault_trip/providers/template_provider.dart';
 import 'package:vault_trip/services/schema/template_file_detector.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/states/settings_state.dart';
@@ -125,20 +124,7 @@ void main() {
     });
   });
 
-  group('templateProvider 與解析', () {
-    test('藍圖來自資料夾的 schema.yml', () async {
-      schemaFile().writeAsStringSync(
-        _read(_builtInPath).replaceFirst('"🏨 住宿"', '"🏨 住宿（訂房）"'),
-      );
-      final blueprints = await _container(
-        vault.path,
-      ).read(templateProvider.future);
-      expect(
-        blueprints['景點清單模板']!.rules.map((r) => r.key),
-        contains('🏨 住宿（訂房）'),
-      );
-    });
-
+  group('依資料夾的 schema 解析', () {
     test('端到端：依資料夾的 schema 解析筆記，並略過舊版模板檔', () async {
       schemaFile().writeAsStringSync(
         _read(_builtInPath).replaceFirst('"🏨 住宿"', '"🏨 住宿（訂房）"'),

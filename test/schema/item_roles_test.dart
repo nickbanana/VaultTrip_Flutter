@@ -8,9 +8,8 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
-import 'package:vault_trip/services/markdown_parser_service.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
-import 'package:vault_trip/services/schema/schema_template_adapter.dart';
+import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 
 const _builtInPath = 'assets/schemas/trip_schema_v1.yml';
@@ -19,21 +18,8 @@ const _sampleDir = 'test/fixtures/sample_trip';
 String _read(String path) => File(path).readAsStringSync();
 
 /// 依 schema 解析一份筆記文字
-ParsedNote _parse(VaultSchema schema, String path, String content) {
-  final service = MarkdownParserService();
-  final t = const SchemaTemplateAdapter().toTemplates(schema);
-  final blueprints = service.analyzeTemplates(
-    itineraryTplContent: t.itinerary,
-    itineraryDayTplContent: t.itineraryDay,
-    locationListTplContent: t.locationList,
-    locationItemTplContent: t.locationItem,
-  );
-  return service.parseContent(
-    filePath: path,
-    content: content,
-    allBlueprints: blueprints,
-  );
-}
+ParsedNote _parse(VaultSchema schema, String path, String content) =>
+    SchemaParser(schema).parse(filePath: path, content: content);
 
 /// 與內建 schema 結構相同，但 key 全是英文、標籤也不同：
 /// 用來證明 UI 靠角色取值，不依賴 key 的名稱。

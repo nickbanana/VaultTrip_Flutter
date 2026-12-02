@@ -39,7 +39,7 @@
 
 ## 3. 現況觀察
 
-- Schema 已由 vault 內的模板 md 分析而來（`TemplateBlueprint`，見 `lib/services/markdown_parser_service.dart`），這是好的基礎。
+- 現況（歷史）：schema 原本由 vault 內的模板 md 分析而來；現在 parser 直接讀 `schema.yml`（`lib/services/schema/schema_parser.dart`）。
 - 解析流程是 `md → 狀態機 + regex → Map<String, dynamic>`，**有損且單向**，對 visualizer 足夠，但無法支撐 editor。
 - 模板 placeholder（如 `{{單筆…}}`、`{{多筆…}}`）已是 DSL 雛形，但目前部分名稱寫死在程式內（`行程單日模板` 等，原碼已有 TODO）。
 - wikilink 已獨立成 `lib/services/wikilink/`，符合「相容層可分離」的方向。
@@ -158,8 +158,8 @@ layout:
 
 ### 實作進度
 
-- 已完成：`assets/schemas/trip_schema_v1.yml`（內建 schema）、載入與驗證（`SchemaLoader`）、轉接器（`SchemaTemplateAdapter`，由 schema 還原舊版模板文字後交給既有 parser）。parser 與 UI 尚未改動，仍使用舊版 key。
-- 以凍結的「與舊模板等價」schema 加虛構範例筆記證明轉接機制與舊行為一致；內建 schema 已依決定移除 `分類`、加入 `預算`（`number`）與 `已預約`（`checkbox`，解析值 `x` 或空字串），皆放在 `備註` 之前。舊檔案缺這兩行時欄位不存在、其餘照常解析；舊檔案中的 `分類` 行不再是欄位，原樣保留在「內容」。
+- 已完成：`assets/schemas/trip_schema_v1.yml`（內建 schema）、載入與驗證（`SchemaLoader`）、parser 直接讀 schema（`SchemaParser`；曾有一層「由 schema 還原舊版模板文字」的轉接器，已移除）。輸出的 `Map` 形狀與舊版 key 不變。
+- 以凍結的「與舊模板等價」schema 加虛構範例筆記確保舊格式資料夾持續可用；改成直接讀 schema 時，另以約 8000 筆隨機輸入對照新舊解析結果完全一致，之後才移除舊實作。內建 schema 已依決定移除 `分類`、加入 `預算`（`number`）與 `已預約`（`checkbox`，解析值 `x` 或空字串），皆放在 `備註` 之前。舊檔案缺這兩行時欄位不存在、其餘照常解析；舊檔案中的 `分類` 行不再是欄位，原樣保留在「內容」。
 - `schema_version` 是 schema.yml 的格式版本，新增型別不升版（尚未有已發行的版本）。
 - **App 已改為讀旅途資料夾根目錄的 `schema.yml`**，設定頁不再選四份模板路徑（原本的模板路徑設定已移除）。來源優先序與缺檔處理如下：
   - 資料夾有有效的 `schema.yml`：採用它。
