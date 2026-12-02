@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/budget.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/views/location/add_place_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vault_trip/views/location/location_item_detail_screen.dart';
 import 'package:vault_trip/widgets/map/location_map_widget.dart';
@@ -82,22 +84,27 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final schema = ref.watch(activeSchemaProvider);
+    // 新增景點後要看到最新內容；沒有解析結果時用進入頁面時的資料
+    final latest = ref
+        .watch(noteByPathProvider(widget.note.filePath))
+        .value;
+    final note = latest is LocationNote ? latest : widget.note;
     if (schema == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(widget.note.title)),
+        appBar: AppBar(title: Text(note.title)),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     PlaceItemView viewOf(Map<String, dynamic> data) =>
         PlaceItemView(schema.placeItem, data);
 
-    // 從 widget.note.data 中取得所有頂層的 keys (也就是 H2 分類標題)
-    final categoryKeys = widget.note.data.keys.toList();
+    // 從 note.data 中取得所有頂層的 keys (也就是 H2 分類標題)
+    final categoryKeys = note.data.keys.toList();
 
     // 收集所有景點項目用於地圖顯示
     final List<PlaceItemView> allItems = [];
     for (var categoryKey in categoryKeys) {
-      final categoryValue = widget.note.data[categoryKey];
+      final categoryValue = note.data[categoryKey];
       if (categoryValue is List) {
         allItems.addAll(
           categoryValue.cast<Map<String, dynamic>>().map(viewOf),
@@ -111,14 +118,23 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.note.title),
+        title: Text(note.title),
       ),
+      floatingActionButton: placeSectionsOf(note, schema).isEmpty
+          ? null
+          : FloatingActionButton(
+              tooltip: '新增景點',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => AddPlaceScreen(note: note)),
+              ),
+              child: const Icon(Icons.add),
+            ),
       body: Column(
         children: [
           // 地圖區域 - 固定在頂部
           LocationListMapWidget(
             items: allItems,
-            regionName: widget.note.title,
+            regionName: note.title,
             height: 300,
           ),
           _FilterBar(
@@ -130,11 +146,12 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
           // 可滾動的內容區域
           Expanded(
             child: ListView.builder(
-              padding: const EdgeInsets.all(8.0),
+              // 底部留白，最後一個項目不被新增按鈕蓋住
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 88),
               itemCount: categoryKeys.length,
               itemBuilder: (context, index) {
                 final categoryKey = categoryKeys[index];
-                final categoryValue = widget.note.data[categoryKey];
+                final categoryValue = note.data[categoryKey];
 
                 // --- 根據 value 的類型，動態決定要渲染的 Widget ---
 
@@ -198,7 +215,7 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                               MaterialPageRoute(
                                 builder: (_) => LocationItemDetailScreen(
                                   item: item,
-                                  sourcePath: widget.note.filePath,
+                                  sourcePath: note.filePath,
                                 ),
                               ),
                             );
@@ -233,7 +250,7 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                           // 直接使用 MarkdownBody 渲染文字內容
                           VaultMarkdownBlock(
                             data: categoryValue,
-                            sourcePath: widget.note.filePath,
+                            sourcePath: note.filePath,
                           ),
                         ],
                       ),
