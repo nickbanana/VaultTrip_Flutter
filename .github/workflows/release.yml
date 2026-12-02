@@ -1,6 +1,9 @@
 name: Release (Play internal)
 
-# 手動觸發，或推送 v* tag。每次上傳前 pubspec.yaml 的 +N 要遞增。
+# 手動觸發，或推送 v* tag（例如 v0.1.3）。
+# 每次發布前 pubspec.yaml 的版本與 +N 都要遞增（0.1.2+7 → 0.1.3+8），
+# 應用程式資訊只看得到前半段版本。tag 必須與前半段一致。
+run-name: Release ${{ github.ref_name }}
 on:
   workflow_dispatch:
   push:
@@ -39,6 +42,22 @@ jobs:
           exit $missing
 
       - uses: actions/checkout@v7
+
+      - name: Check version
+        id: version
+        run: |
+          full=$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | tr -d '[:space:]')
+          if ! [[ "$full" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([0-9]+)$ ]]; then
+            echo "::error::pubspec.yaml 的版本需為 x.y.z+N，目前是 $full"
+            exit 1
+          fi
+          name=${BASH_REMATCH[1]}
+          code=${BASH_REMATCH[2]}
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$name" ]; then
+            echo "::error::tag $GITHUB_REF_NAME 與 pubspec.yaml 的版本 $full 不一致，tag 應為 v$name"
+            exit 1
+          fi
+          echo "release_name=$name ($code)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v6
         with:
@@ -85,5 +104,6 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: io.github.nickbanana.vaulttrip
           releaseFiles: build/app/outputs/bundle/release/app-release.aab
+          releaseName: ${{ steps.version.outputs.release_name }}
           track: internal
           status: completed

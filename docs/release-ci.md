@@ -37,7 +37,7 @@
 
 - **簽章**：`android/app/build.gradle.kts` 已有 `keystorePropertiesFile` 的判斷。CI 要把 keystore 以 base64 放進 Secrets，建置時還原成檔案並產生 `key.properties`。沒有 keystore 時會退回 debug 簽章，不能拿去上傳。
 - **Play App Signing**：建議開啟，上傳金鑰遺失時還能重設。
-- **版本號**：每次上傳的 `versionCode` 必須遞增，對應 `pubspec.yaml` 的 `+N`。可手動 bump，或在 CI 用 `github.run_number` 帶入。
+- **版本號**：`pubspec.yaml` 用 `x.y.z+N`，每次發布兩者都手動遞增（`0.1.2+7` → `0.1.3+8`；大功能升中間那位）。`+N` 是 `versionCode`，必須遞增；應用程式資訊只顯示 `x.y.z`。發布時推 tag `vx.y.z`，與 pubspec 不一致時 workflow 會失敗。
 - **Maps 金鑰**：目前由 `local.properties` 的 `GOOGLE_MAPS_API_KEY` 注入。CI 要從 Secret 寫入，否則 release 版地圖會是空的。
 - **建置指令**：`flutter build appbundle --release`。
 
@@ -55,4 +55,3 @@
 - 開發者帳號是個人還是組織（影響封閉測試門檻）
 - App 是否已在 Play Console 建立
 - 是否已有上傳金鑰，或要使用 Play App Signing
-- 版本號要手動 bump 還是由 CI 帶入
