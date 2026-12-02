@@ -4,10 +4,11 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/widgets/home/countdown_card.dart';
 import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
 
-/// 首頁：今天與明天的行程
+/// 首頁：出發前兩天以上顯示倒數；出發前一天起顯示今天與明天的行程
 class HomeScreen extends ConsumerWidget {
   /// 測試用：指定「現在」
   final DateTime Function() clock;
@@ -39,27 +40,37 @@ class HomeScreen extends ConsumerWidget {
           );
           final now = clock();
           final today = DateTime(now.year, now.month, now.day);
+          // 用 UTC 算日期差，避免日光節約時間少算一天
+          final daysLeft = days.isEmpty ? 0 : _daysBetween(today, days.first.date);
           return RefreshIndicator(
             onRefresh: () => ref.read(parsedNotesProvider.notifier).updateNotes(),
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _DaySection(
-                  label: '今天',
-                  date: today,
-                  days: days,
-                  emptyHint: _emptyHint(days, today, isToday: true),
-                ),
-                _DaySection(
-                  label: '明天',
-                  date: DateTime(today.year, today.month, today.day + 1),
-                  days: days,
-                  emptyHint: _emptyHint(
-                    days,
-                    DateTime(today.year, today.month, today.day + 1),
-                    isToday: false,
+                if (daysLeft >= 2)
+                  CountdownCard(
+                    daysLeft: daysLeft,
+                    firstDayLabel:
+                        '第一天 ${_ymd(days.first.date)}（${_weekday(days.first.date)}）',
+                  )
+                else ...[
+                  _DaySection(
+                    label: '今天',
+                    date: today,
+                    days: days,
+                    emptyHint: _emptyHint(days, today, isToday: true),
                   ),
-                ),
+                  _DaySection(
+                    label: '明天',
+                    date: DateTime(today.year, today.month, today.day + 1),
+                    days: days,
+                    emptyHint: _emptyHint(
+                      days,
+                      DateTime(today.year, today.month, today.day + 1),
+                      isToday: false,
+                    ),
+                  ),
+                ],
               ],
             ),
           );
@@ -76,7 +87,7 @@ String _emptyHint(List<CalendarDay> days, DateTime date, {required bool isToday}
   final first = days.first.date;
   final last = days.last.date;
   if (date.isBefore(first)) {
-    final left = first.difference(date).inDays;
+    final left = _daysBetween(date, first);
     return '$which還沒出發，距離第一天（${_ymd(first)}）還有 $left 天';
   }
   if (date.isAfter(last)) return '行程已結束（最後一天是 ${_ymd(last)}）';
@@ -84,6 +95,12 @@ String _emptyHint(List<CalendarDay> days, DateTime date, {required bool isToday}
 }
 
 String _ymd(DateTime d) => '${d.year}/${d.month}/${d.day}';
+
+String _weekday(DateTime d) => '一二三四五六日'[d.weekday - 1];
+
+int _daysBetween(DateTime from, DateTime to) => DateTime.utc(to.year, to.month, to.day)
+    .difference(DateTime.utc(from.year, from.month, from.day))
+    .inDays;
 
 class _DaySection extends StatelessWidget {
   final String label;

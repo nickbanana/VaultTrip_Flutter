@@ -73,14 +73,25 @@ void main() {
     expect(find.textContaining('行程已結束'), findsOneWidget);
   });
 
-  testWidgets('出發前：顯示距離第一天還有幾天', (tester) async {
-    await pumpHome(tester, DateTime(2025, 2, 20));
-    expect(find.textContaining('今天還沒出發，距離第一天（2025/3/1）還有 9 天'), findsOneWidget);
-    expect(find.textContaining('明天還沒出發，距離第一天（2025/3/1）還有 8 天'), findsOneWidget);
+  testWidgets('出發前兩天以上：只顯示倒數，不顯示今天、明天', (tester) async {
+    await pumpHome(tester, DateTime(2025, 2, 20, 23, 59));
+    expect(find.text('距離出發還有'), findsOneWidget);
+    expect(find.text('9'), findsOneWidget);
+    expect(find.text('天'), findsOneWidget);
+    expect(find.text('第一天 2025/3/1（六）'), findsOneWidget);
+    expect(find.textContaining('今天', findRichText: true), findsNothing);
+    expect(find.textContaining('明天', findRichText: true), findsNothing);
+  });
+
+  testWidgets('出發前兩天：仍是倒數', (tester) async {
+    await pumpHome(tester, DateTime(2025, 2, 27));
+    expect(find.text('距離出發還有'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
   });
 
   testWidgets('出發前一天：明天就是第一天', (tester) async {
     await pumpHome(tester, DateTime(2025, 2, 28));
+    expect(find.text('距離出發還有'), findsNothing);
     expect(find.textContaining('今天還沒出發'), findsOneWidget);
     expect(find.textContaining('2025/03/01（六）'), findsOneWidget);
   });
