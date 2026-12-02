@@ -1,6 +1,6 @@
 # 發布 CI 備忘
 
-> 備忘性質。一般 CI 已實作（`.github/workflows/ci.yml`），發布流程尚未實作。以下多憑既有知識整理，Google Play 政策常變動，動工前請對照 Play Console 官方說明再確認。
+> 備忘性質。一般 CI（`.github/workflows/ci.yml`）與 internal 軌道發布（`.github/workflows/release.yml`，所需 Secrets 見該檔）已實作。以下多憑既有知識整理，Google Play 政策常變動，動工前請對照 Play Console 官方說明再確認。
 
 ## 結論
 
