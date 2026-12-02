@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/services/markdown_parser_service.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_template_adapter.dart';
@@ -24,6 +25,7 @@ ParsedNote parse(String content, {String path = 'trip/note.md'}) {
     itineraryDayTplContent: t.itineraryDay,
     locationListTplContent: t.locationList,
     locationItemTplContent: t.locationItem,
+    locationItemIdentityKey: _schema.placeItem.roles[ItemRole.placeId]?.single,
   );
   return service.parseContent(
     filePath: path,
@@ -104,7 +106,7 @@ void main() {
       expect(data, {
         '📋 行程概要': [
           {'年': '2025', '月': '03', '日': '01', '星期幾': '六', '內容': '- 早餐\n\n- 午餐'},
-          {'年': '2025', '月': '03', '日': '02', '星期幾': '日', '內容': ''},
+          {'年': '2025', '月': '03', '日': '02', '星期幾': '日'},
         ],
         '✈️ 航班資訊': '- 無\n- 第二行',
         '🚇 交通安排': '',
@@ -126,9 +128,22 @@ void main() {
       expect(data['未知區塊'], '文字');
     });
 
-    test('現況：同名 H2 重複出現時，後面的覆蓋前面的', () {
+    test('同名 H2 重複出現時合併：項目接在後面、文字以換行接起來', () {
       final data = itineraryData(
-        '## 📋 行程概要\n### 📆 2025/03/01（六）\n## 🛏️ 住宿\n甲\n## 🛏️ 住宿\n乙\n',
+        '## 📋 行程概要\n### 📆 2025/03/01（六）\n'
+        '## 🛏️ 住宿\n甲\n## 🚇 交通安排\n車\n## 🛏️ 住宿\n乙\n## 📋 行程概要\n'
+        '### 📆 2025/03/02（日）\n- 後來補的\n',
+      );
+      expect(data['🛏️ 住宿'], '甲\n乙');
+      expect(data['📋 行程概要'], [
+        {'年': '2025', '月': '03', '日': '01', '星期幾': '六'},
+        {'年': '2025', '月': '03', '日': '02', '星期幾': '日', '內容': '- 後來補的'},
+      ]);
+    });
+
+    test('合併時空白的文字區塊不會多出空行', () {
+      final data = itineraryData(
+        '## 📋 行程概要\n### 📆 2025/03/01（六）\n## 🛏️ 住宿\n## 🛏️ 住宿\n乙\n',
       );
       expect(data['🛏️ 住宿'], '乙');
     });
@@ -192,11 +207,17 @@ void main() {
       ]);
     });
 
-    test('現況：檔案最後一個項目若以換行結尾，多一個空字串的「內容」；沒有結尾換行則沒有', () {
-      expect(locationData('## 🗺️ 周邊地點\n### 甲\n- 地址：後\n')['🗺️ 周邊地點'], [
-        {'景點名稱': '甲', '地址': '後', '內容': ''},
-      ]);
-      expect(locationData('## 🗺️ 周邊地點\n### 甲\n- 地址：後')['🗺️ 周邊地點'], [
+    test('檔案最後一個項目有沒有結尾換行，解析結果相同（沒有內容就沒有「內容」）', () {
+      for (final text in ['## 🗺️ 周邊地點\n### 甲\n- 地址：後\n', '## 🗺️ 周邊地點\n### 甲\n- 地址：後']) {
+        expect(locationData(text)['🗺️ 周邊地點'], [
+          {'景點名稱': '甲', '地址': '後'},
+        ]);
+      }
+    });
+
+    test('項目後面只有空行時，沒有「內容」', () {
+      final data = locationData('## 🗺️ 周邊地點\n### 甲\n- 地址：後\n\n\n## 🧳 行李寄放\n');
+      expect(data['🗺️ 周邊地點'], [
         {'景點名稱': '甲', '地址': '後'},
       ]);
     });
@@ -218,6 +239,36 @@ void main() {
     test('沒有項目的區塊是文字，裡面的 ### 不會變成項目', () {
       final data = locationData('## 🏨 住宿\n### 飯店\n## 📝 備註\n### 這是文字\n自由內容\n');
       expect(data['📝 備註'], '### 這是文字\n自由內容');
+    });
+
+    test('同名區塊合併時，placeId 相同的景點只保留第一個；沒有 placeId 的一律保留', () {
+      final data = locationData(
+        '## 🏨 住宿\n'
+        '### 甲\n- 地圖ID：p1\n- 備註：先\n'
+        '### 無ID一\n'
+        '## 🗺️ 周邊地點\n'
+        '### 乙\n- 地圖ID：p2\n'
+        '## 🏨 住宿\n'
+        '### 甲重複\n- 地圖ID：p1\n- 備註：後\n'
+        '### 丙\n- 地圖ID：p3\n'
+        '### 無ID二\n',
+      );
+      expect(data['🏨 住宿'], [
+        {'景點名稱': '甲', 'placeId': 'p1', '備註': '先'},
+        {'景點名稱': '無ID一'},
+        {'景點名稱': '丙', 'placeId': 'p3'},
+        {'景點名稱': '無ID二'},
+      ]);
+      expect(data['🗺️ 周邊地點'], [
+        {'景點名稱': '乙', 'placeId': 'p2'},
+      ]);
+    });
+
+    test('沒有合併時，同一區塊內 placeId 相同的景點都保留', () {
+      final data = locationData(
+        '## 🏨 住宿\n### 甲\n- 地圖ID：p1\n### 甲二\n- 地圖ID：p1\n',
+      );
+      expect((data['🏨 住宿'] as List).length, 2);
     });
   });
 }

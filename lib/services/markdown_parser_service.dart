@@ -21,6 +21,7 @@ class MarkdownParserService {
     required String itineraryDayTplContent,
     required String locationListTplContent,
     required String locationItemTplContent,
+    String? locationItemIdentityKey,
   }) {
     final Map<String, TemplateBlueprint> blueprints = {};
     // 1. 分析景點項目模板 (最底層)
@@ -30,6 +31,7 @@ class MarkdownParserService {
       rules: [], // 它本身沒有 H2/H3 規則
       itemHeaderTemplate: locationItemRegex['itemHeaderTemplate'],
       itemBodyTemplates: locationItemRegex['itemBodyTemplates'],
+      itemIdentityKey: locationItemIdentityKey,
     );
 
     // 2. 分析景點清單模板
@@ -99,8 +101,10 @@ class MarkdownParserService {
     // --- 狀態提交輔助函式 ---
     void commitCurrentItem() {
       if (currentItemData != null) {
-        if (currentItemContentLines.isNotEmpty) {
-          currentItemData![itemContentKey] = currentItemContentLines.join('\n').trim();
+        // 只有空白的內容（例如檔案結尾的換行、項目後的空行）視為沒有內容
+        final content = currentItemContentLines.join('\n').trim();
+        if (content.isNotEmpty) {
+          currentItemData![itemContentKey] = content;
         }
         currentItemsList.add(currentItemData!);
         currentItemData = null;
@@ -111,11 +115,18 @@ class MarkdownParserService {
     void commitCurrentH2Section() {
       commitCurrentItem(); // 先提交最後一個子項目
       if (currentH2Key != null) {
-        if (currentH2Rule?.subTemplateName != null) {
-          result[currentH2Key] = List.from(currentItemsList);
-        } else {
-          result[currentH2Key] = currentBlockContent.join('\n').trim();
-        }
+        final isItems = currentH2Rule?.subTemplateName != null;
+        final identityKey = isItems
+            ? allBlueprints[currentH2Rule!.subTemplateName!]?.itemIdentityKey
+            : null;
+        _mergeSection(
+          result,
+          currentH2Key,
+          isItems
+              ? List<Map<String, dynamic>>.from(currentItemsList)
+              : currentBlockContent.join('\n').trim(),
+          identityKey,
+        );
       }
       currentBlockContent = [];
       currentItemsList = [];
@@ -191,6 +202,37 @@ class MarkdownParserService {
     commitCurrentH2Section(); // 處理文件最後一個區塊
 
     return result;
+  }
+
+  /// 把一個 H2 區塊的內容放進結果。同名區塊出現多次時合併：
+  /// 項目依序接在後面（後面的項目若 [identityKey] 有值且與前面已有的相同，就略過），
+  /// 文字以換行接起來。
+  void _mergeSection(
+    Map<String, dynamic> result,
+    String key,
+    Object value,
+    String? identityKey,
+  ) {
+    final existing = result[key];
+    if (existing is List && value is List<Map<String, dynamic>>) {
+      final seen = <String>{
+        if (identityKey != null)
+          for (final item in existing.cast<Map<String, dynamic>>())
+            if ((item[identityKey] as String?)?.isNotEmpty ?? false)
+              item[identityKey] as String,
+      };
+      final merged = List<Map<String, dynamic>>.from(existing.cast());
+      for (final item in value) {
+        final id = identityKey == null ? null : item[identityKey] as String?;
+        if (id != null && id.isNotEmpty && seen.contains(id)) continue;
+        merged.add(item);
+      }
+      result[key] = merged;
+    } else if (existing is String && value is String) {
+      result[key] = [existing, value].where((t) => t.isNotEmpty).join('\n');
+    } else {
+      result[key] = value;
+    }
   }
 
   // ===================================================================

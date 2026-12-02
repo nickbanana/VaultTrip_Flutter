@@ -33,6 +33,9 @@ class TemplateBlueprint {
   // final List<String>? itemHeaderPlaceholders;
   // final Map<String, String>? itemBodyKeywords;
   final List<LineTemplate> itemBodyTemplates;
+  /// 項目的唯一識別 key（例如景點的 placeId）。同名區塊合併時，
+  /// 這個 key 有值且相同的項目只保留第一個；沒有值的項目一律保留。
+  final String? itemIdentityKey;
   TemplateBlueprint({
     required this.name,
     required this.rules,
@@ -42,5 +45,6 @@ class TemplateBlueprint {
     this.fingerprintRegex,
     // this.itemBodyKeywords,
     this.itemBodyTemplates = const [],
+    this.itemIdentityKey,
   });
 }

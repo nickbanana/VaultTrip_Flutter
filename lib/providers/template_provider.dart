@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/parsing_models.dart';
+import '../models/vault_schema.dart';
 import '../services/markdown_parser_service.dart';
 import '../services/schema/schema_template_adapter.dart';
 import 'schema_provider.dart';
@@ -15,5 +16,7 @@ final templateProvider = FutureProvider<Map<String, TemplateBlueprint>>((ref) as
     itineraryDayTplContent: templates.itineraryDay,
     locationListTplContent: templates.locationList,
     locationItemTplContent: templates.locationItem,
+    locationItemIdentityKey:
+        status.schema.placeItem.roles[ItemRole.placeId]?.single,
   );
 });
