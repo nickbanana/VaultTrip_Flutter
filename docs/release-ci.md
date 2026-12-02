@@ -1,0 +1,58 @@
+# 發布 CI 備忘
+
+> 備忘性質，尚未實作。以下多憑既有知識整理，Google Play 政策常變動，動工前請對照 Play Console 官方說明再確認。
+
+## 結論
+
+上傳到 Google Play 可以做成 CI，但**第一次上傳必須手動**，商店資訊與政策聲明也要在 Play Console 填寫。送審後何時通過由 Google 決定，CI 只負責送出。
+
+## 能自動化的部分
+
+使用 Google Play Developer Publishing API（`androidpublisher`）：
+
+- 上傳 AAB
+- 指派到軌道（internal / closed / open / production）
+- 填 release notes、設定分階段發布比例
+
+可用工具：
+
+- fastlane `supply`：最普遍
+- GitHub Actions `r0adkll/upload-google-play`：設定最簡單，適合單人專案
+- 直接呼叫 API：彈性最大，要自行處理細節
+
+認證用 Google Cloud Service Account：
+
+1. 在 Google Cloud 建立 service account 並產生 JSON 金鑰
+2. 到 Play Console「使用者與權限」邀請該帳號，給予發布權限
+3. 把 JSON 存進 GitHub Secrets
+
+## 無法自動化的部分
+
+1. 應用程式第一次上傳：要先在 Play Console 建立 App 並手動上傳第一版 AAB，之後 API 才能操作。
+2. 商店資訊與政策聲明：資料安全表單、內容分級、目標對象等在網頁填寫，之後有變動多半也要手動。
+3. 新個人開發者帳號的封閉測試門檻：2023 年 11 月後建立的個人帳號，上架正式版前需先做封閉測試（至少 12 位測試人員、連續 14 天）。此規定可能已調整，以官方文件為準。
+4. 審核時間：無法控制，也不需要輪詢。
+
+## 對本專案的相關事項
+
+- **簽章**：`android/app/build.gradle.kts` 已有 `keystorePropertiesFile` 的判斷。CI 要把 keystore 以 base64 放進 Secrets，建置時還原成檔案並產生 `key.properties`。沒有 keystore 時會退回 debug 簽章，不能拿去上傳。
+- **Play App Signing**：建議開啟，上傳金鑰遺失時還能重設。
+- **版本號**：每次上傳的 `versionCode` 必須遞增，對應 `pubspec.yaml` 的 `+N`。可手動 bump，或在 CI 用 `github.run_number` 帶入。
+- **Maps 金鑰**：目前由 `local.properties` 的 `GOOGLE_MAPS_API_KEY` 注入。CI 要從 Secret 寫入，否則 release 版地圖會是空的。
+- **建置指令**：`flutter build appbundle --release`。
+
+## 建議的做法
+
+1. 手動完成：建立 App、第一次上傳、商店資訊與政策聲明。
+2. 先建一般 CI（`flutter analyze` + `flutter test`），每次 push／PR 執行。
+3. 再加獨立的 release workflow，**手動觸發或打 tag 才執行**：建 AAB 並上傳到 internal 軌道。
+4. 要推到 production 時，在 Console 手動晉升，或另加需要核准的 job。
+
+這樣一個錯誤的 commit 不會直接推給所有使用者。
+
+## 動工前要確認
+
+- 開發者帳號是個人還是組織（影響封閉測試門檻）
+- App 是否已在 Play Console 建立
+- 是否已有上傳金鑰，或要使用 Play App Signing
+- 版本號要手動 bump 還是由 CI 帶入
