@@ -1,0 +1,187 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/providers/share_provider.dart';
+import 'package:vault_trip/services/share/short_link_resolver.dart';
+import 'package:vault_trip/states/settings_state.dart';
+import 'package:vault_trip/theme/legacy_material_bridge.dart';
+import 'package:vault_trip/views/share/share_import_screen.dart';
+
+class _FakeSettings extends SettingsNotifier {
+  final String? vaultPath;
+  _FakeSettings(this.vaultPath);
+
+  @override
+  Future<SettingsState> build() async =>
+      SettingsState(vaultPath: vaultPath, isLoading: false);
+}
+
+const _shared = '好吃的店\nhttps://maps.app.goo.gl/abc';
+const _shop =
+    'https://www.google.com/maps/place/New+Ramen/data=!3d35.7001!4d139.7';
+const _pin = 'https://www.google.com/maps/search/35.7001,+139.7';
+
+void main() {
+  final schemaSource = File(
+    'assets/schemas/trip_schema_v1.yml',
+  ).readAsStringSync();
+  late Directory vault;
+
+  void write(String name, String latitude) =>
+      File('${vault.path}/$name').writeAsStringSync(
+        '## 🏨 住宿\n\n\n### $name 的景點\n- 經緯度：$latitude, 139.7\n- 備註：\n',
+      );
+
+  setUp(() async {
+    final messenger =
+        TestWidgetsFlutterBinding.instance.defaultBinaryMessenger;
+    for (final channel in [
+      SystemChannels.platform_views,
+      const MethodChannel('plugins.flutter.io/google_maps_0'),
+    ]) {
+      messenger.setMockMethodCallHandler(channel, (call) async => null);
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    }
+    vault = await Directory.systemTemp.createTemp('vault_trip_share_test');
+    addTearDown(() => vault.delete(recursive: true));
+  });
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 40; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  Future<void> open(
+    WidgetTester tester, {
+    String shared = _shared,
+    required RedirectFetcher fetch,
+    bool hasVault = true,
+  }) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(
+            () => _FakeSettings(hasVault ? vault.path : null),
+          ),
+          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+          redirectFetcherProvider.overrideWithValue(fetch),
+        ],
+        child: MaterialApp(
+          builder: legacyMaterialBridge,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ShareImportScreen(sharedText: shared),
+                  ),
+                ),
+                child: const Text('分享'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('分享'));
+    await settle(tester);
+  }
+
+  String textOf(WidgetTester tester, String label) => tester
+      .widget<TextField>(find.widgetWithText(TextField, label))
+      .controller!
+      .text;
+
+  testWidgets('近的清單排第一；表單預填；存檔寫入名稱與座標', (tester) async {
+    write('a遠.md', '36.0');
+    write('b近.md', '35.7011');
+    await open(tester, fetch: (_) async => _shop);
+
+    expect(
+      tester.getTopLeft(find.text('b近')).dy,
+      lessThan(tester.getTopLeft(find.text('a遠')).dy),
+    );
+    expect(find.textContaining('最近'), findsOneWidget);
+    expect(find.textContaining('111 公尺'), findsOneWidget);
+    expect(find.textContaining('33.3 公里'), findsOneWidget);
+
+    await tester.tap(find.text('b近'));
+    await settle(tester);
+    expect(textOf(tester, '名稱（必填）'), 'New Ramen');
+    expect(textOf(tester, '座標或含座標的網址'), '35.7001, 139.7');
+    expect(textOf(tester, '網址'), 'https://maps.app.goo.gl/abc');
+
+    await tester.tap(find.widgetWithText(FilledButton, '儲存'));
+    await settle(tester);
+    final content = File('${vault.path}/b近.md').readAsStringSync();
+    expect(content, contains('### New Ramen'));
+    expect(content, contains('- 經緯度：35.7001, 139.7\n'));
+    expect(find.text('分享'), findsOneWidget); // 回到原本的畫面
+  });
+
+  testWidgets('圖釘：名稱空白、座標已填', (tester) async {
+    write('a.md', '35.7');
+    await open(tester, fetch: (_) async => _pin);
+    await tester.tap(find.text('a'));
+    await settle(tester);
+    expect(textOf(tester, '名稱（必填）'), '');
+    expect(textOf(tester, '座標或含座標的網址'), '35.7001, 139.7');
+  });
+
+  testWidgets('展開失敗：表單顯示提示、網址已填、座標空白', (tester) async {
+    write('a.md', '35.7');
+    await open(tester, fetch: (_) async => throw Exception('offline'));
+    await tester.tap(find.text('a'));
+    await settle(tester);
+    expect(find.text('取不到座標，請手動補上'), findsOneWidget);
+    expect(textOf(tester, '網址'), 'https://maps.app.goo.gl/abc');
+    expect(textOf(tester, '座標或含座標的網址'), '');
+  });
+
+  testWidgets('不支援的分享', (tester) async {
+    write('a.md', '35.7');
+    await open(
+      tester,
+      shared: 'https://example.com',
+      fetch: (_) async => _shop,
+    );
+    expect(find.text('只支援 Google 地圖的分享'), findsOneWidget);
+  });
+
+  testWidgets('沒選資料夾', (tester) async {
+    await open(tester, hasVault: false, fetch: (_) async => _shop);
+    expect(find.text('請先選擇旅途資料夾'), findsOneWidget);
+  });
+
+  testWidgets('沒有清單', (tester) async {
+    await open(tester, fetch: (_) async => _shop);
+    expect(find.text('沒有可加入景點的清單'), findsOneWidget);
+  });
+
+  testWidgets('解析中返回：之後完成也不出現任何畫面或例外', (tester) async {
+    write('a.md', '35.7');
+    final pending = Completer<String?>();
+    await open(tester, fetch: (_) => pending.future);
+    expect(find.text('解析中…'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+    pending.complete(_shop);
+    await settle(tester);
+    expect(find.text('分享'), findsOneWidget);
+    expect(find.byType(ShareImportScreen), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}

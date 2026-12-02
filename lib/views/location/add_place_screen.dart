@@ -22,7 +22,23 @@ List<String> placeSectionsOf(LocationNote note, VaultSchema schema) {
 /// 把景點加進既有的景點清單；欄位依 schema 產生
 class AddPlaceScreen extends ConsumerStatefulWidget {
   final LocationNote note;
-  const AddPlaceScreen({super.key, required this.note});
+
+  /// 預填內容（分享匯入用）
+  final String? initialName;
+  final String? initialUrl;
+  final ({String latitude, String longitude})? initialCoordinates;
+
+  /// 顯示在表單上方的提示
+  final String? notice;
+
+  const AddPlaceScreen({
+    super.key,
+    required this.note,
+    this.initialName,
+    this.initialUrl,
+    this.initialCoordinates,
+    this.notice,
+  });
 
   @override
   ConsumerState<AddPlaceScreen> createState() => _AddPlaceScreenState();
@@ -34,6 +50,25 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
   final _checked = <String>{};
   String? _section;
   bool _saving = false;
+  bool _prefilled = false;
+
+  /// 預填值依 schema 的角色放進對應欄位；只做一次
+  void _prefill(ItemSchema item) {
+    if (_prefilled) return;
+    _prefilled = true;
+    void fill(ItemRole role, String? value) {
+      final key = item.roles[role]?.first;
+      if (key != null && value != null) _controller(key).text = value;
+    }
+
+    final point = widget.initialCoordinates;
+    fill(ItemRole.name, widget.initialName);
+    fill(ItemRole.mapsUrl, widget.initialUrl);
+    fill(
+      ItemRole.coordinates,
+      point == null ? null : '${point.latitude}, ${point.longitude}',
+    );
+  }
 
   TextEditingController _controller(String key) =>
       _controllers.putIfAbsent(key, TextEditingController.new);
@@ -226,6 +261,7 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
     }
     final item = schema.placeItem;
     final section = _section ?? sections.first;
+    _prefill(item);
 
     return Scaffold(
       appBar: AppBar(title: const Text('新增景點')),
@@ -235,6 +271,16 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (widget.notice case final notice?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    notice,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: DropdownButtonFormField<String>(
