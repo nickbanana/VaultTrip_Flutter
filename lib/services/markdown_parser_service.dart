@@ -205,8 +205,8 @@ class MarkdownParserService {
   }
 
   /// 把一個 H2 區塊的內容放進結果。同名區塊出現多次時合併：
-  /// 項目依序接在後面（後面的項目若 [identityKey] 有值且與前面已有的相同，就略過），
-  /// 文字以換行接起來。
+  /// 項目依序接在後面；後面的項目若 [identityKey] 有值且與前面已有的項目相同，
+  /// 就併入那個項目（見 [_mergeItem]），不另外新增。文字區塊以換行接起來。
   void _mergeSection(
     Map<String, dynamic> result,
     String key,
@@ -215,17 +215,27 @@ class MarkdownParserService {
   ) {
     final existing = result[key];
     if (existing is List && value is List<Map<String, dynamic>>) {
-      final seen = <String>{
-        if (identityKey != null)
-          for (final item in existing.cast<Map<String, dynamic>>())
-            if ((item[identityKey] as String?)?.isNotEmpty ?? false)
-              item[identityKey] as String,
-      };
-      final merged = List<Map<String, dynamic>>.from(existing.cast());
+      final merged = [
+        for (final item in existing.cast<Map<String, dynamic>>())
+          Map<String, dynamic>.of(item),
+      ];
+      // 合併前已經有的項目：識別值 → 位置
+      final indexById = <String, int>{};
+      if (identityKey != null) {
+        for (var i = 0; i < merged.length; i++) {
+          final id = merged[i][identityKey] as String?;
+          if (id != null && id.isNotEmpty) indexById.putIfAbsent(id, () => i);
+        }
+      }
+      final existingCount = merged.length;
       for (final item in value) {
         final id = identityKey == null ? null : item[identityKey] as String?;
-        if (id != null && id.isNotEmpty && seen.contains(id)) continue;
-        merged.add(item);
+        final index = (id != null && id.isNotEmpty) ? indexById[id] : null;
+        if (index != null && index < existingCount) {
+          _mergeItem(merged[index], item);
+        } else {
+          merged.add(item);
+        }
       }
       result[key] = merged;
     } else if (existing is String && value is String) {
@@ -233,6 +243,24 @@ class MarkdownParserService {
     } else {
       result[key] = value;
     }
+  }
+
+  /// 把 [extra] 併入 [base]（同一個地點出現兩次）：
+  /// 已有的值優先；[base] 缺少或是空字串的欄位，改用 [extra] 的值；
+  /// 自由文字的「內容」若兩邊都有且後者還沒出現過，以空行接起來。
+  void _mergeItem(Map<String, dynamic> base, Map<String, dynamic> extra) {
+    extra.forEach((key, value) {
+      final current = base[key];
+      final currentEmpty = current == null || (current is String && current.isEmpty);
+      if (currentEmpty) {
+        base[key] = value;
+      } else if (key == itemContentKey &&
+          value is String &&
+          value.isNotEmpty &&
+          !current.toString().split('\n\n').contains(value)) {
+        base[key] = '$current\n\n$value';
+      }
+    });
   }
 
   // ===================================================================
