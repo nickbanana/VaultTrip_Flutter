@@ -92,14 +92,10 @@ void main() {
     expect(File('${vault.path}/沒有.md').existsSync(), isFalse);
   });
 
-  const withPlace = '## 🏨 住宿
-### 甲
-- 地址：
-';
+  const withPlace = '## 🏨 住宿\n### 甲\n- 地址：\n';
   const ref = PlaceRef(
     section: '🏨 住宿',
-    raw: '### 甲
-- 地址：',
+    raw: '### 甲\n- 地址：',
     occurrence: 0,
   );
   Future<void> edit(VaultStorage storage, Map<String, String> changes) =>
@@ -120,17 +116,13 @@ void main() {
   test('editPlace 寫入修改', () async {
     file.writeAsStringSync(withPlace);
     await edit(IoVaultStorage(vault.path), {'地址': 'a'});
-    expect(file.readAsStringSync(), '## 🏨 住宿
-### 甲
-- 地址：a
-');
+    expect(file.readAsStringSync(), '## 🏨 住宿\n### 甲\n- 地址：a\n');
   });
 
   test('removePlace 刪除景點', () async {
     file.writeAsStringSync(withPlace);
     await remove(IoVaultStorage(vault.path));
-    expect(file.readAsStringSync(), '## 🏨 住宿
-');
+    expect(file.readAsStringSync(), '## 🏨 住宿\n');
   });
 
   for (final (name, run) in [
