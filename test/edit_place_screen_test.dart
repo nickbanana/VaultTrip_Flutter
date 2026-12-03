@@ -289,4 +289,14 @@ void main() {
       '## 🏨 住宿\n### 甲\n- [x] 已預約\n\n### 中\n- [ ] 已預約\n',
     );
   });
+
+  testWidgets('編輯子清單備註後儲存，縮排與版面不變', (tester) async {
+    const content = '## 🏨 住宿\n### 甲\n- 備註：\n  - 早上去\n';
+    await openDetail(tester, content: content);
+    await openForm(tester);
+    await tester.enterText(input('備註'), '\n  - 早上去\n  - 帶護照');
+    await save(tester);
+    await settleUntilList(tester);
+    expect(file.readAsStringSync(), '$content  - 帶護照\n');
+  });
 }

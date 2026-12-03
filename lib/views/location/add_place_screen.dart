@@ -149,7 +149,11 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
           changes[field.keys[1]] = parsed?.longitude ?? '';
         case FieldType.link:
           if (changed(key)) changes[key] = cleanLinkInput(text(key));
-        case FieldType.text || FieldType.number:
+        case FieldType.text:
+          if (changed(key)) {
+            changes[key] = multilineValue(_controllers[key]!.text);
+          }
+        case FieldType.number:
           if (changed(key)) changes[key] = text(key);
       }
     }

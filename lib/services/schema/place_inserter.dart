@@ -16,6 +16,12 @@ final _newline = RegExp(r'\r\n|\r|\n');
 String _value(Map<String, String> values, String key) =>
     (values[key] ?? '').trim();
 
+/// 多行文字去掉尾端空白與第一行的縮排；開頭的換行保留
+/// （標籤行空白、內容寫在下面的子清單要維持原樣）
+String multilineValue(String value) => value.trim().isEmpty
+    ? ''
+    : value.trimRight().replaceFirst(RegExp(r'^[ 	]+'), '');
+
 /// 檢查欄位值能否安全寫入；回傳第一個錯誤訊息，沒問題回傳 null。
 /// [values] 以 schema 的 key 為索引。[only] 非 null 時只檢查這些 key。
 String? validatePlaceValues(
@@ -41,13 +47,15 @@ String? validatePlaceValues(
       }
     }
     for (final key in field.keys.where(checks)) {
-      final value = _value(values, key);
+      final value = key == noteKey
+          ? multilineValue(values[key] ?? '')
+          : _value(values, key);
       if (value.isEmpty) continue;
       final lines = value.split(_newline);
       if (lines.length > 1) {
         if (key != noteKey) return '${field.label}不可換行';
         if (lines.skip(1).any((line) => _breaksStructure(item, line.trim()))) {
-          return '${field.label}的換行內容不可以 # 開頭或寫成欄位行';
+          return '${field.label}的換行內容不可以寫成區塊、景點標題或欄位行';
         }
       }
       // 與預算合計用同一套讀法（接受千分位）；NaN、Infinity 會讓金額顯示出錯
@@ -60,9 +68,12 @@ String? validatePlaceValues(
   return null;
 }
 
-/// 續行若長得像標題或欄位行，解析時會被當成別的東西
+/// 續行若長得像區塊、景點標題或欄位行，解析時會被當成別的東西；
+/// `#標籤`、`####` 小標不影響結構
 bool _breaksStructure(ItemSchema item, String line) {
-  if (line.startsWith('#')) return true;
+  if (h2Pattern.hasMatch(line) || itemHeaderPattern(item).hasMatch(line)) {
+    return true;
+  }
   return item.fields.any(
     (field) => field.type == FieldType.checkbox
         ? line.startsWith('- [') && line.contains('] ${field.label}')
@@ -89,7 +100,10 @@ List<String> placeFieldLines(FieldSchema field, Map<String, String> values) {
       return [
         if (parts.first.isNotEmpty) '- ${field.label}：${parts.join(', ')}',
       ];
-    case FieldType.text || FieldType.link || FieldType.number:
+    case FieldType.text:
+      final text = multilineValue(values[field.keys.first] ?? '');
+      return '- ${field.label}：$text'.split(_newline);
+    case FieldType.link || FieldType.number:
       return '- ${field.label}：${parts.first}'.split(_newline);
   }
 }

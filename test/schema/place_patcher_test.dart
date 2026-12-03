@@ -262,4 +262,34 @@ void main() {
       expect(delete(content, '乙'), delete(three, '乙').replaceAll('\n', '\r\n'));
     });
   });
+
+  group('審查修正', () {
+    const nested = '## 🏨 住宿\n### 甲\n- 備註：\n  - 早上去\n  - 要預約\n';
+
+    test('標籤行空白的備註：子清單維持在續行、縮排不變', () {
+      final value = _editable(nested)['備註']!;
+      expect(
+        _update(nested, {'備註': '$value\n  - 帶護照'}),
+        '$nested  - 帶護照\n',
+      );
+    });
+
+    test('備註裡的 #標籤 與 #### 小標不擋儲存', () {
+      const content = '## 🏨 住宿\n### 甲\n- 備註：a\n#東京 #美食\n#### 小標\n';
+      expect(
+        _update(content, {'備註': 'a!\n#東京 #美食\n#### 小標'}),
+        content.replaceFirst('- 備註：a', '- 備註：a!'),
+      );
+    });
+
+    test('備註續行是 H2 或景點標題仍然擋下', () {
+      for (final line in ['## x', '### x', '- 地址：x']) {
+        expect(
+          () => _update(nested, {'備註': 'a\n$line'}),
+          throwsA(isA<PlaceInsertException>()),
+          reason: line,
+        );
+      }
+    });
+  });
 }
