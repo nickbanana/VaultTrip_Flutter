@@ -186,6 +186,22 @@ void main() {
     expect(content, contains('### New Ramen'));
   });
 
+  testWidgets('建立新清單：可以選資料夾', (tester) async {
+    Directory('${vault.path}/其他').createSync();
+    File('${vault.path}/其他/x.md').writeAsStringSync('x');
+    await open(tester, fetch: (_) async => _shop);
+    await tester.tap(find.text('建立新清單'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), '京都');
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await settle(tester);
+    await tester.tap(find.text('其他').last);
+    await settle(tester);
+    await tester.tap(find.text('建立'));
+    await settle(tester);
+    expect(File('${vault.path}/其他/京都.md').existsSync(), isTrue);
+  });
+
   testWidgets('建立新清單：同名不覆蓋', (tester) async {
     Directory('${vault.path}/04_景點筆記').createSync();
     File('${vault.path}/04_景點筆記/東京.md').writeAsStringSync('原本的內容');

@@ -5,6 +5,7 @@ import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/place_proximity.dart';
 import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/providers/all_vault_files_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
@@ -182,52 +183,88 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
     );
   }
 
-  Future<String?> _askListName() {
+  /// 回傳 (名稱, 資料夾)；取消時為 null
+  Future<({String name, String directory})?> _askNewList(
+    List<String> directories,
+    String initialDirectory,
+  ) {
     final controller = TextEditingController();
-    return showDialog<String>(
+    var directory = initialDirectory;
+    return showDialog<({String name, String directory})>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('建立新清單'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(labelText: '清單名稱'),
-          onSubmitted: (value) => Navigator.pop(dialog, value),
+      builder: (dialog) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('建立新清單'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: controller,
+                autofocus: true,
+                decoration: const InputDecoration(labelText: '清單名稱'),
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: directory,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: '放在哪個資料夾'),
+                items: [
+                  for (final dir in directories)
+                    DropdownMenuItem(
+                      value: dir,
+                      child: Text(dir.isEmpty ? '（根目錄）' : dir),
+                    ),
+                ],
+                onChanged: (value) =>
+                    setDialogState(() => directory = value ?? directory),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, (
+                name: controller.text,
+                directory: directory,
+              )),
+              child: const Text('建立'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, controller.text),
-            child: const Text('建立'),
-          ),
-        ],
       ),
-    );
+    ).whenComplete(controller.dispose);
   }
 
   Future<void> _createList(VaultSchema schema) async {
-    final name = await _askListName();
-    if (name == null || !mounted) return;
+    final storage = await ref.read(vaultStorageProvider.future);
+    final files = await ref.read(allVaultFilesProvider.future);
+    final defaultExists = await storage.isDirectory(placeListDirectory);
+    if (!mounted) return;
+    final suggested = directoryForNewPlaceList(
+      ref
+              .read(parsedNotesProvider)
+              .value
+              ?.notes
+              .whereType<LocationNote>()
+              .map((note) => note.filePath) ??
+          const [],
+      defaultDirectoryExists: defaultExists,
+    );
+    final answer = await _askNewList(
+      candidateDirectories(files, extra: [suggested]),
+      suggested,
+    );
+    if (answer == null || !mounted) return;
     setState(() => _creating = true);
     try {
-      final storage = await ref.read(vaultStorageProvider.future);
-      final existing = ref
-          .read(parsedNotesProvider)
-          .value
-          ?.notes
-          .whereType<LocationNote>()
-          .map((note) => note.filePath);
       final path = await createPlaceList(
         storage: storage,
         schema: schema,
-        name: name,
-        directory: directoryForNewPlaceList(
-          existing ?? const [],
-          defaultDirectoryExists: await storage.isDirectory(placeListDirectory),
-        ),
+        name: answer.name,
+        directory: answer.directory,
       );
       await ref.read(parsedNotesProvider.notifier).updateNotes();
       if (!mounted) return;

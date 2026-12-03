@@ -24,6 +24,23 @@ String directoryForNewPlaceList(
   return defaultDirectoryExists ? placeListDirectory : '';
 }
 
+/// 可以放新清單的資料夾：根目錄、所有有檔案的資料夾（含上層）、[extra]。
+/// 空字串是根目錄；結果已排序，根目錄在最前面。
+List<String> candidateDirectories(
+  Iterable<String> filePaths, {
+  Iterable<String> extra = const [],
+}) {
+  final dirs = <String>{'', ...extra};
+  for (final path in filePaths) {
+    var slash = path.lastIndexOf('/');
+    while (slash > 0) {
+      dirs.add(path.substring(0, slash));
+      slash = path.lastIndexOf('/', slash - 1);
+    }
+  }
+  return dirs.toList()..sort();
+}
+
 final _badFileNameChars = RegExp(r'[\\/:*?"<>|\u0000-\u001f]');
 
 /// 新清單的內容：標題加上 schema 裡所有放景點的區塊（都是空的）
