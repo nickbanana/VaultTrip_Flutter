@@ -10,6 +10,8 @@ import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/place_input.dart';
 import 'package:vault_trip/services/schema/place_inserter.dart';
+import 'package:vault_trip/services/schema/place_locator.dart';
+import 'package:vault_trip/services/schema/place_patcher.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/location/map_picker_screen.dart';
 
@@ -22,7 +24,11 @@ List<String> placeSectionsOf(LocationNote note, VaultSchema schema) {
   return note.data.keys.where(headings.contains).toList();
 }
 
-/// 把景點加進既有的景點清單；欄位依 schema 產生
+/// 景點無法定位時的說明（內容變了，或畫面上的是兩段合併的結果）
+const placeNotEditableMessage =
+    '這個景點無法在此修改：內容已變更，或由兩段合併顯示。請回清單重新整理，或到 Obsidian 修改';
+
+/// 新增景點，或編輯 [editing] 指的既有景點（儲存成功 pop(true)）；欄位依 schema 產生
 class AddPlaceScreen extends ConsumerStatefulWidget {
   final LocationNote note;
 
@@ -34,9 +40,12 @@ class AddPlaceScreen extends ConsumerStatefulWidget {
   /// 顯示在表單上方的提示
   final String? notice;
 
+  final PlaceRef? editing;
+
   const AddPlaceScreen({
     super.key,
     required this.note,
+    this.editing,
     this.initialName,
     this.initialUrl,
     this.initialCoordinates,
@@ -55,10 +64,18 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
   bool _saving = false;
   bool _prefilled = false;
 
+  /// 編輯模式的預填內容，用來判斷哪些欄位改過
+  final _initialText = <String, String>{};
+  final _initialChecked = <String>{};
+
   /// 預填值依 schema 的角色放進對應欄位；只做一次
   void _prefill(ItemSchema item) {
     if (_prefilled) return;
     _prefilled = true;
+    if (widget.editing case final editing?) {
+      _prefillExisting(item, editing);
+      return;
+    }
     void fill(ItemRole role, String? value) {
       final key = item.roles[role]?.first;
       if (key != null && value != null) _controller(key).text = value;
@@ -71,6 +88,123 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
       ItemRole.coordinates,
       point == null ? null : '${point.latitude}, ${point.longitude}',
     );
+  }
+
+  void _prefillExisting(ItemSchema item, PlaceRef editing) {
+    final values = editablePlaceValues(item, editing.raw);
+    void fill(String key, String value) {
+      _controller(key).text = value;
+      _initialText[key] = value.trim();
+    }
+
+    for (final key in item.headerKeys) {
+      fill(key, values[key]!);
+    }
+    for (final field in item.fields) {
+      final key = field.keys.first;
+      switch (field.type) {
+        case FieldType.checkbox:
+          if (values[key] == 'x') {
+            _checked.add(key);
+            _initialChecked.add(key);
+          }
+        case FieldType.latlng:
+          fill(
+            key,
+            [
+              for (final k in field.keys)
+                if (values[k]!.isNotEmpty) values[k]!,
+            ].join(', '),
+          );
+        case FieldType.text || FieldType.link || FieldType.number:
+          fill(key, values[key]!);
+      }
+    }
+  }
+
+  /// 只包含改過的欄位；座標認不出時丟例外
+  Map<String, String> _changes(ItemSchema item) {
+    String text(String key) => _controllers[key]?.text.trim() ?? '';
+    bool changed(String key) => text(key) != (_initialText[key] ?? '');
+
+    final changes = <String, String>{
+      for (final key in item.headerKeys)
+        if (changed(key)) key: text(key),
+    };
+    for (final field in item.fields) {
+      final key = field.keys.first;
+      switch (field.type) {
+        case FieldType.checkbox:
+          final checked = _checked.contains(key);
+          if (checked != _initialChecked.contains(key)) {
+            changes[key] = checked ? 'x' : '';
+          }
+        case FieldType.latlng:
+          if (!changed(key)) continue;
+          final parsed = parseCoordinateInput(text(key));
+          if (parsed == null && text(key).isNotEmpty) {
+            throw const PlaceInsertException('認不出座標');
+          }
+          changes[field.keys[0]] = parsed?.latitude ?? '';
+          changes[field.keys[1]] = parsed?.longitude ?? '';
+        case FieldType.link:
+          if (changed(key)) changes[key] = cleanLinkInput(text(key));
+        case FieldType.text || FieldType.number:
+          if (changed(key)) changes[key] = text(key);
+      }
+    }
+
+    // 網址改過：原本就空著的地圖ID、座標從新網址帶入
+    final urlKey = item.roles[ItemRole.mapsUrl]?.first;
+    if (urlKey == null || !changes.containsKey(urlKey)) return changes;
+    final url = text(urlKey);
+    final idKey = item.roles[ItemRole.placeId]?.first;
+    if (idKey != null && text(idKey).isEmpty && !changed(idKey)) {
+      final id = placeIdFromUrl(url);
+      if (id != null) changes[idKey] = id;
+    }
+    final keys = item.roles[ItemRole.coordinates];
+    if (keys != null && text(keys[0]).isEmpty && !changed(keys[0])) {
+      final point = parseCoordinateInput(url);
+      if (point != null) {
+        changes[keys[0]] = point.latitude;
+        changes[keys[1]] = point.longitude;
+      }
+    }
+    return changes;
+  }
+
+  Future<void> _saveExisting(
+    VaultSchema schema,
+    PlaceRef editing,
+    String section,
+  ) async {
+    final item = schema.placeItem;
+    final changes = _changes(item);
+    final notes = ref.read(parsedNotesProvider.notifier);
+    await editPlace(
+      storage: await ref.read(vaultStorageProvider.future),
+      path: widget.note.filePath,
+      schema: schema,
+      ref: editing,
+      changes: changes,
+      targetSection: section,
+    );
+    await _reload(notes);
+    if (!mounted) return;
+    _showMessage(
+      '已儲存「${_controller(item.roles[ItemRole.name]!.first).text.trim()}」',
+    );
+    Navigator.of(context).pop(true);
+  }
+
+  /// 已經寫入成功；重新載入失敗不算儲存失敗（清單可以下拉重整）
+  Future<void> _reload(ParsedNotesNotifier notes) async {
+    try {
+      await notes.updateNotes();
+    } catch (e) {
+      debugPrint('重新載入筆記失敗: $e');
+    }
   }
 
   TextEditingController _controller(String key) =>
@@ -163,6 +297,10 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
     if (_saving) return;
     setState(() => _saving = true);
     try {
+      if (widget.editing case final editing?) {
+        await _saveExisting(schema, editing, section);
+        return;
+      }
       final item = schema.placeItem;
       final values = _values(item);
       final error = validatePlaceValues(item, values);
@@ -181,18 +319,15 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
         sectionHeading: section,
         values: values,
       );
-      // 已經寫入成功；重新載入失敗不算儲存失敗（清單可以下拉重整）
-      try {
-        await notes.updateNotes();
-      } catch (e) {
-        debugPrint('重新載入筆記失敗: $e');
-      }
+      await _reload(notes);
       if (!mounted) return;
       final nameKey = item.roles[ItemRole.name]!.first;
       _showMessage('已新增「${values[nameKey]}」');
       Navigator.of(context).pop();
     } on PlaceInsertException catch (e) {
       if (mounted) _showMessage(e.message);
+    } on PlaceNotFoundException {
+      if (mounted) _showMessage(placeNotEditableMessage);
     } on VaultEditConflict {
       if (mounted) _showMessage('檔案剛被修改，請再按一次儲存');
     } catch (e) {
@@ -310,11 +445,12 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
       );
     }
     final item = schema.placeItem;
-    final section = _section ?? sections.first;
+    final section = _section ?? widget.editing?.section ?? sections.first;
+    final title = widget.editing == null ? '新增景點' : '編輯景點';
     _prefill(item);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('新增景點')),
+      appBar: AppBar(title: Text(title)),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),

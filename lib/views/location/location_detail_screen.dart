@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/budget.dart';
@@ -216,6 +217,13 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                                 builder: (_) => LocationItemDetailScreen(
                                   item: item,
                                   sourcePath: note.filePath,
+                                  section: categoryKey,
+                                  // 用未篩選的清單算順位
+                                  occurrence: categoryValue
+                                      .cast<Map<String, dynamic>>()
+                                      .takeWhile((d) => !identical(d, item.data))
+                                      .where((d) => mapEquals(d, item.data))
+                                      .length,
                                 ),
                               ),
                             );

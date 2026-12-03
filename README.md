@@ -12,11 +12,12 @@
 - 景點瀏覽（包含地圖）、預算合計、已預約篩選
 - 在既有景點清單新增景點（貼上座標或 Google 地圖網址）
 - 從 Google 地圖「分享」加入景點（自動帶入名稱與座標）
+- 編輯、換區塊、刪除既有景點
 - markdown 檔案瀏覽（支援 `[[ ]]` 內部連結）
 
 ## 未來可加入 TODO
 
 - 路徑安排
-- 手機端編輯景點、新增與編輯行程
+- 手機端新增與編輯行程
 
 詳細的規劃與順序見 [roadmap.md](roadmap.md)，設計筆記在 [docs/design-notes](docs/design-notes/editor-and-standalone.md)。
