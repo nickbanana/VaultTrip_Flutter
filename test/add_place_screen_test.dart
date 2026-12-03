@@ -15,6 +15,7 @@ import 'package:vault_trip/services/storage/io_vault_storage.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
+import 'package:vault_trip/views/location/add_place_screen.dart';
 import 'package:vault_trip/views/location/location_detail_screen.dart';
 
 class _FakeSettings extends SettingsNotifier {
@@ -49,8 +50,7 @@ void main() {
 
   setUp(() async {
     // 有座標的景點會讓清單頁建立地圖的原生畫面，測試環境沒有實作
-    final messenger =
-        TestWidgetsFlutterBinding.instance.defaultBinaryMessenger;
+    final messenger = TestWidgetsFlutterBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(
       SystemChannels.platform_views,
       (call) async => call.method == 'create' ? 0 : null,
@@ -90,10 +90,9 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final note =
-        SchemaParser(SchemaLoader().parse(schemaSource)).parse(
-              filePath: 'list.md',
-              content: _original,
-            )
+        SchemaParser(
+              SchemaLoader().parse(schemaSource),
+            ).parse(filePath: 'list.md', content: _original)
             as LocationNote;
     await tester.pumpWidget(
       ProviderScope(
@@ -114,6 +113,20 @@ void main() {
   }
 
   Finder input(String label) => find.widgetWithText(TextField, label);
+
+  /// 等到新增表單關閉（儲存、重新載入、關閉動畫都要時間；CI 比較慢）
+  Future<void> settleUntilFormClosed(WidgetTester tester) async {
+    for (
+      var i = 0;
+      i < 200 && find.byType(AddPlaceScreen).evaluate().isNotEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
 
   Future<void> save(WidgetTester tester) async {
     await tester.tap(find.widgetWithText(FilledButton, '儲存'));
@@ -136,6 +149,7 @@ void main() {
     await openForm(tester);
     await tester.enterText(input(_name), '新景點');
     await save(tester);
+    await settleUntilFormClosed(tester);
     expect(find.text('新景點'), findsOneWidget);
     expect(find.text('已新增「新景點」'), findsOneWidget);
     expect(file.readAsStringSync(), contains('### 新景點'));
