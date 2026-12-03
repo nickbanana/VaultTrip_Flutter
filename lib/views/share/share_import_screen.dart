@@ -9,8 +9,11 @@ import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/share_provider.dart';
+import 'package:vault_trip/providers/vault_storage_provider.dart';
+import 'package:vault_trip/services/schema/place_inserter.dart';
 import 'package:vault_trip/services/share/maps_share.dart';
 import 'package:vault_trip/services/share/short_link_resolver.dart';
+import 'package:vault_trip/services/storage/place_list_creator.dart';
 import 'package:vault_trip/views/location/add_place_screen.dart';
 
 /// 從 Google 地圖分享進來：解析網址、選清單，再進新增景點表單
@@ -30,6 +33,8 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
 
   /// 展開或解析失敗時為 null
   SharedPlace? _place;
+
+  bool _creating = false;
 
   @override
   void initState() {
@@ -130,7 +135,6 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
                 : nearestDistance(note, schema.placeItem, point),
           ),
     ];
-    if (entries.isEmpty) return _message('沒有可加入景點的清單');
     // 近的在前；沒有距離的排最後，依檔名
     entries.sort((a, b) {
       final byDistance = (a.distance ?? double.infinity).compareTo(
@@ -146,7 +150,11 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.all(8),
-          child: Text('要把「${_place?.name ?? '這個地點'}」加到哪一份清單？'),
+          child: Text(
+            entries.isEmpty
+                ? '還沒有景點清單，先建立一份'
+                : '要把「${_place?.name ?? '這個地點'}」加到哪一份清單？',
+          ),
         ),
         for (final (index, entry) in entries.indexed)
           Card(
@@ -162,8 +170,80 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
               onTap: () => _openForm(entry.note),
             ),
           ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.add),
+            title: const Text('建立新清單'),
+            enabled: !_creating,
+            onTap: () => _createList(schema),
+          ),
+        ),
       ],
     );
+  }
+
+  Future<String?> _askListName() {
+    final controller = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('建立新清單'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: '清單名稱'),
+          onSubmitted: (value) => Navigator.pop(dialog, value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, controller.text),
+            child: const Text('建立'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _createList(VaultSchema schema) async {
+    final name = await _askListName();
+    if (name == null || !mounted) return;
+    setState(() => _creating = true);
+    try {
+      final storage = await ref.read(vaultStorageProvider.future);
+      final path = await createPlaceList(
+        storage: storage,
+        schema: schema,
+        name: name,
+      );
+      await ref.read(parsedNotesProvider.notifier).updateNotes();
+      if (!mounted) return;
+      final note = ref
+          .read(parsedNotesProvider)
+          .value
+          ?.notes
+          .whereType<LocationNote>()
+          .where((note) => note.filePath == path)
+          .firstOrNull;
+      if (note == null) throw const PlaceInsertException('找不到剛建立的清單');
+      _openForm(note);
+    } on PlaceInsertException catch (e) {
+      _showMessage(e.message);
+    } catch (e) {
+      _showMessage('無法建立清單：$e');
+    } finally {
+      if (mounted) setState(() => _creating = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 }
 

@@ -166,9 +166,39 @@ void main() {
     expect(find.text('請先選擇旅途資料夾'), findsOneWidget);
   });
 
-  testWidgets('沒有清單', (tester) async {
+  testWidgets('沒有清單：建立新清單後直接進表單並存檔', (tester) async {
     await open(tester, fetch: (_) async => _shop);
-    expect(find.text('沒有可加入景點的清單'), findsOneWidget);
+    expect(find.text('還沒有景點清單，先建立一份'), findsOneWidget);
+
+    await tester.tap(find.text('建立新清單'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), '東京');
+    await tester.tap(find.text('建立'));
+    await settle(tester);
+
+    expect(textOf(tester, '名稱（必填）'), 'New Ramen');
+    await tester.tap(find.widgetWithText(FilledButton, '儲存'));
+    await settle(tester);
+    final content = File('${vault.path}/04_景點筆記/東京.md').readAsStringSync();
+    expect(content, startsWith('# 東京\n'));
+    expect(content, contains('## 🏨 住宿'));
+    expect(content, contains('### New Ramen'));
+  });
+
+  testWidgets('建立新清單：同名不覆蓋', (tester) async {
+    Directory('${vault.path}/04_景點筆記').createSync();
+    File('${vault.path}/04_景點筆記/東京.md').writeAsStringSync('原本的內容');
+    await open(tester, fetch: (_) async => _shop);
+    await tester.tap(find.text('建立新清單'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), '東京');
+    await tester.tap(find.text('建立'));
+    await settle(tester);
+    expect(find.text('已經有「東京」這份筆記'), findsOneWidget);
+    expect(
+      File('${vault.path}/04_景點筆記/東京.md').readAsStringSync(),
+      '原本的內容',
+    );
   });
 
   testWidgets('解析中返回：之後完成也不出現任何畫面或例外', (tester) async {
