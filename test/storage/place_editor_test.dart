@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/services/schema/place_inserter.dart';
+import 'package:vault_trip/services/schema/place_locator.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/storage/io_vault_storage.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
@@ -21,6 +22,15 @@ class _ChangedAfterRead extends IoVaultStorage {
     File('$rootPath/$path').writeAsStringSync('同步進來的新內容');
     return content;
   }
+}
+
+/// 任何寫入都失敗
+class _NoWrite extends IoVaultStorage {
+  const _NoWrite(super.rootPath);
+
+  @override
+  Future<void> writeString(String path, String content) async =>
+      throw StateError('不應該寫入');
 }
 
 void main() {
@@ -80,6 +90,66 @@ void main() {
       ),
     );
     expect(File('${vault.path}/沒有.md').existsSync(), isFalse);
+  });
+
+  const withPlace = '## 🏨 住宿
+### 甲
+- 地址：
+';
+  const ref = PlaceRef(
+    section: '🏨 住宿',
+    raw: '### 甲
+- 地址：',
+    occurrence: 0,
+  );
+  Future<void> edit(VaultStorage storage, Map<String, String> changes) =>
+      editPlace(
+        storage: storage,
+        path: 'list.md',
+        schema: _schema,
+        ref: ref,
+        changes: changes,
+      );
+  Future<void> remove(VaultStorage storage) => removePlace(
+    storage: storage,
+    path: 'list.md',
+    schema: _schema,
+    ref: ref,
+  );
+
+  test('editPlace 寫入修改', () async {
+    file.writeAsStringSync(withPlace);
+    await edit(IoVaultStorage(vault.path), {'地址': 'a'});
+    expect(file.readAsStringSync(), '## 🏨 住宿
+### 甲
+- 地址：a
+');
+  });
+
+  test('removePlace 刪除景點', () async {
+    file.writeAsStringSync(withPlace);
+    await remove(IoVaultStorage(vault.path));
+    expect(file.readAsStringSync(), '## 🏨 住宿
+');
+  });
+
+  for (final (name, run) in [
+    ('editPlace', (VaultStorage s) => edit(s, {'地址': 'a'})),
+    ('removePlace', remove),
+  ]) {
+    test('$name 讀寫之間被改：丟 VaultEditConflict，保留對方內容', () async {
+      file.writeAsStringSync(withPlace);
+      await expectLater(
+        run(_ChangedAfterRead(vault.path)),
+        throwsA(isA<VaultEditConflict>()),
+      );
+      expect(file.readAsStringSync(), '同步進來的新內容');
+    });
+  }
+
+  test('沒有變更就不寫檔', () async {
+    file.writeAsStringSync(withPlace);
+    await edit(_NoWrite(vault.path), const {});
   });
 
   test('區塊不存在：丟 PlaceInsertException，檔案不變', () async {

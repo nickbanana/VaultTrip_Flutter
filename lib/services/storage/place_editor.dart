@@ -1,5 +1,7 @@
 import '../../models/vault_schema.dart';
 import '../schema/place_inserter.dart';
+import '../schema/place_locator.dart';
+import '../schema/place_patcher.dart';
 import 'vault_storage.dart';
 
 /// 讀取之後、寫入之前，檔案被別的程式（例如同步工具）改過
@@ -10,16 +12,63 @@ class VaultEditConflict implements Exception {
   String toString() => '檔案剛被修改';
 }
 
-/// 把景點加進 [path] 的 [sectionHeading] 區塊。
-///
-/// 插入到呼叫當下的最新內容；寫入前比對修改時間與大小，不一致就放棄，不覆蓋。
+/// 把景點加進 [path] 的 [sectionHeading] 區塊
 Future<void> addPlace({
   required VaultStorage storage,
   required String path,
   required VaultSchema schema,
   required String sectionHeading,
   required Map<String, String> values,
-}) async {
+}) => _editFile(
+  storage,
+  path,
+  (content) => insertPlaceItem(
+    content: content,
+    schema: schema,
+    sectionHeading: sectionHeading,
+    values: values,
+  ),
+);
+
+/// 修改（可同時換區塊）[ref] 指的景點，見 [updatePlace]
+Future<void> editPlace({
+  required VaultStorage storage,
+  required String path,
+  required VaultSchema schema,
+  required PlaceRef ref,
+  required Map<String, String> changes,
+  String? targetSection,
+}) => _editFile(
+  storage,
+  path,
+  (content) => updatePlace(
+    content: content,
+    schema: schema,
+    ref: ref,
+    changes: changes,
+    targetSection: targetSection,
+  ),
+);
+
+/// 刪除 [ref] 指的景點
+Future<void> removePlace({
+  required VaultStorage storage,
+  required String path,
+  required VaultSchema schema,
+  required PlaceRef ref,
+}) => _editFile(
+  storage,
+  path,
+  (content) => deletePlace(content: content, schema: schema, ref: ref),
+);
+
+/// 對呼叫當下的最新內容套用 [transform]；
+/// 寫入前比對修改時間與大小，不一致就放棄，不覆蓋。內容沒變就不寫。
+Future<void> _editFile(
+  VaultStorage storage,
+  String path,
+  String Function(String content) transform,
+) async {
   final before = await storage.stat(path);
   if (before == null) {
     throw VaultStorageException(
@@ -28,12 +77,9 @@ Future<void> addPlace({
       kind: VaultStorageErrorKind.notFound,
     );
   }
-  final updated = insertPlaceItem(
-    content: await storage.readString(path),
-    schema: schema,
-    sectionHeading: sectionHeading,
-    values: values,
-  );
+  final content = await storage.readString(path);
+  final updated = transform(content);
+  if (updated == content) return;
   final after = await storage.stat(path);
   if (after == null ||
       after.modified != before.modified ||
