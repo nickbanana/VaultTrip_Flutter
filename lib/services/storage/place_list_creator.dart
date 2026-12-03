@@ -24,20 +24,22 @@ String directoryForNewPlaceList(
   return defaultDirectoryExists ? placeListDirectory : '';
 }
 
-/// 可以放新清單的資料夾：根目錄、所有有檔案的資料夾（含上層）、[extra]。
+/// 旅途資料夾裡所有非隱藏的資料夾（含空資料夾），加上根目錄與 [extra]。
 /// 空字串是根目錄；結果已排序，根目錄在最前面。
-List<String> candidateDirectories(
-  Iterable<String> filePaths, {
+Future<List<String>> candidateDirectories(
+  VaultStorage storage, {
   Iterable<String> extra = const [],
-}) {
+}) async {
   final dirs = <String>{'', ...extra};
-  for (final path in filePaths) {
-    var slash = path.lastIndexOf('/');
-    while (slash > 0) {
-      dirs.add(path.substring(0, slash));
-      slash = path.lastIndexOf('/', slash - 1);
+  Future<void> walk(String directory) async {
+    for (final entry in await storage.list(directory)) {
+      if (!entry.isDirectory || entry.isHidden) continue;
+      dirs.add(entry.path);
+      await walk(entry.path);
     }
   }
+
+  await walk('');
   return dirs.toList()..sort();
 }
 

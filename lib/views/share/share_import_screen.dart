@@ -5,7 +5,6 @@ import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/place_proximity.dart';
 import 'package:vault_trip/models/vault_schema.dart';
-import 'package:vault_trip/providers/all_vault_files_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
@@ -240,7 +239,6 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
 
   Future<void> _createList(VaultSchema schema) async {
     final storage = await ref.read(vaultStorageProvider.future);
-    final files = await ref.read(allVaultFilesProvider.future);
     final defaultExists = await storage.isDirectory(placeListDirectory);
     if (!mounted) return;
     final suggested = directoryForNewPlaceList(
@@ -253,10 +251,12 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
           const [],
       defaultDirectoryExists: defaultExists,
     );
-    final answer = await _askNewList(
-      candidateDirectories(files, extra: [suggested]),
-      suggested,
+    final directories = await candidateDirectories(
+      storage,
+      extra: [suggested],
     );
+    if (!mounted) return;
+    final answer = await _askNewList(directories, suggested);
     if (answer == null || !mounted) return;
     setState(() => _creating = true);
     try {

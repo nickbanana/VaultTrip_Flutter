@@ -187,8 +187,8 @@ void main() {
   });
 
   testWidgets('建立新清單：可以選資料夾', (tester) async {
+    // 空資料夾也可以選
     Directory('${vault.path}/其他').createSync();
-    File('${vault.path}/其他/x.md').writeAsStringSync('x');
     await open(tester, fetch: (_) async => _shop);
     await tester.tap(find.text('建立新清單'));
     await settle(tester);
