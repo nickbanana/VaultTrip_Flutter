@@ -183,59 +183,16 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
   }
 
   /// 回傳 (名稱, 資料夾)；取消時為 null
-  Future<({String name, String directory})?> _askNewList(
+  Future<NewListAnswer?> _askNewList(
     List<String> directories,
     String initialDirectory,
-  ) {
-    final controller = TextEditingController();
-    var directory = initialDirectory;
-    return showDialog<({String name, String directory})>(
-      context: context,
-      builder: (dialog) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('建立新清單'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: controller,
-                autofocus: true,
-                decoration: const InputDecoration(labelText: '清單名稱'),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: directory,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: '放在哪個資料夾'),
-                items: [
-                  for (final dir in directories)
-                    DropdownMenuItem(
-                      value: dir,
-                      child: Text(dir.isEmpty ? '（根目錄）' : dir),
-                    ),
-                ],
-                onChanged: (value) =>
-                    setDialogState(() => directory = value ?? directory),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialog),
-              child: const Text('取消'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialog, (
-                name: controller.text,
-                directory: directory,
-              )),
-              child: const Text('建立'),
-            ),
-          ],
-        ),
-      ),
-    ).whenComplete(controller.dispose);
-  }
+  ) => showDialog<NewListAnswer>(
+    context: context,
+    builder: (_) => _NewListDialog(
+      directories: directories,
+      initialDirectory: initialDirectory,
+    ),
+  );
 
   Future<void> _createList(VaultSchema schema) async {
     final storage = await ref.read(vaultStorageProvider.future);
@@ -297,3 +254,72 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
 String _formatDistance(double meters) => meters < 1000
     ? '${meters.round()} 公尺'
     : '${(meters / 1000).toStringAsFixed(1)} 公里';
+
+typedef NewListAnswer = ({String name, String directory});
+
+/// 建立新清單：名稱與資料夾。輸入框的 controller 由 State 持有，
+/// 對話框關閉動畫結束後才會 dispose。
+class _NewListDialog extends StatefulWidget {
+  final List<String> directories;
+  final String initialDirectory;
+  const _NewListDialog({
+    required this.directories,
+    required this.initialDirectory,
+  });
+
+  @override
+  State<_NewListDialog> createState() => _NewListDialogState();
+}
+
+class _NewListDialogState extends State<_NewListDialog> {
+  final _controller = TextEditingController();
+  late String _directory = widget.initialDirectory;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('建立新清單'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextField(
+          controller: _controller,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: '清單名稱'),
+        ),
+        const SizedBox(height: 16),
+        DropdownButtonFormField<String>(
+          initialValue: _directory,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: '放在哪個資料夾'),
+          items: [
+            for (final dir in widget.directories)
+              DropdownMenuItem(
+                value: dir,
+                child: Text(dir.isEmpty ? '（根目錄）' : dir),
+              ),
+          ],
+          onChanged: (value) => setState(() => _directory = value ?? _directory),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('取消'),
+      ),
+      TextButton(
+        onPressed: () => Navigator.pop(context, (
+          name: _controller.text,
+          directory: _directory,
+        )),
+        child: const Text('建立'),
+      ),
+    ],
+  );
+}
