@@ -214,10 +214,20 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
     setState(() => _creating = true);
     try {
       final storage = await ref.read(vaultStorageProvider.future);
+      final existing = ref
+          .read(parsedNotesProvider)
+          .value
+          ?.notes
+          .whereType<LocationNote>()
+          .map((note) => note.filePath);
       final path = await createPlaceList(
         storage: storage,
         schema: schema,
         name: name,
+        directory: directoryForNewPlaceList(
+          existing ?? const [],
+          defaultDirectoryExists: await storage.isDirectory(placeListDirectory),
+        ),
       );
       await ref.read(parsedNotesProvider.notifier).updateNotes();
       if (!mounted) return;

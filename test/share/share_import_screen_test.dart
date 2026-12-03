@@ -179,7 +179,8 @@ void main() {
     expect(textOf(tester, '名稱（必填）'), 'New Ramen');
     await tester.tap(find.widgetWithText(FilledButton, '儲存'));
     await settle(tester);
-    final content = File('${vault.path}/04_景點筆記/東京.md').readAsStringSync();
+    // 資料夾是平的、也沒有 04_景點筆記：放根目錄
+    final content = File('${vault.path}/東京.md').readAsStringSync();
     expect(content, startsWith('# 東京\n'));
     expect(content, contains('## 🏨 住宿'));
     expect(content, contains('### New Ramen'));

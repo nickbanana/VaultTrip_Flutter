@@ -2,8 +2,27 @@ import '../../models/vault_schema.dart';
 import '../schema/place_inserter.dart';
 import 'vault_storage.dart';
 
-/// 新景點清單放的資料夾（與範例景點同一處）
+/// 空資料夾範例使用的景點資料夾；沒有任何清單可參考時，只有它存在才採用
 const placeListDirectory = '04_景點筆記';
+
+/// 新清單該放的資料夾（空字串是根目錄）：
+/// 已有清單就放在最多清單所在的資料夾，否則 [placeListDirectory] 存在才用它，
+/// 都沒有就放根目錄（資料夾結構是平的）。
+String directoryForNewPlaceList(
+  Iterable<String> existingListPaths, {
+  required bool defaultDirectoryExists,
+}) {
+  final counts = <String, int>{};
+  for (final path in existingListPaths) {
+    final slash = path.lastIndexOf('/');
+    final dir = slash < 0 ? '' : path.substring(0, slash);
+    counts[dir] = (counts[dir] ?? 0) + 1;
+  }
+  if (counts.isNotEmpty) {
+    return counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+  }
+  return defaultDirectoryExists ? placeListDirectory : '';
+}
 
 final _badFileNameChars = RegExp(r'[\\/:*?"<>|\u0000-\u001f]');
 
@@ -22,13 +41,14 @@ Future<String> createPlaceList({
   required VaultStorage storage,
   required VaultSchema schema,
   required String name,
+  String directory = '',
 }) async {
   final title = name.trim();
   if (title.isEmpty) throw const PlaceInsertException('清單名稱必填');
   if (title.startsWith('.') || _badFileNameChars.hasMatch(title)) {
     throw const PlaceInsertException('清單名稱不可包含 \\ / : * ? " < > | 或換行');
   }
-  final path = '$placeListDirectory/$title.md';
+  final path = directory.isEmpty ? '$title.md' : '$directory/$title.md';
   final created = await storage.createIfMissing(
     path,
     newPlaceListContent(title, schema),
