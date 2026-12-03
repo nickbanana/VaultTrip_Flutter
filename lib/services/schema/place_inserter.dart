@@ -109,6 +109,23 @@ String insertPlaceItem({
 }) {
   final error = validatePlaceValues(schema.placeItem, values);
   if (error != null) throw PlaceInsertException(error);
+  final nl = content.contains('\r\n') ? '\r\n' : '\n';
+  return insertBlock(
+    content: content,
+    schema: schema,
+    sectionHeading: sectionHeading,
+    block: _itemLines(schema.placeItem, values).join(nl),
+  );
+}
+
+/// 把一段景點原文插到 [sectionHeading] 區塊最後面；
+/// [block] 的換行字元要與 [content] 一致，結尾不含換行。
+String insertBlock({
+  required String content,
+  required VaultSchema schema,
+  required String sectionHeading,
+  required String block,
+}) {
   final isPlaceSection = schema.placeList.sections.any(
     (s) => s.heading == sectionHeading && s.hasItems,
   );
@@ -148,7 +165,7 @@ String insertPlaceItem({
   final nl = content.contains('\r\n') ? '\r\n' : '\n';
   final blankBefore = lastIsHeading ? 2 : 1;
   final inserted = StringBuffer(nl * (blankBefore + 1))
-    ..write(_itemLines(schema.placeItem, values).join(nl));
+    ..write(block);
   if (hasNext && blankAfterLast < 2) inserted.write(nl * (2 - blankAfterLast));
   return content.replaceRange(lastEnd, lastEnd, inserted.toString());
 }

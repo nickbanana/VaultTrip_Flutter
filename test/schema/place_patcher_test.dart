@@ -167,4 +167,99 @@ void main() {
       );
     });
   });
+
+  const three =
+      '## 🏨 住宿\n\n\n### 甲\n\n### 乙\n手寫\n\n### 丙\n\n\n## 🍜 美食推薦\n\n\n## 📝 備註\n';
+
+  PlaceRef named(String content, String name) => _ref(
+    content,
+    findPlaceBlocks(content, _schema).indexWhere((b) => b.data['景點名稱'] == name),
+  );
+  String delete(String content, String name) =>
+      deletePlace(content: content, schema: _schema, ref: named(content, name));
+  String move(
+    String content,
+    String name,
+    String target, {
+    Map<String, String> changes = const {},
+  }) => updatePlace(
+    content: content,
+    schema: _schema,
+    ref: named(content, name),
+    changes: changes,
+    targetSection: target,
+  );
+
+  group('刪除', () {
+    test('刪中間', () {
+      expect(delete(three, '乙'), three.replaceFirst('### 乙\n手寫\n\n', ''));
+    });
+
+    test('刪第一個', () {
+      expect(delete(three, '甲'), three.replaceFirst('### 甲\n\n', ''));
+    });
+
+    test('刪最後一個', () {
+      expect(delete(three, '丙'), three.replaceFirst('\n\n### 丙', ''));
+    });
+
+    test('刪唯一一個保留 H2', () {
+      expect(
+        delete('## 🏨 住宿\n\n\n### 甲\n\n\n## 📝 備註\n', '甲'),
+        '## 🏨 住宿\n\n\n## 📝 備註\n',
+      );
+    });
+
+    test('刪檔尾：保留原本有沒有結尾換行', () {
+      expect(delete('## 🏨 住宿\n\n\n### 甲', '甲'), '## 🏨 住宿');
+      expect(delete('## 🏨 住宿\n### 甲\n\n### 乙\n', '乙'), '## 🏨 住宿\n### 甲\n');
+    });
+
+    test('完全相同的兩段只刪指定那一段', () {
+      const content = '## 🏨 住宿\n### 甲\n\n### 乙\n\n### 甲\n';
+      expect(
+        deletePlace(content: content, schema: _schema, ref: _ref(content, 2)),
+        '## 🏨 住宿\n### 甲\n\n### 乙\n',
+      );
+    });
+  });
+
+  group('換區塊', () {
+    const moved =
+        '## 🏨 住宿\n\n\n### 甲\n\n### 丙\n\n\n## 🍜 美食推薦\n\n\n### 乙\n手寫\n\n\n## 📝 備註\n';
+
+    test('搬到空區塊：原文照搬，版面正確', () {
+      expect(move(three, '乙', '🍜 美食推薦'), moved);
+    });
+
+    test('搬移同時改欄位', () {
+      expect(
+        move(three, '乙', '🍜 美食推薦', changes: {'景點名稱': '丁'}),
+        moved.replaceFirst('### 乙', '### 丁'),
+      );
+    });
+
+    test('目標區塊同名多次用第一個', () {
+      const content = '## 🏨 住宿\n### 甲\n## 🍜 美食推薦\n## 🍜 美食推薦\n### 乙\n';
+      final after = move(content, '甲', '🍜 美食推薦');
+      expect(after.indexOf('### 甲'), lessThan(after.lastIndexOf('## 🍜')));
+    });
+
+    test('目標是原區塊：不搬移', () {
+      expect(move(three, '乙', '🏨 住宿'), three);
+    });
+
+    test('目標不是景點區塊丟 PlaceInsertException', () {
+      expect(
+        () => move(three, '乙', '📝 備註'),
+        throwsA(isA<PlaceInsertException>()),
+      );
+    });
+
+    test('CRLF 搬移與刪除不出現單獨的 \\n', () {
+      final content = three.replaceAll('\n', '\r\n');
+      expect(move(content, '乙', '🍜 美食推薦'), moved.replaceAll('\n', '\r\n'));
+      expect(delete(content, '乙'), delete(three, '乙').replaceAll('\n', '\r\n'));
+    });
+  });
 }

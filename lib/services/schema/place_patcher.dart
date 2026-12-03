@@ -167,11 +167,13 @@ String _patchBlock(
 
 /// 修改 [ref] 指的景點，回傳新的全文。[changes] 只放改過的 key
 /// （座標的兩個 key 要一起給）；其他字元原樣保留。
+/// [targetSection] 與目前區塊不同時，整段原文搬到該區塊最後面。
 String updatePlace({
   required String content,
   required VaultSchema schema,
   required PlaceRef ref,
   required Map<String, String> changes,
+  String? targetSection,
 }) {
   final block = resolvePlace(content, schema, ref);
   if (block == null) throw const PlaceNotFoundException();
@@ -182,9 +184,51 @@ String updatePlace({
   );
   if (error != null) throw PlaceInsertException(error);
   final nl = content.contains('\r\n') ? '\r\n' : '\n';
-  return content.replaceRange(
-    block.start,
-    block.end,
-    _patchBlock(schema.placeItem, block.raw, changes, nl),
+  final raw = changes.isEmpty
+      ? block.raw
+      : _patchBlock(schema.placeItem, block.raw, changes, nl);
+  if (targetSection == null || targetSection == ref.section) {
+    return content.replaceRange(block.start, block.end, raw);
+  }
+  return insertBlock(
+    content: _removeBlock(content, block),
+    schema: schema,
+    sectionHeading: targetSection,
+    block: raw,
   );
+}
+
+/// 刪掉 [ref] 指的景點，回傳新的全文
+String deletePlace({
+  required String content,
+  required VaultSchema schema,
+  required PlaceRef ref,
+}) {
+  final block = resolvePlace(content, schema, ref);
+  if (block == null) throw const PlaceNotFoundException();
+  return _removeBlock(content, block);
+}
+
+/// 移除段落，前後的空行整理成：與 H2 之間兩行、景點之間一行
+String _removeBlock(String content, PlaceBlock block) {
+  final nl = content.contains('\r\n') ? '\r\n' : '\n';
+  // head：段落前最後一個非空白行為止（不含換行）
+  final before = content.substring(0, block.start);
+  var headEnd = before.indexOf('\n', before.trimRight().length);
+  if (headEnd > 0 && before[headEnd - 1] == '\r') headEnd--;
+  final head = before.substring(0, headEnd);
+
+  final after = content.substring(block.end);
+  if (after.trim().isEmpty) {
+    return content.endsWith('\n') ? '$head$nl' : head;
+  }
+  // tail：段落後第一個非空白行起
+  final first = after.length - after.trimLeft().length;
+  final tail = after.substring(after.lastIndexOf('\n', first) + 1);
+
+  bool isH2(String line) => h2Pattern.hasMatch(line.trim());
+  final blanks = isH2(head.split('\n').last) || isH2(tail.split('\n').first)
+      ? 2
+      : 1;
+  return '$head${nl * (blanks + 1)}$tail';
 }
