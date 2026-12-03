@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/place_proximity.dart';
 import 'package:vault_trip/models/vault_schema.dart';
@@ -9,6 +11,7 @@ import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/place_input.dart';
 import 'package:vault_trip/services/schema/place_inserter.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
+import 'package:vault_trip/views/location/map_picker_screen.dart';
 
 /// [note] 裡可以放景點的區塊標題（依檔案順序）
 List<String> placeSectionsOf(LocationNote note, VaultSchema schema) {
@@ -199,6 +202,44 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
     }
   }
 
+  /// 地圖起點：清單裡第一個有座標的景點
+  LatLng? _firstPlaceCenter(ItemSchema item) {
+    for (final value in widget.note.data.values) {
+      if (value is! List) continue;
+      for (final data in value.cast<Map<String, dynamic>>()) {
+        final point = PlaceItemView(item, data).coordinates;
+        if (point != null) return LatLng(point.latitude, point.longitude);
+      }
+    }
+    return null;
+  }
+
+  Future<void> _pickOnMap(ItemSchema item, String key) async {
+    final current = parseCoordinateInput(_controller(key).text);
+    final urlKey = item.roles[ItemRole.mapsUrl]?.first;
+    final fromUrl = current == null && urlKey != null
+        ? parseCoordinateInput(_controller(urlKey).text)
+        : null;
+    final start = current ?? fromUrl;
+    final picked = await Navigator.of(context).push<LatLng>(
+      MaterialPageRoute(
+        builder: (_) => MapPickerScreen(
+          initial: start == null
+              ? null
+              : LatLng(
+                  double.parse(start.latitude),
+                  double.parse(start.longitude),
+                ),
+          fallbackCenter: _firstPlaceCenter(item),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    _controller(key).text =
+        '${picked.latitude.toStringAsFixed(6)}, '
+        '${picked.longitude.toStringAsFixed(6)}';
+  }
+
   Widget _field(ItemSchema item, FieldSchema field) {
     final key = field.keys.first;
     if (field.type == FieldType.checkbox) {
@@ -226,6 +267,13 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
           ? TextInputType.multiline
           : null,
       maxLines: isNote ? null : 1,
+      suffixIcon: field.type == FieldType.latlng
+          ? IconButton(
+              tooltip: '在地圖上選位置',
+              icon: const Icon(Icons.add_location_alt_outlined),
+              onPressed: () => _pickOnMap(item, key),
+            )
+          : null,
     );
   }
 
@@ -234,6 +282,7 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
     String label, {
     TextInputType? keyboardType,
     int? maxLines = 1,
+    Widget? suffixIcon,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: TextField(
@@ -243,6 +292,7 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
       decoration: InputDecoration(
         labelText: label,
         border: const OutlineInputBorder(),
+        suffixIcon: suffixIcon,
       ),
     ),
   );

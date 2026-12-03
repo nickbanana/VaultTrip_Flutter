@@ -61,9 +61,12 @@ void main() {
         null,
       ),
     );
-    const map = MethodChannel('plugins.flutter.io/google_maps_0');
-    messenger.setMockMethodCallHandler(map, (call) async => null);
-    addTearDown(() => messenger.setMockMethodCallHandler(map, null));
+    // 地圖畫面的編號在整個測試檔裡遞增，每個畫面各用一個頻道
+    for (var id = 0; id < 10; id++) {
+      final map = MethodChannel('plugins.flutter.io/google_maps_$id');
+      messenger.setMockMethodCallHandler(map, (call) async => null);
+      addTearDown(() => messenger.setMockMethodCallHandler(map, null));
+    }
     vault = await Directory.systemTemp.createTemp('vault_trip_add_place_test');
     addTearDown(() => vault.delete(recursive: true));
     file = File('${vault.path}/list.md')..writeAsStringSync(_original);
@@ -116,6 +119,18 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '儲存'));
     await settle(tester);
   }
+
+  testWidgets('座標欄可以開地圖選位置；沒點之前不能確認', (tester) async {
+    await openForm(tester);
+    await tester.tap(find.byTooltip('在地圖上選位置'));
+    await settle(tester);
+    expect(find.text('點地圖放上標記'), findsOneWidget);
+    final confirm = find.widgetWithText(FilledButton, '使用這個位置');
+    expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+    await tester.pageBack();
+    await settle(tester);
+    expect(input(_coordinates), findsOneWidget);
+  });
 
   testWidgets('新增後清單立刻出現新景點', (tester) async {
     await openForm(tester);
