@@ -2,6 +2,7 @@ import 'package:path/path.dart' as p;
 
 import '../../models/parsed_notes.dart';
 import '../../models/vault_schema.dart';
+import 'line_patterns.dart';
 
 /// 依 [VaultSchema] 解析筆記文字（純 Dart，不讀檔案）。
 ///
@@ -58,7 +59,7 @@ class SchemaParser {
   /// 景點清單的辨識：整個 H2 標題相同才算（與區塊解析用同一套規則）。
   /// 自由文字區塊（如「📝 備註」）不算，一般筆記也常用這類標題。
   bool _hasPlaceSection(String content) => content.split('\n').any((line) {
-    final h2 = _h2.firstMatch(line.trim());
+    final h2 = h2Pattern.firstMatch(line.trim());
     return h2 != null && _placeHeadings.contains(h2.group(1)!.trim());
   });
 
@@ -120,7 +121,7 @@ class SchemaParser {
         continue;
       }
 
-      final h2 = _h2.firstMatch(trimmed);
+      final h2 = h2Pattern.firstMatch(trimmed);
       final itemHeader = currentIsItems ? item.header.firstMatch(trimmed) : null;
 
       if (h2 != null) {
@@ -155,8 +156,6 @@ class SchemaParser {
     commitSection();
     return result;
   }
-
-  static final RegExp _h2 = RegExp(r'^##\s+(.*)');
 
   /// 把一個 H2 區塊的內容放進結果。同名區塊出現多次時合併：
   /// 項目依序接在後面；後面的項目若 [identityKey] 有值且與前面已有的項目相同，
@@ -236,15 +235,13 @@ class _Item {
     required this.identityKey,
   });
 
-  static final RegExp _headerPlaceholder = RegExp(r'\{([^{}]*)\}');
-
   factory _Item.compile(ItemSchema item, {required String? identityKey}) {
-    final keys = _headerPlaceholder
+    final keys = placeholderPattern
         .allMatches(item.header)
         .map((m) => m.group(1)!.trim())
         .toList();
     return _Item(
-      header: _lineRegex(item.header.split(_headerPlaceholder)),
+      header: itemHeaderPattern(item),
       headerKeys: keys,
       fields: [for (final f in item.fields) _Field.compile(f)],
       identityKey: identityKey,
@@ -260,29 +257,6 @@ class _Field {
   final List<String> keys;
   _Field(this.regex, this.keys);
 
-  factory _Field.compile(FieldSchema field) {
-    if (field.type == FieldType.checkbox) {
-      // `- [x] 標籤`：方框內的字元是資料（x 或空白）
-      return _Field(_lineRegex(['- [', '] ${field.label}']), field.keys);
-    }
-    // `- 標籤：值`；座標是 `- 標籤：緯度, 經度`
-    return _Field(
-      _lineRegex([
-        '- ${field.label}：',
-        for (var i = 1; i < field.keys.length; i++) ', ',
-        '',
-      ]),
-      field.keys,
-    );
-  }
-}
-
-/// 靜態文字片段以 `(.*)` 連接，且必須從行首開始符合
-RegExp _lineRegex(List<String> staticParts) {
-  final buffer = StringBuffer('^');
-  for (var i = 0; i < staticParts.length; i++) {
-    buffer.write(RegExp.escape(staticParts[i]));
-    if (i < staticParts.length - 1) buffer.write('(.*)');
-  }
-  return RegExp(buffer.toString(), multiLine: true);
+  factory _Field.compile(FieldSchema field) =>
+      _Field(fieldLinePattern(field), field.keys);
 }
