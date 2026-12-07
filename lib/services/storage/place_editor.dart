@@ -1,4 +1,5 @@
 import '../../models/vault_schema.dart';
+import '../schema/day_patcher.dart';
 import '../schema/place_inserter.dart';
 import '../schema/place_locator.dart';
 import '../schema/place_patcher.dart';
@@ -60,6 +61,20 @@ Future<void> removePlace({
   storage,
   path,
   (content) => deletePlace(content: content, schema: schema, ref: ref),
+);
+
+/// 把 [ref] 指的單日標題之後的內容換成 [body]，見 [updateDayBody]
+Future<void> editDayBody({
+  required VaultStorage storage,
+  required String path,
+  required VaultSchema schema,
+  required DayRef ref,
+  required String body,
+}) => _editFile(
+  storage,
+  path,
+  (content) =>
+      updateDayBody(content: content, schema: schema, ref: ref, body: body),
 );
 
 /// 對呼叫當下的最新內容套用 [transform]；

@@ -1,0 +1,153 @@
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/services/schema/schema_loader.dart';
+import 'package:vault_trip/services/schema/schema_parser.dart';
+import 'package:vault_trip/states/settings_state.dart';
+import 'package:vault_trip/theme/legacy_material_bridge.dart';
+import 'package:vault_trip/views/itinerary/edit_day_screen.dart' show dayNotEditableMessage;
+import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
+
+class _FakeSettings extends SettingsNotifier {
+  final String vaultPath;
+  _FakeSettings(this.vaultPath);
+
+  @override
+  Future<SettingsState> build() async =>
+      SettingsState(vaultPath: vaultPath, isLoading: false);
+}
+
+const _trip =
+    '# 行程\n\n## 📋 行程概要\n\n\n### 📆 2025/10/18（六）\n- 早餐\n\n### 📆 2025/10/19（日）\n- 休息\n\n\n## 📎 備註\n\n手寫\n';
+const _list = '## 🏨 住宿\n\n\n### 甲飯店\n- 備註：\n';
+const _editDay1 = '編輯 📆 2025/10/18（六）';
+
+void main() {
+  final schemaSource = File(
+    'assets/schemas/trip_schema_v1.yml',
+  ).readAsStringSync();
+  late Directory vault;
+  late File trip;
+
+  setUp(() async {
+    vault = await Directory.systemTemp.createTemp('vault_trip_edit_day_test');
+    addTearDown(() => vault.delete(recursive: true));
+    trip = File('${vault.path}/trip.md')..writeAsStringSync(_trip);
+    File('${vault.path}/list.md').writeAsStringSync(_list);
+  });
+
+  // 真實的檔案 IO 不會跟著假時鐘前進；每一步 await 都要 pump 一次才會往下走
+  Future<void> settle(WidgetTester tester, [int times = 40]) async {
+    for (var i = 0; i < times; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  Future<void> openDetail(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final note =
+        SchemaParser(
+              SchemaLoader().parse(schemaSource),
+            ).parse(filePath: 'trip.md', content: _trip)
+            as ItineraryNote;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+        ],
+        child: MaterialApp(
+          builder: legacyMaterialBridge,
+          home: ItineraryDetailScreen(note: note),
+        ),
+      ),
+    );
+    await settle(tester);
+  }
+
+  testWidgets('編輯單日內容：引用景點插在游標處，儲存後只有那一天變動', (tester) async {
+    await openDetail(tester);
+    await tester.tap(find.byTooltip(_editDay1));
+    await settle(tester);
+
+    final field = find.byType(TextField);
+    expect(tester.widget<TextField>(field).controller!.text, '- 早餐');
+
+    // 游標放在「- 」之後
+    await tester.enterText(field, '- 早餐');
+    tester.widget<TextField>(field).controller!.selection =
+        const TextSelection.collapsed(offset: 2);
+    await tester.tap(find.text('引用景點'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(ListTile, '甲飯店'));
+    await settle(tester);
+    expect(
+      tester.widget<TextField>(field).controller!.text,
+      '- [[list#甲飯店|甲飯店]]早餐',
+    );
+
+    await tester.tap(find.byTooltip('儲存'));
+    await settle(tester);
+
+    expect(
+      trip.readAsStringSync(),
+      _trip.replaceFirst('- 早餐', '- [[list#甲飯店|甲飯店]]早餐'),
+    );
+    // 回到行程頁，顯示最新內容
+    expect(find.byTooltip('儲存'), findsNothing);
+    expect(find.textContaining('甲飯店'), findsOneWidget);
+  });
+
+  testWidgets('沒有修改就儲存：不寫檔', (tester) async {
+    await openDetail(tester);
+    final before = trip.statSync().modified;
+    await tester.tap(find.byTooltip(_editDay1));
+    await settle(tester);
+    await tester.tap(find.byTooltip('儲存'));
+    await settle(tester);
+    expect(trip.readAsStringSync(), _trip);
+    expect(trip.statSync().modified, before);
+  });
+
+  testWidgets('有修改按返回：確認後才放棄', (tester) async {
+    await openDetail(tester);
+    await tester.tap(find.byTooltip(_editDay1));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), '改過');
+    await tester.pump();
+
+    await tester.binding.handlePopRoute();
+    await settle(tester, 5);
+    expect(find.text('放棄修改？'), findsOneWidget);
+
+    await tester.tap(find.text('繼續編輯'));
+    await settle(tester, 5);
+    expect(find.byTooltip('儲存'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await settle(tester, 5);
+    await tester.tap(find.text('放棄'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('儲存'), findsNothing);
+    expect(trip.readAsStringSync(), _trip);
+  });
+
+  testWidgets('檔案在開啟編輯前被改過：提示內容已變更，不開編輯畫面', (tester) async {
+    await openDetail(tester);
+    trip.writeAsStringSync(_trip.replaceFirst('早餐', '早午餐'));
+    await tester.tap(find.byTooltip(_editDay1));
+    await settle(tester);
+    expect(find.text(dayNotEditableMessage), findsOneWidget);
+    expect(find.byTooltip('儲存'), findsNothing);
+  });
+}

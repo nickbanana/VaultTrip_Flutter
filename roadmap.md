@@ -24,9 +24,10 @@
 在 App 內直接修改旅途資料夾的景點與行程，不必回 Obsidian。
 
 - 行程項目的編輯／新增（依 schema，不再依模板檔）。
+  - 已完成：編輯單日內容。行程頁每一天標題旁有編輯鈕，開啟文字編輯畫面，只換掉該日標題之後的文字、其他字元不動，寫入前比對檔案是否被改過；有修改按返回會確認。
+  - 尚未做：新增／刪除單日、編輯單日以外的區塊（航班、交通、住宿等自由文字）。
 - 行程編輯中的「引用景點」：在單日內容裡挑選同旅途景點清單中的景點，插入 wikilink `[[景點清單檔名#景點別名|別名]]`，檢視時沿用現有 wikilink 開啟功能跳到該景點。
-  - **相依：** 行程編輯畫面（目前不存在，詳情頁只能檢視）；該畫面只 patch 該日的內容，其他字元不動，寫入前比對檔案是否被改過，做法同景點編輯。
-  - 景點選擇器已完成（`showPlacePicker`，`lib/widgets/itinerary/place_picker_sheet.dart`）：列出旅途所有景點清單的景點、可搜尋，選定後回傳 wikilink 文字；連結文字由 `lib/services/itinerary/place_reference.dart` 產生。尚未接到任何畫面，等行程編輯畫面完成後接上。
+  - 景點選擇器已完成（`showPlacePicker`，`lib/widgets/itinerary/place_picker_sheet.dart`）：列出旅途所有景點清單的景點、可搜尋，選定後回傳 wikilink 文字；連結文字由 `lib/services/itinerary/place_reference.dart` 產生。已接到單日編輯畫面的「引用景點」按鈕，在游標處插入。
 - 景點清單筆記目前可在分享匯入時建立，其他入口之後再說。
 
 **這一項同時是後面功能的基礎建設：**
