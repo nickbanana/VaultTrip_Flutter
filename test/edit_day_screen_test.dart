@@ -51,6 +51,29 @@ void main() {
     }
   }
 
+  /// 等到 [finder] 出現（讀檔是真實 IO，慢的機器要等比較久）
+  Future<void> waitFor(WidgetTester tester, Finder finder) async {
+    for (var i = 0; i < 300 && finder.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  /// 按儲存，等到編輯畫面真的關閉（寫檔是真實 IO，慢的機器要等比較久）
+  Future<void> saveAndWait(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('儲存'));
+    for (var i = 0; i < 300 && find.byTooltip('儲存').evaluate().isNotEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+  }
+
   Future<void> openDetail(WidgetTester tester, {String content = _trip}) async {
     trip.writeAsStringSync(content);
     tester.view.physicalSize = const Size(900, 2400);
@@ -79,7 +102,7 @@ void main() {
   testWidgets('區塊編輯：改項目文字、引用景點接在選取的項目之後', (tester) async {
     await openDetail(tester);
     await tester.tap(find.byTooltip(_editDay1));
-    await settle(tester);
+    await waitFor(tester, find.byTooltip('儲存'));
 
     final field = find.byType(TextField);
     expect(tester.widget<TextField>(field).controller!.text, '早餐');
@@ -87,15 +110,14 @@ void main() {
     await tester.pump();
 
     await tester.tap(find.text('引用景點'));
-    await settle(tester);
+    await waitFor(tester, find.widgetWithText(ListTile, '甲飯店'));
     await tester.tap(find.widgetWithText(ListTile, '甲飯店'));
-    await settle(tester);
+    await tester.pumpAndSettle();
     // 景點引用顯示成景點卡片，不是輸入框
     expect(find.widgetWithText(ListTile, '甲飯店'), findsOneWidget);
     expect(find.text('list · 🏨 住宿'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('儲存'));
-    await settle(tester);
+    await saveAndWait(tester);
 
     expect(
       trip.readAsStringSync(),
@@ -111,7 +133,7 @@ void main() {
         '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n\n- 甲\n  - 甲1\n\n| 表 |\n|---|\n\n- 乙\n';
     await openDetail(tester, content: content);
     await tester.tap(find.byTooltip('編輯 📆 2025/10/18（六）'));
-    await settle(tester);
+    await waitFor(tester, find.byTooltip('儲存'));
     expect(find.text('已原樣保留'), findsOneWidget);
 
     // 刪除「甲」：要連同子項目一起，先確認
@@ -129,8 +151,7 @@ void main() {
     await tester.enterText(find.byType(TextField).last, '丙');
     await tester.pump();
 
-    await tester.tap(find.byTooltip('儲存'));
-    await settle(tester);
+    await saveAndWait(tester);
     expect(
       trip.readAsStringSync(),
       '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n\n| 表 |\n|---|\n\n- 乙\n- 丙\n',
@@ -140,7 +161,7 @@ void main() {
   testWidgets('原文模式：在游標處引用景點；切回區塊編輯不遺失修改', (tester) async {
     await openDetail(tester);
     await tester.tap(find.byTooltip(_editDay1));
-    await settle(tester);
+    await waitFor(tester, find.byTooltip('儲存'));
     await tester.tap(find.byTooltip('顯示原文'));
     await settle(tester, 5);
 
@@ -151,9 +172,9 @@ void main() {
     tester.widget<TextField>(field).controller!.selection =
         const TextSelection.collapsed(offset: 2);
     await tester.tap(find.text('引用景點'));
-    await settle(tester);
+    await waitFor(tester, find.widgetWithText(ListTile, '甲飯店'));
     await tester.tap(find.widgetWithText(ListTile, '甲飯店'));
-    await settle(tester);
+    await tester.pumpAndSettle();
     expect(
       tester.widget<TextField>(field).controller!.text,
       '- [[list#甲飯店|甲飯店]]早餐',
@@ -167,8 +188,7 @@ void main() {
       '[[list#甲飯店|甲飯店]]早餐',
     );
 
-    await tester.tap(find.byTooltip('儲存'));
-    await settle(tester);
+    await saveAndWait(tester);
     expect(
       trip.readAsStringSync(),
       _trip.replaceFirst('- 早餐', '- [[list#甲飯店|甲飯店]]早餐'),
@@ -179,9 +199,8 @@ void main() {
     await openDetail(tester);
     final before = trip.statSync().modified;
     await tester.tap(find.byTooltip(_editDay1));
-    await settle(tester);
-    await tester.tap(find.byTooltip('儲存'));
-    await settle(tester);
+    await waitFor(tester, find.byTooltip('儲存'));
+    await saveAndWait(tester);
     expect(trip.readAsStringSync(), _trip);
     expect(trip.statSync().modified, before);
   });
@@ -189,7 +208,7 @@ void main() {
   testWidgets('有修改按返回：確認後才放棄', (tester) async {
     await openDetail(tester);
     await tester.tap(find.byTooltip(_editDay1));
-    await settle(tester);
+    await waitFor(tester, find.byTooltip('儲存'));
     await tester.enterText(find.byType(TextField), '改過');
     await tester.pump();
 
@@ -213,7 +232,7 @@ void main() {
     await openDetail(tester);
     trip.writeAsStringSync(_trip.replaceFirst('早餐', '早午餐'));
     await tester.tap(find.byTooltip(_editDay1));
-    await settle(tester);
+    await waitFor(tester, find.text(dayNotEditableMessage));
     expect(find.text(dayNotEditableMessage), findsOneWidget);
     expect(find.byTooltip('儲存'), findsNothing);
   });
