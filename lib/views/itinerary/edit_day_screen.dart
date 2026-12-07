@@ -1,8 +1,12 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
+import 'package:vault_trip/providers/wikilink_index_provider.dart';
+import 'package:vault_trip/services/itinerary/place_reference.dart';
+import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/widgets/itinerary/place_picker_sheet.dart';
@@ -11,7 +15,10 @@ import 'package:vault_trip/widgets/itinerary/place_picker_sheet.dart';
 const dayNotEditableMessage = '這一天無法在此修改：內容已變更。請回行程頁下拉重新整理，或到 Obsidian 修改';
 
 /// 編輯單日標題底下的內容（儲存成功 pop(true)）。
-/// 只換掉這一天標題之後的文字，檔案其他地方不動。
+///
+/// 預設以 block 清單編輯：一行 bullet 是一個項目，整行只有景點連結的項目顯示成景點引用，
+/// 其他看不懂的內容（表格、段落…）是「已原樣保留」的原文。右上角可切換成原文模式。
+/// 只換掉這一天標題之後的文字，檔案其他地方不動；沒動過的 block 逐字不變。
 class EditDayScreen extends ConsumerStatefulWidget {
   /// 行程筆記的路徑（相對於旅途資料夾）
   final String filePath;
@@ -37,27 +44,37 @@ class EditDayScreen extends ConsumerStatefulWidget {
 }
 
 class _EditDayScreenState extends ConsumerState<EditDayScreen> {
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.initialBody,
-  );
-  final FocusNode _focus = FocusNode();
+  late DayBody _body = DayBody.parse(widget.initialBody);
+  late final TextEditingController _raw = TextEditingController();
+  final FocusNode _rawFocus = FocusNode();
+  bool _rawMode = false;
+
+  /// 最後選取（輸入框取得焦點或點選）的 block；新增與引用景點插在它之後
+  int? _selectedId;
+
+  /// 新增後要取得焦點的項目
+  int? _focusId;
+
   bool _saving = false;
 
   /// 使用者已確認放棄修改；讓返回不再被攔截
   bool _discarded = false;
 
-  bool get _dirty => _controller.text != widget.initialBody;
+  String get _text => _rawMode ? _raw.text : _body.toText();
+  bool get _dirty => _text != widget.initialBody;
 
   @override
   void initState() {
     super.initState();
-    _controller.addListener(() => setState(() {}));
+    _raw.addListener(() {
+      if (_rawMode) setState(() {});
+    });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
-    _focus.dispose();
+    _raw.dispose();
+    _rawFocus.dispose();
     super.dispose();
   }
 
@@ -65,13 +82,47 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
 
-  /// 在游標處插入 [text]（有選取就取代選取的文字）；沒有游標時接在最後
-  void _insert(String text) {
-    final value = _controller.value;
+  void _toggleRaw() => setState(() {
+    if (_rawMode) {
+      _body = DayBody.parse(_raw.text);
+      _selectedId = null;
+    } else {
+      _raw.text = _body.toText();
+    }
+    _rawMode = !_rawMode;
+  });
+
+  int? get _selectedIndex {
+    final id = _selectedId;
+    if (id == null) return null;
+    final index = _body.blocks.indexWhere((b) => b.id == id);
+    return index == -1 ? null : index;
+  }
+
+  void _update(DayBody next, {int? focusId}) => setState(() {
+    _body = next;
+    _focusId = focusId;
+  });
+
+  /// 在選取的 block 之後新增項目 [text]（沒有選取就接在最後）
+  void _addItem(String text, {int? after}) {
+    final at = after ?? _selectedIndex;
+    final next = _body.insertItemAfter(at, text);
+    final created = next.blocks[_body.insertedIndex(at)];
+    setState(() {
+      _body = next;
+      _selectedId = created.id;
+      _focusId = text.isEmpty ? created.id : null;
+    });
+  }
+
+  /// 原文模式：在游標處插入 [text]（有選取就取代選取的文字）；沒有游標時接在最後
+  void _insertAtCursor(String text) {
+    final value = _raw.value;
     final selection = value.selection;
     final start = selection.isValid ? selection.start : value.text.length;
     final end = selection.isValid ? selection.end : value.text.length;
-    _controller.value = TextEditingValue(
+    _raw.value = TextEditingValue(
       text: value.text.replaceRange(start, end, text),
       selection: TextSelection.collapsed(offset: start + text.length),
     );
@@ -80,8 +131,44 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
   Future<void> _pickPlace() async {
     final link = await showPlacePicker(context);
     if (!mounted) return;
-    if (link != null) _insert(link);
-    _focus.requestFocus();
+    if (link != null) {
+      if (_rawMode) {
+        _insertAtCursor(link);
+      } else {
+        _addItem(link);
+      }
+    }
+    if (_rawMode) _rawFocus.requestFocus();
+  }
+
+  Future<void> _replacePlace(int index) async {
+    final link = await showPlacePicker(context);
+    if (!mounted || link == null) return;
+    _update(_body.setItemText(index, link));
+  }
+
+  Future<void> _delete(int index) async {
+    final children = _body.childCount(index);
+    if (children > 0) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text('刪除這個項目與它的 $children 個子項目？'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('刪除'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    _update(_body.deleteUnit(index));
   }
 
   Future<void> _save() async {
@@ -96,7 +183,7 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
         path: widget.filePath,
         schema: schema,
         ref: widget.day,
-        body: _controller.text,
+        body: _text,
       );
       // 已經寫入成功；重新載入失敗不算儲存失敗（行程頁可以下拉重整）
       try {
@@ -154,6 +241,11 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
           title: Text(widget.title.replaceFirst(RegExp(r'^#+\s*'), '')),
           actions: [
             IconButton(
+              tooltip: _rawMode ? '區塊編輯' : '顯示原文',
+              onPressed: _saving ? null : _toggleRaw,
+              icon: Icon(_rawMode ? Icons.view_agenda_outlined : Icons.code),
+            ),
+            IconButton(
               tooltip: '儲存',
               onPressed: _saving ? null : _save,
               icon: _saving
@@ -167,39 +259,342 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
         ),
         body: Column(
           children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: TextField(
-                  controller: _controller,
-                  focusNode: _focus,
-                  enabled: !_saving,
-                  maxLines: null,
-                  expands: true,
-                  textAlignVertical: TextAlignVertical.top,
-                  keyboardType: TextInputType.multiline,
-                  decoration: const InputDecoration(
-                    hintText: '這一天的行程（Markdown）',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-              ),
-            ),
+            Expanded(child: _rawMode ? _buildRaw() : _buildBlocks()),
             SafeArea(
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: _saving ? null : _pickPlace,
-                    icon: const Icon(Icons.place_outlined),
-                    label: const Text('引用景點'),
-                  ),
+                child: Row(
+                  children: [
+                    if (!_rawMode)
+                      TextButton.icon(
+                        onPressed: _saving ? null : () => _addItem(''),
+                        icon: const Icon(Icons.add),
+                        label: const Text('新增項目'),
+                      ),
+                    TextButton.icon(
+                      onPressed: _saving ? null : _pickPlace,
+                      icon: const Icon(Icons.place_outlined),
+                      label: const Text('引用景點'),
+                    ),
+                  ],
                 ),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRaw() => Padding(
+    padding: const EdgeInsets.all(16),
+    child: TextField(
+      controller: _raw,
+      focusNode: _rawFocus,
+      enabled: !_saving,
+      maxLines: null,
+      expands: true,
+      textAlignVertical: TextAlignVertical.top,
+      keyboardType: TextInputType.multiline,
+      decoration: const InputDecoration(
+        hintText: '這一天的行程（Markdown）',
+        border: OutlineInputBorder(),
+      ),
+    ),
+  );
+
+  Widget _buildBlocks() {
+    final blocks = _body.blocks;
+    if (blocks.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            '這一天還沒有內容。\n按「新增項目」或「引用景點」開始。',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    // 景點引用要對照旅途的景點清單；清單還沒載入時，連結行當作一般項目顯示
+    final notes = ref.watch(parsedNotesProvider).value;
+    final schema = ref.watch(activeSchemaProvider);
+    final index = ref.watch(wikiLinkIndexProvider).value;
+    final candidates = notes == null || schema == null || index == null
+        ? const <PlaceCandidate>[]
+        : collectPlaceCandidates(
+            notes: notes.notes,
+            schema: schema,
+            index: index,
+          );
+
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
+      itemCount: blocks.length,
+      itemBuilder: (context, i) {
+        final block = blocks[i];
+        final link = block.wholeWikilink;
+        final place = link == null || index == null
+            ? null
+            : findPlaceCandidate(link, candidates, index);
+        final selected = block.id == _selectedId;
+        final menu = _menu(i, isPlace: place != null);
+        final key = ValueKey(block.id);
+
+        if (!block.isItem) {
+          return _RawRow(
+            key: key,
+            lines: block.lines,
+            selected: selected,
+            onTap: () => setState(() => _selectedId = block.id),
+            menu: menu,
+          );
+        }
+        if (place != null) {
+          return _PlaceRow(
+            key: key,
+            depth: _body.depthOf(i),
+            place: place,
+            selected: selected,
+            onTap: () => setState(() => _selectedId = block.id),
+            menu: menu,
+          );
+        }
+        return _ItemRow(
+          key: key,
+          depth: _body.depthOf(i),
+          text: block.text,
+          autofocus: block.id == _focusId,
+          enabled: !_saving,
+          onFocus: () => _selectedId = block.id,
+          onChanged: (text) {
+            // 輸入框自己持有游標與文字，這裡只把內容同步進 block 模型
+            final at = _body.blocks.indexWhere((b) => b.id == block.id);
+            if (at != -1) {
+              setState(() => _body = _body.setItemText(at, text));
+            }
+          },
+          onSubmitted: () => _addItem('', after: i),
+          menu: menu,
+        );
+      },
+    );
+  }
+
+  Widget _menu(int i, {required bool isPlace}) {
+    final block = _body.blocks[i];
+    return PopupMenuButton<String>(
+      tooltip: '更多',
+      enabled: !_saving,
+      onSelected: (action) {
+        switch (action) {
+          case 'up':
+            _update(_body.moveUp(i));
+          case 'down':
+            _update(_body.moveDown(i));
+          case 'indent':
+            _update(_body.indent(i));
+          case 'outdent':
+            _update(_body.outdent(i));
+          case 'replace':
+            _replacePlace(i);
+          case 'delete':
+            _delete(i);
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: 'up',
+          enabled: _body.canMoveUp(i),
+          child: const Text('上移'),
+        ),
+        PopupMenuItem(
+          value: 'down',
+          enabled: _body.canMoveDown(i),
+          child: const Text('下移'),
+        ),
+        if (block.isItem) ...[
+          PopupMenuItem(
+            value: 'indent',
+            enabled: _body.canIndent(i),
+            child: const Text('縮排'),
+          ),
+          PopupMenuItem(
+            value: 'outdent',
+            enabled: _body.canOutdent(i),
+            child: const Text('取消縮排'),
+          ),
+        ],
+        if (isPlace)
+          const PopupMenuItem(value: 'replace', child: Text('換景點')),
+        const PopupMenuItem(value: 'delete', child: Text('刪除')),
+      ],
+    );
+  }
+}
+
+const double _indentWidth = 20;
+
+class _ItemRow extends StatelessWidget {
+  final int depth;
+  final String text;
+  final bool autofocus;
+  final bool enabled;
+  final VoidCallback onFocus;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onSubmitted;
+  final Widget menu;
+
+  const _ItemRow({
+    super.key,
+    required this.depth,
+    required this.text,
+    required this.autofocus,
+    required this.enabled,
+    required this.onFocus,
+    required this.onChanged,
+    required this.onSubmitted,
+    required this.menu,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(left: depth * _indentWidth, bottom: 4),
+      child: Row(
+        children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8),
+            child: Icon(Icons.circle, size: 6),
+          ),
+          Expanded(
+            child: Focus(
+              onFocusChange: (focused) {
+                if (focused) onFocus();
+              },
+              child: TextFormField(
+                initialValue: text,
+                autofocus: autofocus,
+                enabled: enabled,
+                minLines: 1,
+                maxLines: null,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.next,
+                inputFormatters: [
+                  FilteringTextInputFormatter.deny(RegExp(r'[\r\n]')),
+                ],
+                decoration: const InputDecoration(
+                  isDense: true,
+                  border: InputBorder.none,
+                  hintText: '項目',
+                ),
+                onChanged: onChanged,
+                onFieldSubmitted: (_) => onSubmitted(),
+              ),
+            ),
+          ),
+          menu,
+        ],
+      ),
+    );
+  }
+}
+
+class _PlaceRow extends StatelessWidget {
+  final int depth;
+  final PlaceCandidate place;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget menu;
+
+  const _PlaceRow({
+    super.key,
+    required this.depth,
+    required this.place,
+    required this.selected,
+    required this.onTap,
+    required this.menu,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: EdgeInsets.only(left: depth * _indentWidth, bottom: 4),
+      child: Card(
+        margin: EdgeInsets.zero,
+        color: selected ? scheme.secondaryContainer : null,
+        child: ListTile(
+          dense: true,
+          leading: const Icon(Icons.place_outlined),
+          title: Text(place.name),
+          subtitle: Text('${place.noteTitle} · ${place.section}'),
+          trailing: menu,
+          onTap: onTap,
+        ),
+      ),
+    );
+  }
+}
+
+class _RawRow extends StatelessWidget {
+  final List<String> lines;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget menu;
+
+  const _RawRow({
+    super.key,
+    required this.lines,
+    required this.selected,
+    required this.onTap,
+    required this.menu,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Card(
+        margin: EdgeInsets.zero,
+        color: selected
+            ? theme.colorScheme.secondaryContainer
+            : theme.colorScheme.surfaceContainerHighest,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '已原樣保留',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        lines.join('\n'),
+                        maxLines: 6,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                menu,
+              ],
+            ),
+          ),
         ),
       ),
     );

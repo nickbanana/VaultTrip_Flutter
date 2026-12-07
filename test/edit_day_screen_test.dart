@@ -51,14 +51,15 @@ void main() {
     }
   }
 
-  Future<void> openDetail(WidgetTester tester) async {
+  Future<void> openDetail(WidgetTester tester, {String content = _trip}) async {
+    trip.writeAsStringSync(content);
     tester.view.physicalSize = const Size(900, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final note =
         SchemaParser(
               SchemaLoader().parse(schemaSource),
-            ).parse(filePath: 'trip.md', content: _trip)
+            ).parse(filePath: 'trip.md', content: content)
             as ItineraryNote;
     await tester.pumpWidget(
       ProviderScope(
@@ -75,14 +76,76 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('編輯單日內容：引用景點插在游標處，儲存後只有那一天變動', (tester) async {
+  testWidgets('區塊編輯：改項目文字、引用景點接在選取的項目之後', (tester) async {
     await openDetail(tester);
     await tester.tap(find.byTooltip(_editDay1));
     await settle(tester);
 
     final field = find.byType(TextField);
-    expect(tester.widget<TextField>(field).controller!.text, '- 早餐');
+    expect(tester.widget<TextField>(field).controller!.text, '早餐');
+    await tester.enterText(field, '早餐吃飯糰');
+    await tester.pump();
 
+    await tester.tap(find.text('引用景點'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(ListTile, '甲飯店'));
+    await settle(tester);
+    // 景點引用顯示成景點卡片，不是輸入框
+    expect(find.widgetWithText(ListTile, '甲飯店'), findsOneWidget);
+    expect(find.text('list · 🏨 住宿'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('儲存'));
+    await settle(tester);
+
+    expect(
+      trip.readAsStringSync(),
+      _trip.replaceFirst('- 早餐', '- 早餐吃飯糰\n- [[list#甲飯店|甲飯店]]'),
+    );
+    // 回到行程頁，顯示最新內容
+    expect(find.byTooltip('儲存'), findsNothing);
+    expect(find.textContaining('甲飯店'), findsOneWidget);
+  });
+
+  testWidgets('新增項目、刪除含子項目的項目（先確認）、原文原樣保留', (tester) async {
+    const content =
+        '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n\n- 甲\n  - 甲1\n\n| 表 |\n|---|\n\n- 乙\n';
+    await openDetail(tester, content: content);
+    await tester.tap(find.byTooltip('編輯 📆 2025/10/18（六）'));
+    await settle(tester);
+    expect(find.text('已原樣保留'), findsOneWidget);
+
+    // 刪除「甲」：要連同子項目一起，先確認
+    await tester.tap(find.byTooltip('更多').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('刪除'));
+    await tester.pumpAndSettle();
+    expect(find.text('刪除這個項目與它的 1 個子項目？'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, '刪除'));
+    await tester.pumpAndSettle();
+
+    // 新增項目接在最後
+    await tester.tap(find.text('新增項目'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '丙');
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('儲存'));
+    await settle(tester);
+    expect(
+      trip.readAsStringSync(),
+      '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n\n| 表 |\n|---|\n\n- 乙\n- 丙\n',
+    );
+  });
+
+  testWidgets('原文模式：在游標處引用景點；切回區塊編輯不遺失修改', (tester) async {
+    await openDetail(tester);
+    await tester.tap(find.byTooltip(_editDay1));
+    await settle(tester);
+    await tester.tap(find.byTooltip('顯示原文'));
+    await settle(tester, 5);
+
+    final field = find.byType(TextField);
+    expect(tester.widget<TextField>(field).controller!.text, '- 早餐');
     // 游標放在「- 」之後
     await tester.enterText(field, '- 早餐');
     tester.widget<TextField>(field).controller!.selection =
@@ -96,16 +159,20 @@ void main() {
       '- [[list#甲飯店|甲飯店]]早餐',
     );
 
+    await tester.tap(find.byTooltip('區塊編輯'));
+    await settle(tester, 5);
+    // 整行不是只有連結，仍是一般項目
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      '[[list#甲飯店|甲飯店]]早餐',
+    );
+
     await tester.tap(find.byTooltip('儲存'));
     await settle(tester);
-
     expect(
       trip.readAsStringSync(),
       _trip.replaceFirst('- 早餐', '- [[list#甲飯店|甲飯店]]早餐'),
     );
-    // 回到行程頁，顯示最新內容
-    expect(find.byTooltip('儲存'), findsNothing);
-    expect(find.textContaining('甲飯店'), findsOneWidget);
   });
 
   testWidgets('沒有修改就儲存：不寫檔', (tester) async {

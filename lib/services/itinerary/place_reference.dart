@@ -2,6 +2,7 @@ import '../../models/item_views.dart';
 import '../../models/parsed_notes.dart';
 import '../../models/vault_schema.dart';
 import '../../providers/wikilink_index_provider.dart';
+import '../wikilink/wikilink_resolver.dart';
 
 /// 行程裡可以引用的一個景點（景點清單筆記中的一個項目）
 class PlaceCandidate {
@@ -115,4 +116,20 @@ List<PlaceCandidate> filterPlaceCandidates(
     for (final c in candidates)
       if ('${c.name} ${c.section} ${c.noteTitle}'.toLowerCase().contains(q)) c,
   ];
+}
+
+/// 找出 [linktext]（`[[` 與 `]]` 之間的文字）指的景點；不是指向景點清單裡某個景點的連結回傳 null
+PlaceCandidate? findPlaceCandidate(
+  String linktext,
+  List<PlaceCandidate> candidates,
+  VaultLinkIndex index,
+) {
+  final target = parseLinktext(linktext);
+  if (!target.subpath.startsWith('#')) return null;
+  final file = index.resolve(target.path);
+  if (file == null) return null;
+  final heading = target.subpath.substring(1);
+  return candidates
+      .where((c) => c.filePath == file && headingMatches(c.name, heading))
+      .firstOrNull;
 }
