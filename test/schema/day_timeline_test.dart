@@ -129,16 +129,19 @@ void main() {
       expect(timelineEventsOf(nested), isEmpty);
     });
 
-    test('全日內容：沒有時間的最上層單位，依原本順序，原文前後空一行', () {
-      expect(allDayMarkdownOf(body), '- 全日項目\n\n| 表 |\n|---|\n\n- 另一個全日');
+    test('全日內容：沒有時間的最上層單位，依原本順序；原文不是項目', () {
+      final units = allDayUnitsOf(body);
+      expect(
+        [for (final u in units) (u.index, u.isItem)],
+        [(2, true), (3, false), (5, true)],
+      );
+      expect(units[1].markdown, '| 表 |\n|---|');
     });
 
-    test('項目之間不空行；全部都有時間就是空字串', () {
-      expect(
-        allDayMarkdownOf(DayBody.parse('- a\n- b\n  - b1')),
-        '- a\n- b\n  - b1',
-      );
-      expect(allDayMarkdownOf(DayBody.parse('- 09:00 a')), '');
+    test('全日項目連同子項目；全部都有時間就沒有', () {
+      final units = allDayUnitsOf(DayBody.parse('- a\n- b\n  - b1'));
+      expect([for (final u in units) u.markdown], ['- a', '- b\n  - b1']);
+      expect(allDayUnitsOf(DayBody.parse('- 09:00 a')), isEmpty);
     });
 
     test('單位的 Markdown 包含子項目', () {
@@ -165,6 +168,36 @@ void main() {
     test('空白收斂', () {
       expect(plainEventTitle('  吃   飯 '), '吃 飯');
       expect(plainEventTitle(''), '');
+    });
+  });
+
+  group('minutesAtOffset', () {
+    int at(double offset, {int startHour = 9}) =>
+        minutesAtOffset(offset: offset, startHour: startHour, hourHeight: 56);
+
+    test('從起始整點往下換算，向下取整到 15 分鐘', () {
+      expect(at(0), 9 * 60);
+      expect(at(14), 9 * 60 + 15);
+      expect(at(13.9), 9 * 60);
+      expect(at(56), 10 * 60);
+      expect(at(56 * 1.5), 10 * 60 + 30);
+    });
+
+    test('起始整點之前（負的位置）與一天的邊界', () {
+      expect(at(-20), 8 * 60 + 30);
+      expect(at(-56 * 20), 0);
+      expect(at(56 * 20, startHour: 9), 24 * 60 - 15);
+    });
+  });
+
+  group('DayBody.lastUnitStart', () {
+    test('最後一個最上層單位；在它之後新增的項目是最上層', () {
+      final body = DayBody.parse('- a\n- b\n  - b1');
+      expect(body.lastUnitStart, 1);
+      final next = body.insertItemAfter(body.lastUnitStart, '新');
+      expect(next.toText(), '- a\n- b\n  - b1\n- 新');
+      expect(DayBody.parse('').lastUnitStart, isNull);
+      expect(DayBody.parse('| 表 |\n|---|').lastUnitStart, 0);
     });
   });
 }

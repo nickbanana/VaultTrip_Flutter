@@ -376,6 +376,106 @@ void main() {
       expect(trip.readAsStringSync(), content);
     });
 
+    /// 點時間軸空白處：[at] 是時間（小時，可含小數），格線從 [startHour] 開始
+    Future<void> tapBlank(
+      WidgetTester tester, {
+      required double at,
+      required double startHour,
+    }) async {
+      final grid = tester.getTopLeft(find.byKey(const Key('timeline-grid')));
+      await tester.tapAt(grid + Offset(300, (at - startHour) * 56));
+    }
+
+    testWidgets('點空白處新增：預設從點到的時間開始（15 分鐘），完成後加在這一天最後', (tester) async {
+      await openDetail(tester, content: content);
+      // 項目在 09:00–11:30，可新增時上下多一小時：格線 08:00–13:00
+      await tapBlank(tester, at: 12.6, startHour: 8);
+      await waitFor(tester, find.byKey(const Key('item-body')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('item-body')))
+            .controller!
+            .text,
+        '',
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('item-time')),
+          matching: find.text('12:30'),
+        ),
+        findsOneWidget,
+      );
+      await tester.enterText(find.byKey(const Key('item-body')), '散步');
+      await tester.tap(find.byKey(const Key('item-save')));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(
+        trip.readAsStringSync(),
+        content.replaceFirst('- 11:00 午餐\n', '- 11:00 午餐\n- 12:30 散步\n'),
+      );
+    });
+
+    testWidgets('點空白處新增：不輸入內容直接完成，也會寫入；取消不寫', (tester) async {
+      await openDetail(tester, content: content);
+      await tapBlank(tester, at: 8.2, startHour: 8);
+      await waitFor(tester, find.byKey(const Key('item-body')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(trip.readAsStringSync(), content);
+
+      await tapBlank(tester, at: 8.2, startHour: 8);
+      await waitFor(tester, find.byKey(const Key('item-save')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('item-save')));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(
+        trip.readAsStringSync(),
+        content.replaceFirst('- 11:00 午餐\n', '- 11:00 午餐\n- 08:00\n'),
+      );
+    });
+
+    testWidgets('點空白處新增：最後一個單位有子項目時，新項目仍是最上層', (tester) async {
+      const nested =
+          '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- 09:00 早餐\n- 備註\n  - 子\n';
+      await openDetail(tester, content: nested);
+      await tapBlank(tester, at: 10.5, startHour: 8);
+      await waitFor(tester, find.byKey(const Key('item-save')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('item-save')));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(trip.readAsStringSync(), '$nested- 10:30\n');
+    });
+
+    testWidgets('全日區的項目也能點：改內容寫回', (tester) async {
+      await openDetail(tester, content: content);
+      await tester.tap(find.byKey(const Key('all-day-item-2')));
+      await waitFor(tester, find.byKey(const Key('item-body')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('item-body')))
+            .controller!
+            .text,
+        '備註',
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('item-time')),
+          matching: find.text('全日'),
+        ),
+        findsOneWidget,
+      );
+      await tester.enterText(find.byKey(const Key('item-body')), '備註2');
+      await tester.tap(find.byKey(const Key('item-save')));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(trip.readAsStringSync(), content.replaceFirst('- 備註', '- 備註2'));
+    });
+
     testWidgets('檔案在畫面載入後被改過：提示內容已變更，不開面板', (tester) async {
       await openDetail(tester, content: content);
       trip.writeAsStringSync(content.replaceFirst('早餐', '別的'));

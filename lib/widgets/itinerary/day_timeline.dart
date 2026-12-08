@@ -9,6 +9,9 @@ import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 typedef EditItemCallback =
     Future<void> Function(int blockIndex, List<String> lines);
 
+/// 點時間軸的空白處要新增項目時的回呼：點到的時間（午夜起算的分鐘，已取整到 15 分鐘）
+typedef AddItemCallback = Future<void> Function(int startMinutes);
+
 /// 單日的內容：有行首時間的項目時預設以時間軸顯示，可切換成原本的清單（Markdown）；
 /// 沒有任何時間的項目就只顯示 Markdown，不出現切換。唯讀。
 class DayContent extends StatefulWidget {
@@ -20,11 +23,15 @@ class DayContent extends StatefulWidget {
   /// 點時間軸上的項目要編輯時呼叫；沒有就只顯示完整內容（唯讀）
   final EditItemCallback? onEditItem;
 
+  /// 點時間軸空白處要新增項目時呼叫；沒有就不能從時間軸新增
+  final AddItemCallback? onAddItem;
+
   const DayContent({
     super.key,
     required this.content,
     required this.sourcePath,
     this.onEditItem,
+    this.onAddItem,
   });
 
   @override
@@ -63,6 +70,7 @@ class _DayContentState extends State<DayContent> {
             body: body,
             sourcePath: widget.sourcePath,
             onEditItem: widget.onEditItem,
+            onAddItem: widget.onAddItem,
           )
         else
           markdown,
@@ -77,34 +85,43 @@ const double _minEventHeight = 22;
 
 /// 單日時間軸：上方是全日（沒有時間）的內容，下面是依時間排列的項目，
 /// 時間重疊的項目並排；沒有結束時間的項目畫 30 分鐘。
-/// 點項目：有 [onEditItem] 就交給它編輯，否則顯示完整內容。
+/// 點項目（含全日區的項目）：有 [onEditItem] 就交給它編輯，否則顯示完整內容；
+/// 點空白處：有 [onAddItem] 就交給它新增，這時上下各多顯示一小時，方便點到最早與最晚項目之外。
 class DayTimeline extends StatelessWidget {
   final DayBody body;
   final String? sourcePath;
   final EditItemCallback? onEditItem;
+  final AddItemCallback? onAddItem;
 
   const DayTimeline({
     super.key,
     required this.body,
     required this.sourcePath,
     this.onEditItem,
+    this.onAddItem,
   });
 
   @override
   Widget build(BuildContext context) {
     final slots = layoutTimeline(timelineEventsOf(body));
-    final allDay = allDayMarkdownOf(body);
+    final allDay = allDayUnitsOf(body);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (allDay.isNotEmpty)
-          _AllDay(markdown: allDay, sourcePath: sourcePath),
+          _AllDay(
+            units: allDay,
+            body: body,
+            sourcePath: sourcePath,
+            onEditItem: onEditItem,
+          ),
         if (slots.isNotEmpty)
           _Grid(
             slots: slots,
             body: body,
             sourcePath: sourcePath,
             onEditItem: onEditItem,
+            onAddItem: onAddItem,
           ),
       ],
     );
@@ -112,10 +129,17 @@ class DayTimeline extends StatelessWidget {
 }
 
 class _AllDay extends StatelessWidget {
-  final String markdown;
+  final List<AllDayUnit> units;
+  final DayBody body;
   final String? sourcePath;
+  final EditItemCallback? onEditItem;
 
-  const _AllDay({required this.markdown, required this.sourcePath});
+  const _AllDay({
+    required this.units,
+    required this.body,
+    required this.sourcePath,
+    required this.onEditItem,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -138,7 +162,30 @@ class _AllDay extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          VaultMarkdownBlock(data: markdown, sourcePath: sourcePath),
+          for (final unit in units)
+            if (unit.isItem && onEditItem != null)
+              // Markdown 會自己吃掉點擊（連結、選取），所以另外放編輯鈕
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: VaultMarkdownBlock(
+                      data: unit.markdown,
+                      sourcePath: sourcePath,
+                    ),
+                  ),
+                  IconButton(
+                    key: Key('all-day-item-${unit.index}'),
+                    tooltip: '編輯這個項目',
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    onPressed: () =>
+                        onEditItem!(unit.index, body.blocks[unit.index].lines),
+                  ),
+                ],
+              )
+            else
+              VaultMarkdownBlock(data: unit.markdown, sourcePath: sourcePath),
         ],
       ),
     );
@@ -150,12 +197,14 @@ class _Grid extends StatelessWidget {
   final DayBody body;
   final String? sourcePath;
   final EditItemCallback? onEditItem;
+  final AddItemCallback? onAddItem;
 
   const _Grid({
     required this.slots,
     required this.body,
     required this.sourcePath,
     required this.onEditItem,
+    required this.onAddItem,
   });
 
   @override
@@ -168,8 +217,13 @@ class _Grid extends StatelessWidget {
       if (slot.event.endMinutes > last) last = slot.event.endMinutes;
     }
     // 顯示從最早項目所在的整點，到最晚結束的整點；至少兩小時
-    final startHour = first ~/ 60;
+    var startHour = first ~/ 60;
     var endHour = (last + 59) ~/ 60;
+    if (onAddItem != null) {
+      // 可以新增時，上下各多一小時，才點得到最早與最晚項目之外的時間
+      if (startHour > 0) startHour -= 1;
+      if (endHour < 24) endHour += 1;
+    }
     if (endHour - startHour < 2) {
       endHour = startHour + 2 > 24 ? 24 : startHour + 2;
     }
@@ -184,6 +238,24 @@ class _Grid extends StatelessWidget {
           final areaWidth = constraints.maxWidth - _gutterWidth;
           return Stack(
             children: [
+              if (onAddItem != null)
+                Positioned(
+                  key: const Key('timeline-blank'),
+                  left: _gutterWidth,
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapUp: (details) => onAddItem!(
+                      minutesAtOffset(
+                        offset: details.localPosition.dy,
+                        startHour: startHour,
+                        hourHeight: _hourHeight,
+                      ),
+                    ),
+                  ),
+                ),
               for (var h = startHour; h <= endHour; h++) ...[
                 Positioned(
                   left: 0,

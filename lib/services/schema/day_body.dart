@@ -409,6 +409,18 @@ class DayBody {
     return ClockTime(after > 23 * 60 + 59 ? 23 * 60 + 59 : after);
   }
 
+  /// 最後一個最上層單位（項目連同子項目、或原文 block）的第一個 block；沒有內容為 null。
+  /// 在它之後新增項目，新項目一定是最上層。
+  int? get lastUnitStart {
+    int? last;
+    var i = 0;
+    while (i < blocks.length) {
+      last = i;
+      i = unitEnd(i);
+    }
+    return last;
+  }
+
   /// 有時間的項目是否已依開始時間排好
   bool isSortedByTime() {
     final units = _units();

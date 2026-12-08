@@ -7,20 +7,28 @@ import 'package:vault_trip/widgets/itinerary/time_sheet.dart';
 /// 開啟單日項目的編輯面板：改內容、時間（含全日）、引用景點、刪除。
 ///
 /// 完成回傳改過的 [DayBody]（整天的內容，只動 [index] 這個項目）；
-/// 取消、或沒有任何修改回傳 null。[index] 必須是項目（不是原文 block）。
+/// 取消、或結果與 [original] 相同（沒有任何修改）回傳 null。
+/// [index] 必須是 [body] 裡的項目（不是原文 block）。
+/// [original] 預設就是 [body]；新增項目時 [body] 已經含有新項目，要傳入新增之前的內容，
+/// 這樣直接按完成也會寫入。
 Future<DayBody?> showItemEditSheet(
   BuildContext context, {
   required DayBody body,
   required int index,
   required EntryTimeSchema entryTime,
+  DayBody? original,
 }) {
   return showModalBottomSheet<DayBody>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (_) =>
-        ItemEditSheet(body: body, index: index, entryTime: entryTime),
+    builder: (_) => ItemEditSheet(
+      body: body,
+      index: index,
+      entryTime: entryTime,
+      original: original ?? body,
+    ),
   );
 }
 
@@ -29,11 +37,15 @@ class ItemEditSheet extends StatefulWidget {
   final int index;
   final EntryTimeSchema entryTime;
 
+  /// 沒有修改時的內容：完成時結果和它相同就回傳 null
+  final DayBody original;
+
   const ItemEditSheet({
     super.key,
     required this.body,
     required this.index,
     required this.entryTime,
+    required this.original,
   });
 
   @override
@@ -187,7 +199,7 @@ class _ItemEditSheetState extends State<ItemEditSheet> {
                   key: const Key('item-save'),
                   onPressed: () => Navigator.pop(
                     context,
-                    _body.toText() == widget.body.toText() ? null : _body,
+                    _body.toText() == widget.original.toText() ? null : _body,
                   ),
                   child: const Text('完成'),
                 ),

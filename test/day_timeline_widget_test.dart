@@ -136,6 +136,40 @@ void main() {
     expect(find.textContaining('排隊很久'), findsNothing);
   });
 
+  testWidgets('有 onAddItem：點空白處回傳點到的時間（取整到 15 分鐘）；點項目仍是編輯', (tester) async {
+    final added = <int>[];
+    final edited = <int>[];
+    await _pump(
+      tester,
+      DayContent(
+        content: '- 09:00-10:00 甲\n- 全日\n',
+        sourcePath: null,
+        onAddItem: (m) async => added.add(m),
+        onEditItem: (i, _) async => edited.add(i),
+      ),
+    );
+    // 可新增時上下多一小時：格線 08:00–11:00
+    final grid = tester.getTopLeft(find.byKey(const Key('timeline-grid')));
+    expect(find.text('08:00'), findsOneWidget);
+    await tester.tapAt(grid + const Offset(300, 56 * 2.6));
+    await tester.tapAt(grid + const Offset(300, 5));
+    expect(added, [10 * 60 + 30, 8 * 60]);
+    // 點項目不算點空白
+    await tester.tap(find.byKey(const Key('timeline-event-0')));
+    await tester.tap(find.byKey(const Key('all-day-item-1')));
+    expect(added, hasLength(2));
+    expect(edited, [0, 1]);
+  });
+
+  testWidgets('沒有 onAddItem：沒有可點的空白，也不多顯示一小時', (tester) async {
+    await _pump(
+      tester,
+      const DayContent(content: '- 09:00-10:00 甲\n', sourcePath: null),
+    );
+    expect(find.byKey(const Key('timeline-blank')), findsNothing);
+    expect(find.text('08:00'), findsNothing);
+  });
+
   testWidgets('月曆模式：點到有時間的日子，顯示時間軸', (tester) async {
     final schema = SchemaLoader().parse(
       File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),

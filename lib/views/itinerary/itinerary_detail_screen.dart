@@ -10,6 +10,8 @@ import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/day_structure.dart';
+import 'package:vault_trip/services/schema/day_time.dart';
+import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
@@ -240,6 +242,16 @@ class ItineraryDetailScreen extends ConsumerWidget {
                   blockIndex,
                   lines,
                 ),
+                onAddItem: (startMinutes) => _addItem(
+                  context,
+                  ref,
+                  current,
+                  section,
+                  items,
+                  index,
+                  schema,
+                  startMinutes,
+                ),
               ),
             ),
         ],
@@ -327,7 +339,67 @@ class ItineraryDetailScreen extends ConsumerWidget {
     }
   }
 
-  /// 點時間軸上的項目：在最新的檔案內容裡找到那一行，開編輯面板，完成後只改那一行寫回
+  /// 在最新的檔案內容裡找到 [items] 的第 [index] 天，連同它標題之後的內容；
+  /// 找不到（檔案已被改過）時顯示說明並回傳 null
+  Future<({VaultStorage storage, DayRef day, DayBody body})?> _loadDay(
+    WidgetRef ref,
+    ScaffoldMessengerState messenger,
+    ItineraryNote current,
+    String section,
+    List<Map<String, dynamic>> items,
+    int index,
+    VaultSchema schema,
+  ) async {
+    final storage = await ref.read(vaultStorageProvider.future);
+    final content = await storage.readString(current.filePath);
+    final data = items[index];
+    final day = locateDay(
+      content: content,
+      schema: schema,
+      section: section,
+      data: data,
+      occurrence: items.take(index).where((d) => mapEquals(d, data)).length,
+    );
+    if (day == null) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text(dayNotEditableMessage)));
+      return null;
+    }
+    final body = DayBody.parse(dayBodyOf(resolveDay(content, schema, day)!));
+    return (storage: storage, day: day, body: body);
+  }
+
+  /// 開編輯面板改 [blockIndex] 的項目，完成後只改這一天的內容寫回
+  Future<void> _saveFromSheet(
+    BuildContext context,
+    WidgetRef ref,
+    ItineraryNote current,
+    VaultSchema schema,
+    ({VaultStorage storage, DayRef day, DayBody body}) loaded,
+    DayBody body,
+    int blockIndex,
+  ) async {
+    final edited = await showItemEditSheet(
+      context,
+      body: body,
+      index: blockIndex,
+      entryTime: schema.dayItem.entryTime,
+      original: loaded.body,
+    );
+    if (edited == null) return;
+    await editDayBody(
+      storage: loaded.storage,
+      path: current.filePath,
+      schema: schema,
+      ref: loaded.day,
+      body: edited.toText(),
+    );
+    await _reload(ref);
+  }
+
+  /// 點時間軸（含全日區）上的項目：在最新的檔案內容裡找到那一行，開編輯面板，
+  /// 完成後只改那一行寫回
   Future<void> _editItem(
     BuildContext context,
     WidgetRef ref,
@@ -340,44 +412,75 @@ class ItineraryDetailScreen extends ConsumerWidget {
     List<String> lines,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    void notEditable() => messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text(dayNotEditableMessage)));
     try {
-      final storage = await ref.read(vaultStorageProvider.future);
-      final content = await storage.readString(current.filePath);
-      final data = items[index];
-      final day = locateDay(
-        content: content,
-        schema: schema,
-        section: section,
-        data: data,
-        occurrence: items.take(index).where((d) => mapEquals(d, data)).length,
+      final loaded = await _loadDay(
+        ref,
+        messenger,
+        current,
+        section,
+        items,
+        index,
+        schema,
       );
-      if (day == null) return notEditable();
-      final body = DayBody.parse(dayBodyOf(resolveDay(content, schema, day)!));
+      if (loaded == null) return;
+      final body = loaded.body;
       // 檔案裡那個位置的項目要和畫面上點的是同一行，否則內容已經變了
       if (blockIndex >= body.blocks.length ||
           !body.blocks[blockIndex].isItem ||
           !listEquals(body.blocks[blockIndex].lines, lines)) {
-        return notEditable();
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(content: Text(dayNotEditableMessage)));
+        return;
       }
       if (!context.mounted) return;
-      final edited = await showItemEditSheet(
+      await _saveFromSheet(
         context,
-        body: body,
-        index: blockIndex,
+        ref,
+        current,
+        schema,
+        loaded,
+        body,
+        blockIndex,
+      );
+    } catch (e) {
+      _showError(messenger, e, '儲存失敗');
+    }
+  }
+
+  /// 點時間軸的空白處：在這一天的最後新增一個從 [startMinutes] 開始的項目，
+  /// 開編輯面板輸入內容；按完成才寫入，取消就什麼都不改
+  Future<void> _addItem(
+    BuildContext context,
+    WidgetRef ref,
+    ItineraryNote current,
+    String section,
+    List<Map<String, dynamic>> items,
+    int index,
+    VaultSchema schema,
+    int startMinutes,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final loaded = await _loadDay(
+        ref,
+        messenger,
+        current,
+        section,
+        items,
+        index,
+        schema,
+      );
+      if (loaded == null || !context.mounted) return;
+      var body = loaded.body;
+      final at = body.insertedIndex(body.lastUnitStart);
+      body = body.insertItemAfter(body.lastUnitStart, '');
+      body = body.setTime(
+        at,
+        TimeRange(ClockTime(startMinutes)),
         entryTime: schema.dayItem.entryTime,
       );
-      if (edited == null) return;
-      await editDayBody(
-        storage: storage,
-        path: current.filePath,
-        schema: schema,
-        ref: day,
-        body: edited.toText(),
-      );
-      await _reload(ref);
+      await _saveFromSheet(context, ref, current, schema, loaded, body, at);
     } catch (e) {
       _showError(messenger, e, '儲存失敗');
     }

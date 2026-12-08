@@ -105,21 +105,43 @@ List<TimelineEvent> timelineEventsOf(DayBody body) => [
       TimelineEvent(i, body.blocks[i].time!),
 ];
 
-/// 沒有行首時間的最上層單位（全日項目與原文 block）的 Markdown，依原本順序；
-/// 沒有就是空字串。原文 block（表格、段落）前後空一行，項目之間不空行。
-String allDayMarkdownOf(DayBody body) {
-  final buffer = StringBuffer();
-  DayBodyBlock? previous;
-  for (final i in _topLevelStarts(body)) {
-    final block = body.blocks[i];
-    if (block.isItem && body.depthOf(i) == 0 && block.time != null) continue;
-    if (previous != null) {
-      buffer.write(previous.isItem && block.isItem ? '\n' : '\n\n');
-    }
-    buffer.write(unitMarkdownOf(body, i));
-    previous = block;
-  }
-  return buffer.toString();
+/// 全日區的一個單位：沒有行首時間的最上層項目（連同子項目），或原文 block
+@immutable
+class AllDayUnit {
+  /// 單位的第一個 block 在 [DayBody.blocks] 的 index
+  final int index;
+
+  /// 是項目（可以編輯）；原文 block（表格、段落）為 false
+  final bool isItem;
+  final String markdown;
+
+  const AllDayUnit(this.index, this.isItem, this.markdown);
+}
+
+/// 沒有行首時間的最上層單位（全日項目與原文 block），依原本順序
+List<AllDayUnit> allDayUnitsOf(DayBody body) => [
+  for (final i in _topLevelStarts(body))
+    if (!(body.blocks[i].isItem &&
+        body.depthOf(i) == 0 &&
+        body.blocks[i].time != null))
+      AllDayUnit(
+        i,
+        body.blocks[i].isItem && body.depthOf(i) == 0,
+        unitMarkdownOf(body, i),
+      ),
+];
+
+/// 時間軸上的位置（從頂端往下的距離）換算成午夜起算的分鐘，向下取整到 [step] 分鐘，
+/// 最晚 23:45（再往後沒有位置放新項目）。
+int minutesAtOffset({
+  required double offset,
+  required int startHour,
+  required double hourHeight,
+  int step = 15,
+}) {
+  final raw = (startHour * 60 + offset / hourHeight * 60).floor();
+  final snapped = raw ~/ step * step;
+  return snapped.clamp(0, 24 * 60 - step).toInt();
 }
 
 /// [index] 的單位（block 連同子項目）的 Markdown 原文，不含單位之間的空行
