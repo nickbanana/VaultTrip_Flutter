@@ -33,11 +33,11 @@
 - 行程編輯中的「引用景點」：在單日內容裡挑選同旅途景點清單中的景點，插入 wikilink `[[景點清單檔名#景點別名|別名]]`，檢視時沿用現有 wikilink 開啟功能跳到該景點。
   - 景點選擇器已完成（`showPlacePicker`，`lib/widgets/itinerary/place_picker_sheet.dart`）：列出旅途所有景點清單的景點、可搜尋，選定後回傳 wikilink 文字；連結文字由 `lib/services/itinerary/place_reference.dart` 產生。已接到單日編輯畫面的「引用景點」按鈕，在游標處插入。
 - 景點清單筆記目前可在分享匯入時建立，其他入口之後再說。
-- 景點清單筆記的文字區塊（如「📝 備註」）編輯：用行程區塊編輯的同一套機制。設計草稿見 [編輯景點清單的文字區塊](docs/superpowers/specs/2026-12-08-place-list-section-edit-design.md)。
+- 已完成：景點清單筆記的文字區塊（如「📝 備註」）編輯，用行程區塊編輯的同一套機制；空的文字區塊也會顯示，可以補內容。設計見 [編輯景點清單的文字區塊](docs/superpowers/specs/2026-12-08-place-list-section-edit-design.md)。
 
 **這一項同時是後面功能的基礎建設：**
 
-- 保真寫回（景點、單日已完成）：解析器仍只產出 `Map`，寫回不靠它，而是另有逐行定位的 patcher（`place_patcher`、`day_patcher`、`day_structure`）。定位用「區塊標題＋原文＋第幾個」（`PlaceRef`、`DayRef`），只換被改動的範圍，其餘字元不動，寫入前比對檔案是否被改過（設計筆記 §3、§4）。行程的文字區塊也已涵蓋；尚未涵蓋：景點清單的文字區塊、`schema.yml`（第 2 項）。
+- 保真寫回（景點、單日已完成）：解析器仍只產出 `Map`，寫回不靠它，而是另有逐行定位的 patcher（`place_patcher`、`day_patcher`、`day_structure`）。定位用「區塊標題＋原文＋第幾個」（`PlaceRef`、`DayRef`），只換被改動的範圍，其餘字元不動，寫入前比對檔案是否被改過（設計筆記 §3、§4）。行程與景點清單的文字區塊也已涵蓋；尚未涵蓋：`schema.yml`（第 2 項）。
 - 依 schema 產生新項目的文字，格式永遠與 schema 一致（新增景點、新增單日已完成；取代原本「模板反向渲染」的構想）。
 - 以 block／表單式 UI 編輯，不做全文 WYSIWYG（設計筆記 §4「雙層」模型）。
 - 同步衝突：旅途資料夾若由 Syncthing 等同步，手機寫入可能與桌面編輯衝突（設計筆記 §6）。

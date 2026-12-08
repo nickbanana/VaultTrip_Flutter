@@ -630,3 +630,55 @@ class _RawRow extends StatelessWidget {
     );
   }
 }
+
+/// 在最新的檔案內容裡定位 [heading] 這個文字區塊，找到才開啟編輯畫面。
+///
+/// 同名區塊出現多次時解析結果是合併的，無法單獨編輯。行程頁與景點清單頁共用。
+Future<void> openSectionEditor({
+  required BuildContext context,
+  required WidgetRef ref,
+  required String filePath,
+  required String heading,
+  SectionNote note = SectionNote.itinerary,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final navigator = Navigator.of(context);
+  void say(String message) => messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+  try {
+    final schema = ref.read(activeSchemaProvider);
+    if (schema == null) return;
+    final storage = await ref.read(vaultStorageProvider.future);
+    final content = await storage.readString(filePath);
+    if (countSections(content, schema, heading, note: note) > 1) {
+      say('這個區塊在檔案裡出現多次，請到 Obsidian 修改');
+      return;
+    }
+    final section = locateSection(
+      content: content,
+      schema: schema,
+      heading: heading,
+      note: note,
+    );
+    final block = section == null
+        ? null
+        : resolveSection(content, schema, section);
+    if (section == null || block == null) {
+      say(sectionNotEditableMessage);
+      return;
+    }
+    await navigator.push<bool>(
+      MaterialPageRoute(
+        builder: (_) => EditDayScreen.section(
+          filePath: filePath,
+          title: heading,
+          section: section,
+          initialBody: sectionBodyOf(block),
+        ),
+      ),
+    );
+  } catch (e) {
+    say('無法讀取：$e');
+  }
+}
