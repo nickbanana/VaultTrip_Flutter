@@ -313,6 +313,7 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
         body: Column(
           children: [
             Expanded(child: _rawMode ? _buildRaw() : _buildBlocks()),
+            if (_dayMode && !_rawMode) _buildTimeHints(),
             SafeArea(
               top: false,
               child: Padding(
@@ -336,6 +337,38 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// 時間的提示：有時間的項目沒有依開始時間排好、或時間範圍重疊
+  Widget _buildTimeHints() {
+    final overlaps = _body.findOverlaps().length;
+    final unsorted = !_body.isSortedByTime();
+    if (overlaps == 0 && !unsorted) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      child: Row(
+        children: [
+          if (overlaps > 0)
+            Expanded(
+              child: Text(
+                '有 $overlaps 組時間重疊',
+                key: const Key('time-overlap-hint'),
+                style: TextStyle(color: scheme.error),
+              ),
+            )
+          else
+            const Spacer(),
+          if (unsorted)
+            TextButton.icon(
+              key: const Key('sort-by-time'),
+              onPressed: _saving ? null : () => _update(_body.sortByTime()),
+              icon: const Icon(Icons.swap_vert),
+              label: const Text('依時間排序'),
+            ),
+        ],
       ),
     );
   }
@@ -375,6 +408,9 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
     final notes = ref.watch(parsedNotesProvider).value;
     final schema = ref.watch(activeSchemaProvider);
     final index = ref.watch(wikiLinkIndexProvider).value;
+    final overlapping = {
+      for (final (a, b) in _body.findOverlaps()) ...[a, b],
+    };
     final candidates = notes == null || schema == null || index == null
         ? const <PlaceCandidate>[]
         : collectPlaceCandidates(
@@ -394,7 +430,9 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
             : findPlaceCandidate(link, candidates, index);
         final selected = block.id == _selectedId;
         final menu = _menu(i, isPlace: place != null);
-        final timeButton = _dayMode && block.isItem ? _timeButton(i) : null;
+        final timeButton = _dayMode && block.isItem
+            ? _timeButton(i, overlapping: overlapping.contains(i))
+            : null;
         final hasTime = _dayMode && block.time != null;
         // 有沒有時間改變時（含輸入文字時行首變成時間），輸入框要依新的內容重建
         final key = ValueKey('${block.id}:$hasTime');
@@ -452,7 +490,7 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
   }
 
   /// 項目的時間：有時間顯示時間，點了開啟設定；沒有時間（全日）顯示一個時鐘圖示
-  Widget _timeButton(int i) {
+  Widget _timeButton(int i, {bool overlapping = false}) {
     final time = _body.blocks[i].time;
     final onTap = _saving ? null : () => _editTime(i);
     if (time == null) {
@@ -465,9 +503,12 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
       );
     }
     final end = time.end;
+    final scheme = Theme.of(context).colorScheme;
     return ActionChip(
       key: const Key('time-button'),
       visualDensity: VisualDensity.compact,
+      backgroundColor: overlapping ? scheme.errorContainer : null,
+      tooltip: overlapping ? '與其他項目的時間重疊' : null,
       label: Text(end == null ? '${time.start}' : '${time.start}–$end'),
       onPressed: onTap,
     );

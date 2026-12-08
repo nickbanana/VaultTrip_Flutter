@@ -7,6 +7,7 @@ import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
+import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/day_structure.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
@@ -207,12 +208,58 @@ class ItineraryDetailScreen extends ConsumerWidget {
             ],
           ),
           if (dayContent != null && dayContent.isNotEmpty)
+            _buildTimeHints(
+              dayContent,
+              () => _editDay(
+                context,
+                ref,
+                current,
+                section,
+                items,
+                index,
+                schema,
+                day.title,
+              ),
+            ),
+          if (dayContent != null && dayContent.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(left: 8.0, top: 4.0),
               child: VaultMarkdownBlock(
                 data: dayContent,
                 sourcePath: current.filePath,
               ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// 這一天的時間提示（沒有依時間排好、或時間重疊）；點了開啟編輯。都沒有就不顯示
+  Widget _buildTimeHints(String content, VoidCallback onTap) {
+    final body = DayBody.parse(content);
+    final overlaps = body.findOverlaps().length;
+    final unsorted = !body.isSortedByTime();
+    if (overlaps == 0 && !unsorted) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(left: 8.0, top: 4.0),
+      child: Wrap(
+        spacing: 8,
+        children: [
+          if (unsorted)
+            ActionChip(
+              key: const Key('time-hint-unsorted'),
+              visualDensity: VisualDensity.compact,
+              avatar: const Icon(Icons.swap_vert, size: 16),
+              label: const Text('時間沒有依順序排列'),
+              onPressed: onTap,
+            ),
+          if (overlaps > 0)
+            ActionChip(
+              key: const Key('time-hint-overlap'),
+              visualDensity: VisualDensity.compact,
+              avatar: const Icon(Icons.warning_amber_outlined, size: 16),
+              label: Text('$overlaps 組時間重疊'),
+              onPressed: onTap,
             ),
         ],
       ),

@@ -260,6 +260,49 @@ void main() {
     expect(find.byKey(const Key('time-button')), findsNothing);
   });
 
+  testWidgets('時間提示：行程頁標出沒排好與重疊的日子；排好的不標', (tester) async {
+    const content =
+        '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- 10:00-11:00 B\n- 09:00-10:30 A\n\n### 📆 2025/10/19（日）\n- 09:00-10:00 C\n- 10:00-11:00 D\n';
+    await openDetail(tester, content: content);
+    // 18 日：順序不對、而且重疊；19 日：排好、頭尾相接
+    expect(find.byKey(const Key('time-hint-unsorted')), findsOneWidget);
+    expect(find.byKey(const Key('time-hint-overlap')), findsOneWidget);
+    expect(find.text('1 組時間重疊'), findsOneWidget);
+  });
+
+  testWidgets('依時間排序：只在編輯畫面內調整順序，儲存後寫入，時間與內容不變', (tester) async {
+    const content =
+        '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- 10:00-11:00 B\n- 備註\n- 9:00 A\n';
+    await openDetail(tester, content: content);
+    await tester.tap(find.byTooltip(_editDay1));
+    await waitFor(tester, find.byTooltip('儲存'));
+
+    expect(find.byKey(const Key('time-overlap-hint')), findsNothing);
+    await tester.tap(find.byKey(const Key('sort-by-time')));
+    await tester.pumpAndSettle();
+    // 排好之後按鈕消失
+    expect(find.byKey(const Key('sort-by-time')), findsNothing);
+
+    await saveAndWait(tester);
+    expect(
+      trip.readAsStringSync(),
+      content.replaceFirst(
+        '- 10:00-11:00 B\n- 備註\n- 9:00 A\n',
+        '- 9:00 A\n- 備註\n- 10:00-11:00 B\n',
+      ),
+    );
+  });
+
+  testWidgets('編輯畫面：時間重疊時顯示提示', (tester) async {
+    const content =
+        '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- 09:00-10:30 A\n- 10:00-11:00 B\n';
+    await openDetail(tester, content: content);
+    await tester.tap(find.byTooltip(_editDay1));
+    await waitFor(tester, find.byTooltip('儲存'));
+    expect(find.byKey(const Key('time-overlap-hint')), findsOneWidget);
+    expect(find.byKey(const Key('sort-by-time')), findsNothing);
+  });
+
   testWidgets('新增項目、刪除含子項目的項目（先確認）、原文原樣保留', (tester) async {
     const content =
         '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n\n- 甲\n  - 甲1\n\n| 表 |\n|---|\n\n- 乙\n';
