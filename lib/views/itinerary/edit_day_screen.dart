@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
@@ -11,6 +12,7 @@ import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/section_patcher.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/widgets/itinerary/place_picker_sheet.dart';
+import 'package:vault_trip/widgets/itinerary/time_sheet.dart';
 
 /// 文字區塊無法定位時的說明（標題或內容已被改過）
 const sectionNotEditableMessage = '這個區塊無法在此修改：內容已變更。請回行程頁下拉重新整理，或到 Obsidian 修改';
@@ -79,6 +81,9 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
 
   String get _text => _rawMode ? _raw.text : _body.toText();
   bool get _dirty => _text != widget.initialBody;
+
+  /// 編輯的是單日（項目行首可以有時間）；文字區塊（航班、交通…）沒有時間的概念
+  bool get _dayMode => widget.day != null;
 
   @override
   void initState() {
@@ -161,7 +166,24 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
   Future<void> _replacePlace(int index) async {
     final link = await showPlacePicker(context);
     if (!mounted || link == null) return;
-    _update(_body.setItemText(index, link));
+    _update(
+      _dayMode
+          ? _body.setItemBody(index, link)
+          : _body.setItemText(index, link),
+    );
+  }
+
+  Future<void> _editTime(int index) async {
+    final result = await showTimeSheet(
+      context,
+      initial: _body.blocks[index].time,
+      suggestedStart: _body.suggestedStart(index),
+    );
+    if (!mounted || result == null) return;
+    final entryTime =
+        ref.read(activeSchemaProvider)?.dayItem.entryTime ??
+        EntryTimeSchema.defaults;
+    _update(_body.setTime(index, result.time, entryTime: entryTime));
   }
 
   Future<void> _delete(int index) async {
@@ -372,7 +394,10 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
             : findPlaceCandidate(link, candidates, index);
         final selected = block.id == _selectedId;
         final menu = _menu(i, isPlace: place != null);
-        final key = ValueKey(block.id);
+        final timeButton = _dayMode && block.isItem ? _timeButton(i) : null;
+        final hasTime = _dayMode && block.time != null;
+        // 有沒有時間改變時（含輸入文字時行首變成時間），輸入框要依新的內容重建
+        final key = ValueKey('${block.id}:$hasTime');
 
         if (!block.isItem) {
           return _RawRow(
@@ -390,27 +415,61 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
             place: place,
             selected: selected,
             onTap: () => setState(() => _selectedId = block.id),
+            timeButton: timeButton,
             menu: menu,
           );
         }
         return _ItemRow(
           key: key,
           depth: _body.depthOf(i),
-          text: block.text,
+          text: _dayMode ? block.body : block.text,
           autofocus: block.id == _focusId,
           enabled: !_saving,
           onFocus: () => _selectedId = block.id,
           onChanged: (text) {
             // 輸入框自己持有游標與文字，這裡只把內容同步進 block 模型
             final at = _body.blocks.indexWhere((b) => b.id == block.id);
-            if (at != -1) {
-              setState(() => _body = _body.setItemText(at, text));
-            }
+            if (at == -1) return;
+            final next = _dayMode
+                ? _body.setItemBody(at, text)
+                : _body.setItemText(at, text);
+            final timeChanged =
+                _dayMode &&
+                (_body.blocks[at].time != null) !=
+                    (next.blocks[at].time != null);
+            setState(() {
+              _body = next;
+              // 輸入的文字讓行首變成（或不再是）時間：重建後要接著輸入
+              if (timeChanged) _focusId = block.id;
+            });
           },
           onSubmitted: () => _addItem('', after: i),
+          timeButton: timeButton,
           menu: menu,
         );
       },
+    );
+  }
+
+  /// 項目的時間：有時間顯示時間，點了開啟設定；沒有時間（全日）顯示一個時鐘圖示
+  Widget _timeButton(int i) {
+    final time = _body.blocks[i].time;
+    final onTap = _saving ? null : () => _editTime(i);
+    if (time == null) {
+      return IconButton(
+        key: const Key('time-button'),
+        tooltip: '設定時間',
+        visualDensity: VisualDensity.compact,
+        icon: const Icon(Icons.schedule, size: 20),
+        onPressed: onTap,
+      );
+    }
+    final end = time.end;
+    return ActionChip(
+      key: const Key('time-button'),
+      visualDensity: VisualDensity.compact,
+      label: Text(end == null ? '${time.start}' : '${time.start}–$end'),
+      onPressed: onTap,
     );
   }
 
@@ -429,6 +488,8 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
             _update(_body.indent(i));
           case 'outdent':
             _update(_body.outdent(i));
+          case 'time':
+            _editTime(i);
           case 'replace':
             _replacePlace(i);
           case 'delete':
@@ -458,6 +519,8 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
             child: const Text('取消縮排'),
           ),
         ],
+        if (_dayMode && block.isItem)
+          const PopupMenuItem(value: 'time', child: Text('設定時間')),
         if (isPlace) const PopupMenuItem(value: 'replace', child: Text('換景點')),
         const PopupMenuItem(value: 'delete', child: Text('刪除')),
       ],
@@ -475,6 +538,7 @@ class _ItemRow extends StatelessWidget {
   final VoidCallback onFocus;
   final ValueChanged<String> onChanged;
   final VoidCallback onSubmitted;
+  final Widget? timeButton;
   final Widget menu;
 
   const _ItemRow({
@@ -486,6 +550,7 @@ class _ItemRow extends StatelessWidget {
     required this.onFocus,
     required this.onChanged,
     required this.onSubmitted,
+    required this.timeButton,
     required this.menu,
   });
 
@@ -525,6 +590,7 @@ class _ItemRow extends StatelessWidget {
               ),
             ),
           ),
+          ?timeButton,
           menu,
         ],
       ),
@@ -537,6 +603,7 @@ class _PlaceRow extends StatelessWidget {
   final PlaceCandidate place;
   final bool selected;
   final VoidCallback onTap;
+  final Widget? timeButton;
   final Widget menu;
 
   const _PlaceRow({
@@ -545,6 +612,7 @@ class _PlaceRow extends StatelessWidget {
     required this.place,
     required this.selected,
     required this.onTap,
+    required this.timeButton,
     required this.menu,
   });
 
@@ -561,7 +629,12 @@ class _PlaceRow extends StatelessWidget {
           leading: const Icon(Icons.place_outlined),
           title: Text(place.name),
           subtitle: Text('${place.noteTitle} · ${place.section}'),
-          trailing: menu,
+          trailing: timeButton == null
+              ? menu
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [timeButton!, menu],
+                ),
           onTap: onTap,
         ),
       ),

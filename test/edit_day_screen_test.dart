@@ -133,6 +133,133 @@ void main() {
     expect(find.textContaining('甲飯店'), findsOneWidget);
   });
 
+  testWidgets('時間：全日改成有時間，寫成行首前綴；再改回全日就拿掉', (tester) async {
+    await openDetail(tester);
+    await tester.tap(find.byTooltip(_editDay1));
+    await waitFor(tester, find.byTooltip('儲存'));
+
+    // 沒有時間的項目顯示時鐘圖示，開啟時預設「全日」
+    await tester.tap(find.byKey(const Key('time-button')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<SwitchListTile>(find.byKey(const Key('time-all-day')))
+          .value,
+      isTrue,
+    );
+    expect(find.byKey(const Key('time-start')), findsNothing);
+
+    // 關掉全日：出現開始與結束，開始預設 09:00，結束未設定
+    await tester.tap(find.byKey(const Key('time-all-day')));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('time-start')),
+        matching: find.text('09:00'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('未設定'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('time-done')));
+    await tester.pumpAndSettle();
+
+    // 項目文字不含時間，時間在標籤上
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      '早餐',
+    );
+    expect(find.widgetWithText(ActionChip, '09:00'), findsOneWidget);
+
+    // 繼續改文字，時間前綴保留
+    await tester.enterText(find.byType(TextField), '早餐吃飯糰');
+    await tester.pump();
+    await saveAndWait(tester);
+    expect(
+      trip.readAsStringSync(),
+      _trip.replaceFirst('- 早餐', '- 09:00 早餐吃飯糰'),
+    );
+
+    // 再開一次：全日打開 → 拿掉時間
+    await tester.tap(find.byTooltip(_editDay1));
+    await waitFor(tester, find.byTooltip('儲存'));
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      '早餐吃飯糰',
+    );
+    await tester.tap(find.widgetWithText(ActionChip, '09:00'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<SwitchListTile>(find.byKey(const Key('time-all-day')))
+          .value,
+      isFalse,
+    );
+    await tester.tap(find.byKey(const Key('time-all-day')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('time-done')));
+    await tester.pumpAndSettle();
+    await saveAndWait(tester);
+    expect(trip.readAsStringSync(), _trip.replaceFirst('- 早餐', '- 早餐吃飯糰'));
+  });
+
+  testWidgets('時間：已有起訖的項目顯示範圍，沒動就不寫檔；取消不改', (tester) async {
+    const content = '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- 9:00 ~ 10:30 早餐\n';
+    await openDetail(tester, content: content);
+    await tester.tap(find.byTooltip(_editDay1));
+    await waitFor(tester, find.byTooltip('儲存'));
+
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      '早餐',
+    );
+    expect(find.widgetWithText(ActionChip, '09:00–10:30'), findsOneWidget);
+
+    // 開啟設定又取消：內容不變
+    await tester.tap(find.widgetWithText(ActionChip, '09:00–10:30'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('time-end')),
+        matching: find.text('10:30'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+
+    // 清除結束時間：只剩開始，沿用原本不補零的寫法
+    await tester.tap(find.widgetWithText(ActionChip, '09:00–10:30'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('time-end-clear')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('time-done')));
+    await tester.pumpAndSettle();
+    await saveAndWait(tester);
+    expect(
+      trip.readAsStringSync(),
+      content.replaceFirst('9:00 ~ 10:30', '9:00'),
+    );
+  });
+
+  testWidgets('時間：景點引用也顯示時間，沒修改不寫檔', (tester) async {
+    const content =
+        '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- 10:00 [[list#甲飯店|甲飯店]]\n';
+    await openDetail(tester, content: content);
+    await tester.tap(find.byTooltip(_editDay1));
+    await waitFor(tester, find.widgetWithText(ListTile, '甲飯店'));
+    expect(find.widgetWithText(ActionChip, '10:00'), findsOneWidget);
+    await saveAndWait(tester);
+    // 沒有修改：不寫檔
+    expect(trip.readAsStringSync(), content);
+  });
+
+  testWidgets('時間：文字區塊（航班、交通…）沒有時間設定', (tester) async {
+    await openDetail(tester);
+    await tester.tap(find.byTooltip('編輯 📎 備註'));
+    await waitFor(tester, find.byTooltip('儲存'));
+    expect(find.byKey(const Key('time-button')), findsNothing);
+  });
+
   testWidgets('新增項目、刪除含子項目的項目（先確認）、原文原樣保留', (tester) async {
     const content =
         '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n\n- 甲\n  - 甲1\n\n| 表 |\n|---|\n\n- 乙\n';

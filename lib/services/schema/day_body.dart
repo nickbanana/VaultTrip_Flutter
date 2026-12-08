@@ -174,6 +174,20 @@ class DayBody {
     ]);
   }
 
+  /// 改項目的內容（[DayBodyBlock.body]），保留行首時間與它後面的空白；
+  /// 沒有行首時間時等同 [setItemText]。換行字元會被去掉。
+  DayBody setItemBody(int index, String body) {
+    final block = blocks[index];
+    assert(block.isItem);
+    final entry = parseEntryTime(block.text);
+    final clean = body.replaceAll(RegExp(r'[\r\n]+'), ' ');
+    if (entry == null) return setItemText(index, clean);
+    var prefix = block.text.substring(0, entry.bodyStart);
+    // 時間與內容之間至少要有一個空白，否則內容會黏進時間
+    if (clean.isNotEmpty && entry.bodyStart == entry.timeEnd) prefix += ' ';
+    return setItemText(index, '$prefix$clean');
+  }
+
   /// 設定或清除項目行首的時間（[time] 為 null 就清除）。
   ///
   /// 只動行首那一段，縮排、bullet、內容、行尾空白逐字不變：
@@ -377,6 +391,22 @@ class DayBody {
       final byStart = units[a].time!.start.compareTo(units[b].time!.start);
       return byStart != 0 ? byStart : a.compareTo(b);
     });
+  }
+
+  /// 替 [index] 的項目新增時間時建議的開始時間：它之前最後一個有時間的最上層項目的
+  /// 結束時間（沒有結束時間就是開始加一小時），最晚 23:59；前面都沒有時間就是 09:00。
+  ClockTime suggestedStart(int index) {
+    TimeRange? previous;
+    for (final u in _units()) {
+      if (u.start >= index) break;
+      if (u.time != null) previous = u.time;
+    }
+    if (previous == null) return ClockTime.hm(9, 0);
+    final end = previous.end;
+    final after = end != null && !previous.crossesMidnight
+        ? end.minutes
+        : previous.start.minutes + 60;
+    return ClockTime(after > 23 * 60 + 59 ? 23 * 60 + 59 : after);
   }
 
   /// 有時間的項目是否已依開始時間排好

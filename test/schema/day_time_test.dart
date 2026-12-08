@@ -185,6 +185,60 @@ void main() {
     });
   });
 
+  group('setItemBody', () {
+    String body(String text, String next, {int index = 0}) =>
+        DayBody.parse(text).setItemBody(index, next).toText();
+
+    test('有時間：保留時間與它後面的空白，只換內容', () {
+      expect(body('- 09:00-10:30 吃', '喝'), '- 09:00-10:30 喝');
+      expect(body('- 9:00 ~ 10:30   吃', '喝'), '- 9:00 ~ 10:30   喝');
+      expect(body('  * 09:00 吃', ''), '  * 09:00 ');
+    });
+
+    test('時間後面本來沒有內容：補一個空白', () {
+      expect(body('- 09:00', '吃'), '- 09:00 吃');
+      expect(body('- 09:00', ''), '- 09:00');
+    });
+
+    test('沒有時間：等同 setItemText，換行被去掉', () {
+      expect(body('- 吃', '喝\n酒'), '- 喝 酒');
+      expect(body('- 吃', ''), '- ');
+    });
+
+    test('改內容後時間不變', () {
+      final next = DayBody.parse('- 09:00-10:30 吃').setItemBody(0, '喝');
+      expect(next.blocks.single.time, _t('09:00', '10:30'));
+      expect(next.blocks.single.body, '喝');
+    });
+  });
+
+  group('suggestedStart', () {
+    ClockTime suggest(String text, int index) =>
+        DayBody.parse(text).suggestedStart(index);
+
+    test('前面沒有時間：09:00', () {
+      expect(suggest('- a\n- b', 1), ClockTime.hm(9, 0));
+      expect(suggest('- 10:00 a\n- b', 0), ClockTime.hm(9, 0));
+    });
+
+    test('接在前一個有時間項目的結束之後；沒有結束就加一小時', () {
+      expect(suggest('- 09:00-10:30 a\n- b', 1), ClockTime.hm(10, 30));
+      expect(suggest('- 09:00 a\n- b', 1), ClockTime.hm(10, 0));
+    });
+
+    test('取最近的一個，略過沒有時間的與子項目', () {
+      expect(
+        suggest('- 09:00-10:00 a\n  - 15:00-16:00 子\n- 備註\n- b', 3),
+        ClockTime.hm(10, 0),
+      );
+    });
+
+    test('跨午夜與太晚：不超過 23:59', () {
+      expect(suggest('- 23:00-01:00 a\n- b', 1), ClockTime.hm(23, 59));
+      expect(suggest('- 22:00-24:00 a\n- b', 1), ClockTime.hm(23, 59));
+    });
+  });
+
   group('sortByTime', () {
     String sorted(String text) => DayBody.parse(text).sortByTime().toText();
 
