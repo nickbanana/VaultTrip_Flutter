@@ -33,11 +33,14 @@
 - 行程編輯中的「引用景點」：在單日內容裡挑選同旅途景點清單中的景點，插入 wikilink `[[景點清單檔名#景點別名|別名]]`，檢視時沿用現有 wikilink 開啟功能跳到該景點。
   - 景點選擇器已完成（`showPlacePicker`，`lib/widgets/itinerary/place_picker_sheet.dart`）：列出旅途所有景點清單的景點、可搜尋，選定後回傳 wikilink 文字；連結文字由 `lib/services/itinerary/place_reference.dart` 產生。已接到單日編輯畫面的「引用景點」按鈕，在游標處插入。
 - 景點清單筆記目前可在分享匯入時建立，其他入口之後再說。
-- 景點清單筆記的文字區塊（如「📝 備註」）編輯：行程的其他區塊做完後，用同一套機制另案處理。
+- 已完成：景點清單筆記的文字區塊（如「📝 備註」）編輯，用行程區塊編輯的同一套機制；空的文字區塊也會顯示，可以補內容。設計見 [編輯景點清單的文字區塊](docs/superpowers/specs/2026-12-08-place-list-section-edit-design.md)。
 
 **這一項同時是後面功能的基礎建設：**
 
-- 保真寫回（景點、單日已完成）：解析器仍只產出 `Map`，寫回不靠它，而是另有逐行定位的 patcher（`place_patcher`、`day_patcher`、`day_structure`）。定位用「區塊標題＋原文＋第幾個」（`PlaceRef`、`DayRef`），只換被改動的範圍，其餘字元不動，寫入前比對檔案是否被改過（設計筆記 §3、§4）。行程的文字區塊也已涵蓋；尚未涵蓋：景點清單的文字區塊、`schema.yml`（第 2 項）。
+- 保真寫回（景點、單日已完成）：解析器仍只產出 `Map`；改字串的是另有逐行定位的 patcher（`place_patcher`、`day_patcher`、`day_structure`、`section_patcher`），只換被改動的範圍，其餘字元不動，寫入前比對檔案是否被改過（設計筆記 §3、§4）。行程與景點清單的文字區塊也已涵蓋；尚未涵蓋：`schema.yml`（第 2 項）。
+  - 注意：`Map` 仍在寫入路徑上，只是不用來改字串，而是用來**識別是哪一筆**。畫面上的一筆資料要對應到檔案裡哪一段，是拿解析出的 `Map` 和 patcher 重新解析的結果比對（`locateDay`、`locatePlace` 的 `mapEquals`），再加上「區塊標題＋原文＋第幾個」（`PlaceRef`、`DayRef`）。文字區塊（`SectionRef`）則直接用標題與原文，不經過 `Map`。
+- **`day_item` 補角色**（待做）：景點項目已用 `roles:` 取值，單日沒有，月曆與新增單日目前直接讀 `年`、`月`、`日` 這三個 key（`dayDateOf`）。補上角色（例如日期的年月日）後，兩處都改成靠角色取值，才算擺脫寫死的中文 key；**不必等 schema 編輯（第 2 項）**：做法是 `day_item.roles.date`（缺少時從標題的 `{年}{月}{日}` 推導，舊 `schema.yml` 不必改），與項目行首時間的 `entry_time` 設定一起做，不升 `schema_version`。設計見 [行程 schema 擴充與格式整理](docs/superpowers/specs/2026-12-08-itinerary-schema-and-migration-design.md)（草稿）。
+- **定位改靠 source span**（待做）：解析時保留每個項目在原文的位置，讓畫面上的一筆資料直接對應到檔案位置，不再靠比對 `Map`。做完之後，解析器輸出是 `Map` 還是別的形狀都不影響寫入；`Map` 換不換成型別化的類別，到時只剩型別安全的考量，不再是功能的阻礙。
 - 依 schema 產生新項目的文字，格式永遠與 schema 一致（新增景點、新增單日已完成；取代原本「模板反向渲染」的構想）。
 - 以 block／表單式 UI 編輯，不做全文 WYSIWYG（設計筆記 §4「雙層」模型）。
 - 同步衝突：旅途資料夾若由 Syncthing 等同步，手機寫入可能與桌面編輯衝突（設計筆記 §6）。
@@ -58,6 +61,7 @@
 
 - **寫回如何保留註解與排版**：`yaml` 套件只能讀。選項是接受重新序列化（註解會消失），或自己做局部 patch（與 markdown 的 source span 是同一類問題）。
 - **改 schema 對既有筆記的影響**：只允許新增，或提供搬移舊資料的遷移。
+- **文字整理（批次統一既有筆記的寫法）**：欄位格式（例如 `entry_time.separator`）改了之後，讓既有筆記跟上的預覽加套用機制，也是上面「遷移機制」的原型。設計草稿在 [行程 schema 擴充與格式整理](docs/superpowers/specs/2026-12-08-itinerary-schema-and-migration-design.md)，實作延後到這一項一起做。
 - 使用者改完後的驗證與錯誤呈現，沿用現有「格式有誤時退回內建 schema、不覆蓋原檔」的規則。
 
 ## 3. 新增景點流程與 Google 地圖分享匯入
@@ -88,7 +92,7 @@
 - 路徑安排。
 - 預算、預約欄位在編輯 UI 的呈現。
 - 遠期項目（多旅途管理、景點拆單檔、匯出 KML／CSV、衝突偵測、上架）見設計筆記 §12。
-- 行程月曆的 weekly／daily 檢視（GitHub issue #1 的 advanced）；需要行程資料先有「小時」的粒度。月曆目前讀單日標題固定的 `年`、`月`、`日` key，之後可改由 schema 指定日期角色。資料層的設計見 [行程項目的時間](docs/superpowers/specs/2026-12-08-itinerary-time-model-design.md)（行首 `HH:mm-HH:mm` 前綴，草稿）。
+- 行程月曆的 weekly／daily 檢視（GitHub issue #1 的 advanced）；需要行程資料先有「小時」的粒度。月曆目前讀單日標題固定的 `年`、`月`、`日` key，之後改由 schema 指定日期角色（見第 1 項的「`day_item` 補角色」）。資料層與 schema 的設計見 [行程項目的時間](docs/superpowers/specs/2026-12-08-itinerary-time-model-design.md)（行首 `HH:mm-HH:mm` 前綴，草稿）。
 
 ## Backlog
 

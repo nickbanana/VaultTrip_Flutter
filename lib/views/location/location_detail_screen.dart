@@ -6,6 +6,8 @@ import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/services/schema/section_patcher.dart';
+import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
 import 'package:vault_trip/views/location/add_place_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vault_trip/views/location/location_item_detail_screen.dart';
@@ -244,11 +246,7 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
 
                 // Case 2: 如果 value 是 String，代表這是一個單純的文字內容區塊 (例如備註)
                 if (categoryValue is String) {
-                  // 如果字串是空的，不顯示
-                  if (categoryValue.trim().isEmpty) {
-                    return const SizedBox.shrink();
-                  }
-
+                  final isEmpty = categoryValue.trim().isEmpty;
                   return Card(
                     margin: const EdgeInsets.symmetric(
                       vertical: 8.0,
@@ -259,19 +257,42 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            categoryKey,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18,
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  categoryKey,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 18,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: '編輯 $categoryKey',
+                                icon: const Icon(Icons.edit_outlined),
+                                onPressed: () => openSectionEditor(
+                                  context: context,
+                                  ref: ref,
+                                  filePath: note.filePath,
+                                  heading: categoryKey,
+                                  note: SectionNote.placeList,
+                                ),
+                              ),
+                            ],
                           ),
                           const Divider(height: 16),
-                          // 直接使用 MarkdownBody 渲染文字內容
-                          VaultMarkdownBlock(
-                            data: categoryValue,
-                            sourcePath: note.filePath,
-                          ),
+                          if (isEmpty)
+                            const Text(
+                              '此區塊沒有內容。',
+                              style: TextStyle(color: Colors.grey),
+                            )
+                          else
+                            // 直接使用 MarkdownBody 渲染文字內容
+                            VaultMarkdownBlock(
+                              data: categoryValue,
+                              sourcePath: note.filePath,
+                            ),
                         ],
                       ),
                     ),

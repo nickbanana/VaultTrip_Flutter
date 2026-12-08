@@ -111,4 +111,66 @@ void main() {
       isNull,
     );
   });
+  group('景點清單筆記', () {
+    const list =
+        '# 清單\n\n## 🏨 住宿\n\n\n### 甲飯店\n- 備註：\n\n## 🍜 美食推薦\n\n### 乙店\n\n## 📝 備註\n- 要訂位\n';
+
+    test('只有不放景點的區塊算文字區塊；判斷跟著筆記種類走', () {
+      expect(
+        findTextSections(
+          list,
+          _schema,
+          note: SectionNote.placeList,
+        ).map((s) => s.heading),
+        ['📝 備註'],
+      );
+      // 用行程的定義看同一份檔案：住宿、美食推薦不是單日區塊，所以會被當成文字區塊
+      expect(findTextSections(list, _schema).map((s) => s.heading), [
+        '🏨 住宿',
+        '🍜 美食推薦',
+        '📝 備註',
+      ]);
+    });
+
+    test('改備註只動該區塊；景點逐字不變；原文送回檔案不變', () {
+      final ref = locateSection(
+        content: list,
+        schema: _schema,
+        heading: '📝 備註',
+        note: SectionNote.placeList,
+      )!;
+      expect(ref.note, SectionNote.placeList);
+      expect(
+        updateSectionBody(
+          content: list,
+          schema: _schema,
+          ref: ref,
+          body: '- 要訂位\n- 週一休',
+        ),
+        list.replaceFirst('- 要訂位\n', '- 要訂位\n- 週一休\n'),
+      );
+      final block = resolveSection(list, _schema, ref)!;
+      expect(
+        updateSectionBody(
+          content: list,
+          schema: _schema,
+          ref: ref,
+          body: sectionBodyOf(block),
+        ),
+        list,
+      );
+    });
+
+    test('同名區塊數得出來；放景點的區塊不算', () {
+      const twin = '## 📝 備註\n- 甲\n\n## 📝 備註\n- 乙\n';
+      expect(
+        countSections(twin, _schema, '📝 備註', note: SectionNote.placeList),
+        2,
+      );
+      expect(
+        countSections(list, _schema, '🏨 住宿', note: SectionNote.placeList),
+        0,
+      );
+    });
+  });
 }
