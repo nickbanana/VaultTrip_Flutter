@@ -29,4 +29,24 @@ void main() {
       expect(parseTabelogShare(text), isNull, reason: text);
     }
   });
+
+  test('座標取自 JSON-LD 的 GeoCoordinates', () {
+    expect(
+      parseTabelogCoordinates(
+        '{"geo":{"@type":"GeoCoordinates","latitude":34.77077733825868,'
+        '"longitude":139.04355717453296},"priceRange":"x"}',
+      ),
+      (latitude: '34.77077733825868', longitude: '139.04355717453296'),
+    );
+  });
+
+  test('座標：沒有或超出範圍回傳 null', () {
+    expect(parseTabelogCoordinates('<html></html>'), isNull);
+    expect(
+      parseTabelogCoordinates(
+        '"GeoCoordinates","latitude":95.0,"longitude":139.0',
+      ),
+      isNull,
+    );
+  });
 }

@@ -9,6 +9,7 @@ import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/share_provider.dart';
 import 'package:vault_trip/services/share/short_link_resolver.dart';
+import 'package:vault_trip/services/share/tabelog_page.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/share/share_import_screen.dart';
@@ -39,8 +40,7 @@ void main() {
       );
 
   setUp(() async {
-    final messenger =
-        TestWidgetsFlutterBinding.instance.defaultBinaryMessenger;
+    final messenger = TestWidgetsFlutterBinding.instance.defaultBinaryMessenger;
     for (final channel in [
       SystemChannels.platform_views,
       const MethodChannel('plugins.flutter.io/google_maps_0'),
@@ -65,6 +65,7 @@ void main() {
     WidgetTester tester, {
     String shared = _shared,
     required RedirectFetcher fetch,
+    PageFetcher? fetchPage,
     bool hasVault = true,
   }) async {
     tester.view.physicalSize = const Size(900, 2400);
@@ -78,6 +79,8 @@ void main() {
           ),
           builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
           redirectFetcherProvider.overrideWithValue(fetch),
+          if (fetchPage != null)
+            tabelogPageFetcherProvider.overrideWithValue(fetchPage),
         ],
         child: MaterialApp(
           builder: legacyMaterialBridge,
@@ -151,6 +154,44 @@ void main() {
     expect(textOf(tester, '座標或含座標的網址'), '');
   });
 
+  const tabelogShared = '網元料理 德造丸 本店\nhttps://tabelog.com/tw/x/22000227/';
+  const tabelogHtml =
+      '{"@type":"GeoCoordinates","latitude":35.7005,"longitude":139.7}';
+
+  testWidgets('Tabelog：名稱取自分享文字、座標取自頁面，依距離排序', (tester) async {
+    write('a遠.md', '36.0');
+    write('b近.md', '35.7011');
+    await open(
+      tester,
+      shared: tabelogShared,
+      fetch: (_) async => throw Exception('不該展開短連結'),
+      fetchPage: (_) async => tabelogHtml,
+    );
+    expect(
+      tester.getTopLeft(find.text('b近')).dy,
+      lessThan(tester.getTopLeft(find.text('a遠')).dy),
+    );
+    await tester.tap(find.text('b近'));
+    await settle(tester);
+    expect(textOf(tester, '名稱（必填）'), '網元料理 德造丸 本店');
+    expect(textOf(tester, '座標或含座標的網址'), '35.7005, 139.7');
+    expect(textOf(tester, '網址'), 'https://tabelog.com/tw/x/22000227/');
+  });
+
+  testWidgets('Tabelog：頁面抓不到時提示手動補座標', (tester) async {
+    write('a.md', '35.7');
+    await open(
+      tester,
+      shared: tabelogShared,
+      fetch: (_) async => null,
+      fetchPage: (_) async => throw Exception('offline'),
+    );
+    await tester.tap(find.text('a'));
+    await settle(tester);
+    expect(find.text('取不到座標，請手動補上'), findsOneWidget);
+    expect(textOf(tester, '名稱（必填）'), '網元料理 德造丸 本店');
+  });
+
   testWidgets('不支援的分享', (tester) async {
     write('a.md', '35.7');
     await open(
@@ -212,10 +253,7 @@ void main() {
     await tester.tap(find.text('建立'));
     await settle(tester);
     expect(find.text('已經有「東京」這份筆記'), findsOneWidget);
-    expect(
-      File('${vault.path}/04_景點筆記/東京.md').readAsStringSync(),
-      '原本的內容',
-    );
+    expect(File('${vault.path}/04_景點筆記/東京.md').readAsStringSync(), '原本的內容');
   });
 
   testWidgets('解析中返回：之後完成也不出現任何畫面或例外', (tester) async {

@@ -13,6 +13,7 @@ import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/schema/place_inserter.dart';
 import 'package:vault_trip/services/share/maps_share.dart';
 import 'package:vault_trip/services/share/short_link_resolver.dart';
+import 'package:vault_trip/services/share/tabelog_page.dart';
 import 'package:vault_trip/services/share/tabelog_share.dart';
 import 'package:vault_trip/services/storage/place_list_creator.dart';
 import 'package:vault_trip/views/location/add_place_screen.dart';
@@ -27,25 +28,44 @@ class ShareImportScreen extends ConsumerStatefulWidget {
 }
 
 class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
-  /// Tabelog 的分享沒有座標可解析，名稱與網址直接可用
+  /// Tabelog 的名稱與網址直接可用；座標要下載店家頁面才有
   late final TabelogShare? _tabelog = parseTabelogShare(widget.sharedText);
 
   late final Uri? _url = findMapsUrl(widget.sharedText) ?? _tabelog?.url;
 
   /// 解析中為 false
-  late bool _resolved = _tabelog != null;
+  bool _resolved = false;
 
   /// 展開或解析失敗時為 null
-  late SharedPlace? _place = _tabelog == null
-      ? null
-      : (name: _tabelog.name, latitude: null, longitude: null);
+  SharedPlace? _place;
 
   bool _creating = false;
 
   @override
   void initState() {
     super.initState();
-    if (_url != null && _tabelog == null) _resolve(_url);
+    final tabelog = _tabelog;
+    if (tabelog != null) {
+      _resolveTabelog(tabelog);
+    } else if (_url != null) {
+      _resolve(_url);
+    }
+  }
+
+  Future<void> _resolveTabelog(TabelogShare share) async {
+    final coordinates = await fetchTabelogCoordinates(
+      share.url,
+      fetch: ref.read(tabelogPageFetcherProvider),
+    );
+    if (!mounted) return;
+    setState(() {
+      _resolved = true;
+      _place = (
+        name: share.name,
+        latitude: coordinates?.latitude,
+        longitude: coordinates?.longitude,
+      );
+    });
   }
 
   Future<void> _resolve(Uri url) async {
@@ -214,10 +234,7 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
           const [],
       defaultDirectoryExists: defaultExists,
     );
-    final directories = await candidateDirectories(
-      storage,
-      extra: [suggested],
-    );
+    final directories = await candidateDirectories(storage, extra: [suggested]);
     if (!mounted) return;
     final answer = await _askNewList(directories, suggested);
     if (answer == null || !mounted) return;
@@ -310,7 +327,8 @@ class _NewListDialogState extends State<_NewListDialog> {
                 child: Text(dir.isEmpty ? '（根目錄）' : dir),
               ),
           ],
-          onChanged: (value) => setState(() => _directory = value ?? _directory),
+          onChanged: (value) =>
+              setState(() => _directory = value ?? _directory),
         ),
       ],
     ),
