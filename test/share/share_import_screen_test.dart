@@ -158,7 +158,7 @@ void main() {
       shared: 'https://example.com',
       fetch: (_) async => _shop,
     );
-    expect(find.text('只支援 Google 地圖的分享'), findsOneWidget);
+    expect(find.text('只支援 Google 地圖與 Tabelog 的分享'), findsOneWidget);
   });
 
   testWidgets('沒選資料夾', (tester) async {
