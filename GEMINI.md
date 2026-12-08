@@ -12,3 +12,6 @@ This project is written in Dart, and the UI is built with Flutter Material 3.
 
 Riverpod
 
+## formatting
+
+Run `dart format lib test` before committing. CI fails if any file is not formatted (`--set-exit-if-changed`).

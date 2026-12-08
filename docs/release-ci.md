@@ -1,6 +1,6 @@
 # 發布 CI 備忘
 
-> 備忘性質。一般 CI（`.github/workflows/ci.yml`）與 internal 軌道發布（`.github/workflows/release.yml`，所需 Secrets 見該檔）已實作。以下多憑既有知識整理，Google Play 政策常變動，動工前請對照 Play Console 官方說明再確認。
+> 備忘性質（下方「發布步驟」是目前實際的流程）。一般 CI（`.github/workflows/ci.yml`）與 internal 軌道發布（`.github/workflows/release.yml`，所需 Secrets 見該檔）已實作。以下多憑既有知識整理，Google Play 政策常變動，動工前請對照 Play Console 官方說明再確認。
 
 ## 結論
 
@@ -50,7 +50,16 @@
 
 這樣一個錯誤的 commit 不會直接推給所有使用者。
 
-## 動工前要確認
+## 發布步驟
+
+1. 改 `pubspec.yaml` 的 `version`（`x.y.z+N`，`+N` 必須比上次大），commit 並合併到 `master`。
+2. 在 GitHub 以 `master` 的該 commit 建 tag `vx.y.z`（要與 `version` 的前半段一致），也可以手動觸發 `Release (Play internal)`。
+3. `release.yml` 依序做：檢查 secrets、檢查版本與 tag、`dart format` 檢查、`flutter analyze`、`flutter test`、還原簽章、`flutter build appbundle --release`、上傳到 internal 軌道。
+4. 要推到 production，在 Play Console 手動晉升。
+
+一般 CI（`ci.yml`）在每次 push／PR 執行 `dart format` 檢查、`flutter analyze`、`flutter test`。
+
+## 動工前要確認（早期備忘，以下由你對照 Play Console 補上答案）
 
 - 開發者帳號是個人還是組織（影響封閉測試門檻）
 - App 是否已在 Play Console 建立

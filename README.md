@@ -12,6 +12,7 @@
 - 景點瀏覽（包含地圖）、預算合計、已預約篩選
 - 在既有景點清單新增景點（貼上座標或 Google 地圖網址）
 - 從 Google 地圖「分享」加入景點（自動帶入名稱與座標）
+- 從 Tabelog「分享」加入景點（帶入店名、網址，並從店家頁面取座標）
 - 編輯、換區塊、刪除既有景點
 - markdown 檔案瀏覽（支援 `[[ ]]` 內部連結）
 
@@ -19,5 +20,11 @@
 
 - 路徑安排
 - 手機端新增與編輯行程
+
+## 開發
+
+- 提交前先跑 `dart format lib test`；CI 會用 `--set-exit-if-changed` 檢查，沒排版會失敗。
+- 排版 commit 已登記在 `.git-blame-ignore-revs`；本機執行一次 `git config blame.ignoreRevsFile .git-blame-ignore-revs` 即可讓 `git blame` 略過。
+- 發布步驟見 [docs/release-ci.md](docs/release-ci.md)。
 
 詳細的規劃與順序見 [roadmap.md](roadmap.md)，設計筆記在 [docs/design-notes](docs/design-notes/editor-and-standalone.md)。
