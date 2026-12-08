@@ -3,7 +3,7 @@ import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
-import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
+import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
 
 /// 行程裡的某一天（來自某份行程筆記的單日項目）
 class CalendarDay {
@@ -333,8 +333,8 @@ class CalendarDayCard extends StatelessWidget {
               if ((day.view.content ?? '').isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: VaultMarkdownBlock(
-                    data: day.view.content!,
+                  child: DayContent(
+                    content: day.view.content!,
                     sourcePath: day.note.filePath,
                   ),
                 ),

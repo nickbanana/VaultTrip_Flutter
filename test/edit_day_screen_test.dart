@@ -270,6 +270,15 @@ void main() {
     expect(find.text('1 組時間重疊'), findsOneWidget);
   });
 
+  testWidgets('行程頁：有時間的日子顯示時間軸，沒有時間的日子維持清單', (tester) async {
+    const content =
+        '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- 09:00-10:00 早餐\n- 備註\n\n### 📆 2025/10/19（日）\n- 休息\n';
+    await openDetail(tester, content: content);
+    expect(find.byKey(const Key('timeline-grid')), findsOneWidget);
+    expect(find.byKey(const Key('day-view-toggle')), findsOneWidget);
+    expect(find.textContaining('休息'), findsOneWidget);
+  });
+
   testWidgets('依時間排序：只在編輯畫面內調整順序，儲存後寫入，時間與內容不變', (tester) async {
     const content =
         '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- 10:00-11:00 B\n- 備註\n- 9:00 A\n';

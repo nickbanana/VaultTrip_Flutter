@@ -1,0 +1,138 @@
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/services/schema/schema_loader.dart';
+import 'package:vault_trip/services/schema/schema_parser.dart';
+import 'package:vault_trip/theme/legacy_material_bridge.dart';
+import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
+import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
+
+const _timed = '- 10:00-11:00 [[list#淺草寺|淺草寺]]\n  - 排隊很久\n- 全日備註\n- 09:00 早餐\n';
+
+Future<void> _pump(WidgetTester tester, Widget child) async {
+  tester.view.physicalSize = const Size(900, 2400);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    ProviderScope(
+      child: MaterialApp(
+        builder: legacyMaterialBridge,
+        home: Scaffold(body: SingleChildScrollView(child: child)),
+      ),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('有時間的項目：預設時間軸，全日在上方；可切換成清單', (tester) async {
+    await _pump(tester, const DayContent(content: _timed, sourcePath: null));
+
+    expect(find.byKey(const Key('timeline-grid')), findsOneWidget);
+    expect(find.byKey(const Key('timeline-all-day')), findsOneWidget);
+    expect(find.text('全日'), findsOneWidget);
+    // 事件方塊：名稱與時間；子項目不在方塊上
+    expect(find.textContaining('早餐'), findsOneWidget);
+    expect(find.textContaining('淺草寺'), findsOneWidget);
+    expect(find.textContaining('排隊很久'), findsNothing);
+    // 全日內容用 Markdown 顯示
+    expect(find.textContaining('全日備註'), findsOneWidget);
+    // 時間軸從最早項目 09:00 開始
+    expect(find.text('09:00'), findsOneWidget);
+    expect(find.text('08:00'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('day-view-toggle')));
+    await tester.pump();
+    expect(find.byKey(const Key('timeline-grid')), findsNothing);
+    expect(find.textContaining('排隊很久'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('day-view-toggle')));
+    await tester.pump();
+    expect(find.byKey(const Key('timeline-grid')), findsOneWidget);
+  });
+
+  testWidgets('沒有任何時間：只顯示 Markdown，沒有切換', (tester) async {
+    await _pump(
+      tester,
+      const DayContent(content: '- 晚餐（20:00）\n- 休息\n', sourcePath: null),
+    );
+    expect(find.byKey(const Key('day-view-toggle')), findsNothing);
+    expect(find.byKey(const Key('timeline-grid')), findsNothing);
+    expect(find.textContaining('休息'), findsOneWidget);
+  });
+
+  testWidgets('只有時間的項目：沒有全日區', (tester) async {
+    await _pump(
+      tester,
+      const DayContent(content: '- 09:00 早餐\n', sourcePath: null),
+    );
+    expect(find.byKey(const Key('timeline-grid')), findsOneWidget);
+    expect(find.byKey(const Key('timeline-all-day')), findsNothing);
+  });
+
+  testWidgets('時間重疊的項目並排，各占一半寬', (tester) async {
+    await _pump(
+      tester,
+      const DayContent(
+        content: '- 09:00-10:30 甲\n- 10:00-11:00 乙\n- 12:00 丙\n',
+        sourcePath: null,
+      ),
+    );
+    final a = find.byKey(const Key('timeline-event-0'));
+    final b = find.byKey(const Key('timeline-event-1'));
+    final c = find.byKey(const Key('timeline-event-2'));
+    expect(tester.getSize(a).width, tester.getSize(b).width);
+    expect(tester.getTopLeft(b).dx, greaterThan(tester.getTopLeft(a).dx));
+    // 沒有重疊的項目占滿整行
+    expect(
+      tester.getSize(c).width,
+      closeTo(tester.getSize(a).width * 2 + 2, 1),
+    );
+    // 乙比甲晚開始，位置在下方
+    expect(tester.getTopLeft(b).dy, greaterThan(tester.getTopLeft(a).dy));
+  });
+
+  testWidgets('沒有結束時間的項目高度是 30 分鐘；有結束的依時長', (tester) async {
+    await _pump(
+      tester,
+      const DayContent(
+        content: '- 09:00 甲\n- 11:00-13:00 乙\n',
+        sourcePath: null,
+      ),
+    );
+    final short = tester.getSize(find.byKey(const Key('timeline-event-0')));
+    final long = tester.getSize(find.byKey(const Key('timeline-event-1')));
+    expect(short.height, closeTo(56 / 2 - 2, 0.5));
+    expect(long.height, closeTo(56 * 2 - 2, 0.5));
+  });
+
+  testWidgets('點項目：顯示完整內容（含子項目）', (tester) async {
+    await _pump(tester, const DayContent(content: _timed, sourcePath: null));
+    await tester.tap(find.byKey(const Key('timeline-event-0')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('排隊很久'), findsOneWidget);
+  });
+
+  testWidgets('月曆模式：點到有時間的日子，顯示時間軸', (tester) async {
+    final schema = SchemaLoader().parse(
+      File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
+    );
+    final note =
+        SchemaParser(schema).parse(
+              filePath: 'trip.md',
+              content: '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- 09:00-10:00 早餐\n',
+            )
+            as ItineraryNote;
+    await _pump(
+      tester,
+      SizedBox(
+        height: 1600,
+        child: ItineraryCalendar(days: collectCalendarDays([note], schema)),
+      ),
+    );
+    expect(find.byKey(const Key('timeline-grid')), findsOneWidget);
+    expect(find.textContaining('早餐'), findsOneWidget);
+  });
+}

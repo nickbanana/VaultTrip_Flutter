@@ -12,6 +12,7 @@ import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/day_structure.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
+import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 import '../../models/parsed_notes.dart';
 
@@ -224,8 +225,8 @@ class ItineraryDetailScreen extends ConsumerWidget {
           if (dayContent != null && dayContent.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(left: 8.0, top: 4.0),
-              child: VaultMarkdownBlock(
-                data: dayContent,
+              child: DayContent(
+                content: dayContent,
                 sourcePath: current.filePath,
               ),
             ),
