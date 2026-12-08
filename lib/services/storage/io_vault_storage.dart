@@ -38,8 +38,7 @@ class IoVaultStorage implements VaultStorage {
   }
 
   @override
-  Future<bool> isDirectory(String path) =>
-      Directory(_absolute(path)).exists();
+  Future<bool> isDirectory(String path) => Directory(_absolute(path)).exists();
 
   @override
   Future<List<VaultEntry>> list(String directory) async {
@@ -71,7 +70,10 @@ class IoVaultStorage implements VaultStorage {
     if (!await dir.exists()) return const [];
     try {
       final entries = <VaultEntry>[];
-      await for (final entity in dir.list(recursive: true, followLinks: false)) {
+      await for (final entity in dir.list(
+        recursive: true,
+        followLinks: false,
+      )) {
         if (entity is File) {
           final relative = _relative(entity.path);
           if (!includeHidden &&

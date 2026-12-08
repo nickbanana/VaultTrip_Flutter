@@ -16,10 +16,7 @@ class TemplateFileDetector {
       ])
         ...field.keys,
     };
-    return {
-      '{{多筆',
-      for (final key in keys) '{{$key}}',
-    };
+    return {'{{多筆', for (final key in keys) '{{$key}}'};
   }
 
   bool looksLikeTemplate(String content, Set<String> markers) =>

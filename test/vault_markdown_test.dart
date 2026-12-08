@@ -35,12 +35,7 @@ Future<void> pumpOverview(
       overrides: [
         wikiLinkIndexProvider.overrideWith(
           (ref) => VaultLinkIndex(
-            filePaths: [
-              overview,
-              hotel,
-              day1,
-              '.stversions/松江.md',
-            ],
+            filePaths: [overview, hotel, day1, '.stversions/松江.md'],
           ),
         ),
         noteByPathProvider.overrideWith((ref, path) async {
@@ -51,7 +46,10 @@ Future<void> pumpOverview(
           (ref, path) async => path == overview ? content : hotelContent,
         ),
       ],
-      child: const MaterialApp(builder: legacyMaterialBridge, home: NoteViewerScreen(filePath: overview)),
+      child: const MaterialApp(
+        builder: legacyMaterialBridge,
+        home: NoteViewerScreen(filePath: overview),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -81,7 +79,9 @@ Color? colorOf(WidgetTester tester, String text) {
 
 void main() {
   // 避免 markdown_widget 內的 VisibilityDetector 留下計時器
-  setUp(() => VisibilityDetectorController.instance.updateInterval = Duration.zero);
+  setUp(
+    () => VisibilityDetectorController.instance.updateInterval = Duration.zero,
+  );
 
   testWidgets('一般筆記開啟筆記檢視頁', (tester) async {
     await pumpOverview(tester, '住 [[預定資訊/住宿]]');
@@ -137,11 +137,7 @@ void main() {
     });
 
     testWidgets('標題不存在時停在頁面頂端', (tester) async {
-      await pumpOverview(
-        tester,
-        '[[住宿#不存在|備案]]',
-        hotelContent: hotelContent,
-      );
+      await pumpOverview(tester, '[[住宿#不存在|備案]]', hotelContent: hotelContent);
       await tapText(tester, '備案');
       expect(find.text('住宿.md'), findsOneWidget);
       expect(heading(), findsNothing);
@@ -160,13 +156,20 @@ void main() {
             (ref, path) async => content ?? (throw Exception('讀不到檔案')),
           ),
         ],
-        child: const MaterialApp(builder: legacyMaterialBridge, home: NoteViewerScreen(filePath: overview)),
+        child: const MaterialApp(
+          builder: legacyMaterialBridge,
+          home: NoteViewerScreen(filePath: overview),
+        ),
       ),
     );
     await tester.pumpAndSettle();
 
     Future<void> pullDown() async {
-      await tester.flingFrom(const Offset(400, 200), const Offset(0, 300), 1000);
+      await tester.flingFrom(
+        const Offset(400, 200),
+        const Offset(0, 300),
+        1000,
+      );
       await tester.pumpAndSettle();
     }
 

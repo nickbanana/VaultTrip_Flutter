@@ -32,19 +32,13 @@ void main() {
     test('檔名唯一時只用檔名', () {
       final index = VaultLinkIndex(filePaths: ['04_景點/川越.md']);
       expect(
-        buildPlaceWikilink(
-          filePath: '04_景點/川越.md',
-          name: '示範神社',
-          index: index,
-        ),
+        buildPlaceWikilink(filePath: '04_景點/川越.md', name: '示範神社', index: index),
         '[[川越#示範神社|示範神社]]',
       );
     });
 
     test('同名檔案時加上資料夾才能唯一指到', () {
-      final index = VaultLinkIndex(
-        filePaths: ['a/清單.md', 'b/清單.md'],
-      );
+      final index = VaultLinkIndex(filePaths: ['a/清單.md', 'b/清單.md']);
       expect(
         buildPlaceWikilink(filePath: 'b/清單.md', name: 'x', index: index),
         '[[b/清單#x|x]]',
@@ -84,10 +78,9 @@ void main() {
 
     test('篩選比對名稱、區塊與清單標題', () {
       expect(filterPlaceCandidates(candidates, '').length, 4);
-      expect(
-        filterPlaceCandidates(candidates, '拉麵').map((c) => c.name),
-        ['拉麵'],
-      );
+      expect(filterPlaceCandidates(candidates, '拉麵').map((c) => c.name), [
+        '拉麵',
+      ]);
       expect(filterPlaceCandidates(candidates, '住宿').single.name, '飯店');
       expect(filterPlaceCandidates(candidates, '清單a').length, 3);
       expect(filterPlaceCandidates(candidates, '不存在'), isEmpty);
@@ -95,7 +88,10 @@ void main() {
   });
 
   group('PlacePickerSheet', () {
-    Future<String?> open(WidgetTester tester, Future<void> Function() act) async {
+    Future<String?> open(
+      WidgetTester tester,
+      Future<void> Function() act,
+    ) async {
       String? result;
       await tester.pumpWidget(
         ProviderScope(

@@ -7,6 +7,7 @@ import 'vault_storage_provider.dart';
 @immutable
 class VaultState {
   final bool isLoading;
+
   /// 瀏覽過的資料夾（相對於旅途資料夾；根目錄是空字串）
   final List<String> navigationStack;
   final List<VaultEntry> currentFiles;
@@ -50,8 +51,8 @@ class VaultNotifier extends Notifier<VaultState> {
         if (vaultPath != null && vaultPath.isNotEmpty) {
           // 換了資料夾（儲存實作）就要重新列出
           ref.watch(vaultStorageProvider);
-          WidgetsBinding.instance.addPostFrameCallback((_) {  
-            _updateFileList();  
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _updateFileList();
           });
           return VaultState.initial().copyWith(navigationStack: ['']);
         }
@@ -88,14 +89,15 @@ class VaultNotifier extends Notifier<VaultState> {
     try {
       final storage = await ref.read(vaultStorageProvider.future);
       final entries = await storage.list(state.currentPath!);
-      files = entries
-          .where((entry) => !entry.isHidden)
-          .where((entry) => entry.isDirectory || entry.name.endsWith('.md'))
-          .toList()
-        ..sort((a, b) {
-          if (a.isDirectory != b.isDirectory) return a.isDirectory ? -1 : 1;
-          return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-        });
+      files =
+          entries
+              .where((entry) => !entry.isHidden)
+              .where((entry) => entry.isDirectory || entry.name.endsWith('.md'))
+              .toList()
+            ..sort((a, b) {
+              if (a.isDirectory != b.isDirectory) return a.isDirectory ? -1 : 1;
+              return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+            });
     } catch (e) {
       debugPrint('Error updating file list: $e');
       // 可以考慮在這裡設定一個錯誤狀態

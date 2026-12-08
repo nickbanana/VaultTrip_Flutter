@@ -85,16 +85,29 @@ void main() {
           throw PlatformException(code: 'notFound', message: '找不到：a.md');
       await expectLater(
         storage.readString('a.md'),
-        throwsA(isA<VaultStorageException>().having((e) => e.isNotFound, 'isNotFound', isTrue)),
+        throwsA(
+          isA<VaultStorageException>().having(
+            (e) => e.isNotFound,
+            'isNotFound',
+            isTrue,
+          ),
+        ),
       );
       expect(await storage.readStringIfExists('a.md'), isNull);
     });
 
     test('其他錯誤是一般 io 錯誤，不會被當成不存在', () async {
-      handler = (call) => throw PlatformException(code: 'permission', message: 'denied');
+      handler = (call) =>
+          throw PlatformException(code: 'permission', message: 'denied');
       await expectLater(
         storage.readStringIfExists('a.md'),
-        throwsA(isA<VaultStorageException>().having((e) => e.isNotFound, 'isNotFound', isFalse)),
+        throwsA(
+          isA<VaultStorageException>().having(
+            (e) => e.isNotFound,
+            'isNotFound',
+            isFalse,
+          ),
+        ),
       );
     });
 

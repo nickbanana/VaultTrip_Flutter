@@ -41,8 +41,7 @@ void main() {
     );
 
     test('行程筆記', () {
-      final note =
-          parse('itinerary_sample.md') as ItineraryNote;
+      final note = parse('itinerary_sample.md') as ItineraryNote;
       final days = note.data['📋 行程概要'] as List;
       expect(days.length, 2);
       final first = days.first as Map;
@@ -56,8 +55,7 @@ void main() {
     });
 
     test('景點清單筆記', () {
-      final note =
-          parse('location_list_sample.md') as LocationNote;
+      final note = parse('location_list_sample.md') as LocationNote;
 
       final hotel = (note.data['🏨 住宿'] as List).single as Map;
       expect(hotel['景點名稱'], '示範飯店');
@@ -123,38 +121,23 @@ void main() {
     });
 
     test('latlng 必須兩個 key', () {
-      expectInvalid(
-        withReplaced('keys: [緯度, 經度]', 'keys: [緯度]'),
-        '剛好兩個 key',
-      );
+      expectInvalid(withReplaced('keys: [緯度, 經度]', 'keys: [緯度]'), '剛好兩個 key');
     });
 
     test('標題中的大括號必須成對', () {
-      expectInvalid(
-        withReplaced('"### {景點名稱}"', '"### {景點名稱"'),
-        '大括號沒有成對',
-      );
+      expectInvalid(withReplaced('"### {景點名稱}"', '"### {景點名稱"'), '大括號沒有成對');
     });
 
     test('標題至少要有一個 {key}', () {
-      expectInvalid(
-        withReplaced('"### {景點名稱}"', '"### 固定標題"'),
-        '至少要有一個 {key}',
-      );
+      expectInvalid(withReplaced('"### {景點名稱}"', '"### 固定標題"'), '至少要有一個 {key}');
     });
 
     test('同一個項目內 key 不可重複', () {
-      expectInvalid(
-        withReplaced('key: 地址', 'key: 網址'),
-        'key「網址」重複',
-      );
+      expectInvalid(withReplaced('key: 地址', 'key: 網址'), 'key「網址」重複');
     });
 
     test('標籤不可重複', () {
-      expectInvalid(
-        withReplaced('label: 地址', 'label: 網址'),
-        '標籤重複「網址」',
-      );
+      expectInvalid(withReplaced('label: 地址', 'label: 網址'), '標籤重複「網址」');
     });
 
     test('區塊標題不可重複', () {

@@ -427,8 +427,7 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
             child: const Text('取消縮排'),
           ),
         ],
-        if (isPlace)
-          const PopupMenuItem(value: 'replace', child: Text('換景點')),
+        if (isPlace) const PopupMenuItem(value: 'replace', child: Text('換景點')),
         const PopupMenuItem(value: 'delete', child: Text('刪除')),
       ],
     );

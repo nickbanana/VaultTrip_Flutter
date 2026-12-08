@@ -29,9 +29,7 @@ class NoteViewerScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncContent = ref.watch(noteContentProvider(filePath));
     return Scaffold(
-      appBar: AppBar(
-        title: Text(p.basename(filePath)),
-      ),
+      appBar: AppBar(title: Text(p.basename(filePath))),
       body: asyncContent.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) => RefreshIndicator(

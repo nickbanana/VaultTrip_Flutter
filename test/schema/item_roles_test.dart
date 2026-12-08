@@ -142,8 +142,7 @@ void main() {
     late LocationNote note;
     setUpAll(() {
       schema = SchemaLoader().parse(_englishSchema);
-      note =
-          _parse(schema, 'places.md', _englishPlaceNote) as LocationNote;
+      note = _parse(schema, 'places.md', _englishPlaceNote) as LocationNote;
     });
     PlaceItemView view(String section) => PlaceItemView(
       schema.placeItem,
@@ -152,7 +151,10 @@ void main() {
 
     test('資料的 key 確實是英文，但角色照樣取得值', () {
       final hotelData = view('🏨 Stay').data;
-      expect(hotelData.keys, containsAll(['title', 'link', 'lat', 'lng', 'remark']));
+      expect(
+        hotelData.keys,
+        containsAll(['title', 'link', 'lat', 'lng', 'remark']),
+      );
 
       final hotel = view('🏨 Stay');
       expect(hotel.name, 'Hotel X');
@@ -243,10 +245,7 @@ void main() {
     });
 
     test('必須指定 name', () {
-      expectInvalid(
-        withReplaced('      name: 景點名稱\n', ''),
-        '必須指定 name',
-      );
+      expectInvalid(withReplaced('      name: 景點名稱\n', ''), '必須指定 name');
     });
 
     test('name 必須是標題行裡的 key', () {
@@ -261,14 +260,14 @@ void main() {
     });
 
     test('角色指到不存在的 key', () {
-      expectInvalid(withReplaced('address: 地址', 'address: 不存在'), '找不到 key「不存在」');
+      expectInvalid(
+        withReplaced('address: 地址', 'address: 不存在'),
+        '找不到 key「不存在」',
+      );
     });
 
     test('角色需要的欄位型別要對', () {
-      expectInvalid(
-        withReplaced('budget: 預算', 'budget: 地址'),
-        '這個角色需要 number',
-      );
+      expectInvalid(withReplaced('budget: 預算', 'budget: 地址'), '這個角色需要 number');
     });
 
     test('coordinates 必須是 latlng 欄位的兩個 key（依序）', () {
@@ -283,10 +282,7 @@ void main() {
     });
 
     test('同一個 key 不可同時是兩個角色', () {
-      expectInvalid(
-        withReplaced('note: 備註', 'note: 地址'),
-        '已經被角色',
-      );
+      expectInvalid(withReplaced('note: 備註', 'note: 地址'), '已經被角色');
     });
 
     test('單日項目目前沒有可用的角色', () {
@@ -318,7 +314,10 @@ void main() {
               (ref) => VaultLinkIndex(filePaths: const []),
             ),
           ],
-          child: MaterialApp(builder: legacyMaterialBridge, home: ItineraryDetailScreen(note: note)),
+          child: MaterialApp(
+            builder: legacyMaterialBridge,
+            home: ItineraryDetailScreen(note: note),
+          ),
         ),
       );
       await tester.pumpAndSettle();

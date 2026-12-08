@@ -84,7 +84,10 @@ final schemaStatusProvider = FutureProvider<SchemaStatus>((ref) async {
   }
 
   try {
-    return SchemaStatus(schema: loader.parse(text), origin: SchemaOrigin.folder);
+    return SchemaStatus(
+      schema: loader.parse(text),
+      origin: SchemaOrigin.folder,
+    );
   } on FormatException catch (e) {
     return SchemaStatus(
       schema: builtIn,

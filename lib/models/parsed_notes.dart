@@ -39,7 +39,11 @@ class LocationNote extends ParsedNote {
 /// 代表不符合任何模板的通用筆記
 @immutable
 class GenericNote extends ParsedNote {
-    final String rawContent;
-    final String type = 'generic';
-    GenericNote({required super.filePath, required super.title, required this.rawContent});
+  final String rawContent;
+  final String type = 'generic';
+  GenericNote({
+    required super.filePath,
+    required super.title,
+    required this.rawContent,
+  });
 }

@@ -47,7 +47,8 @@ Future<void> pumpMarkdown(
         noteByPathProvider.overrideWith((ref, path) async => null),
         noteContentProvider.overrideWith((ref, path) async => '目標內容'),
       ],
-      child: MaterialApp(builder: legacyMaterialBridge, 
+      child: MaterialApp(
+        builder: legacyMaterialBridge,
         home: Scaffold(
           body: asBlock
               ? ListView(
@@ -106,7 +107,8 @@ void main() {
         expect(scrollable.position.maxScrollExtent, 0);
 
         await tester.pumpWidget(
-          MaterialApp(builder: legacyMaterialBridge, 
+          MaterialApp(
+            builder: legacyMaterialBridge,
             home: Scaffold(
               body: ListView(
                 children: [MarkdownBlock(data: '$narrowTable\n\n結尾')],
@@ -200,8 +202,10 @@ void main() {
           },
         );
         addTearDown(
-          () => tester.binding.defaultBinaryMessenger
-              .setMockMethodCallHandler(SystemChannels.platform, null),
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          ),
         );
         await pumpMarkdown(
           tester,

@@ -21,6 +21,7 @@ class SchemaParser {
     schema.placeItem,
     identityKey: schema.placeItem.roles[ItemRole.placeId]?.firstOrNull,
   );
+
   /// 景點清單裡「放景點」的區塊標題
   late final Set<String> _placeHeadings = {
     for (final section in schema.placeList.sections)
@@ -105,7 +106,9 @@ class SchemaParser {
         _mergeSection(
           result,
           key,
-          currentIsItems ? List<Map<String, dynamic>>.of(items) : blockLines.join('\n').trim(),
+          currentIsItems
+              ? List<Map<String, dynamic>>.of(items)
+              : blockLines.join('\n').trim(),
           currentIsItems ? item.identityKey : null,
         );
       }
@@ -122,7 +125,9 @@ class SchemaParser {
       }
 
       final h2 = h2Pattern.firstMatch(trimmed);
-      final itemHeader = currentIsItems ? item.header.firstMatch(trimmed) : null;
+      final itemHeader = currentIsItems
+          ? item.header.firstMatch(trimmed)
+          : null;
 
       if (h2 != null) {
         commitSection();

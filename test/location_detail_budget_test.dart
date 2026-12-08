@@ -18,13 +18,18 @@ class _FakeSettings extends SettingsNotifier {
 }
 
 void main() {
-  final schemaSource = File('assets/schemas/trip_schema_v1.yml').readAsStringSync();
+  final schemaSource = File(
+    'assets/schemas/trip_schema_v1.yml',
+  ).readAsStringSync();
   // 示範飯店 12000（已預約）、示範神社（無預算）、舊格式景點（無預算）
-  final note = SchemaParser(SchemaLoader().parse(schemaSource)).parse(
-    filePath: 'location_list_budget_sample.md',
-    content: File('test/fixtures/sample_trip/location_list_budget_sample.md')
-        .readAsStringSync(),
-  ) as LocationNote;
+  final note =
+      SchemaParser(SchemaLoader().parse(schemaSource)).parse(
+            filePath: 'location_list_budget_sample.md',
+            content: File(
+              'test/fixtures/sample_trip/location_list_budget_sample.md',
+            ).readAsStringSync(),
+          )
+          as LocationNote;
 
   Future<void> pumpDetail(WidgetTester tester) async {
     tester.view.physicalSize = const Size(900, 2400);
@@ -36,7 +41,10 @@ void main() {
           settingsProvider.overrideWith(() => _FakeSettings()),
           builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
         ],
-        child: MaterialApp(builder: legacyMaterialBridge, home: LocationDetailScreen(note: note)),
+        child: MaterialApp(
+          builder: legacyMaterialBridge,
+          home: LocationDetailScreen(note: note),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -65,6 +73,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('示範飯店'), findsOneWidget);
     expect(find.text('示範神社'), findsNothing);
-    expect(find.textContaining('預算合計 12,000 円（已預約 12,000 円，未預約 0 円）'), findsOneWidget);
+    expect(
+      find.textContaining('預算合計 12,000 円（已預約 12,000 円，未預約 0 円）'),
+      findsOneWidget,
+    );
   });
 }

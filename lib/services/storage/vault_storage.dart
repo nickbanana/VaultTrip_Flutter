@@ -7,14 +7,17 @@ class VaultEntry {
   const VaultEntry({required this.path, required this.isDirectory});
 
   /// 最後一段名稱
-  String get name => path.contains('/') ? path.substring(path.lastIndexOf('/') + 1) : path;
+  String get name =>
+      path.contains('/') ? path.substring(path.lastIndexOf('/') + 1) : path;
 
   /// 名稱以 `.` 開頭（隱藏檔或隱藏資料夾）
   bool get isHidden => name.startsWith('.');
 
   @override
   bool operator ==(Object other) =>
-      other is VaultEntry && other.path == path && other.isDirectory == isDirectory;
+      other is VaultEntry &&
+      other.path == path &&
+      other.isDirectory == isDirectory;
 
   @override
   int get hashCode => Object.hash(path, isDirectory);
@@ -67,7 +70,9 @@ String normalizeVaultPath(String path) {
   if (path.contains('\\') || path.contains('\u0000')) {
     throw ArgumentError.value(path, 'path', '路徑不可包含反斜線或空字元');
   }
-  final trimmed = path.endsWith('/') ? path.substring(0, path.length - 1) : path;
+  final trimmed = path.endsWith('/')
+      ? path.substring(0, path.length - 1)
+      : path;
   final segments = trimmed.split('/');
   for (final segment in segments) {
     if (segment.isEmpty || segment == '.' || segment == '..') {

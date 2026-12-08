@@ -28,9 +28,7 @@ void main() {
         item,
         name: name,
         placeId: placeId,
-        point: latitude == null
-            ? null
-            : (latitude: latitude, longitude: 139.0),
+        point: latitude == null ? null : (latitude: latitude, longitude: 139.0),
       );
 
   test('distanceMeters', () {

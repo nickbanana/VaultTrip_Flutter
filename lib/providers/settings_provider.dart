@@ -15,7 +15,7 @@ class SettingsNotifier extends AsyncNotifier<SettingsState> {
     final savedVaultPath = await prefs.getString(_vaultPathKey);
     return SettingsState(vaultPath: savedVaultPath, isLoading: false);
   }
-  
+
   /// 選擇並儲存旅途資料夾。回傳 true 表示選了新的資料夾；
   /// 取消選擇時維持原本的設定並回傳 false。
   Future<bool> selectAndSaveVaultPath() async {
@@ -56,7 +56,9 @@ class SettingsNotifier extends AsyncNotifier<SettingsState> {
   }
 }
 
-final settingsProvider = AsyncNotifierProvider<SettingsNotifier, SettingsState>(SettingsNotifier.new);
+final settingsProvider = AsyncNotifierProvider<SettingsNotifier, SettingsState>(
+  SettingsNotifier.new,
+);
 
 /// 旅途資料夾的存取狀態
 enum VaultAccess {

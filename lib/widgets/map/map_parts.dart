@@ -29,7 +29,11 @@ class MapPlaceholder extends StatelessWidget {
   final String message;
   final double height;
 
-  const MapPlaceholder({super.key, required this.message, required this.height});
+  const MapPlaceholder({
+    super.key,
+    required this.message,
+    required this.height,
+  });
 
   @override
   Widget build(BuildContext context) {

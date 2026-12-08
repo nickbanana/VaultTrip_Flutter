@@ -15,14 +15,16 @@ void main() {
     storage = IoVaultStorage(root.path);
   });
 
-  File file(String relative) => File(p.joinAll([root.path, ...relative.split('/')]));
+  File file(String relative) =>
+      File(p.joinAll([root.path, ...relative.split('/')]));
   void write(String relative, [String content = 'x']) {
     final f = file(relative);
     f.parent.createSync(recursive: true);
     f.writeAsStringSync(content);
   }
 
-  Set<String> paths(List<VaultEntry> entries) => entries.map((e) => e.path).toSet();
+  Set<String> paths(List<VaultEntry> entries) =>
+      entries.map((e) => e.path).toSet();
 
   group('normalizeVaultPath', () {
     test('空字串是根目錄；一般路徑原樣；結尾的 / 會去掉', () {
@@ -49,11 +51,20 @@ void main() {
 
     test('儲存層的每個操作都會先檢查路徑，不能跳出旅途資料夾', () async {
       write('inside.md');
-      await expectLater(storage.readString('../outside.md'), throwsArgumentError);
+      await expectLater(
+        storage.readString('../outside.md'),
+        throwsArgumentError,
+      );
       await expectLater(storage.exists('/etc/passwd'), throwsArgumentError);
       await expectLater(storage.list('..'), throwsArgumentError);
-      await expectLater(storage.writeString('../evil.md', 'x'), throwsArgumentError);
-      await expectLater(storage.createIfMissing('../evil.md', 'x'), throwsArgumentError);
+      await expectLater(
+        storage.writeString('../evil.md', 'x'),
+        throwsArgumentError,
+      );
+      await expectLater(
+        storage.createIfMissing('../evil.md', 'x'),
+        throwsArgumentError,
+      );
       expect(File(p.join(root.parent.path, 'evil.md')).existsSync(), isFalse);
     });
   });
@@ -80,7 +91,10 @@ void main() {
       expect(paths(entries), {'a.md', '.hidden.md', '行程', '.stversions'});
       expect(entries.firstWhere((e) => e.path == '行程').isDirectory, isTrue);
       expect(entries.firstWhere((e) => e.path == 'a.md').isDirectory, isFalse);
-      expect(entries.firstWhere((e) => e.path == '.hidden.md').isHidden, isTrue);
+      expect(
+        entries.firstWhere((e) => e.path == '.hidden.md').isHidden,
+        isTrue,
+      );
 
       final sub = await storage.list('行程');
       expect(paths(sub), {'行程/D01.md', '行程/細項'});
@@ -170,10 +184,7 @@ void main() {
         storage.writeString('a.md/b.md', 'x'),
         throwsA(isA<VaultStorageException>()),
       );
-      expect(
-        root.listSync().map((e) => p.basename(e.path)).toList(),
-        ['a.md'],
-      );
+      expect(root.listSync().map((e) => p.basename(e.path)).toList(), ['a.md']);
     });
 
     test('中文與換行內容原樣寫回', () async {
@@ -197,10 +208,18 @@ void main() {
     test('讀取與寫入會丟出 notFound，不會悄悄成功', () async {
       await expectLater(
         none.readString('a.md'),
-        throwsA(isA<VaultStorageException>().having((e) => e.isNotFound, 'nf', true)),
+        throwsA(
+          isA<VaultStorageException>().having((e) => e.isNotFound, 'nf', true),
+        ),
       );
-      await expectLater(none.writeString('a.md', 'x'), throwsA(isA<VaultStorageException>()));
-      await expectLater(none.createIfMissing('a.md', 'x'), throwsA(isA<VaultStorageException>()));
+      await expectLater(
+        none.writeString('a.md', 'x'),
+        throwsA(isA<VaultStorageException>()),
+      );
+      await expectLater(
+        none.createIfMissing('a.md', 'x'),
+        throwsA(isA<VaultStorageException>()),
+      );
     });
   });
 }

@@ -9,7 +9,9 @@ import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/storage/io_vault_storage.dart';
 
 void main() {
-  final schemaSource = File('assets/schemas/trip_schema_v1.yml').readAsStringSync();
+  final schemaSource = File(
+    'assets/schemas/trip_schema_v1.yml',
+  ).readAsStringSync();
   final schema = SchemaLoader().parse(schemaSource);
 
   late Directory dir;
@@ -81,10 +83,7 @@ void main() {
           .cast<Map<String, dynamic>>()
           .map((d) => DayItemView(schema.dayItem, d).title)
           .toList();
-      expect(days, [
-        '### 📆 2030/02/06（三）',
-        '### 📆 2030/02/07（四）',
-      ]);
+      expect(days, ['### 📆 2030/02/06（三）', '### 📆 2030/02/07（四）']);
 
       final places = parser.parse(
         filePath: samplePlacesPath,

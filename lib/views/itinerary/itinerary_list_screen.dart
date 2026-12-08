@@ -66,7 +66,8 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
                 );
               }
               return RefreshIndicator(
-                onRefresh: () => ref.read(parsedNotesProvider.notifier).updateNotes(),
+                onRefresh: () =>
+                    ref.read(parsedNotesProvider.notifier).updateNotes(),
                 child: ListView.builder(
                   itemCount: itineraryNotes.length,
                   itemBuilder: (context, index) {

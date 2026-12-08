@@ -44,9 +44,8 @@ class DayBodyBlock {
   String get text => isItem ? _parts.group(3)! : '';
 
   /// 項目整行就是一個 wikilink 時，`[[` 與 `]]` 之間的文字；否則 null
-  String? get wholeWikilink => isItem
-      ? _wholeWikilink.firstMatch(text.trim())?.group(1)
-      : null;
+  String? get wholeWikilink =>
+      isItem ? _wholeWikilink.firstMatch(text.trim())?.group(1) : null;
 
   DayBodyBlock _copy({List<String>? lines, List<String>? gap}) =>
       DayBodyBlock._(

@@ -178,8 +178,7 @@ String insertBlock({
 
   final nl = content.contains('\r\n') ? '\r\n' : '\n';
   final blankBefore = lastIsHeading ? 2 : 1;
-  final inserted = StringBuffer(nl * (blankBefore + 1))
-    ..write(block);
+  final inserted = StringBuffer(nl * (blankBefore + 1))..write(block);
   if (hasNext && blankAfterLast < 2) inserted.write(nl * (2 - blankAfterLast));
   return content.replaceRange(lastEnd, lastEnd, inserted.toString());
 }

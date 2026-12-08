@@ -42,13 +42,21 @@ void main() {
 
   group('vaultStorageProvider', () {
     test('有選資料夾：用 IoVaultStorage', () async {
-      final container = ProviderContainer.test(overrides: _overrides(vault.path));
-      expect(await container.read(vaultStorageProvider.future), isA<IoVaultStorage>());
+      final container = ProviderContainer.test(
+        overrides: _overrides(vault.path),
+      );
+      expect(
+        await container.read(vaultStorageProvider.future),
+        isA<IoVaultStorage>(),
+      );
     });
 
     test('沒選資料夾：沒有內容的儲存層', () async {
       final container = ProviderContainer.test(overrides: _overrides(null));
-      expect(await container.read(vaultStorageProvider.future), isA<NoVaultStorage>());
+      expect(
+        await container.read(vaultStorageProvider.future),
+        isA<NoVaultStorage>(),
+      );
     });
   });
 
@@ -61,7 +69,9 @@ void main() {
       write('.stversions/old.md');
       write('行程/.draft.md');
 
-      final container = ProviderContainer.test(overrides: _overrides(vault.path));
+      final container = ProviderContainer.test(
+        overrides: _overrides(vault.path),
+      );
       expect(await container.read(allVaultFilesProvider.future), [
         'a.md',
         'b.md',
@@ -78,12 +88,19 @@ void main() {
   group('noteContentProvider', () {
     test('以相對路徑讀取內容', () async {
       write('行程/D01.md', '第一天');
-      final container = ProviderContainer.test(overrides: _overrides(vault.path));
-      expect(await container.read(noteContentProvider('行程/D01.md').future), '第一天');
+      final container = ProviderContainer.test(
+        overrides: _overrides(vault.path),
+      );
+      expect(
+        await container.read(noteContentProvider('行程/D01.md').future),
+        '第一天',
+      );
     });
 
     test('檔案不存在：provider 進入錯誤狀態（由畫面顯示）', () async {
-      final container = ProviderContainer.test(overrides: _overrides(vault.path));
+      final container = ProviderContainer.test(
+        overrides: _overrides(vault.path),
+      );
       await expectLater(
         container.read(noteContentProvider('沒有.md').future),
         throwsA(isA<VaultStorageException>()),
@@ -116,7 +133,10 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: _overrides(vault.path),
-          child: const MaterialApp(builder: legacyMaterialBridge, home: VaultBrowserScreen()),
+          child: const MaterialApp(
+            builder: legacyMaterialBridge,
+            home: VaultBrowserScreen(),
+          ),
         ),
       );
       await settle(tester);

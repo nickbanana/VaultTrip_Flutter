@@ -29,7 +29,10 @@ class ThemeNotifier extends Notifier<AppThemeMode> {
   Future<void> select(AppThemeMode mode) async {
     state = mode;
     try {
-      await SharedPreferencesAsync().setString(_themeModeKey, mode.storageValue);
+      await SharedPreferencesAsync().setString(
+        _themeModeKey,
+        mode.storageValue,
+      );
     } catch (e) {
       debugPrint('儲存外觀設定失敗：$e');
     }

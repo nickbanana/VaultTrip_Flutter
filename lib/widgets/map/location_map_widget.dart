@@ -54,14 +54,19 @@ class _LocationItemMapWidgetState extends State<LocationItemMapWidget> {
       child: Stack(
         children: [
           GoogleMap(
-            initialCameraPosition: CameraPosition(target: coordinates, zoom: 15),
+            initialCameraPosition: CameraPosition(
+              target: coordinates,
+              zoom: 15,
+            ),
             style: isDarkMode ? darkMapStyle : null,
             markers: {
               Marker(
                 markerId: MarkerId(name),
                 position: coordinates,
                 infoWindow: InfoWindow(title: name),
-                icon: BitmapDescriptor.defaultMarkerWithHue(_markerHue(isDarkMode)),
+                icon: BitmapDescriptor.defaultMarkerWithHue(
+                  _markerHue(isDarkMode),
+                ),
               ),
             },
             onMapCreated: (controller) => _mapController = controller,
@@ -114,7 +119,8 @@ class _LocationListMapWidgetState extends State<LocationListMapWidget> {
   /// 有座標的景點（依清單順序）
   List<({PlaceItemView item, LatLng position})> get _places => [
     for (final item in widget.items)
-      if (_latLngOf(item) case final position?) (item: item, position: position),
+      if (_latLngOf(item) case final position?)
+        (item: item, position: position),
   ];
 
   Set<Marker> _markers(bool isDarkMode) {

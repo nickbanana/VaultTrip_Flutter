@@ -93,11 +93,7 @@ void main() {
   });
 
   const withPlace = '## 🏨 住宿\n### 甲\n- 地址：\n';
-  const ref = PlaceRef(
-    section: '🏨 住宿',
-    raw: '### 甲\n- 地址：',
-    occurrence: 0,
-  );
+  const ref = PlaceRef(section: '🏨 住宿', raw: '### 甲\n- 地址：', occurrence: 0);
   Future<void> edit(VaultStorage storage, Map<String, String> changes) =>
       editPlace(
         storage: storage,
@@ -106,12 +102,8 @@ void main() {
         ref: ref,
         changes: changes,
       );
-  Future<void> remove(VaultStorage storage) => removePlace(
-    storage: storage,
-    path: 'list.md',
-    schema: _schema,
-    ref: ref,
-  );
+  Future<void> remove(VaultStorage storage) =>
+      removePlace(storage: storage, path: 'list.md', schema: _schema, ref: ref);
 
   test('editPlace 寫入修改', () async {
     file.writeAsStringSync(withPlace);

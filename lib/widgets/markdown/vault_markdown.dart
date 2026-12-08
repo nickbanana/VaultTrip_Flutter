@@ -103,7 +103,9 @@ class _VaultMarkdownWidgetState extends ConsumerState<VaultMarkdownWidget> {
 /// 否則行內程式碼、引用區塊等會是淺色底配淺色字
 MarkdownConfig _buildConfig(BuildContext context) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
-  final base = isDark ? MarkdownConfig.darkConfig : MarkdownConfig.defaultConfig;
+  final base = isDark
+      ? MarkdownConfig.darkConfig
+      : MarkdownConfig.defaultConfig;
   return base.copy(
     configs: [
       TableConfig(

@@ -36,12 +36,16 @@ class _NoVaultSettings extends SettingsNotifier {
 }
 
 void main() {
-  final schemaSource = File('assets/schemas/trip_schema_v1.yml').readAsStringSync();
+  final schemaSource = File(
+    'assets/schemas/trip_schema_v1.yml',
+  ).readAsStringSync();
   final schema = SchemaLoader().parse(schemaSource);
   // 範例行程只有 2025/03/01、2025/03/02 兩天
   final note = SchemaParser(schema).parse(
     filePath: 'itinerary_sample.md',
-    content: File('test/fixtures/sample_trip/itinerary_sample.md').readAsStringSync(),
+    content: File(
+      'test/fixtures/sample_trip/itinerary_sample.md',
+    ).readAsStringSync(),
   );
 
   Future<void> pumpHome(WidgetTester tester, DateTime now) async {
@@ -49,11 +53,16 @@ void main() {
       ProviderScope(
         overrides: [
           settingsProvider.overrideWith(() => _FakeSettings()),
-          vaultStorageProvider.overrideWith((ref) async => const NoVaultStorage()),
+          vaultStorageProvider.overrideWith(
+            (ref) async => const NoVaultStorage(),
+          ),
           parsedNotesProvider.overrideWith(() => _FakeNotes([note])),
           builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
         ],
-        child: MaterialApp(builder: legacyMaterialBridge, home: HomeScreen(clock: () => now)),
+        child: MaterialApp(
+          builder: legacyMaterialBridge,
+          home: HomeScreen(clock: () => now),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -61,8 +70,14 @@ void main() {
 
   testWidgets('行程第一天：今天與明天都有行程', (tester) async {
     await pumpHome(tester, DateTime(2025, 3, 1, 9, 30));
-    expect(find.textContaining('今天  2025/3/1', findRichText: true), findsOneWidget);
-    expect(find.textContaining('明天  2025/3/2', findRichText: true), findsOneWidget);
+    expect(
+      find.textContaining('今天  2025/3/1', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('明天  2025/3/2', findRichText: true),
+      findsOneWidget,
+    );
     expect(find.textContaining('2025/03/01'), findsWidgets);
     expect(find.textContaining('2025/03/02'), findsWidgets);
   });
@@ -104,7 +119,10 @@ void main() {
           parsedNotesProvider.overrideWith(() => _FakeNotes(const [])),
           builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
         ],
-        child: const MaterialApp(builder: legacyMaterialBridge, home: HomeScreen()),
+        child: const MaterialApp(
+          builder: legacyMaterialBridge,
+          home: HomeScreen(),
+        ),
       ),
     );
     await tester.pumpAndSettle();

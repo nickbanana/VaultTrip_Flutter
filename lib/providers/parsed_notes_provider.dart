@@ -15,10 +15,7 @@ class ParsedNotesState {
   final List<ParsedNote> notes;
   const ParsedNotesState({this.isLoading = true, this.notes = const []});
 
-  ParsedNotesState copyWith({
-    bool? isLoading,
-    List<ParsedNote>? notes,
-  }) {
+  ParsedNotesState copyWith({bool? isLoading, List<ParsedNote>? notes}) {
     return ParsedNotesState(
       isLoading: isLoading ?? this.isLoading,
       notes: notes ?? this.notes,
@@ -40,9 +37,7 @@ Future<List<ParsedNote>> parseAllNotesInIsolate(
     if (detector.looksLikeTemplate(entry.value, templateMarkers)) {
       continue; // 舊版模板檔不是旅途內容
     }
-    parsedNotes.add(
-      parser.parse(filePath: entry.key, content: entry.value),
-    );
+    parsedNotes.add(parser.parse(filePath: entry.key, content: entry.value));
   }
   return parsedNotes;
 }
@@ -86,10 +81,16 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
   }
 }
 
-final parsedNotesProvider = AsyncNotifierProvider<ParsedNotesNotifier, ParsedNotesState>(ParsedNotesNotifier.new);
+final parsedNotesProvider =
+    AsyncNotifierProvider<ParsedNotesNotifier, ParsedNotesState>(
+      ParsedNotesNotifier.new,
+    );
 
 /// 依檔案的絕對路徑取得已解析的筆記；模板、非 markdown 等未解析的檔案回傳 null
-final noteByPathProvider = FutureProvider.family<ParsedNote?, String>((ref, filePath) async {
+final noteByPathProvider = FutureProvider.family<ParsedNote?, String>((
+  ref,
+  filePath,
+) async {
   final state = await ref.watch(parsedNotesProvider.future);
   return state.notes.where((note) => note.filePath == filePath).firstOrNull;
 });

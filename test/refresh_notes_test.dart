@@ -31,14 +31,14 @@ void main() {
       overrides: [
         settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
         builtInSchemaSourceProvider.overrideWith(
-          (ref) async => File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
+          (ref) async =>
+              File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
         ),
       ],
     );
-    Future<Set<String>> titles() async =>
-        (await container.read(parsedNotesProvider.future)).notes
-            .map((note) => note.title)
-            .toSet();
+    Future<Set<String>> titles() async => (await container.read(
+      parsedNotesProvider.future,
+    )).notes.map((note) => note.title).toSet();
     Future<String?> resolve(String link) async =>
         (await container.read(wikiLinkIndexProvider.future)).resolve(link);
 

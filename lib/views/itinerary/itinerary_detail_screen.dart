@@ -27,9 +27,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
     final topLevelKeys = current.data.keys.toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(current.title),
-      ),
+      appBar: AppBar(title: Text(current.title)),
       body: ListView.builder(
         padding: const EdgeInsets.all(8.0),
         itemCount: topLevelKeys.length,

@@ -6,7 +6,10 @@ import 'package:vault_trip/providers/vault_storage_provider.dart';
 /// - `.family<String, String>`:
 ///   - 第一個 `String`: 代表 Provider 成功時回傳的資料類型 (檔案內容)。
 ///   - 第二個 `String`: 代表傳入的參數類型 (筆記路徑，相對於旅途資料夾)。
-final noteContentProvider = FutureProvider.family<String, String>((ref, filePath) async {
+final noteContentProvider = FutureProvider.family<String, String>((
+  ref,
+  filePath,
+) async {
   final storage = await ref.watch(vaultStorageProvider.future);
   // 讀不到時向上拋出錯誤，讓 UI 層的 .when() 可以捕捉到
   return storage.readString(filePath);

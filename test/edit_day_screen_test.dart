@@ -10,7 +10,8 @@ import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
-import 'package:vault_trip/views/itinerary/edit_day_screen.dart' show dayNotEditableMessage;
+import 'package:vault_trip/views/itinerary/edit_day_screen.dart'
+    show dayNotEditableMessage;
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 
 class _FakeSettings extends SettingsNotifier {
@@ -65,7 +66,11 @@ void main() {
   /// 按儲存，等到編輯畫面真的關閉（寫檔是真實 IO，慢的機器要等比較久）
   Future<void> saveAndWait(WidgetTester tester) async {
     await tester.tap(find.byTooltip('儲存'));
-    for (var i = 0; i < 300 && find.byTooltip('儲存').evaluate().isNotEmpty; i++) {
+    for (
+      var i = 0;
+      i < 300 && find.byTooltip('儲存').evaluate().isNotEmpty;
+      i++
+    ) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );

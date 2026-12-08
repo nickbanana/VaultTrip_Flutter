@@ -18,8 +18,9 @@ void main() {
   Future<ItineraryNote> sample() async {
     final note = parser.parse(
       filePath: 'itinerary_sample.md',
-      content: File('test/fixtures/sample_trip/itinerary_sample.md')
-          .readAsStringSync(),
+      content: File(
+        'test/fixtures/sample_trip/itinerary_sample.md',
+      ).readAsStringSync(),
     );
     return note as ItineraryNote;
   }
@@ -36,7 +37,8 @@ void main() {
     final days = collectCalendarDays([await sample()], schema);
     await tester.pumpWidget(
       ProviderScope(
-        child: MaterialApp(builder: legacyMaterialBridge, 
+        child: MaterialApp(
+          builder: legacyMaterialBridge,
           home: Scaffold(body: ItineraryCalendar(days: days)),
         ),
       ),
@@ -56,11 +58,19 @@ void main() {
     await tester.pump();
     expect(find.text('2025 年 3 月'), findsOneWidget);
     expect(
-      tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.chevron_right)).onPressed,
+      tester
+          .widget<IconButton>(
+            find.widgetWithIcon(IconButton, Icons.chevron_right),
+          )
+          .onPressed,
       isNull,
     );
     expect(
-      tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.chevron_left)).onPressed,
+      tester
+          .widget<IconButton>(
+            find.widgetWithIcon(IconButton, Icons.chevron_left),
+          )
+          .onPressed,
       isNull,
     );
   });
@@ -73,7 +83,10 @@ void main() {
     ];
     await tester.pumpWidget(
       ProviderScope(
-        child: MaterialApp(builder: legacyMaterialBridge, home: Scaffold(body: ItineraryCalendar(days: days))),
+        child: MaterialApp(
+          builder: legacyMaterialBridge,
+          home: Scaffold(body: ItineraryCalendar(days: days)),
+        ),
       ),
     );
     expect(find.text('2025 年 3 月'), findsOneWidget);
@@ -102,7 +115,10 @@ void main() {
     ];
     await tester.pumpWidget(
       ProviderScope(
-        child: MaterialApp(builder: legacyMaterialBridge, home: Scaffold(body: ItineraryCalendar(days: days))),
+        child: MaterialApp(
+          builder: legacyMaterialBridge,
+          home: Scaffold(body: ItineraryCalendar(days: days)),
+        ),
       ),
     );
     await tester.tap(find.byTooltip('上個月').first, warnIfMissed: false);

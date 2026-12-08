@@ -52,8 +52,6 @@ bool isLikelyDuplicate(
       return true;
     }
     final other = _pointOf(place);
-    return point != null &&
-        other != null &&
-        distanceMeters(point, other) <= 50;
+    return point != null && other != null && distanceMeters(point, other) <= 50;
   });
 }

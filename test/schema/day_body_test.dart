@@ -52,9 +52,7 @@ void main() {
 
   group('切法', () {
     test('項目、原文、空行', () {
-      final body = p(
-        '\n- 早餐 [[A]]\n  - 子項\n\n| 表 |\n| 格 |\n\n---\n* 星號',
-      );
+      final body = p('\n- 早餐 [[A]]\n  - 子項\n\n| 表 |\n| 格 |\n\n---\n* 星號');
       expect(body.preamble, ['']);
       expect(texts(body), ['|早餐 [[A]]', '  |子項', 'RAW', 'RAW', '|星號']);
       expect(body.blocks[2].lines, ['| 表 |', '| 格 |']);
@@ -82,12 +80,21 @@ void main() {
       final added = body.insertItemAfter(0, 'x');
       expect(added.toText(), '* a\n  * a1\n* x\n\n* b');
       expect(added.insertedIndex(0), 2);
-      expect(body.insertItemAfter(1, 'x').toText(), '* a\n  * a1\n  * x\n\n* b');
+      expect(
+        body.insertItemAfter(1, 'x').toText(),
+        '* a\n  * a1\n  * x\n\n* b',
+      );
     });
 
     test('新增：接在最後、原文之後、空內容', () {
-      expect(p('- a\n  - b').insertItemAfter(null, 'x').toText(), '- a\n  - b\n  - x');
-      expect(p('  - a\n\n表').insertItemAfter(1, 'x').toText(), '  - a\n\n表\n- x');
+      expect(
+        p('- a\n  - b').insertItemAfter(null, 'x').toText(),
+        '- a\n  - b\n  - x',
+      );
+      expect(
+        p('  - a\n\n表').insertItemAfter(1, 'x').toText(),
+        '  - a\n\n表\n- x',
+      );
       expect(p('').insertItemAfter(null, 'x').toText(), '- x');
     });
 
@@ -146,7 +153,10 @@ void main() {
 
     test('縮排單位沿用檔案：tab、四個空白；沒有縮排時用兩個空白', () {
       expect(p('- a\n\t- b\n- c').indent(2).toText(), '- a\n\t- b\n\t- c');
-      expect(p('- a\n    - b\n- c').indent(2).toText(), '- a\n    - b\n    - c');
+      expect(
+        p('- a\n    - b\n- c').indent(2).toText(),
+        '- a\n    - b\n    - c',
+      );
       expect(p('- a\n- b').indent(1).toText(), '- a\n  - b');
     });
   });

@@ -170,10 +170,7 @@ class _LocationItemDetailScreenState
       body: Column(
         children: [
           // 地圖區域 - 固定在頂部
-          LocationItemMapWidget(
-            item: item,
-            height: 250,
-          ),
+          LocationItemMapWidget(item: item, height: 250),
           // 可滾動的內容區域
           Expanded(
             child: ListView(
@@ -208,7 +205,9 @@ class _LocationItemDetailScreenState
                 }
                 // 數字欄位：附上 schema 設定的單位（單位不寫入檔案）
                 final unit = item.schema.fields
-                    .where((f) => f.type == FieldType.number && f.keys.contains(key))
+                    .where(
+                      (f) => f.type == FieldType.number && f.keys.contains(key),
+                    )
                     .map((f) => f.unit)
                     .firstOrNull;
                 final isNumber = item.schema.fields.any(
@@ -225,16 +224,12 @@ class _LocationItemDetailScreenState
                     children: [
                       Text(
                         key,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 4),
                       // 這裡我們也用 MarkdownBody 來渲染，以便未來支援連結等
-                      VaultMarkdownBlock(
-                        data: text,
-                        sourcePath: sourcePath,
-                      ),
+                      VaultMarkdownBlock(data: text, sourcePath: sourcePath),
                     ],
                   ),
                 );

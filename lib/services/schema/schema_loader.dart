@@ -64,9 +64,7 @@ class SchemaLoader {
           '$sectionPath.items：這種筆記的項目只能是「${_expectedItems(path)}」',
         );
       }
-      sections.add(
-        SectionSchema(heading: heading, hasItems: itemsRef != null),
-      );
+      sections.add(SectionSchema(heading: heading, hasItems: itemsRef != null));
     }
     if (!sections.any((s) => s.hasItems)) {
       throw FormatException(
@@ -144,9 +142,7 @@ class SchemaLoader {
         }
         unit = _singleLine(field['unit'], '$fieldPath.unit');
       }
-      fields.add(
-        FieldSchema(label: label, keys: keys, type: type, unit: unit),
-      );
+      fields.add(FieldSchema(label: label, keys: keys, type: type, unit: unit));
     }
 
     final roles = _roles(
@@ -212,9 +208,7 @@ class SchemaLoader {
         if (list.length != 2) {
           throw FormatException('$rolePath：必須剛好兩個 key（緯度、經度）');
         }
-        keys = [
-          for (var i = 0; i < 2; i++) _keyName(list[i], '$rolePath[$i]'),
-        ];
+        keys = [for (var i = 0; i < 2; i++) _keyName(list[i], '$rolePath[$i]')];
         final field = fieldOf(keys[0]);
         if (field == null ||
             field.type != FieldType.latlng ||

@@ -22,7 +22,8 @@ class SchemaStatusCard extends StatelessWidget {
     if (!hasVault) {
       message = '尚未選擇旅途資料夾，目前使用內建 schema。';
     } else if (hasError) {
-      message = 'schema.yml 無法使用，目前改用內建 schema'
+      message =
+          'schema.yml 無法使用，目前改用內建 schema'
           '（唯讀，不會覆蓋你的檔案）。\n${status.error}';
     } else if (status.fileMissing) {
       message = '資料夾內沒有 schema.yml，目前使用內建 schema。';

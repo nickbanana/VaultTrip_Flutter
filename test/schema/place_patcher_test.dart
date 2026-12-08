@@ -268,10 +268,7 @@ void main() {
 
     test('標籤行空白的備註：子清單維持在續行、縮排不變', () {
       final value = _editable(nested)['備註']!;
-      expect(
-        _update(nested, {'備註': '$value\n  - 帶護照'}),
-        '$nested  - 帶護照\n',
-      );
+      expect(_update(nested, {'備註': '$value\n  - 帶護照'}), '$nested  - 帶護照\n');
     });
 
     test('備註裡的 #標籤 與 #### 小標不擋儲存', () {

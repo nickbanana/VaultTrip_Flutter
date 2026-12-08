@@ -47,7 +47,8 @@ void main() {
     test('沒有預算與預約行的舊景點清單照常解析，且沒有這兩個欄位', () {
       final note = parse('location_list_sample.md');
       expect(note, isA<LocationNote>());
-      final hotel = ((note as LocationNote).data['🏨 住宿'] as List).single as Map;
+      final hotel =
+          ((note as LocationNote).data['🏨 住宿'] as List).single as Map;
       expect(hotel['景點名稱'], '示範飯店');
       expect(hotel.containsKey('預算'), isFalse);
       expect(hotel.containsKey('已預約'), isFalse);
@@ -89,10 +90,13 @@ void main() {
     });
 
     test('一般的待辦項目不會被誤判成已預約', () {
-      final data = (parser.parse(
-        filePath: 'x.md',
-        content: '## 🏨 住宿\n### 甲\n- [x] 已預約\n- [x] 買伴手禮\n',
-      ) as LocationNote).data;
+      final data =
+          (parser.parse(
+                    filePath: 'x.md',
+                    content: '## 🏨 住宿\n### 甲\n- [x] 已預約\n- [x] 買伴手禮\n',
+                  )
+                  as LocationNote)
+              .data;
       final item = (data['🏨 住宿'] as List).single as Map;
       expect(item['已預約'], 'x');
       expect(item['內容'], '- [x] 買伴手禮');
@@ -121,19 +125,25 @@ void main() {
 
     test('unit 只能用在 number', () {
       expectInvalid(
-        withReplaced('''        key: 已預約
-        type: checkbox''', '''        key: 已預約
+        withReplaced(
+          '''        key: 已預約
+        type: checkbox''',
+          '''        key: 已預約
         type: checkbox
-        unit: 円'''),
+        unit: 円''',
+        ),
         '只有 number 型別可以設定 unit',
       );
     });
 
     test('checkbox 要用 key，不是 keys', () {
       expectInvalid(
-        withReplaced('''        key: 已預約
-        type: checkbox''', '''        keys: [已預約]
-        type: checkbox'''),
+        withReplaced(
+          '''        key: 已預約
+        type: checkbox''',
+          '''        keys: [已預約]
+        type: checkbox''',
+        ),
         '要用 key（一個）',
       );
     });

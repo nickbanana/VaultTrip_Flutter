@@ -53,12 +53,12 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
       // 如果匹配成功，回傳第一個捕獲組 (括號裡的內容)
       return match.group(1);
     }
-    
+
     // 如果不符合 Markdown 格式，但看起來像一個 URL，就直接回傳
     if (rawString.trim().startsWith('http')) {
       return rawString.trim();
     }
-    
+
     // 如果都失敗，回傳 null
     return null;
   }
@@ -66,9 +66,9 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
   Future<void> _launchUrl(BuildContext context, String? urlString) async {
     final cleanUrl = _extractUrl(urlString);
     if (cleanUrl == null || cleanUrl.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('沒有提供網址')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('沒有提供網址')));
       return;
     }
     final Uri? uri = Uri.tryParse(cleanUrl);
@@ -76,9 +76,9 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
     if (uri != null && await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } else if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('無法開啟網址: $urlString')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('無法開啟網址: $urlString')));
     }
   }
 
@@ -86,9 +86,7 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
   Widget build(BuildContext context) {
     final schema = ref.watch(activeSchemaProvider);
     // 新增景點後要看到最新內容；沒有解析結果時用進入頁面時的資料
-    final latest = ref
-        .watch(noteByPathProvider(widget.note.filePath))
-        .value;
+    final latest = ref.watch(noteByPathProvider(widget.note.filePath)).value;
     final note = latest is LocationNote ? latest : widget.note;
     if (schema == null) {
       return Scaffold(
@@ -107,9 +105,7 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
     for (var categoryKey in categoryKeys) {
       final categoryValue = note.data[categoryKey];
       if (categoryValue is List) {
-        allItems.addAll(
-          categoryValue.cast<Map<String, dynamic>>().map(viewOf),
-        );
+        allItems.addAll(categoryValue.cast<Map<String, dynamic>>().map(viewOf));
       }
     }
 
@@ -118,9 +114,7 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
     final hasBudget = !summarizeBudget(allItems).isEmpty;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(note.title),
-      ),
+      appBar: AppBar(title: Text(note.title)),
       floatingActionButton: placeSectionsOf(note, schema).isEmpty
           ? null
           : FloatingActionButton(
@@ -166,23 +160,31 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
 
                   // 沒有項目（或被篩選掉了）就不顯示這個區塊
                   if (items.isEmpty) {
-                      return const SizedBox.shrink();
+                    return const SizedBox.shrink();
                   }
                   final subtotal = summarizeBudget(items);
 
                   return Card(
-                    margin: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 8.0),
+                    margin: const EdgeInsets.symmetric(
+                      vertical: 8.0,
+                      horizontal: 8.0,
+                    ),
                     clipBehavior: Clip.antiAlias,
                     child: ExpansionTile(
                       key: PageStorageKey(categoryKey), // 幫助記住展開/收合狀態
                       initiallyExpanded: true, // 預設展開
                       title: Text(
                         categoryKey,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                        ),
                       ),
                       subtitle: subtotal.isEmpty
                           ? null
-                          : Text('預算 ${formatAmount(subtotal.total)}${unit == null ? '' : ' $unit'}'),
+                          : Text(
+                              '預算 ${formatAmount(subtotal.total)}${unit == null ? '' : ' $unit'}',
+                            ),
                       children: items.map((item) {
                         // 透過 schema 的角色取值，不依賴 key 的名稱
                         final name = item.name ?? '無名稱';
@@ -203,14 +205,17 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                                 )
                               : null,
                           title: Text(name),
-                          subtitle: details.isEmpty ? null : Text(details.join(' · ')),
+                          subtitle: details.isEmpty
+                              ? null
+                              : Text(details.join(' · ')),
                           trailing: (_extractUrl(url) != null)
-                           ?
-                            IconButton(icon: const Icon(Icons.link), selectedIcon: const Icon(Icons.link_outlined),
-                              onPressed: () => _launchUrl(context, url),
-                              tooltip: '開啟網址',
-                            )
-                           : null,
+                              ? IconButton(
+                                  icon: const Icon(Icons.link),
+                                  selectedIcon: const Icon(Icons.link_outlined),
+                                  onPressed: () => _launchUrl(context, url),
+                                  tooltip: '開啟網址',
+                                )
+                              : null,
                           onTap: () {
                             Navigator.of(context).push(
                               MaterialPageRoute(
@@ -221,7 +226,9 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                                   // 用未篩選的清單算順位
                                   occurrence: categoryValue
                                       .cast<Map<String, dynamic>>()
-                                      .takeWhile((d) => !identical(d, item.data))
+                                      .takeWhile(
+                                        (d) => !identical(d, item.data),
+                                      )
                                       .where((d) => mapEquals(d, item.data))
                                       .length,
                                 ),
@@ -237,14 +244,16 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
 
                 // Case 2: 如果 value 是 String，代表這是一個單純的文字內容區塊 (例如備註)
                 if (categoryValue is String) {
-
                   // 如果字串是空的，不顯示
                   if (categoryValue.trim().isEmpty) {
-                      return const SizedBox.shrink();
+                    return const SizedBox.shrink();
                   }
 
                   return Card(
-                    margin: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 8.0),
+                    margin: const EdgeInsets.symmetric(
+                      vertical: 8.0,
+                      horizontal: 8.0,
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.all(16.0),
                       child: Column(
@@ -252,7 +261,10 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                         children: [
                           Text(
                             categoryKey,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                            ),
                           ),
                           const Divider(height: 16),
                           // 直接使用 MarkdownBody 渲染文字內容

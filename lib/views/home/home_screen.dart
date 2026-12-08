@@ -41,9 +41,12 @@ class HomeScreen extends ConsumerWidget {
           final now = clock();
           final today = DateTime(now.year, now.month, now.day);
           // 用 UTC 算日期差，避免日光節約時間少算一天
-          final daysLeft = days.isEmpty ? 0 : _daysBetween(today, days.first.date);
+          final daysLeft = days.isEmpty
+              ? 0
+              : _daysBetween(today, days.first.date);
           return RefreshIndicator(
-            onRefresh: () => ref.read(parsedNotesProvider.notifier).updateNotes(),
+            onRefresh: () =>
+                ref.read(parsedNotesProvider.notifier).updateNotes(),
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -81,7 +84,11 @@ class HomeScreen extends ConsumerWidget {
 }
 
 /// 這天沒有行程時顯示的說明；行程尚未開始或已結束時，說明整趟旅程的狀態
-String _emptyHint(List<CalendarDay> days, DateTime date, {required bool isToday}) {
+String _emptyHint(
+  List<CalendarDay> days,
+  DateTime date, {
+  required bool isToday,
+}) {
   final which = isToday ? '今天' : '明天';
   if (days.isEmpty) return '沒有找到行程筆記';
   final first = days.first.date;
@@ -98,9 +105,11 @@ String _ymd(DateTime d) => '${d.year}/${d.month}/${d.day}';
 
 String _weekday(DateTime d) => '一二三四五六日'[d.weekday - 1];
 
-int _daysBetween(DateTime from, DateTime to) => DateTime.utc(to.year, to.month, to.day)
-    .difference(DateTime.utc(from.year, from.month, from.day))
-    .inDays;
+int _daysBetween(DateTime from, DateTime to) => DateTime.utc(
+  to.year,
+  to.month,
+  to.day,
+).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
 
 class _DaySection extends StatelessWidget {
   final String label;

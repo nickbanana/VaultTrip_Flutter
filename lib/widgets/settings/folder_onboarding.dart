@@ -18,7 +18,9 @@ Future<void> pickFolderWithOnboarding(
   BuildContext context,
   WidgetRef ref,
 ) async {
-  final picked = await ref.read(settingsProvider.notifier).selectAndSaveVaultPath();
+  final picked = await ref
+      .read(settingsProvider.notifier)
+      .selectAndSaveVaultPath();
   if (!picked || !context.mounted) return;
 
   final messenger = ScaffoldMessenger.of(context);
@@ -31,7 +33,8 @@ Future<void> pickFolderWithOnboarding(
       final create = await _confirm(
         context,
         title: '這是空的資料夾',
-        message: '要建立 schema.yml 和兩份範例筆記（行程、景點）嗎？\n'
+        message:
+            '要建立 schema.yml 和兩份範例筆記（行程、景點）嗎？\n'
             '之後可以直接在這個資料夾裡用 Obsidian 或其他編輯器修改。',
         confirmLabel: '建立',
       );
@@ -43,26 +46,35 @@ Future<void> pickFolderWithOnboarding(
         now: DateTime.now(),
       );
       await _reload(ref);
-      messenger.showSnackBar(SnackBar(content: Text('已建立 ${created.length} 個檔案')));
+      messenger.showSnackBar(
+        SnackBar(content: Text('已建立 ${created.length} 個檔案')),
+      );
     case FolderKind.noSchema:
       final summary = await _recognizedSummary(ref);
       if (!context.mounted) return;
       final create = await _confirm(
         context,
         title: '沒有找到 schema.yml',
-        message: '$summary\n'
+        message:
+            '$summary\n'
             '目前使用內建 schema。要在資料夾建立一份 schema.yml 方便日後調整嗎？（不會覆蓋任何檔案）',
         confirmLabel: '建立 schema.yml',
       );
       if (create != true) return;
-      final created = await ref.read(schemaActionsProvider).createFolderSchema();
+      final created = await ref
+          .read(schemaActionsProvider)
+          .createFolderSchema();
       await _reload(ref);
       messenger.showSnackBar(
-        SnackBar(content: Text(created ? '已建立 schema.yml' : '資料夾內已有 schema.yml，未覆蓋')),
+        SnackBar(
+          content: Text(created ? '已建立 schema.yml' : '資料夾內已有 schema.yml，未覆蓋'),
+        ),
       );
     case FolderKind.hasSchema:
       await _reload(ref);
-      messenger.showSnackBar(SnackBar(content: Text(await _recognizedSummary(ref))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(await _recognizedSummary(ref))),
+      );
   }
 }
 

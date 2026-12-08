@@ -56,7 +56,10 @@ String buildPlaceWikilink({
       .replaceAll(_headingSpecialChars, ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
-  final alias = name.replaceAll('|', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  final alias = name
+      .replaceAll('|', ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
   return '[[$linkpath#$heading|$alias]]';
 }
 

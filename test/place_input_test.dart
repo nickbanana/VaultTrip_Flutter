@@ -23,7 +23,12 @@ void main() {
   });
 
   test('認不出的輸入回傳 null', () {
-    for (final input in ['91, 10', '10, 181', 'https://maps.app.goo.gl/abc', '']) {
+    for (final input in [
+      '91, 10',
+      '10, 181',
+      'https://maps.app.goo.gl/abc',
+      '',
+    ]) {
       expect(parseCoordinateInput(input), isNull, reason: input);
     }
   });

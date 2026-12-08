@@ -320,8 +320,9 @@ class CalendarDayCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       day.view.title.replaceFirst(RegExp(r'^#+\s*'), ''),
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const Icon(Icons.chevron_right),

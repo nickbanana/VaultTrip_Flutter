@@ -12,9 +12,7 @@ class LocationListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final parsedNotesAsync = ref.watch(parsedNotesProvider);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('景點導覽'),
-      ),
+      appBar: AppBar(title: const Text('景點導覽')),
       body: Builder(
         builder: (context) {
           return parsedNotesAsync.when(
@@ -39,15 +37,16 @@ class LocationListScreen extends ConsumerWidget {
                     p.basename(a.filePath).compareTo(p.basename(b.filePath)),
               );
               return RefreshIndicator(
-                onRefresh: () => ref.read(parsedNotesProvider.notifier).updateNotes(),
+                onRefresh: () =>
+                    ref.read(parsedNotesProvider.notifier).updateNotes(),
                 child: ListView.builder(
                   itemCount: locationNotes.length,
                   itemBuilder: (context, index) {
                     final LocationNote note = locationNotes[index];
                     final totalItemCount = note.data.values
-                      .whereType<List>()
-                      .map((l) => l.length)
-                      .fold(0, (a, b) => a + b);
+                        .whereType<List>()
+                        .map((l) => l.length)
+                        .fold(0, (a, b) => a + b);
                     return Card(
                       margin: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -83,7 +82,7 @@ class LocationListScreen extends ConsumerWidget {
             ),
           );
         },
-      )
+      ),
     );
   }
 }

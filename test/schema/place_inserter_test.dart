@@ -50,10 +50,7 @@ void main() {
   test('插在區塊最後一個項目之後，空欄位保留標籤、名稱去空白', () {
     const before = '## 🏨 住宿\n\n\n### 甲\n- 備註：\n\n\n## 📝 備註\n';
     final after = insert(before, values: {'景點名稱': ' 乙 ', '備註': '早到'});
-    expect(
-      after,
-      '## 🏨 住宿\n\n\n### 甲\n- 備註：\n\n$_item早到\n\n\n## 📝 備註\n',
-    );
+    expect(after, '## 🏨 住宿\n\n\n### 甲\n- 備註：\n\n$_item早到\n\n\n## 📝 備註\n');
   });
 
   test('有座標時寫出經緯度行，位置在地址之後', () {

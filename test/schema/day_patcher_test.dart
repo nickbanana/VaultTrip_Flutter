@@ -39,7 +39,10 @@ void main() {
   });
 
   test('每一段的 data 與整份解析結果相同；航班資訊不算單日', () {
-    expect(findDayBlocks(_two, _schema).map((b) => b.data).toList(), _days(_two));
+    expect(
+      findDayBlocks(_two, _schema).map((b) => b.data).toList(),
+      _days(_two),
+    );
   });
 
   test('編輯框初始文字是標題行之後的內容', () {
@@ -57,10 +60,7 @@ void main() {
     );
     expect(
       updated,
-      _two.replaceFirst(
-        '- 早餐\n  - 子項\n\n- 午餐',
-        '- 新的\n- [[清單#景點|景點]]',
-      ),
+      _two.replaceFirst('- 早餐\n  - 子項\n\n- 午餐', '- 新的\n- [[清單#景點|景點]]'),
     );
     expect(_days(updated)[0]['內容'], '- 新的\n- [[清單#景點|景點]]');
   });

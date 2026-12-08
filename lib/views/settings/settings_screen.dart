@@ -15,7 +15,9 @@ class SettingsScreen extends ConsumerWidget {
   Future<void> _createSchema(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final created = await ref.read(schemaActionsProvider).createFolderSchema();
+      final created = await ref
+          .read(schemaActionsProvider)
+          .createFolderSchema();
       messenger.showSnackBar(
         SnackBar(
           content: Text(created ? '已建立 schema.yml' : '資料夾內已有 schema.yml，未覆蓋'),
@@ -33,9 +35,7 @@ class SettingsScreen extends ConsumerWidget {
     return settingsState.when(
       data: (settingsState) {
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('設定'),
-          ),
+          appBar: AppBar(title: const Text('設定')),
           body: Padding(
             padding: const EdgeInsets.all(16.0),
             child: ListView(
@@ -56,18 +56,20 @@ class SettingsScreen extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
-                ref.watch(vaultAccessProvider).maybeWhen(
-                  data: (access) => switch (access) {
-                    VaultAccess.lost => const _AccessNotice(
-                      '資料夾的存取授權已失效（被撤銷，或資料夾被刪除、移走）。請重新選擇資料夾。',
+                ref
+                    .watch(vaultAccessProvider)
+                    .maybeWhen(
+                      data: (access) => switch (access) {
+                        VaultAccess.lost => const _AccessNotice(
+                          '資料夾的存取授權已失效（被撤銷，或資料夾被刪除、移走）。請重新選擇資料夾。',
+                        ),
+                        VaultAccess.legacyPath => const _AccessNotice(
+                          '這是舊版設定的檔案路徑，新版不再要求「所有檔案存取」權限，請重新選擇資料夾。',
+                        ),
+                        _ => const SizedBox.shrink(),
+                      },
+                      orElse: () => const SizedBox.shrink(),
                     ),
-                    VaultAccess.legacyPath => const _AccessNotice(
-                      '這是舊版設定的檔案路徑，新版不再要求「所有檔案存取」權限，請重新選擇資料夾。',
-                    ),
-                    _ => const SizedBox.shrink(),
-                  },
-                  orElse: () => const SizedBox.shrink(),
-                ),
                 const SizedBox(height: 10),
                 // 選擇路徑的按鈕
                 Row(

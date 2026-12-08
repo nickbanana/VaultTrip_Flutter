@@ -8,10 +8,7 @@ import 'note_viewer_screen.dart';
 
 class VaultBrowserScreen extends ConsumerWidget {
   final bool isSelectMode;
-  const VaultBrowserScreen({
-    super.key,
-    this.isSelectMode = false,
-  });
+  const VaultBrowserScreen({super.key, this.isSelectMode = false});
 
   /// 標題：資料夾名稱；根目錄用旅途資料夾本身的名稱
   String _title(String? currentPath, String? vaultPath) {
@@ -73,7 +70,8 @@ class VaultBrowserScreen extends ConsumerWidget {
                       } else {
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => NoteViewerScreen(filePath: entry.path),
+                            builder: (_) =>
+                                NoteViewerScreen(filePath: entry.path),
                           ),
                         );
                       }

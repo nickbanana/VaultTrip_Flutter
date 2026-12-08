@@ -58,9 +58,7 @@ void main() {
     });
 
     test('alias 內的特殊字元不會被當成語法', () {
-      expect(linksIn('[[川越|**不是粗體** `x` <b>]]'), [
-        ('**不是粗體** `x` <b>', '川越'),
-      ]);
+      expect(linksIn('[[川越|**不是粗體** `x` <b>]]'), [('**不是粗體** `x` <b>', '川越')]);
     });
 
     test('目標含 % 可還原', () {
@@ -68,10 +66,10 @@ void main() {
     });
 
     test(r'表格內的 \|', () {
-      expect(
-        linksIn('| 地點 | 備註 |\n| --- | --- |\n| [[川越\\|小江戶]] | [[上野]] |'),
-        [('小江戶', '川越'), ('上野', '上野')],
-      );
+      expect(linksIn('| 地點 | 備註 |\n| --- | --- |\n| [[川越\\|小江戶]] | [[上野]] |'), [
+        ('小江戶', '川越'),
+        ('上野', '上野'),
+      ]);
     });
 
     test('本頁標題', () {
@@ -79,7 +77,10 @@ void main() {
     });
 
     test('保留 CRLF', () {
-      expect(preprocessWikiLinks('a\r\n[[b]]\r\n'), contains('](obsidian-link:b)\r\n'));
+      expect(
+        preprocessWikiLinks('a\r\n[[b]]\r\n'),
+        contains('](obsidian-link:b)\r\n'),
+      );
     });
   });
 

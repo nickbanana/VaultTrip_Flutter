@@ -103,7 +103,10 @@ void main() {
   group('SchemaActions.createFolderSchema', () {
     test('建立內建 schema，之後狀態變成採用資料夾', () async {
       final container = _container(vault.path);
-      expect((await container.read(schemaStatusProvider.future)).fileMissing, isTrue);
+      expect(
+        (await container.read(schemaStatusProvider.future)).fileMissing,
+        isTrue,
+      );
 
       final created = await container
           .read(schemaActionsProvider)
@@ -201,7 +204,8 @@ void main() {
       bool hasVault = true,
       VoidCallback? onCreate,
     }) => tester.pumpWidget(
-      MaterialApp(builder: legacyMaterialBridge, 
+      MaterialApp(
+        builder: legacyMaterialBridge,
         home: Scaffold(
           body: SchemaStatusCard(
             status: status,
@@ -213,7 +217,10 @@ void main() {
     );
 
     testWidgets('採用資料夾的 schema：顯示版本，沒有建立按鈕', (tester) async {
-      await pump(tester, SchemaStatus(schema: schema, origin: SchemaOrigin.folder));
+      await pump(
+        tester,
+        SchemaStatus(schema: schema, origin: SchemaOrigin.folder),
+      );
       expect(find.textContaining('版本 1'), findsOneWidget);
       expect(find.text('在資料夾建立 schema.yml'), findsNothing);
     });
@@ -272,7 +279,10 @@ void main() {
               (ref) async => _read(_builtInPath),
             ),
           ],
-          child: const MaterialApp(builder: legacyMaterialBridge, home: SettingsScreen()),
+          child: const MaterialApp(
+            builder: legacyMaterialBridge,
+            home: SettingsScreen(),
+          ),
         ),
       );
       // 真實的檔案 IO 不會跟著假時鐘前進：讓它跑完再重繪。
