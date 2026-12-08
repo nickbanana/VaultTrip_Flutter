@@ -200,4 +200,23 @@ void main() {
       expect(DayBody.parse('| 表 |\n|---|').lastUnitStart, 0);
     });
   });
+  group('movedRange', () {
+    test('平移並保持時長', () {
+      expect(movedRange(_t('09:00', '10:30'), 11 * 60), _t('11:00', '12:30'));
+    });
+    test('沒有結束時間只換開始', () {
+      expect(movedRange(_t('09:00'), 8 * 60 + 15), _t('08:15'));
+    });
+    test('限制在當天內：結束最晚 24:00，沒有結束的最晚 23:30', () {
+      expect(
+        movedRange(_t('09:00', '10:00'), 23 * 60 + 30),
+        _t('23:00', '24:00'),
+      );
+      expect(movedRange(_t('09:00', '10:00'), -30), _t('00:00', '01:00'));
+      expect(movedRange(_t('09:00'), 23 * 60 + 45), _t('23:30'));
+    });
+    test('跨午夜不能移動', () {
+      expect(movedRange(_t('23:00', '01:00'), 600), isNull);
+    });
+  });
 }

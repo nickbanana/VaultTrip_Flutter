@@ -165,3 +165,19 @@ String plainEventTitle(String body) {
   text = text.replaceAll(RegExp(r'[*`]+|~~'), '');
   return text.replaceAll(RegExp(r'\s+'), ' ').trim();
 }
+
+/// 把 [range] 平移到從 [newStartMinutes] 開始，保持時長；起點會被限制在當天之內
+/// （結束最晚到 24:00，沒有結束時間的項目照時間軸畫的 30 分鐘算）。
+/// 跨午夜的時間不能這樣移動，回傳 null。
+TimeRange? movedRange(TimeRange range, int newStartMinutes) {
+  if (range.crossesMidnight) return null;
+  final end = range.end;
+  final length = end == null ? 0 : end.minutes - range.start.minutes;
+  final shown = length > 0 ? length : defaultEventMinutes;
+  final latest = 24 * 60 - shown;
+  final start = newStartMinutes.clamp(0, latest).toInt();
+  return TimeRange(
+    ClockTime(start),
+    end == null ? null : ClockTime(start + length),
+  );
+}

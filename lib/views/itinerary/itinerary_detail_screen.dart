@@ -11,6 +11,7 @@ import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/day_structure.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
+import 'package:vault_trip/services/schema/day_timeline.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
@@ -242,6 +243,18 @@ class ItineraryDetailScreen extends ConsumerWidget {
                   blockIndex,
                   lines,
                 ),
+                onMoveItem: (blockIndex, lines, startMinutes) => _moveItem(
+                  context,
+                  ref,
+                  current,
+                  section,
+                  items,
+                  index,
+                  schema,
+                  blockIndex,
+                  lines,
+                  startMinutes,
+                ),
                 onAddItem: (startMinutes) => _addItem(
                   context,
                   ref,
@@ -443,6 +456,62 @@ class ItineraryDetailScreen extends ConsumerWidget {
         body,
         blockIndex,
       );
+    } catch (e) {
+      _showError(messenger, e, '儲存失敗');
+    }
+  }
+
+  /// 長按拖曳時間軸上的項目：確認檔案裡那一行沒有被改過，只改行首時間（時長不變）寫回，
+  /// 其餘字元不動
+  Future<void> _moveItem(
+    BuildContext context,
+    WidgetRef ref,
+    ItineraryNote current,
+    String section,
+    List<Map<String, dynamic>> items,
+    int index,
+    VaultSchema schema,
+    int blockIndex,
+    List<String> lines,
+    int startMinutes,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final loaded = await _loadDay(
+        ref,
+        messenger,
+        current,
+        section,
+        items,
+        index,
+        schema,
+      );
+      if (loaded == null) return;
+      final body = loaded.body;
+      if (blockIndex >= body.blocks.length ||
+          !body.blocks[blockIndex].isItem ||
+          !listEquals(body.blocks[blockIndex].lines, lines)) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(content: Text(dayNotEditableMessage)));
+        return;
+      }
+      final time = body.blocks[blockIndex].time;
+      final moved = time == null ? null : movedRange(time, startMinutes);
+      if (moved == null || moved == time) return;
+      final edited = body.setTime(
+        blockIndex,
+        moved,
+        entryTime: schema.dayItem.entryTime,
+      );
+      await editDayBody(
+        storage: loaded.storage,
+        path: current.filePath,
+        schema: schema,
+        ref: loaded.day,
+        body: edited.toText(),
+      );
+      await _reload(ref);
     } catch (e) {
       _showError(messenger, e, '儲存失敗');
     }

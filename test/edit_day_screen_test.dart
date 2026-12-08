@@ -386,6 +386,36 @@ void main() {
       await tester.tapAt(grid + Offset(300, (at - startHour) * 56));
     }
 
+    /// 長按項目後往下拖 [minutes] 分鐘再放開
+    Future<void> dragEvent(
+      WidgetTester tester,
+      Finder finder,
+      int minutes,
+    ) async {
+      final gesture = await tester.startGesture(tester.getCenter(finder));
+      await tester.pump(const Duration(milliseconds: 700));
+      await gesture.moveBy(Offset(0, minutes / 60 * 56));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await settle(tester);
+    }
+
+    testWidgets('長按拖曳：只改行首時間，時長不變，其餘原樣', (tester) async {
+      await openDetail(tester, content: content);
+      await dragEvent(tester, find.byKey(const Key('timeline-event-0')), 60);
+      expect(
+        trip.readAsStringSync(),
+        content.replaceFirst('09:00-10:00', '10:00-11:00'),
+      );
+    });
+
+    testWidgets('拖曳不到 15 分鐘就放開：不寫檔', (tester) async {
+      await openDetail(tester, content: content);
+      await dragEvent(tester, find.byKey(const Key('timeline-event-0')), 5);
+      expect(trip.readAsStringSync(), content);
+    });
+
     testWidgets('點空白處新增：預設從點到的時間開始（15 分鐘），完成後加在這一天最後', (tester) async {
       await openDetail(tester, content: content);
       // 項目在 09:00–11:30，可新增時上下多一小時：格線 08:00–13:00

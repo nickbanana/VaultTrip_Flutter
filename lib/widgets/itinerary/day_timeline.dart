@@ -12,6 +12,11 @@ typedef EditItemCallback =
 /// 點時間軸的空白處要新增項目時的回呼：點到的時間（午夜起算的分鐘，已取整到 15 分鐘）
 typedef AddItemCallback = Future<void> Function(int startMinutes);
 
+/// 長按拖曳時間軸上的項目、放開時的回呼：項目的 block index、當時的原文行，
+/// 與新的開始時間（午夜起算的分鐘，15 分鐘為單位）；時長不變
+typedef MoveItemCallback =
+    Future<void> Function(int blockIndex, List<String> lines, int startMinutes);
+
 /// 單日的內容：有行首時間的項目時預設以時間軸顯示，可切換成原本的清單（Markdown）；
 /// 沒有任何時間的項目就只顯示 Markdown，不出現切換。唯讀。
 class DayContent extends StatefulWidget {
@@ -26,12 +31,16 @@ class DayContent extends StatefulWidget {
   /// 點時間軸空白處要新增項目時呼叫；沒有就不能從時間軸新增
   final AddItemCallback? onAddItem;
 
+  /// 長按拖曳時間軸上的項目換時間時呼叫；沒有就不能拖曳
+  final MoveItemCallback? onMoveItem;
+
   const DayContent({
     super.key,
     required this.content,
     required this.sourcePath,
     this.onEditItem,
     this.onAddItem,
+    this.onMoveItem,
   });
 
   @override
@@ -71,6 +80,7 @@ class _DayContentState extends State<DayContent> {
             sourcePath: widget.sourcePath,
             onEditItem: widget.onEditItem,
             onAddItem: widget.onAddItem,
+            onMoveItem: widget.onMoveItem,
           )
         else
           markdown,
@@ -92,6 +102,7 @@ class DayTimeline extends StatelessWidget {
   final String? sourcePath;
   final EditItemCallback? onEditItem;
   final AddItemCallback? onAddItem;
+  final MoveItemCallback? onMoveItem;
 
   const DayTimeline({
     super.key,
@@ -99,6 +110,7 @@ class DayTimeline extends StatelessWidget {
     required this.sourcePath,
     this.onEditItem,
     this.onAddItem,
+    this.onMoveItem,
   });
 
   @override
@@ -122,6 +134,7 @@ class DayTimeline extends StatelessWidget {
             sourcePath: sourcePath,
             onEditItem: onEditItem,
             onAddItem: onAddItem,
+            onMoveItem: onMoveItem,
           ),
       ],
     );
@@ -198,6 +211,7 @@ class _Grid extends StatelessWidget {
   final String? sourcePath;
   final EditItemCallback? onEditItem;
   final AddItemCallback? onAddItem;
+  final MoveItemCallback? onMoveItem;
 
   const _Grid({
     required this.slots,
@@ -205,6 +219,7 @@ class _Grid extends StatelessWidget {
     required this.sourcePath,
     required this.onEditItem,
     required this.onAddItem,
+    required this.onMoveItem,
   });
 
   @override
@@ -283,17 +298,35 @@ class _Grid extends StatelessWidget {
                   top: top(slot.event.startMinutes) + 1,
                   width: areaWidth / slot.columns - 2,
                   height: _eventHeight(slot.event),
-                  child: _EventBox(
-                    event: slot.event,
-                    title: plainEventTitle(body.blocks[slot.event.index].body),
-                    markdown: unitMarkdownOf(body, slot.event.index),
-                    sourcePath: sourcePath,
-                    onEdit: onEditItem == null
-                        ? null
-                        : () => onEditItem!(
-                            slot.event.index,
-                            body.blocks[slot.event.index].lines,
-                          ),
+                  child: _Movable(
+                    key: Key('timeline-move-${slot.event.index}'),
+                    startMinutes: slot.event.startMinutes,
+                    // 起點最小 0；最大由 movedRange 決定（結束不超過 24:00）
+                    minStart: 0,
+                    maxStart:
+                        movedRange(slot.event.time, 24 * 60)?.start.minutes ??
+                        0,
+                    enabled:
+                        onMoveItem != null && !slot.event.time.crossesMidnight,
+                    onMoved: (start) => onMoveItem!(
+                      slot.event.index,
+                      body.blocks[slot.event.index].lines,
+                      start,
+                    ),
+                    child: _EventBox(
+                      event: slot.event,
+                      title: plainEventTitle(
+                        body.blocks[slot.event.index].body,
+                      ),
+                      markdown: unitMarkdownOf(body, slot.event.index),
+                      sourcePath: sourcePath,
+                      onEdit: onEditItem == null
+                          ? null
+                          : () => onEditItem!(
+                              slot.event.index,
+                              body.blocks[slot.event.index].lines,
+                            ),
+                    ),
                   ),
                 ),
             ],
@@ -394,6 +427,81 @@ class _EventBox extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 長按後上下拖曳換時間（吸附 15 分鐘）；放開才呼叫 [onMoved]。拖曳中項目跟著手指並加陰影。
+/// 長按才開始拖曳，一般的點擊與捲動不受影響。
+class _Movable extends StatefulWidget {
+  final int startMinutes;
+  final int minStart;
+  final int maxStart;
+  final bool enabled;
+  final Future<void> Function(int startMinutes) onMoved;
+  final Widget child;
+
+  const _Movable({
+    super.key,
+    required this.startMinutes,
+    required this.minStart,
+    required this.maxStart,
+    required this.enabled,
+    required this.onMoved,
+    required this.child,
+  });
+
+  @override
+  State<_Movable> createState() => _MovableState();
+}
+
+class _MovableState extends State<_Movable> {
+  static const _step = 15;
+  bool _dragging = false;
+  int _delta = 0; // 分鐘，已吸附並限制在當天內
+
+  int _deltaFor(double dy) {
+    final raw = (dy / _hourHeight * 60 / _step).round() * _step;
+    final target = (widget.startMinutes + raw).clamp(
+      widget.minStart,
+      widget.maxStart < widget.minStart ? widget.minStart : widget.maxStart,
+    );
+    return target - widget.startMinutes;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.enabled) return widget.child;
+    return GestureDetector(
+      onLongPressStart: (_) => setState(() {
+        _dragging = true;
+        _delta = 0;
+      }),
+      onLongPressMoveUpdate: (d) =>
+          setState(() => _delta = _deltaFor(d.offsetFromOrigin.dy)),
+      onLongPressCancel: () => setState(() {
+        _dragging = false;
+        _delta = 0;
+      }),
+      onLongPressEnd: (_) {
+        final delta = _delta;
+        setState(() {
+          _dragging = false;
+          _delta = 0;
+        });
+        if (delta != 0) widget.onMoved(widget.startMinutes + delta);
+      },
+      child: Transform.translate(
+        offset: Offset(0, _delta / 60 * _hourHeight),
+        child: _dragging
+            ? Material(
+                elevation: 6,
+                borderRadius: BorderRadius.circular(6),
+                color: Colors.transparent,
+                child: widget.child,
+              )
+            : widget.child,
       ),
     );
   }
