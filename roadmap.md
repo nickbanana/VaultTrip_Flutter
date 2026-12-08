@@ -33,7 +33,7 @@
 - 行程編輯中的「引用景點」：在單日內容裡挑選同旅途景點清單中的景點，插入 wikilink `[[景點清單檔名#景點別名|別名]]`，檢視時沿用現有 wikilink 開啟功能跳到該景點。
   - 景點選擇器已完成（`showPlacePicker`，`lib/widgets/itinerary/place_picker_sheet.dart`）：列出旅途所有景點清單的景點、可搜尋，選定後回傳 wikilink 文字；連結文字由 `lib/services/itinerary/place_reference.dart` 產生。已接到單日編輯畫面的「引用景點」按鈕，在游標處插入。
 - 景點清單筆記目前可在分享匯入時建立，其他入口之後再說。
-- 景點清單筆記的文字區塊（如「📝 備註」）編輯：行程的其他區塊做完後，用同一套機制另案處理。
+- 景點清單筆記的文字區塊（如「📝 備註」）編輯：用行程區塊編輯的同一套機制。設計草稿見 [編輯景點清單的文字區塊](docs/superpowers/specs/2026-12-08-place-list-section-edit-design.md)。
 
 **這一項同時是後面功能的基礎建設：**
 
