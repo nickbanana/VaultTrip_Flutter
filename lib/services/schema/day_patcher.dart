@@ -174,7 +174,10 @@ String updateDayBody({
   final lines = _trimTrailingBlankLines(
     body.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n'),
   );
-  final replaced = [header, ...lines].join(nl);
+  // 原本完全沒有內容：標題行與內容之間補一個空行（與範例檔一致）
+  final hadBody = firstBreak != -1;
+  final gap = !hadBody && lines.isNotEmpty && lines.first.trim().isNotEmpty;
+  final replaced = [header, if (gap) '', ...lines].join(nl);
   return content.replaceRange(block.start, block.end, replaced);
 }
 

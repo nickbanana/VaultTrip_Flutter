@@ -96,7 +96,7 @@ void main() {
       ref: _ref(_two, 1),
       body: '- 新增',
     );
-    expect(filled, _two.replaceFirst('（日）\n', '（日）\n- 新增\n'));
+    expect(filled, _two.replaceFirst('（日）\n', '（日）\n\n- 新增\n'));
   });
 
   test('CRLF 沿用原檔換行；檔尾沒有換行也能改', () {

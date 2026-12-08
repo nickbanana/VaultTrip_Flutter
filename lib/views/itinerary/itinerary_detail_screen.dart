@@ -8,6 +8,8 @@ import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
+import 'package:vault_trip/services/schema/day_structure.dart';
+import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 import '../../models/parsed_notes.dart';
@@ -110,6 +112,14 @@ class ItineraryDetailScreen extends ConsumerWidget {
       children: [
         for (var index = 0; index < items.length; index++)
           _buildDay(context, ref, current, section, items, index, schema),
+        Padding(
+          padding: const EdgeInsets.only(top: 8.0),
+          child: TextButton.icon(
+            onPressed: () => _addDay(context, ref, current, items, schema),
+            icon: const Icon(Icons.add),
+            label: const Text('新增一天'),
+          ),
+        ),
       ],
     );
   }
@@ -161,6 +171,22 @@ class ItineraryDetailScreen extends ConsumerWidget {
                   schema,
                   day.title,
                 ),
+              ),
+              PopupMenuButton<String>(
+                tooltip: '更多 ${_plainTitle(day.title)}',
+                onSelected: (_) => _deleteDay(
+                  context,
+                  ref,
+                  current,
+                  section,
+                  items,
+                  index,
+                  schema,
+                  day.title,
+                ),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'delete', child: Text('刪除這一天')),
+                ],
               ),
             ],
           ),
@@ -222,6 +248,138 @@ class ItineraryDetailScreen extends ConsumerWidget {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text('無法讀取：$e')));
+    }
+  }
+
+  /// 重新載入解析結果；寫入已經成功，失敗只記錄（行程頁可以下拉重整）
+  Future<void> _reload(WidgetRef ref) async {
+    try {
+      await ref.read(parsedNotesProvider.notifier).updateNotes();
+    } catch (e) {
+      debugPrint('重新載入筆記失敗: $e');
+    }
+  }
+
+  String _plainTitle(String title) => title.replaceFirst(RegExp(r'^#+\s*'), '');
+
+  void _showError(ScaffoldMessengerState messenger, Object error, String what) {
+    final message = switch (error) {
+      DayExistsException() ||
+      DayHeaderUnsupportedException() ||
+      DaySectionNotFoundException() => error.toString(),
+      DayNotFoundException() => dayNotEditableMessage,
+      VaultEditConflict() => '檔案剛被修改，請再試一次',
+      _ => '$what：$error',
+    };
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// 選日期、寫入只有標題行的新單日，然後開啟編輯畫面輸入內容
+  Future<void> _addDay(
+    BuildContext context,
+    WidgetRef ref,
+    ItineraryNote current,
+    List<Map<String, dynamic>> items,
+    VaultSchema schema,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final date = await showDatePicker(
+      context: context,
+      initialDate: nextDayDate(items, DateTime.now()),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+      helpText: '新增哪一天？',
+    );
+    if (date == null) return;
+    try {
+      final storage = await ref.read(vaultStorageProvider.future);
+      await addDay(
+        storage: storage,
+        path: current.filePath,
+        schema: schema,
+        date: date,
+      );
+      await _reload(ref);
+      final content = await storage.readString(current.filePath);
+      final day = dayRefForDate(content: content, schema: schema, date: date);
+      final block = day == null ? null : resolveDay(content, schema, day);
+      if (day == null || block == null) return;
+      await navigator.push<bool>(
+        MaterialPageRoute(
+          builder: (_) => EditDayScreen(
+            filePath: current.filePath,
+            title: block.raw.split('\n').first.trim(),
+            day: day,
+            initialBody: dayBodyOf(block),
+          ),
+        ),
+      );
+    } catch (e) {
+      _showError(messenger, e, '無法新增');
+    }
+  }
+
+  /// 確認後刪除這一天（含底下的內容）
+  Future<void> _deleteDay(
+    BuildContext context,
+    WidgetRef ref,
+    ItineraryNote current,
+    String section,
+    List<Map<String, dynamic>> items,
+    int index,
+    VaultSchema schema,
+    String title,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final lines = (DayItemView(schema.dayItem, items[index]).content ?? '')
+        .split('\n')
+        .where((line) => line.trim().isNotEmpty)
+        .length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text('刪除「${_plainTitle(title)}」？'),
+        content: Text(lines == 0 ? '這一天沒有內容。' : '會一併刪除底下 $lines 行內容，無法復原。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('刪除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      final storage = await ref.read(vaultStorageProvider.future);
+      final content = await storage.readString(current.filePath);
+      final data = items[index];
+      final day = locateDay(
+        content: content,
+        schema: schema,
+        section: section,
+        data: data,
+        occurrence: items.take(index).where((d) => mapEquals(d, data)).length,
+      );
+      if (day == null) throw const DayNotFoundException();
+      await removeDay(
+        storage: storage,
+        path: current.filePath,
+        schema: schema,
+        ref: day,
+      );
+      await _reload(ref);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('已刪除「${_plainTitle(title)}」')));
+    } catch (e) {
+      _showError(messenger, e, '無法刪除');
     }
   }
 }

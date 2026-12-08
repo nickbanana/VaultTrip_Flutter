@@ -241,4 +241,59 @@ void main() {
     expect(find.text(dayNotEditableMessage), findsOneWidget);
     expect(find.byTooltip('儲存'), findsNothing);
   });
+  testWidgets('新增一天：預設最後一天的下一天、依日期寫入，然後開啟編輯', (tester) async {
+    await openDetail(tester);
+    await tester.tap(find.text('新增一天'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await waitFor(tester, find.byTooltip('儲存'));
+
+    expect(
+      trip.readAsStringSync(),
+      _trip.replaceFirst('- 休息\n', '- 休息\n\n### 📆 2025/10/20（一）\n'),
+    );
+    expect(find.text('### 📆 2025/10/20（一）'), findsNothing);
+  });
+
+  testWidgets('刪除一天：先確認，確認後連內容一起刪', (tester) async {
+    await openDetail(tester);
+    await tester.tap(find.byTooltip('更多 📆 2025/10/18（六）'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('刪除這一天'));
+    await tester.pumpAndSettle();
+    expect(find.text('會一併刪除底下 1 行內容，無法復原。'), findsOneWidget);
+
+    // 取消：檔案不變
+    await tester.tap(find.widgetWithText(TextButton, '取消'));
+    await settle(tester, 5);
+    expect(trip.readAsStringSync(), _trip);
+
+    await tester.tap(find.byTooltip('更多 📆 2025/10/18（六）'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('刪除這一天'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, '刪除'));
+    await settle(tester);
+
+    expect(
+      trip.readAsStringSync(),
+      _trip.replaceFirst('### 📆 2025/10/18（六）\n- 早餐\n\n', ''),
+    );
+    expect(find.byTooltip(_editDay1), findsNothing);
+  });
+
+  testWidgets('刪除一天：內容在讀取後被改過就中止，不寫入', (tester) async {
+    await openDetail(tester);
+    final changed = _trip.replaceFirst('- 早餐', '- 別處改過');
+    trip.writeAsStringSync(changed);
+    await tester.tap(find.byTooltip('更多 📆 2025/10/18（六）'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('刪除這一天'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, '刪除'));
+    await settle(tester);
+
+    expect(trip.readAsStringSync(), changed);
+    expect(find.text(dayNotEditableMessage), findsOneWidget);
+  });
 }

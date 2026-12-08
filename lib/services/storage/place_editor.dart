@@ -1,5 +1,6 @@
 import '../../models/vault_schema.dart';
 import '../schema/day_patcher.dart';
+import '../schema/day_structure.dart';
 import '../schema/place_inserter.dart';
 import '../schema/place_locator.dart';
 import '../schema/place_patcher.dart';
@@ -103,3 +104,27 @@ Future<void> _editFile(
   }
   await storage.writeString(path, updated);
 }
+
+/// 新增 [date] 這一天（只有標題行），見 [insertDay]
+Future<void> addDay({
+  required VaultStorage storage,
+  required String path,
+  required VaultSchema schema,
+  required DateTime date,
+}) => _editFile(
+  storage,
+  path,
+  (content) => insertDay(content: content, schema: schema, date: date),
+);
+
+/// 刪除 [ref] 指的單日，見 [deleteDay]
+Future<void> removeDay({
+  required VaultStorage storage,
+  required String path,
+  required VaultSchema schema,
+  required DayRef ref,
+}) => _editFile(
+  storage,
+  path,
+  (content) => deleteDay(content: content, schema: schema, ref: ref),
+);
