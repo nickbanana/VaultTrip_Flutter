@@ -17,6 +17,11 @@ typedef AddItemCallback = Future<void> Function(int startMinutes);
 typedef MoveItemCallback =
     Future<void> Function(int blockIndex, List<String> lines, int startMinutes);
 
+/// 長按拖曳項目下緣、放開時的回呼：項目的 block index、當時的原文行，
+/// 與新的結束時間（午夜起算的分鐘，15 分鐘為單位）；開始時間不變
+typedef ResizeItemCallback =
+    Future<void> Function(int blockIndex, List<String> lines, int endMinutes);
+
 /// 單日的內容：有行首時間的項目時預設以時間軸顯示，可切換成原本的清單（Markdown）；
 /// 沒有任何時間的項目就只顯示 Markdown，不出現切換。唯讀。
 class DayContent extends StatefulWidget {
@@ -34,6 +39,9 @@ class DayContent extends StatefulWidget {
   /// 長按拖曳時間軸上的項目換時間時呼叫；沒有就不能拖曳
   final MoveItemCallback? onMoveItem;
 
+  /// 長按拖曳項目下緣調整時長時呼叫；沒有就不能調整
+  final ResizeItemCallback? onResizeItem;
+
   const DayContent({
     super.key,
     required this.content,
@@ -41,6 +49,7 @@ class DayContent extends StatefulWidget {
     this.onEditItem,
     this.onAddItem,
     this.onMoveItem,
+    this.onResizeItem,
   });
 
   @override
@@ -81,6 +90,7 @@ class _DayContentState extends State<DayContent> {
             onEditItem: widget.onEditItem,
             onAddItem: widget.onAddItem,
             onMoveItem: widget.onMoveItem,
+            onResizeItem: widget.onResizeItem,
           )
         else
           markdown,
@@ -103,6 +113,7 @@ class DayTimeline extends StatelessWidget {
   final EditItemCallback? onEditItem;
   final AddItemCallback? onAddItem;
   final MoveItemCallback? onMoveItem;
+  final ResizeItemCallback? onResizeItem;
 
   const DayTimeline({
     super.key,
@@ -111,6 +122,7 @@ class DayTimeline extends StatelessWidget {
     this.onEditItem,
     this.onAddItem,
     this.onMoveItem,
+    this.onResizeItem,
   });
 
   @override
@@ -135,6 +147,7 @@ class DayTimeline extends StatelessWidget {
             onEditItem: onEditItem,
             onAddItem: onAddItem,
             onMoveItem: onMoveItem,
+            onResizeItem: onResizeItem,
           ),
       ],
     );
@@ -212,6 +225,7 @@ class _Grid extends StatelessWidget {
   final EditItemCallback? onEditItem;
   final AddItemCallback? onAddItem;
   final MoveItemCallback? onMoveItem;
+  final ResizeItemCallback? onResizeItem;
 
   const _Grid({
     required this.slots,
@@ -220,6 +234,7 @@ class _Grid extends StatelessWidget {
     required this.onEditItem,
     required this.onAddItem,
     required this.onMoveItem,
+    required this.onResizeItem,
   });
 
   @override
@@ -308,6 +323,16 @@ class _Grid extends StatelessWidget {
                         0,
                     enabled:
                         onMoveItem != null && !slot.event.time.crossesMidnight,
+                    height: _eventHeight(slot.event),
+                    endMinutes: slot.event.endMinutes,
+                    canResize:
+                        onResizeItem != null &&
+                        !slot.event.time.crossesMidnight,
+                    onResized: (end) => onResizeItem!(
+                      slot.event.index,
+                      body.blocks[slot.event.index].lines,
+                      end,
+                    ),
                     onMoved: (start) => onMoveItem!(
                       slot.event.index,
                       body.blocks[slot.event.index].lines,
@@ -434,21 +459,30 @@ class _EventBox extends StatelessWidget {
 
 /// 長按後上下拖曳換時間（吸附 15 分鐘）；放開才呼叫 [onMoved]。拖曳中項目跟著手指並加陰影。
 /// 長按才開始拖曳，一般的點擊與捲動不受影響。
+/// 有 [canResize] 時，項目下緣中間有一個把手，長按後上下拖曳調整結束時間（[onResized]）。
 class _Movable extends StatefulWidget {
   final int startMinutes;
+  final int endMinutes;
   final int minStart;
   final int maxStart;
+  final double height;
   final bool enabled;
+  final bool canResize;
   final Future<void> Function(int startMinutes) onMoved;
+  final Future<void> Function(int endMinutes) onResized;
   final Widget child;
 
   const _Movable({
     super.key,
     required this.startMinutes,
+    required this.endMinutes,
     required this.minStart,
     required this.maxStart,
+    required this.height,
     required this.enabled,
+    required this.canResize,
     required this.onMoved,
+    required this.onResized,
     required this.child,
   });
 
@@ -460,6 +494,7 @@ class _MovableState extends State<_Movable> {
   static const _step = 15;
   bool _dragging = false;
   int _delta = 0; // 分鐘，已吸附並限制在當天內
+  int _grow = 0; // 調整時長：結束時間增加的分鐘數（可為負）
 
   int _deltaFor(double dy) {
     final raw = (dy / _hourHeight * 60 / _step).round() * _step;
@@ -470,39 +505,104 @@ class _MovableState extends State<_Movable> {
     return target - widget.startMinutes;
   }
 
+  /// 結束時間：沒有結束時間的項目照畫出來的時間算；至少比開始晚 15 分鐘、最晚 24:00
+  int _growFor(double dy) {
+    final raw = (dy / _hourHeight * 60 / _step).round() * _step;
+    final earliest = widget.startMinutes + _step;
+    final target = (widget.endMinutes + raw).clamp(
+      earliest > 24 * 60 ? 24 * 60 : earliest,
+      24 * 60,
+    );
+    return target - widget.endMinutes;
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (!widget.enabled) return widget.child;
-    return GestureDetector(
-      onLongPressStart: (_) => setState(() {
-        _dragging = true;
-        _delta = 0;
-      }),
-      onLongPressMoveUpdate: (d) =>
-          setState(() => _delta = _deltaFor(d.offsetFromOrigin.dy)),
-      onLongPressCancel: () => setState(() {
-        _dragging = false;
-        _delta = 0;
-      }),
-      onLongPressEnd: (_) {
-        final delta = _delta;
-        setState(() {
-          _dragging = false;
-          _delta = 0;
-        });
-        if (delta != 0) widget.onMoved(widget.startMinutes + delta);
-      },
-      child: Transform.translate(
-        offset: Offset(0, _delta / 60 * _hourHeight),
-        child: _dragging
-            ? Material(
-                elevation: 6,
-                borderRadius: BorderRadius.circular(6),
-                color: Colors.transparent,
-                child: widget.child,
-              )
-            : widget.child,
-      ),
+    if (!widget.enabled && !widget.canResize) return widget.child;
+    final height = widget.height + _grow / 60 * _hourHeight;
+    final box = SizedBox(height: height, child: widget.child);
+    final body = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: height,
+          child: widget.enabled
+              ? GestureDetector(
+                  onLongPressStart: (_) => setState(() {
+                    _dragging = true;
+                    _delta = 0;
+                  }),
+                  onLongPressMoveUpdate: (d) =>
+                      setState(() => _delta = _deltaFor(d.offsetFromOrigin.dy)),
+                  onLongPressCancel: () => setState(() {
+                    _dragging = false;
+                    _delta = 0;
+                  }),
+                  onLongPressEnd: (_) {
+                    final delta = _delta;
+                    setState(() {
+                      _dragging = false;
+                      _delta = 0;
+                    });
+                    if (delta != 0) widget.onMoved(widget.startMinutes + delta);
+                  },
+                  child: _dragging
+                      ? Material(
+                          elevation: 6,
+                          borderRadius: BorderRadius.circular(6),
+                          color: Colors.transparent,
+                          child: box,
+                        )
+                      : box,
+                )
+              : box,
+        ),
+        if (widget.canResize)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: height - 14,
+            height: 14,
+            child: Center(
+              child: GestureDetector(
+                key: Key('${(widget.key as ValueKey?)?.value ?? ''}-resize'),
+                behavior: HitTestBehavior.opaque,
+                onLongPressStart: (_) => setState(() => _grow = 0),
+                onLongPressMoveUpdate: (d) =>
+                    setState(() => _grow = _growFor(d.offsetFromOrigin.dy)),
+                onLongPressCancel: () => setState(() => _grow = 0),
+                onLongPressEnd: (_) {
+                  final grow = _grow;
+                  setState(() => _grow = 0);
+                  if (grow != 0) widget.onResized(widget.endMinutes + grow);
+                },
+                child: SizedBox(
+                  width: 48,
+                  height: 14,
+                  child: Center(
+                    child: Container(
+                      width: 24,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onPrimaryContainer.withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+    return Transform.translate(
+      offset: Offset(0, _delta / 60 * _hourHeight),
+      child: body,
     );
   }
 }

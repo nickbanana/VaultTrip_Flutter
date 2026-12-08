@@ -181,3 +181,20 @@ TimeRange? movedRange(TimeRange range, int newStartMinutes) {
     end == null ? null : ClockTime(start + length),
   );
 }
+
+/// 把 [range] 的結束時間改成 [newEndMinutes]，開始不變。結束至少比開始晚 [minMinutes]
+/// 分鐘、最晚 24:00（開始太接近午夜時，結束就是 24:00）。沒有結束時間的項目也會因此得到結束時間。
+/// 跨午夜的時間不能這樣調整，回傳 null。
+TimeRange? resizedRange(
+  TimeRange range,
+  int newEndMinutes, {
+  int minMinutes = 15,
+}) {
+  if (range.crossesMidnight) return null;
+  final earliest = range.start.minutes + minMinutes;
+  final end = newEndMinutes.clamp(
+    earliest > 24 * 60 ? 24 * 60 : earliest,
+    24 * 60,
+  );
+  return TimeRange(range.start, ClockTime(end.toInt()));
+}

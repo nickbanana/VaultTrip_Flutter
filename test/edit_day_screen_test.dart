@@ -410,6 +410,37 @@ void main() {
       );
     });
 
+    /// 長按項目下緣的把手後往下拖 [minutes] 分鐘再放開
+    Future<void> dragHandle(WidgetTester tester, int index, int minutes) async {
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(Key('timeline-move-$index-resize'))),
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      await gesture.moveBy(Offset(0, minutes / 60 * 56));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await settle(tester);
+    }
+
+    testWidgets('拖下緣調整時長：只改結束時間，開始與其餘原樣', (tester) async {
+      await openDetail(tester, content: content);
+      await dragHandle(tester, 0, 30);
+      expect(
+        trip.readAsStringSync(),
+        content.replaceFirst('09:00-10:00', '09:00-10:30'),
+      );
+    });
+
+    testWidgets('下緣往上拖到比開始還早：結束最少比開始晚 15 分鐘', (tester) async {
+      await openDetail(tester, content: content);
+      await dragHandle(tester, 0, -120);
+      expect(
+        trip.readAsStringSync(),
+        content.replaceFirst('09:00-10:00', '09:00-09:15'),
+      );
+    });
+
     testWidgets('拖曳不到 15 分鐘就放開：不寫檔', (tester) async {
       await openDetail(tester, content: content);
       await dragEvent(tester, find.byKey(const Key('timeline-event-0')), 5);

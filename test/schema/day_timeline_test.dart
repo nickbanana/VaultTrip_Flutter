@@ -219,4 +219,20 @@ void main() {
       expect(movedRange(_t('23:00', '01:00'), 600), isNull);
     });
   });
+  group('resizedRange', () {
+    test('改結束時間，開始不變', () {
+      expect(resizedRange(_t('09:00', '10:00'), 11 * 60), _t('09:00', '11:00'));
+    });
+    test('沒有結束時間的項目會得到結束時間', () {
+      expect(resizedRange(_t('09:00'), 10 * 60 + 30), _t('09:00', '10:30'));
+    });
+    test('至少 15 分鐘、最晚 24:00', () {
+      expect(resizedRange(_t('09:00', '10:00'), 8 * 60), _t('09:00', '09:15'));
+      expect(resizedRange(_t('23:00', '23:30'), 30 * 60), _t('23:00', '24:00'));
+      expect(resizedRange(_t('23:55'), 0), _t('23:55', '24:00'));
+    });
+    test('跨午夜不能調整', () {
+      expect(resizedRange(_t('23:00', '01:00'), 24 * 60), isNull);
+    });
+  });
 }

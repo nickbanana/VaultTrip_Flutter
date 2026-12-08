@@ -243,7 +243,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
                   blockIndex,
                   lines,
                 ),
-                onMoveItem: (blockIndex, lines, startMinutes) => _moveItem(
+                onMoveItem: (blockIndex, lines, startMinutes) => _retimeItem(
                   context,
                   ref,
                   current,
@@ -253,7 +253,19 @@ class ItineraryDetailScreen extends ConsumerWidget {
                   schema,
                   blockIndex,
                   lines,
-                  startMinutes,
+                  (time) => movedRange(time, startMinutes),
+                ),
+                onResizeItem: (blockIndex, lines, endMinutes) => _retimeItem(
+                  context,
+                  ref,
+                  current,
+                  section,
+                  items,
+                  index,
+                  schema,
+                  blockIndex,
+                  lines,
+                  (time) => resizedRange(time, endMinutes),
                 ),
                 onAddItem: (startMinutes) => _addItem(
                   context,
@@ -461,9 +473,9 @@ class ItineraryDetailScreen extends ConsumerWidget {
     }
   }
 
-  /// 長按拖曳時間軸上的項目：確認檔案裡那一行沒有被改過，只改行首時間（時長不變）寫回，
-  /// 其餘字元不動
-  Future<void> _moveItem(
+  /// 拖曳時間軸上的項目換時間或調整時長：確認檔案裡那一行沒有被改過，
+  /// 只把行首時間換成 [change] 算出的新時間寫回，其餘字元不動
+  Future<void> _retimeItem(
     BuildContext context,
     WidgetRef ref,
     ItineraryNote current,
@@ -473,7 +485,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
     VaultSchema schema,
     int blockIndex,
     List<String> lines,
-    int startMinutes,
+    TimeRange? Function(TimeRange time) change,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -497,7 +509,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
         return;
       }
       final time = body.blocks[blockIndex].time;
-      final moved = time == null ? null : movedRange(time, startMinutes);
+      final moved = time == null ? null : change(time);
       if (moved == null || moved == time) return;
       final edited = body.setTime(
         blockIndex,
