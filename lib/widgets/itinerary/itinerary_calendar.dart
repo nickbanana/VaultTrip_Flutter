@@ -14,7 +14,8 @@ class CalendarDay {
 }
 
 /// 從所有行程筆記收集有日期的單日項目。
-/// 日期取自單日標題裡的 `年`、`月`、`日` 三個 key；缺漏或不是合法日期的項目略過。
+/// 日期依 schema 的日期角色（`day_item.roles.date`，或標題的 `{年}{月}{日}`）取得；
+/// 沒有日期角色，或缺漏、不是合法日期的項目略過。
 List<CalendarDay> collectCalendarDays(
   Iterable<ItineraryNote> notes,
   VaultSchema schema,
@@ -25,13 +26,10 @@ List<CalendarDay> collectCalendarDays(
       if (value is! List) continue;
       for (final item in value) {
         if (item is! Map<String, dynamic>) continue;
-        final y = int.tryParse('${item['年'] ?? ''}'.trim());
-        final m = int.tryParse('${item['月'] ?? ''}'.trim());
-        final d = int.tryParse('${item['日'] ?? ''}'.trim());
-        if (y == null || m == null || d == null) continue;
-        final date = DateTime(y, m, d);
-        if (date.year != y || date.month != m || date.day != d) continue;
-        days.add(CalendarDay(date, note, DayItemView(schema.dayItem, item)));
+        final view = DayItemView(schema.dayItem, item);
+        final date = view.date;
+        if (date == null) continue;
+        days.add(CalendarDay(date, note, view));
       }
     }
   }

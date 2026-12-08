@@ -50,6 +50,26 @@ enum ItemRole {
   const ItemRole(this.yamlName);
 }
 
+/// 單日項目標題裡年、月、日三個欄位的 key
+typedef DayDateKeys = ({String year, String month, String day});
+
+/// 單日項目裡「項目行首時間」的寫入格式（`entry_time`）。
+///
+/// 只管新寫入時用的格式；解析寬鬆，改既有行時沿用該行自己的寫法，都不依賴它。
+@immutable
+class EntryTimeSchema {
+  /// 時間範圍裡開始與結束之間的字串（可含空白，例如 ` ~ `）
+  final String separator;
+
+  const EntryTimeSchema({this.separator = '-'});
+
+  /// schema 沒有寫 `entry_time` 時的預設
+  static const EntryTimeSchema defaults = EntryTimeSchema();
+
+  /// 目前唯一支援的格式：24 小時制、補零、半形冒號
+  static const String supportedFormat = 'HH:mm';
+}
+
 /// 項目（單日、景點）裡的一個欄位行，例如 `- 網址：{{網址}}`
 @immutable
 class FieldSchema {
@@ -84,11 +104,25 @@ class ItemSchema {
   /// 角色對應的 key。`coordinates` 有兩個（緯度、經度），其餘一個。
   final Map<ItemRole, List<String>> roles;
 
+  /// 單日項目：年、月、日的 key。標題沒有可用的日期欄位時為 null
+  /// （`roles.date` 明確指定，或標題有 `{年}{月}{日}` 時自動推導）。
+  final DayDateKeys? dateKeys;
+
+  /// 單日項目：標題裡星期幾的 key，由日期推得（`roles.weekday` 明確指定，
+  /// 或標題有 `{星期幾}` 時自動推導）。沒有就是 null。
+  final String? weekdayKey;
+
+  /// 單日項目：項目行首時間的寫入格式
+  final EntryTimeSchema entryTime;
+
   const ItemSchema({
     required this.header,
     required this.headerKeys,
     required this.fields,
     this.roles = const {},
+    this.dateKeys,
+    this.weekdayKey,
+    this.entryTime = EntryTimeSchema.defaults,
   });
 }
 

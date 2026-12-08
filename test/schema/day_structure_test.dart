@@ -278,25 +278,32 @@ void main() {
   group('nextDayDate', () {
     test('最晚日期的下一天；沒有日期就是今天', () {
       expect(
-        nextDayDate(_days(_base), DateTime(2030, 1, 1)),
+        nextDayDate(_days(_base), DateTime(2030, 1, 1), _schema.dayItem),
         DateTime(2025, 10, 21),
       );
       expect(
-        nextDayDate(const [], DateTime(2030, 1, 1, 15)),
+        nextDayDate(const [], DateTime(2030, 1, 1, 15), _schema.dayItem),
         DateTime(2030, 1, 1),
       );
       expect(
         nextDayDate(
           _days('## 📋 行程概要\n\n### 📆 2025/12/31（三）\n'),
           DateTime(2030),
+          _schema.dayItem,
         ),
         DateTime(2026, 1, 1),
       );
     });
 
     test('不存在的日期讀不出來', () {
-      expect(dayDateOf({'年': '2025', '月': '2', '日': '30'}), isNull);
-      expect(dayDateOf({'年': '2025', '月': '?', '日': '1'}), isNull);
+      expect(
+        dayDateOf({'年': '2025', '月': '2', '日': '30'}, _schema.dayItem),
+        isNull,
+      );
+      expect(
+        dayDateOf({'年': '2025', '月': '?', '日': '1'}, _schema.dayItem),
+        isNull,
+      );
     });
   });
 }

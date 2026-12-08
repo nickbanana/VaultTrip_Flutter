@@ -40,6 +40,7 @@ items:
     header: "### 📆 {年}/{月}/{日}（{星期幾}）"
     roles:                      # 新增，可省略；只有自訂標題（推導不出日期）才需要寫
       date: [年, 月, 日]        # 依序是年、月、日的 key
+      weekday: 星期幾           # 可省略；標題裡星期幾的 key，由日期推得
     entry_time:                 # 新增，可省略
       format: "HH:mm"           # v1 只支援這一個值（24 小時制，補零，半形冒號）
       separator: "-"            # 新增時間範圍時，開始與結束之間的字串
@@ -47,7 +48,8 @@ items:
 
 ### `roles.date`
 
-- 三個 key 依序是年、月、日，必須是標題行 `{…}` 裡的 key。`{星期幾}` 由日期推得，不設角色。
+- 三個 key 依序是年、月、日，必須是標題行 `{…}` 裡的 key，且不可重複。
+- `weekday`（可省略）指標題裡「星期幾」的 key，由日期推得；產生新單日標題時需要知道哪個 key 填星期幾。缺少時標題剛好有 `{星期幾}` 就自動採用。標題裡出現日期、星期幾以外的 key，就無法自動產生標題（`DayHeaderUnsupportedException`）。
 - `ItemRole` 目前是景點專用；單日另開一組（例如 `DayRole.date`），不混進景點的角色，避免「這個角色對哪種項目有效」的判斷散在各處。
 - 取代寫死的 `年／月／日`：`dayDateOf`、`insertDay`、月曆都改由 `DayItemView.date` 取值。`insertDay` 的「只支援年月日星期幾」限制改成「標題的 key 必須能由日期產生」，仍不支援就維持 `DayHeaderUnsupportedException`。
 

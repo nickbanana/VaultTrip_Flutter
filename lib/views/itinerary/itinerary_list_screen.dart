@@ -4,6 +4,7 @@ import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:path/path.dart' as p;
 import '../../models/parsed_notes.dart';
 import '../../providers/schema_provider.dart';
+import '../../services/schema/day_structure.dart';
 import '../../widgets/itinerary/itinerary_calendar.dart';
 import 'itinerary_detail_screen.dart';
 
@@ -60,6 +61,14 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
                 final schema = ref.watch(activeSchemaProvider);
                 if (schema == null) {
                   return const Center(child: CircularProgressIndicator());
+                }
+                if (schema.dayItem.dateKeys == null) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Text(noDayDateMessage),
+                    ),
+                  );
                 }
                 return ItineraryCalendar(
                   days: collectCalendarDays(itineraryNotes, schema),

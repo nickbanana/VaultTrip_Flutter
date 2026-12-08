@@ -47,7 +47,15 @@ items:
   # 單日項目：標題底下一律是自由文字（解析後放在「內容」）
   day_item:
     header: "### 📆 {年}/{月}/{日}（{星期幾}）"
+    # 日期角色（roles.date）與星期幾（roles.weekday）沒有寫時，標題剛好有
+    # {年}{月}{日}、{星期幾} 就自動採用；標題用別的 key 才需要寫，例如：
+    #   roles: { date: [year, month, day], weekday: w }
     fields: []
+    # 項目行首時間（例如「- 09:00-10:30 淺草寺」）新寫入時的格式；可省略，
+    # 省略就是 HH:mm 與 "-"。解析寬鬆、改既有行時沿用該行寫法，不依賴這裡。
+    entry_time:
+      format: "HH:mm"
+      separator: "-"
 
   # 景點項目：標題 + 固定順序的欄位行；其餘行視為自由文字（「內容」）
   place_item:

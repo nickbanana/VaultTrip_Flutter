@@ -145,20 +145,122 @@ class SchemaLoader {
       fields.add(FieldSchema(label: label, keys: keys, type: type, unit: unit));
     }
 
-    final roles = _roles(
-      map['roles'],
-      '$path.roles',
-      headerKeys: headerKeys,
-      fields: fields,
-      allowed: hasRoles,
-    );
+    if (hasRoles) {
+      return ItemSchema(
+        header: header,
+        headerKeys: headerKeys,
+        fields: fields,
+        roles: _roles(
+          map['roles'],
+          '$path.roles',
+          headerKeys: headerKeys,
+          fields: fields,
+        ),
+      );
+    }
 
+    final day = _dayRoles(map['roles'], '$path.roles', headerKeys);
     return ItemSchema(
       header: header,
       headerKeys: headerKeys,
       fields: fields,
-      roles: roles,
+      dateKeys: day.date,
+      weekdayKey: day.weekday,
+      entryTime: _entryTime(map['entry_time'], '$path.entry_time'),
     );
+  }
+
+  // --- 單日的角色與時間 ---
+
+  /// 單日標題沒有 `roles.date` 時，標題有這三個 key 就當作日期
+  static const _defaultDateKeys = (year: '年', month: '月', day: '日');
+  static const _defaultWeekdayKey = '星期幾';
+
+  /// 單日的角色：`date`（年、月、日三個 key）與 `weekday`（星期幾的 key）。
+  /// 沒有寫時，標題剛好有 `{年}{月}{日}`、`{星期幾}` 就自動採用（不寫入檔案）。
+  ({DayDateKeys? date, String? weekday}) _dayRoles(
+    Object? raw,
+    String path,
+    List<String> headerKeys,
+  ) {
+    DayDateKeys? date;
+    String? weekday;
+    if (raw != null) {
+      final map = _map(raw, path);
+      for (final entry in map.entries) {
+        final name = '${entry.key}';
+        final rolePath = '$path.$name';
+        switch (name) {
+          case 'date':
+            final list = _list(entry.value, rolePath);
+            if (list.length != 3) {
+              throw FormatException('$rolePath：必須剛好三個 key（年、月、日）');
+            }
+            final keys = [
+              for (var k = 0; k < 3; k++)
+                _headerKey(list[k], '$rolePath[$k]', headerKeys),
+            ];
+            if (keys.toSet().length != 3) {
+              throw FormatException('$rolePath：年、月、日的 key 不可重複');
+            }
+            date = (year: keys[0], month: keys[1], day: keys[2]);
+          case 'weekday':
+            weekday = _headerKey(entry.value, rolePath, headerKeys);
+          default:
+            throw FormatException(
+              '$rolePath：不支援的角色「$name」（目前支援：date, weekday）',
+            );
+        }
+      }
+    }
+    if (date == null &&
+        [
+          _defaultDateKeys.year,
+          _defaultDateKeys.month,
+          _defaultDateKeys.day,
+        ].every(headerKeys.contains)) {
+      date = _defaultDateKeys;
+    }
+    if (weekday == null && headerKeys.contains(_defaultWeekdayKey)) {
+      weekday = _defaultWeekdayKey;
+    }
+    if (date != null &&
+        weekday != null &&
+        {date.year, date.month, date.day}.contains(weekday)) {
+      throw FormatException('$path.weekday：「$weekday」已經是日期的 key');
+    }
+    return (date: date, weekday: weekday);
+  }
+
+  /// 角色指到的 key 必須是標題行裡的 `{key}`
+  String _headerKey(Object? raw, String path, List<String> headerKeys) {
+    final key = _keyName(raw, path);
+    if (!headerKeys.contains(key)) {
+      throw FormatException('$path：「$key」不是標題行裡的 {key}');
+    }
+    return key;
+  }
+
+  /// 項目行首時間的寫入格式；沒寫就是預設
+  EntryTimeSchema _entryTime(Object? raw, String path) {
+    if (raw == null) return EntryTimeSchema.defaults;
+    final map = _map(raw, path);
+    final format = map['format'];
+    if (format != null && format != EntryTimeSchema.supportedFormat) {
+      throw FormatException(
+        '$path.format：目前只支援「${EntryTimeSchema.supportedFormat}」',
+      );
+    }
+    final separator = map['separator'];
+    if (separator == null) return EntryTimeSchema.defaults;
+    // 不用 _string：分隔字串前後可以有空白（例如 " ~ "），不能被 trim 掉
+    if (separator is! String || separator.trim().isEmpty) {
+      throw FormatException('$path.separator：必須是非空白的文字');
+    }
+    if (RegExp(r'[\r\n\d:：]').hasMatch(separator)) {
+      throw FormatException('$path.separator：不可以包含換行、數字或冒號');
+    }
+    return EntryTimeSchema(separator: separator);
   }
 
   // --- 角色 ---
@@ -169,14 +271,7 @@ class SchemaLoader {
     String path, {
     required List<String> headerKeys,
     required List<FieldSchema> fields,
-    required bool allowed,
   }) {
-    if (!allowed) {
-      if (raw != null) {
-        throw FormatException('$path：這種項目目前沒有可用的角色');
-      }
-      return const {};
-    }
     if (raw == null) {
       throw FormatException('$path：缺少，至少要指定 name（哪個 key 是景點名稱）');
     }

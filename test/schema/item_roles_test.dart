@@ -285,13 +285,13 @@ void main() {
       expectInvalid(withReplaced('note: 備註', 'note: 地址'), '已經被角色');
     });
 
-    test('單日項目目前沒有可用的角色', () {
+    test('單日項目只支援 date、weekday 角色', () {
       expectInvalid(
         withReplaced(
           '    header: "### 📆 {年}/{月}/{日}（{星期幾}）"\n',
           '    header: "### 📆 {年}/{月}/{日}（{星期幾}）"\n    roles:\n      name: 年\n',
         ),
-        '這種項目目前沒有可用的角色',
+        '不支援的角色「name」',
       );
     });
   });

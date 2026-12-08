@@ -39,7 +39,7 @@
 
 - 保真寫回（景點、單日已完成）：解析器仍只產出 `Map`；改字串的是另有逐行定位的 patcher（`place_patcher`、`day_patcher`、`day_structure`、`section_patcher`），只換被改動的範圍，其餘字元不動，寫入前比對檔案是否被改過（設計筆記 §3、§4）。行程與景點清單的文字區塊也已涵蓋；尚未涵蓋：`schema.yml`（第 2 項）。
   - 注意：`Map` 仍在寫入路徑上，只是不用來改字串，而是用來**識別是哪一筆**。畫面上的一筆資料要對應到檔案裡哪一段，是拿解析出的 `Map` 和 patcher 重新解析的結果比對（`locateDay`、`locatePlace` 的 `mapEquals`），再加上「區塊標題＋原文＋第幾個」（`PlaceRef`、`DayRef`）。文字區塊（`SectionRef`）則直接用標題與原文，不經過 `Map`。
-- **`day_item` 補角色**（待做）：景點項目已用 `roles:` 取值，單日沒有，月曆與新增單日目前直接讀 `年`、`月`、`日` 這三個 key（`dayDateOf`）。補上角色（例如日期的年月日）後，兩處都改成靠角色取值，才算擺脫寫死的中文 key；**不必等 schema 編輯（第 2 項）**：做法是 `day_item.roles.date`（缺少時從標題的 `{年}{月}{日}` 推導，舊 `schema.yml` 不必改），與項目行首時間的 `entry_time` 設定一起做，不升 `schema_version`。設計見 [行程 schema 擴充與格式整理](docs/superpowers/specs/2026-12-08-itinerary-schema-and-migration-design.md)（草稿）。
+- **`day_item` 補角色**（已完成，第 0 步）：景點項目已用 `roles:` 取值，單日沒有，月曆與新增單日目前直接讀 `年`、`月`、`日` 這三個 key（`dayDateOf`）。補上角色（例如日期的年月日）後，兩處都改成靠角色取值，才算擺脫寫死的中文 key；**不必等 schema 編輯（第 2 項）**：做法是 `day_item.roles.date`（缺少時從標題的 `{年}{月}{日}` 推導，舊 `schema.yml` 不必改），與項目行首時間的 `entry_time` 設定一起做，不升 `schema_version`。載入器支援 `day_item.roles.date`、`roles.weekday` 與 `entry_time`；月曆、首頁與新增／刪除單日改由角色取值（`DayItemView.date`），已用英文 key 的 schema 驗證；沒有日期角色時月曆與新增單日停用並說明。`entry_time` 目前只是載入並保存設定，尚無功能使用它（等時間資料層）。設計見 [行程 schema 擴充與格式整理](docs/superpowers/specs/2026-12-08-itinerary-schema-and-migration-design.md)（文字整理部分仍為草稿）。
 - **定位改靠 source span**（待做）：解析時保留每個項目在原文的位置，讓畫面上的一筆資料直接對應到檔案位置，不再靠比對 `Map`。做完之後，解析器輸出是 `Map` 還是別的形狀都不影響寫入；`Map` 換不換成型別化的類別，到時只剩型別安全的考量，不再是功能的阻礙。
 - 依 schema 產生新項目的文字，格式永遠與 schema 一致（新增景點、新增單日已完成；取代原本「模板反向渲染」的構想）。
 - 以 block／表單式 UI 編輯，不做全文 WYSIWYG（設計筆記 §4「雙層」模型）。

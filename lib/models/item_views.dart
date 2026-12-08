@@ -74,4 +74,21 @@ class DayItemView {
 
   /// 日期標題底下的自由文字
   String? get content => data[SchemaParser.itemContentKey] as String?;
+
+  /// 由日期角色（schema 的 `roles.date`，或標題的 `{年}{月}{日}`）解析出的日期；
+  /// 沒有日期角色、缺漏或不是合法日期（例如 2/30）時為 null。
+  DateTime? get date {
+    final keys = schema.dateKeys;
+    if (keys == null) return null;
+    int? number(String key) => int.tryParse('${data[key] ?? ''}'.trim());
+    final year = number(keys.year);
+    final month = number(keys.month);
+    final day = number(keys.day);
+    if (year == null || month == null || day == null) return null;
+    final date = DateTime(year, month, day);
+    // DateTime 會把 2/30 進位成 3/2；進位過就當讀不出來
+    return date.year == year && date.month == month && date.day == day
+        ? date
+        : null;
+  }
 }

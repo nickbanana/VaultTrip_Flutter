@@ -302,9 +302,15 @@ class ItineraryDetailScreen extends ConsumerWidget {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    if (schema.dayItem.dateKeys == null) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text(noDayDateMessage)));
+      return;
+    }
     final date = await showDatePicker(
       context: context,
-      initialDate: nextDayDate(items, DateTime.now()),
+      initialDate: nextDayDate(items, DateTime.now(), schema.dayItem),
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
       helpText: '新增哪一天？',

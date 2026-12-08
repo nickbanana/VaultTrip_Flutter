@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../../models/item_views.dart';
 import '../../models/vault_schema.dart';
 import 'day_patcher.dart';
 import 'line_patterns.dart';
@@ -12,7 +13,7 @@ class DayExistsException implements Exception {
   String toString() => '已經有這一天';
 }
 
-/// 單日標題含 `{年}{月}{日}{星期幾}` 以外的欄位，無法自動產生
+/// 單日標題含日期、星期幾以外的欄位，或沒有日期欄位，無法自動產生
 class DayHeaderUnsupportedException implements Exception {
   const DayHeaderUnsupportedException();
 
@@ -29,27 +30,26 @@ class DaySectionNotFoundException implements Exception {
   String toString() => '找不到「$heading」區塊';
 }
 
-const _supportedKeys = {'年', '月', '日', '星期幾'};
+/// 單日標題沒有日期欄位時的說明
+const noDayDateMessage =
+    '單日標題沒有年月日欄位，無法使用月曆與新增單日。可在 schema.yml 的 day_item.roles.date 指定';
+
 const _weekdays = '一二三四五六日';
 
-/// 單日資料（解析結果）裡的日期；年月日有任何一個讀不出來回傳 null
-DateTime? dayDateOf(Map<String, dynamic> data) {
-  final year = int.tryParse('${data['年'] ?? ''}'.trim());
-  final month = int.tryParse('${data['月'] ?? ''}'.trim());
-  final day = int.tryParse('${data['日'] ?? ''}'.trim());
-  if (year == null || month == null || day == null) return null;
-  final date = DateTime(year, month, day);
-  // DateTime 會把 2/30 進位成 3/2；進位過就當讀不出來
-  return date.year == year && date.month == month && date.day == day
-      ? date
-      : null;
-}
+/// 單日資料（解析結果）裡的日期，依 [dayItem] 的日期角色取值；
+/// 沒有日期角色、年月日有任何一個讀不出來回傳 null
+DateTime? dayDateOf(Map<String, dynamic> data, ItemSchema dayItem) =>
+    DayItemView(dayItem, data).date;
 
 /// 新增一天時日期選擇器的預設值：已有日期中最晚的下一天，沒有就是 [today]
-DateTime nextDayDate(Iterable<Map<String, dynamic>> days, DateTime today) {
+DateTime nextDayDate(
+  Iterable<Map<String, dynamic>> days,
+  DateTime today,
+  ItemSchema dayItem,
+) {
   DateTime? latest;
   for (final data in days) {
-    final date = dayDateOf(data);
+    final date = dayDateOf(data, dayItem);
     if (date != null && (latest == null || date.isAfter(latest))) {
       latest = date;
     }
@@ -68,12 +68,20 @@ String insertDay({
   required VaultSchema schema,
   required DateTime date,
 }) {
-  final header = schema.dayItem.header;
+  final dayItem = schema.dayItem;
+  final header = dayItem.header;
+  final dateKeys = dayItem.dateKeys;
+  if (dateKeys == null) throw const DayHeaderUnsupportedException();
+  final supportedKeys = {
+    dateKeys.year,
+    dateKeys.month,
+    dateKeys.day,
+    ?dayItem.weekdayKey,
+  };
   final keys = [
     for (final m in placeholderPattern.allMatches(header)) m.group(1)!.trim(),
   ];
-  if (keys.any((key) => !_supportedKeys.contains(key)) ||
-      !{'年', '月', '日'}.every(keys.contains)) {
+  if (keys.any((key) => !supportedKeys.contains(key))) {
     throw const DayHeaderUnsupportedException();
   }
   final heading = schema.itinerary.sections
@@ -87,11 +95,13 @@ String insertDay({
     for (final b in findDayBlocks(content, schema))
       if (b.section == heading) b,
   ];
-  final dated = [for (final b in blocks) (block: b, date: dayDateOf(b.data))];
+  final dated = [
+    for (final b in blocks) (block: b, date: dayDateOf(b.data, dayItem)),
+  ];
   if (dated.any((d) => d.date == date)) throw const DayExistsException();
 
   final nl = content.contains('\r\n') ? '\r\n' : '\n';
-  final title = _headerFor(header, date, blocks);
+  final title = _headerFor(dayItem, dateKeys, date, blocks);
   final gap = nl * (_commonGap(content, blocks) + 1);
 
   DayBlock? anchor;
@@ -149,7 +159,7 @@ DayRef? dayRefForDate({
   required DateTime date,
 }) {
   for (final block in findDayBlocks(content, schema)) {
-    if (dayDateOf(block.data) == date) {
+    if (dayDateOf(block.data, schema.dayItem) == date) {
       return DayRef(section: block.section, raw: block.raw, occurrence: 0);
     }
   }
@@ -172,11 +182,16 @@ int _commonGap(String content, List<DayBlock> blocks) {
       .reduce(math.min);
 }
 
-String _headerFor(String header, DateTime date, List<DayBlock> blocks) {
+String _headerFor(
+  ItemSchema dayItem,
+  DayDateKeys keys,
+  DateTime date,
+  List<DayBlock> blocks,
+) {
   final values = [
     for (final b in blocks) ...[
-      '${b.data['月'] ?? ''}'.trim(),
-      '${b.data['日'] ?? ''}'.trim(),
+      '${b.data[keys.month] ?? ''}'.trim(),
+      '${b.data[keys.day] ?? ''}'.trim(),
     ],
   ];
   // 有補零就補零；全是一位數就不補；看不出來時（全是兩位數）補零
@@ -184,17 +199,12 @@ String _headerFor(String header, DateTime date, List<DayBlock> blocks) {
       values.any((v) => v.length > 1 && v.startsWith('0')) ||
       !values.any((v) => v.length == 1);
   String two(int n) => pad ? n.toString().padLeft(2, '0') : '$n';
-  return header.replaceAllMapped(placeholderPattern, (m) {
-    switch (m.group(1)!.trim()) {
-      case '年':
-        return '${date.year}';
-      case '月':
-        return two(date.month);
-      case '日':
-        return two(date.day);
-      default:
-        return _weekdays[date.weekday - 1];
-    }
+  return dayItem.header.replaceAllMapped(placeholderPattern, (m) {
+    final key = m.group(1)!.trim();
+    if (key == keys.year) return '${date.year}';
+    if (key == keys.month) return two(date.month);
+    if (key == keys.day) return two(date.day);
+    return _weekdays[date.weekday - 1];
   });
 }
 
