@@ -141,13 +141,7 @@ DayBlock? resolveDay(String content, VaultSchema schema, DayRef ref) =>
         .firstOrNull;
 
 /// 標題行之後的內容（換行一律當作 `\n`，去掉結尾空行），給編輯框當初始文字
-String dayBodyOf(DayBlock block) {
-  final lines = block.raw.split('\n');
-  return _trimTrailingBlankLines([
-    for (final line in lines.skip(1))
-      line.endsWith('\r') ? line.substring(0, line.length - 1) : line,
-  ]).join('\n');
-}
+String dayBodyOf(DayBlock block) => bodyAfterHeader(block.raw);
 
 /// 把 [ref] 指的單日段落標題行之後的內容換成 [body]，其餘字元不動。
 ///
@@ -161,24 +155,50 @@ String updateDayBody({
 }) {
   final block = resolveDay(content, schema, ref);
   if (block == null) throw const DayNotFoundException();
+  return replaceBodyAfterHeader(
+    content: content,
+    start: block.start,
+    end: block.end,
+    raw: block.raw,
+    body: body,
+  );
+}
 
+/// [raw]（標題行加內容，不含結尾空行）裡標題行之後的內容；
+/// 換行一律當作 `\n`，去掉結尾空行
+String bodyAfterHeader(String raw) {
+  final lines = raw.split('\n');
+  return _trimTrailingBlankLines([
+    for (final line in lines.skip(1))
+      line.endsWith('\r') ? line.substring(0, line.length - 1) : line,
+  ]).join('\n');
+}
+
+/// 把 `content[start, end)`（原文是 [raw]）裡標題行之後的內容換成 [body]，其餘字元不動。
+///
+/// 沿用原檔換行字元；[body] 結尾的空行會去掉，空白的 [body] 表示只留標題行；
+/// 原本完全沒有內容時，標題行與第一行內容之間補一個空行（與範例檔一致）。
+String replaceBodyAfterHeader({
+  required String content,
+  required int start,
+  required int end,
+  required String raw,
+  required String body,
+}) {
   final nl = content.contains('\r\n') ? '\r\n' : '\n';
-  final firstBreak = block.raw.indexOf('\n');
-  final headerEnd = firstBreak == -1 ? block.raw.length : firstBreak;
-  final header = block.raw.substring(
+  final firstBreak = raw.indexOf('\n');
+  final headerEnd = firstBreak == -1 ? raw.length : firstBreak;
+  final header = raw.substring(
     0,
-    headerEnd > 0 && block.raw[headerEnd - 1] == '\r'
-        ? headerEnd - 1
-        : headerEnd,
+    headerEnd > 0 && raw[headerEnd - 1] == '\r' ? headerEnd - 1 : headerEnd,
   );
   final lines = _trimTrailingBlankLines(
     body.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n'),
   );
-  // 原本完全沒有內容：標題行與內容之間補一個空行（與範例檔一致）
   final hadBody = firstBreak != -1;
   final gap = !hadBody && lines.isNotEmpty && lines.first.trim().isNotEmpty;
   final replaced = [header, if (gap) '', ...lines].join(nl);
-  return content.replaceRange(block.start, block.end, replaced);
+  return content.replaceRange(start, end, replaced);
 }
 
 List<String> _trimTrailingBlankLines(List<String> lines) {

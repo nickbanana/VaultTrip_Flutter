@@ -8,8 +8,12 @@ import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/itinerary/place_reference.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
+import 'package:vault_trip/services/schema/section_patcher.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/widgets/itinerary/place_picker_sheet.dart';
+
+/// 文字區塊無法定位時的說明（標題或內容已被改過）
+const sectionNotEditableMessage = '這個區塊無法在此修改：內容已變更。請回行程頁下拉重新整理，或到 Obsidian 修改';
 
 /// 單日無法定位時的說明（內容已被改過）
 const dayNotEditableMessage = '這一天無法在此修改：內容已變更。請回行程頁下拉重新整理，或到 Obsidian 修改';
@@ -23,10 +27,14 @@ class EditDayScreen extends ConsumerStatefulWidget {
   /// 行程筆記的路徑（相對於旅途資料夾）
   final String filePath;
 
-  /// 單日標題，例如 `### 📆 2025/10/18（六）`
+  /// 單日標題，例如 `### 📆 2025/10/18（六）`；文字區塊則是區塊標題
   final String title;
 
-  final DayRef day;
+  /// 要編輯的單日；與 [section] 二選一
+  final DayRef? day;
+
+  /// 要編輯的文字區塊（行程的航班、交通…）；與 [day] 二選一
+  final SectionRef? section;
 
   /// 標題行之後的現有內容
   final String initialBody;
@@ -35,9 +43,18 @@ class EditDayScreen extends ConsumerStatefulWidget {
     super.key,
     required this.filePath,
     required this.title,
-    required this.day,
+    required DayRef this.day,
     required this.initialBody,
-  });
+  }) : section = null;
+
+  /// 編輯單日以外的文字區塊
+  const EditDayScreen.section({
+    super.key,
+    required this.filePath,
+    required this.title,
+    required SectionRef this.section,
+    required this.initialBody,
+  }) : day = null;
 
   @override
   ConsumerState<EditDayScreen> createState() => _EditDayScreenState();
@@ -178,13 +195,25 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
     setState(() => _saving = true);
     try {
       final notes = ref.read(parsedNotesProvider.notifier);
-      await editDayBody(
-        storage: await ref.read(vaultStorageProvider.future),
-        path: widget.filePath,
-        schema: schema,
-        ref: widget.day,
-        body: _text,
-      );
+      final storage = await ref.read(vaultStorageProvider.future);
+      final section = widget.section;
+      if (section != null) {
+        await editSectionBody(
+          storage: storage,
+          path: widget.filePath,
+          schema: schema,
+          ref: section,
+          body: _text,
+        );
+      } else {
+        await editDayBody(
+          storage: storage,
+          path: widget.filePath,
+          schema: schema,
+          ref: widget.day!,
+          body: _text,
+        );
+      }
       // 已經寫入成功；重新載入失敗不算儲存失敗（行程頁可以下拉重整）
       try {
         await notes.updateNotes();
@@ -195,6 +224,8 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
       Navigator.of(context).pop(true);
     } on DayNotFoundException {
       if (mounted) _showMessage(dayNotEditableMessage);
+    } on SectionNotFoundException {
+      if (mounted) _showMessage(sectionNotEditableMessage);
     } on VaultEditConflict {
       if (mounted) _showMessage('檔案剛被修改，請再試一次');
     } catch (e) {

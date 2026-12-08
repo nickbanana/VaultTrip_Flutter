@@ -4,6 +4,7 @@ import '../schema/day_structure.dart';
 import '../schema/place_inserter.dart';
 import '../schema/place_locator.dart';
 import '../schema/place_patcher.dart';
+import '../schema/section_patcher.dart';
 import 'vault_storage.dart';
 
 /// 讀取之後、寫入之前，檔案被別的程式（例如同步工具）改過
@@ -127,4 +128,18 @@ Future<void> removeDay({
   storage,
   path,
   (content) => deleteDay(content: content, schema: schema, ref: ref),
+);
+
+/// 把 [ref] 指的文字區塊標題之後的內容換成 [body]，見 [updateSectionBody]
+Future<void> editSectionBody({
+  required VaultStorage storage,
+  required String path,
+  required VaultSchema schema,
+  required SectionRef ref,
+  required String body,
+}) => _editFile(
+  storage,
+  path,
+  (content) =>
+      updateSectionBody(content: content, schema: schema, ref: ref, body: body),
 );

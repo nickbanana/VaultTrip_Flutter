@@ -9,6 +9,7 @@ import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/day_structure.dart';
+import 'package:vault_trip/services/schema/section_patcher.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
@@ -46,12 +47,24 @@ class ItineraryDetailScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 區塊標題 (H2)
-                  Text(
-                    key,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                  // 區塊標題 (H2)；文字區塊（沒有單日項目）可以編輯
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          key,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      if (value is String)
+                        IconButton(
+                          tooltip: '編輯 $key',
+                          icon: const Icon(Icons.edit_outlined),
+                          onPressed: () =>
+                              _editSection(context, ref, current, key),
+                        ),
+                    ],
                   ),
                   const Divider(height: 24),
 
@@ -248,6 +261,55 @@ class ItineraryDetailScreen extends ConsumerWidget {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text('無法讀取：$e')));
+    }
+  }
+
+  /// 在最新的檔案內容裡定位這個文字區塊，找到才開啟編輯畫面。
+  /// 同名區塊出現多次時解析結果是合併的，無法單獨編輯。
+  Future<void> _editSection(
+    BuildContext context,
+    WidgetRef ref,
+    ItineraryNote current,
+    String heading,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    void say(String message) => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+    try {
+      final schema = ref.read(activeSchemaProvider);
+      if (schema == null) return;
+      final storage = await ref.read(vaultStorageProvider.future);
+      final content = await storage.readString(current.filePath);
+      if (countSections(content, schema, heading) > 1) {
+        say('這個區塊在檔案裡出現多次，請到 Obsidian 修改');
+        return;
+      }
+      final section = locateSection(
+        content: content,
+        schema: schema,
+        heading: heading,
+      );
+      final block = section == null
+          ? null
+          : resolveSection(content, schema, section);
+      if (section == null || block == null) {
+        say(sectionNotEditableMessage);
+        return;
+      }
+      await navigator.push<bool>(
+        MaterialPageRoute(
+          builder: (_) => EditDayScreen.section(
+            filePath: current.filePath,
+            title: heading,
+            section: section,
+            initialBody: sectionBodyOf(block),
+          ),
+        ),
+      );
+    } catch (e) {
+      say('無法讀取：$e');
     }
   }
 

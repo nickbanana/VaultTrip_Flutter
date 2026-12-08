@@ -1,6 +1,6 @@
 # 編輯行程的其他區塊
 
-> 狀態：草稿，待確認。建立在 [單日 block 編輯](2026-12-07-itinerary-day-blocks-design.md)（編輯一段文字）與 [新增與刪除單日](2026-12-08-itinerary-day-add-delete-design.md)（定位與寫回的作法）之上；背景見 [設計筆記](../../design-notes/editor-and-standalone.md) §4。
+> 狀態：已實作。建立在 [單日 block 編輯](2026-12-07-itinerary-day-blocks-design.md)（編輯一段文字）與 [新增與刪除單日](2026-12-08-itinerary-day-add-delete-design.md)（定位與寫回的作法）之上；背景見 [設計筆記](../../design-notes/editor-and-standalone.md) §4。
 
 ## 目的
 
@@ -65,11 +65,18 @@
 - 編輯畫面沿用 `EditDayScreen` 的全部行為：block 清單、新增項目、縮排、上下移、刪除、景點引用、顯示原文、儲存／放棄／衝突處理。畫面標題改顯示區塊名稱。
 - 儲存後回到行程頁，顯示最新內容。
 
-## 實作方向（細節留給實作）
+## 實作方向
 
 - 新增純函式：找出區塊（`findTextSections`）、取內容、`updateSectionBody`，與 `day_patcher.dart` 同一組合，共用空行與換行的處理，避免重複。
 - 編輯畫面把「怎麼存」抽成目標：單日目標與區塊目標各自提供標題、初始內容、寫入函式；畫面本身不再依賴 `DayRef`。
 - `place_editor.dart` 加 `editSectionBody`，與 `editDayBody` 並列。
+
+## 實作備註
+
+- 純函式在 `lib/services/schema/section_patcher.dart`（`findTextSections`、`locateSection`、`countSections`、`updateSectionBody`）；單日與區塊共用 `day_patcher.dart` 的 `bodyAfterHeader`、`replaceBodyAfterHeader`（空行、換行與「原本沒有內容時補空行」的處理只有一份）。
+- 寫入走 `editSectionBody`（`place_editor.dart`）。
+- 編輯畫面沿用 `EditDayScreen`，新增 `EditDayScreen.section` 建構子，單日與區塊二選一；找不到區塊的提示是 `sectionNotEditableMessage`。
+- 行程頁在值是文字的區塊卡片標題列顯示編輯鈕（提示「編輯 ＋區塊標題」）；同名區塊出現多次時改顯示提示、不開編輯畫面。
 
 ## 驗收
 

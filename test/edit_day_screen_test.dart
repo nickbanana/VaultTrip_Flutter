@@ -11,7 +11,7 @@ import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart'
-    show dayNotEditableMessage;
+    show dayNotEditableMessage, sectionNotEditableMessage;
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 
 class _FakeSettings extends SettingsNotifier {
@@ -295,5 +295,48 @@ void main() {
 
     expect(trip.readAsStringSync(), changed);
     expect(find.text(dayNotEditableMessage), findsOneWidget);
+  });
+  const withNotes =
+      '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- 早餐\n\n## 📎 備註\n- 擁擠\n';
+
+  testWidgets('編輯其他區塊：改備註、只動該區塊', (tester) async {
+    await openDetail(tester, content: withNotes);
+    await tester.tap(find.byTooltip('編輯 📎 備註'));
+    await waitFor(tester, find.byTooltip('儲存'));
+
+    final field = find.byType(TextField);
+    expect(tester.widget<TextField>(field).controller!.text, '擁擠');
+    await tester.enterText(field, '擁擠，注意財物');
+    await tester.pump();
+    await saveAndWait(tester);
+
+    expect(trip.readAsStringSync(), withNotes.replaceFirst('擁擠', '擁擠，注意財物'));
+    expect(find.textContaining('注意財物'), findsOneWidget);
+  });
+
+  testWidgets('編輯其他區塊：行程概要不是文字區塊，沒有區塊編輯鈕', (tester) async {
+    await openDetail(tester, content: withNotes);
+    expect(find.byTooltip('編輯 📋 行程概要'), findsNothing);
+    expect(find.byTooltip('編輯 📎 備註'), findsOneWidget);
+  });
+
+  testWidgets('編輯其他區塊：同名區塊出現多次時不開編輯畫面', (tester) async {
+    final twin = '$withNotes\n## 📎 備註\n- 乙\n';
+    await openDetail(tester, content: twin);
+    await tester.tap(find.byTooltip('編輯 📎 備註'));
+    await settle(tester);
+    expect(find.text('這個區塊在檔案裡出現多次，請到 Obsidian 修改'), findsOneWidget);
+    expect(find.byTooltip('儲存'), findsNothing);
+    expect(trip.readAsStringSync(), twin);
+  });
+
+  testWidgets('編輯其他區塊：開啟前內容被改過，提示並不開編輯畫面', (tester) async {
+    await openDetail(tester, content: withNotes);
+    // 區塊標題被別處改掉
+    trip.writeAsStringSync(withNotes.replaceFirst('📎 備註', '📎 別的'));
+    await tester.tap(find.byTooltip('編輯 📎 備註'));
+    await settle(tester);
+    expect(find.text(sectionNotEditableMessage), findsOneWidget);
+    expect(find.byTooltip('儲存'), findsNothing);
   });
 }
