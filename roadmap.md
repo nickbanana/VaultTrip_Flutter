@@ -88,7 +88,7 @@
 - 路徑安排。
 - 預算、預約欄位在編輯 UI 的呈現。
 - 遠期項目（多旅途管理、景點拆單檔、匯出 KML／CSV、衝突偵測、上架）見設計筆記 §12。
-- 行程月曆的 weekly／daily 檢視（GitHub issue #1 的 advanced）；需要行程資料先有「小時」的粒度。月曆目前讀單日標題固定的 `年`、`月`、`日` key，之後可改由 schema 指定日期角色。
+- 行程月曆的 weekly／daily 檢視（GitHub issue #1 的 advanced）；需要行程資料先有「小時」的粒度。月曆目前讀單日標題固定的 `年`、`月`、`日` key，之後可改由 schema 指定日期角色。資料層的設計見 [行程項目的時間](docs/superpowers/specs/2026-12-08-itinerary-time-model-design.md)（行首 `HH:mm-HH:mm` 前綴，草稿）。
 
 ## Backlog
 
