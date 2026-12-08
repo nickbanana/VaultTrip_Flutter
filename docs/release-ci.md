@@ -52,10 +52,15 @@
 
 ## 發布步驟
 
-1. 改 `pubspec.yaml` 的 `version`（`x.y.z+N`，`+N` 必須比上次大），commit 並合併到 `master`。
-2. 在 GitHub 以 `master` 的該 commit 建 tag `vx.y.z`（要與 `version` 的前半段一致），也可以手動觸發 `Release (Play internal)`。
-3. `release.yml` 依序做：檢查 secrets、檢查版本與 tag、`dart format` 檢查、`flutter analyze`、`flutter test`、還原簽章、`flutter build appbundle --release`、上傳到 internal 軌道。
-4. 要推到 production，在 Play Console 手動晉升。
+1. **更新文件**（跟程式碼同一個分支、發布前完成）：
+   - `README.md`：「目前功能」加上這版新增或改變的功能；有新的開發規則也寫在這裡或 `CLAUDE.md`。
+   - `roadmap.md`：做完的項目移到「已完成」，剩餘項目與順序依現況調整。
+   - `docs/superpowers/specs/` 與 `docs/design-notes/`：對應的設計文件補上實際做法；實機驗證過的事，把「尚未驗證」改成結果。
+   - 流程本身有變（CI、發布方式、secrets）時，更新這份 `docs/release-ci.md`。
+2. 改 `pubspec.yaml` 的 `version`（`x.y.z+N`，`+N` 必須比上次大），commit 並合併到 `master`（文件與版本要在同一次合併，tag 之後才改的文件不會跟著這版）。
+3. 在 GitHub 以 `master` 的該 commit 建 tag `vx.y.z`（要與 `version` 的前半段一致），也可以手動觸發 `Release (Play internal)`。
+4. `release.yml` 依序做：檢查 secrets、檢查版本與 tag、`dart format` 檢查、`flutter analyze`、`flutter test`、還原簽章、`flutter build appbundle --release`、上傳到 internal 軌道。
+5. 要推到 production，在 Play Console 手動晉升。
 
 一般 CI（`ci.yml`）在每次 push／PR 執行 `dart format` 檢查、`flutter analyze`、`flutter test`。
 
