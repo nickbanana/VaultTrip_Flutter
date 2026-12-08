@@ -17,7 +17,7 @@
 - 新增景點：在景點清單頁把景點加進既有區塊，只插入不改既有文字，寫入前比對檔案是否被改過。
 - Google 地圖分享匯入：解析分享連結取名稱與座標、依距離選清單、沿用新增景點表單；地圖ID 與地址留空（要用 Places API 查地圖ID 之後再說）。
 
-- Tabelog 分享匯入：分享文字取店名與網址，下載店家頁面（只限 `tabelog.com` 網域）從 JSON-LD 的 `GeoCoordinates` 取座標；抓不到時照樣進表單並提示手動補座標。設計見 [分享匯入](docs/superpowers/specs/2026-12-03-share-import-design.md)。
+- Tabelog 分享匯入：分享文字取店名與網址，下載店家頁面（只限 `tabelog.com` 網域）從 JSON-LD 的 `GeoCoordinates` 取座標；抓不到時（例如離線）照樣進表單並提示手動補座標；已在實機驗證。設計見 [分享匯入](docs/superpowers/specs/2026-12-03-share-import-design.md)。
 - 編輯既有景點：在景點詳情頁修改欄位、在同一份清單內換區塊、刪除；只改有變動的行，寫入前比對檔案是否被改過。
 
 ## 1. 手機端獨立編輯／新增（優先）

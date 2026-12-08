@@ -74,11 +74,11 @@
 分享文字是「店名＋換行＋網址」（如 `網元料理 德造丸 本店\nhttps://tabelog.com/tw/…/22000227/`）。網址本身不含座標，所以要下載店家頁面。這與 Google 地圖「只讀轉址、不下載頁面」的原則不同，因此範圍收得更窄。
 
 - **名稱：** 取自網址前面的文字，去掉換行與開頭的 `#`；沒有則留空。
-- **座標：** 店家頁面 JSON-LD 的 `"GeoCoordinates"`（`latitude`、`longitude`），超出範圍視為沒有。已用實際頁面驗證（桌面版）。
-- **下載限制：** 只接受 `https` 的 `tabelog.com`、`www.tabelog.com`、`s.tabelog.com`（轉址每一步都檢查，最多 3 次）；只讀前 2 MB；10 秒逾時。App 使用 Android Chrome 的 User-Agent，預設的會被擋；手機版頁面（`s.tabelog.com`）是否也有 `GeoCoordinates` 尚未驗證。
+- **座標：** 店家頁面 JSON-LD 的 `"GeoCoordinates"`（`latitude`、`longitude`），超出範圍視為沒有。已用實際頁面驗證。
+- **下載限制：** 只接受 `https` 的 `tabelog.com`、`www.tabelog.com`、`s.tabelog.com`（轉址每一步都檢查，最多 3 次）；只讀前 2 MB；10 秒逾時。App 使用 Android Chrome 的 User-Agent，預設的會被擋；該 User-Agent 會被轉址到 `s.tabelog.com`，實機上仍取得到座標。
 - **流程：** 與 Google 地圖相同（解析中 → 選清單 → 表單），網址欄放分享的網址。
 - **失敗：** 抓不到頁面或認不出座標時，照樣進表單，名稱與網址已填，提示手動補座標。
-- **驗收：** 解析與座標以單元測試與畫面測試涵蓋；實機（含飛航模式）尚未驗證。
+- **驗收：** 解析與座標以單元測試與畫面測試涵蓋。實機已驗證：分享文字含店名與 `https://tabelog.com/...` 網址；連網時取得座標；飛航模式下取不到座標，進表單並提示手動補上。冷啟動與背景接收未特別驗證。
 
 ## 不做
 
