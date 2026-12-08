@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../../models/vault_schema.dart';
+import 'day_time.dart';
+
 /// block 的種類：一行 bullet 項目，或看不懂、原樣保留的原文
 enum DayBlockKind { item, raw }
 
@@ -43,9 +46,21 @@ class DayBodyBlock {
   /// 項目 bullet 之後的文字；原文 block 為空字串
   String get text => isItem ? _parts.group(3)! : '';
 
-  /// 項目整行就是一個 wikilink 時，`[[` 與 `]]` 之間的文字；否則 null
+  EntryTime? get _entryTime => isItem ? parseEntryTime(text) : null;
+
+  /// 項目行首的時間（`- 09:00-10:30 內容`）；沒有時間、或不是項目時為 null。
+  /// 只認行首：句子中間的時間不算。
+  TimeRange? get time => _entryTime?.range;
+
+  /// 去掉行首時間與其後空白之後的文字；沒有時間時等於 [text]（原文 block 為空字串）
+  String get body {
+    final entry = _entryTime;
+    return entry == null ? text : text.substring(entry.bodyStart);
+  }
+
+  /// 項目整行（不含行首時間）就是一個 wikilink 時，`[[` 與 `]]` 之間的文字；否則 null
   String? get wholeWikilink =>
-      isItem ? _wholeWikilink.firstMatch(text.trim())?.group(1) : null;
+      isItem ? _wholeWikilink.firstMatch(body.trim())?.group(1) : null;
 
   DayBodyBlock _copy({List<String>? lines, List<String>? gap}) =>
       DayBodyBlock._(
@@ -156,6 +171,44 @@ class DayBody {
     return _with([
       for (final (i, b) in blocks.indexed)
         i == index ? b._copy(lines: ['${b.indent}${b.marker}$clean']) : b,
+    ]);
+  }
+
+  /// 設定或清除項目行首的時間（[time] 為 null 就清除）。
+  ///
+  /// 只動行首那一段，縮排、bullet、內容、行尾空白逐字不變：
+  /// - 原本有時間：沿用該行的冒號、補零、分隔寫法（原本沒有結束時間、現在加上時，
+  ///   分隔用 [entryTime] 的）。
+  /// - 原本沒有時間：用 [entryTime] 的格式，補零、半形冒號。
+  /// 值與現有相同（寫法不同也算相同）時回傳同一個 [DayBody]。
+  DayBody setTime(
+    int index,
+    TimeRange? time, {
+    EntryTimeSchema entryTime = EntryTimeSchema.defaults,
+  }) {
+    final block = blocks[index];
+    assert(block.isItem);
+    final current = parseEntryTime(block.text);
+    if (current?.range == time) return this;
+
+    final String text;
+    if (time == null) {
+      text = block.body;
+    } else if (current != null) {
+      final written = formatTimeRange(
+        time,
+        pad: current.pad ?? true,
+        colon: current.colon,
+        separator: current.separator ?? entryTime.separator,
+      );
+      text = '$written${block.text.substring(current.timeEnd)}';
+    } else {
+      final written = formatTimeRange(time, separator: entryTime.separator);
+      text = block.text.isEmpty ? written : '$written ${block.text}';
+    }
+    return _with([
+      for (final (i, b) in blocks.indexed)
+        i == index ? b._copy(lines: ['${b.indent}${b.marker}$text']) : b,
     ]);
   }
 
@@ -297,5 +350,98 @@ class DayBody {
             ? b._copy(lines: ['${change(b.indent)}${b.marker}${b.text}'])
             : b,
     ]);
+  }
+
+  // 時間：排序與重疊檢查只看最上層的單位（項目連同子項目、或原文 block）
+
+  /// 最上層單位的範圍 `[start, end)`，依 block 順序；有行首時間的才附 [TimeRange]
+  List<({int start, int end, TimeRange? time})> _units() {
+    final units = <({int start, int end, TimeRange? time})>[];
+    var i = 0;
+    while (i < blocks.length) {
+      final end = unitEnd(i);
+      final top = blocks[i].isItem && depthOf(i) == 0;
+      units.add((start: i, end: end, time: top ? blocks[i].time : null));
+      i = end;
+    }
+    return units;
+  }
+
+  /// 有時間的單位，依開始時間排序後的順序（相同開始時間維持原本順序）
+  List<int> _timedOrder(List<({int start, int end, TimeRange? time})> units) {
+    final timed = [
+      for (final (k, u) in units.indexed)
+        if (u.time != null) k,
+    ];
+    return [...timed]..sort((a, b) {
+      final byStart = units[a].time!.start.compareTo(units[b].time!.start);
+      return byStart != 0 ? byStart : a.compareTo(b);
+    });
+  }
+
+  /// 有時間的項目是否已依開始時間排好
+  bool isSortedByTime() {
+    final units = _units();
+    final order = _timedOrder(units);
+    final timed = [
+      for (final (k, u) in units.indexed)
+        if (u.time != null) k,
+    ];
+    return listEquals(order, timed);
+  }
+
+  /// 有時間的最上層項目（連同子項目）依開始時間排序。
+  ///
+  /// 有時間的單位只在「原本有時間的單位所佔的位置」之間互換；沒有時間的項目與原文
+  /// block 不動。單位之間的空行留在原位置，版面形狀不變。已排好時回傳同一個 [DayBody]。
+  DayBody sortByTime() {
+    final units = _units();
+    final order = _timedOrder(units);
+    final slots = [
+      for (final (k, u) in units.indexed)
+        if (u.time != null) k,
+    ];
+    if (listEquals(order, slots)) return this;
+
+    final placed = {for (final (n, slot) in slots.indexed) slot: order[n]};
+    final result = <DayBodyBlock>[];
+    for (final (k, slot) in units.indexed) {
+      final source = units[placed[k] ?? k];
+      final chunk = blocks.sublist(source.start, source.end);
+      if (placed[k] != null) {
+        // 空行跟著位置：換進來的單位，結尾接這個位置原本的空行
+        chunk[chunk.length - 1] = chunk.last._copy(
+          gap: blocks[slot.end - 1].gap,
+        );
+      }
+      result.addAll(chunk);
+    }
+    return _with(result);
+  }
+
+  /// 時間範圍重疊的最上層項目，每一組是兩個 block 的 index（小的在前），依 block 順序。
+  ///
+  /// 只比較有開始與結束時間的項目；區間是 `[開始, 結束)`，頭尾相接不算重疊；
+  /// 跨午夜與時長為 0 的項目略過。
+  List<(int, int)> findOverlaps() {
+    final ranged = [
+      for (final u in _units())
+        if (u.time != null &&
+            u.time!.end != null &&
+            !u.time!.crossesMidnight &&
+            u.time!.end != u.time!.start)
+          (index: u.start, time: u.time!),
+    ];
+    final overlaps = <(int, int)>[];
+    for (var i = 0; i < ranged.length; i++) {
+      for (var j = i + 1; j < ranged.length; j++) {
+        final a = ranged[i].time;
+        final b = ranged[j].time;
+        if (a.start < b.end! && b.start < a.end!) {
+          overlaps.add((ranged[i].index, ranged[j].index));
+        }
+      }
+    }
+    return overlaps;
   }
 }

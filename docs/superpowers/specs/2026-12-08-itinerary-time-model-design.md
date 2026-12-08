@@ -1,6 +1,6 @@
 # 行程項目的時間（資料層）
 
-> 狀態：草稿，尚未實作。schema 與「格式整理」另見 [行程 schema 擴充與格式整理](2026-12-08-itinerary-schema-and-migration-design.md)；這份的預設寫法由那邊的 `entry_time` 提供；兩者一起做，其中批次的「文字整理」延後到 schema 編輯時再做。這是「行程改成類似 Google Calendar 的編輯 UI」的第 1 步，只做資料層（解析與保真寫回），不動畫面。建立在 [單日 block 編輯](2026-12-07-itinerary-day-blocks-design.md) 之上；背景見 [設計筆記](../../design-notes/editor-and-standalone.md) §4、§5。
+> 狀態：已實作（資料層，不含畫面）；待確認項目都採建議做法，見「待確認」。schema 與「格式整理」另見 [行程 schema 擴充與格式整理](2026-12-08-itinerary-schema-and-migration-design.md)；這份的預設寫法由那邊的 `entry_time` 提供；兩者一起做，其中批次的「文字整理」延後到 schema 編輯時再做。這是「行程改成類似 Google Calendar 的編輯 UI」的第 1 步，只做資料層（解析與保真寫回），不動畫面。建立在 [單日 block 編輯](2026-12-07-itinerary-day-blocks-design.md) 之上；背景見 [設計筆記](../../design-notes/editor-and-standalone.md) §4、§5。
 
 ## 目的
 
@@ -152,7 +152,7 @@ List<(int, int)> findOverlaps();
 ```
 
 - 只比較最上層、且同時有 `start` 與 `end` 的項目；半開區間 `[start, end)`，頭尾相接（A 結束 10:00、B 開始 10:00）不算重疊。
-- 跨午夜的項目 v1 排除在比較之外（`crossesMidnight` 者略過）。
+- 跨午夜的項目 v1 排除在比較之外（`crossesMidnight` 者略過）；時長為 0（開始等於結束）的項目也略過，空區間不與任何東西重疊。
 - 回傳結果依 block 順序。UI 之後拿來標紅或提示，這一步只提供函式。
 
 ## 與其他功能的關係
@@ -185,7 +185,7 @@ List<(int, int)> findOverlaps();
 - `ClockTime` / `TimeRange`：`format`、`duration`、`crossesMidnight`、比較。
 - 對真實樣本（`test/fixtures/sample_trip/itinerary_sample.md`）每一天內容跑 parse → toText 逐字相同，並確認大部分項目 `time` 為 null（時間在句子裡）。
 
-## 待確認
+## 待確認（已決定，皆採建議做法）
 
 1. **結束早於開始的處理**：建議如實讀出並標 `crossesMidnight`，之後 UI 再決定要不要警告。替代是視為無效（整段不認成時間），但那樣使用者的 `23:00-01:00` 會變成普通文字。
 2. **預設寫法**：建議 `HH:mm-HH:mm`（補零、連字號、無空白）。替代是 `HH:mm ~ HH:mm`，較易讀但較長。
@@ -209,3 +209,10 @@ List<(int, int)> findOverlaps();
 - 大多數既有行程把時間寫在句子裡，這一步完成後它們在時間軸上都是「未排程」；價值要等使用者開始用行首時間才看得到。步驟 2 的 UI 要讓「加上時間」夠順手。
 - 行首有時間的項目在 Obsidian 裡看起來只是普通文字，不會有日曆外掛的效果；這是刻意的取捨（保持純 Markdown）。
 - 容忍多種分隔字元會讓解析比「只認一種」寬，若使用者的某些行本來就以時間樣式開頭卻不是時間（例如比分 `3:0`），可能被認成時間；邊界規則（時 0–23、分兩位）已把常見情況排除，但無法完全避免。改寫時只動前綴，且只在使用者主動編輯那一行時發生。
+
+## 實作備註
+
+- 程式在 `lib/services/schema/day_time.dart`（`ClockTime`、`TimeRange`、`parseEntryTime`、`formatTimeRange`）與 `day_body.dart`（`DayBodyBlock.time` / `body`、`DayBody.setTime`、`sortByTime`、`isSortedByTime`、`findOverlaps`）；測試在 `test/schema/day_time_test.dart`。
+- `time`、`body` 不快取，每次由 `text` 即時解析（單行、成本很小），避免在不可變的 block 上多存一份可能不同步的資料。
+- 補零的判斷：小時兩位且以 0 開頭才算補零、一位算不補，`10` 以上看不出來，就看結束時間，都看不出來時補零。
+- 改既有時間時，沿用的是冒號、補零、分隔三項；內容之前的空白（含多個空白）原樣保留。
