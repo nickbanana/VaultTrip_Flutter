@@ -13,6 +13,7 @@ import 'package:vault_trip/services/schema/day_structure.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
+import 'package:vault_trip/widgets/itinerary/item_edit_sheet.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 import '../../models/parsed_notes.dart';
 
@@ -228,6 +229,17 @@ class ItineraryDetailScreen extends ConsumerWidget {
               child: DayContent(
                 content: dayContent,
                 sourcePath: current.filePath,
+                onEditItem: (blockIndex, lines) => _editItem(
+                  context,
+                  ref,
+                  current,
+                  section,
+                  items,
+                  index,
+                  schema,
+                  blockIndex,
+                  lines,
+                ),
               ),
             ),
         ],
@@ -312,6 +324,62 @@ class ItineraryDetailScreen extends ConsumerWidget {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text('無法讀取：$e')));
+    }
+  }
+
+  /// 點時間軸上的項目：在最新的檔案內容裡找到那一行，開編輯面板，完成後只改那一行寫回
+  Future<void> _editItem(
+    BuildContext context,
+    WidgetRef ref,
+    ItineraryNote current,
+    String section,
+    List<Map<String, dynamic>> items,
+    int index,
+    VaultSchema schema,
+    int blockIndex,
+    List<String> lines,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    void notEditable() => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text(dayNotEditableMessage)));
+    try {
+      final storage = await ref.read(vaultStorageProvider.future);
+      final content = await storage.readString(current.filePath);
+      final data = items[index];
+      final day = locateDay(
+        content: content,
+        schema: schema,
+        section: section,
+        data: data,
+        occurrence: items.take(index).where((d) => mapEquals(d, data)).length,
+      );
+      if (day == null) return notEditable();
+      final body = DayBody.parse(dayBodyOf(resolveDay(content, schema, day)!));
+      // 檔案裡那個位置的項目要和畫面上點的是同一行，否則內容已經變了
+      if (blockIndex >= body.blocks.length ||
+          !body.blocks[blockIndex].isItem ||
+          !listEquals(body.blocks[blockIndex].lines, lines)) {
+        return notEditable();
+      }
+      if (!context.mounted) return;
+      final edited = await showItemEditSheet(
+        context,
+        body: body,
+        index: blockIndex,
+        entryTime: schema.dayItem.entryTime,
+      );
+      if (edited == null) return;
+      await editDayBody(
+        storage: storage,
+        path: current.filePath,
+        schema: schema,
+        ref: day,
+        body: edited.toText(),
+      );
+      await _reload(ref);
+    } catch (e) {
+      _showError(messenger, e, '儲存失敗');
     }
   }
 

@@ -4,6 +4,11 @@ import 'package:vault_trip/services/schema/day_time.dart';
 import 'package:vault_trip/services/schema/day_timeline.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 
+/// 點時間軸上的項目要編輯時的回呼：項目在單日內容的 block index，與當時該項目的原文行
+/// （呼叫端用來確認檔案裡的內容沒有被改過）
+typedef EditItemCallback =
+    Future<void> Function(int blockIndex, List<String> lines);
+
 /// 單日的內容：有行首時間的項目時預設以時間軸顯示，可切換成原本的清單（Markdown）；
 /// 沒有任何時間的項目就只顯示 Markdown，不出現切換。唯讀。
 class DayContent extends StatefulWidget {
@@ -12,10 +17,14 @@ class DayContent extends StatefulWidget {
   /// 內容所在筆記的絕對路徑（解析 wikilink 用）
   final String? sourcePath;
 
+  /// 點時間軸上的項目要編輯時呼叫；沒有就只顯示完整內容（唯讀）
+  final EditItemCallback? onEditItem;
+
   const DayContent({
     super.key,
     required this.content,
     required this.sourcePath,
+    this.onEditItem,
   });
 
   @override
@@ -50,7 +59,11 @@ class _DayContentState extends State<DayContent> {
           ),
         ),
         if (_timeline)
-          DayTimeline(body: body, sourcePath: widget.sourcePath)
+          DayTimeline(
+            body: body,
+            sourcePath: widget.sourcePath,
+            onEditItem: widget.onEditItem,
+          )
         else
           markdown,
       ],
@@ -63,12 +76,19 @@ const double _gutterWidth = 44;
 const double _minEventHeight = 22;
 
 /// 單日時間軸：上方是全日（沒有時間）的內容，下面是依時間排列的項目，
-/// 時間重疊的項目並排；沒有結束時間的項目畫 30 分鐘。點項目顯示完整內容。
+/// 時間重疊的項目並排；沒有結束時間的項目畫 30 分鐘。
+/// 點項目：有 [onEditItem] 就交給它編輯，否則顯示完整內容。
 class DayTimeline extends StatelessWidget {
   final DayBody body;
   final String? sourcePath;
+  final EditItemCallback? onEditItem;
 
-  const DayTimeline({super.key, required this.body, required this.sourcePath});
+  const DayTimeline({
+    super.key,
+    required this.body,
+    required this.sourcePath,
+    this.onEditItem,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +100,12 @@ class DayTimeline extends StatelessWidget {
         if (allDay.isNotEmpty)
           _AllDay(markdown: allDay, sourcePath: sourcePath),
         if (slots.isNotEmpty)
-          _Grid(slots: slots, body: body, sourcePath: sourcePath),
+          _Grid(
+            slots: slots,
+            body: body,
+            sourcePath: sourcePath,
+            onEditItem: onEditItem,
+          ),
       ],
     );
   }
@@ -124,11 +149,13 @@ class _Grid extends StatelessWidget {
   final List<TimelineSlot> slots;
   final DayBody body;
   final String? sourcePath;
+  final EditItemCallback? onEditItem;
 
   const _Grid({
     required this.slots,
     required this.body,
     required this.sourcePath,
+    required this.onEditItem,
   });
 
   @override
@@ -189,6 +216,12 @@ class _Grid extends StatelessWidget {
                     title: plainEventTitle(body.blocks[slot.event.index].body),
                     markdown: unitMarkdownOf(body, slot.event.index),
                     sourcePath: sourcePath,
+                    onEdit: onEditItem == null
+                        ? null
+                        : () => onEditItem!(
+                            slot.event.index,
+                            body.blocks[slot.event.index].lines,
+                          ),
                   ),
                 ),
             ],
@@ -214,12 +247,14 @@ class _EventBox extends StatelessWidget {
   final String title;
   final String markdown;
   final String? sourcePath;
+  final VoidCallback? onEdit;
 
   const _EventBox({
     required this.event,
     required this.title,
     required this.markdown,
     required this.sourcePath,
+    required this.onEdit,
   });
 
   @override
@@ -233,25 +268,33 @@ class _EventBox extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: Key('timeline-event-${event.index}'),
-        onTap: () => showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          useSafeArea: true,
-          showDragHandle: true,
-          builder: (_) => Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  VaultMarkdownBlock(data: markdown, sourcePath: sourcePath),
-                ],
+        onTap:
+            onEdit ??
+            () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              useSafeArea: true,
+              showDragHandle: true,
+              builder: (_) => Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      VaultMarkdownBlock(
+                        data: markdown,
+                        sourcePath: sourcePath,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           child: ClipRect(

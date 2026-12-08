@@ -115,6 +115,27 @@ void main() {
     expect(find.textContaining('排隊很久'), findsOneWidget);
   });
 
+  testWidgets('有 onEditItem：點項目交給它（block index 與原文行），不顯示唯讀內容', (tester) async {
+    int? index;
+    List<String>? lines;
+    await _pump(
+      tester,
+      DayContent(
+        content: _timed,
+        sourcePath: null,
+        onEditItem: (i, l) async {
+          index = i;
+          lines = l;
+        },
+      ),
+    );
+    await tester.tap(find.byKey(const Key('timeline-event-0')));
+    await tester.pumpAndSettle();
+    expect(index, 0);
+    expect(lines, ['- 10:00-11:00 [[list#淺草寺|淺草寺]]']);
+    expect(find.textContaining('排隊很久'), findsNothing);
+  });
+
   testWidgets('月曆模式：點到有時間的日子，顯示時間軸', (tester) async {
     final schema = SchemaLoader().parse(
       File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),

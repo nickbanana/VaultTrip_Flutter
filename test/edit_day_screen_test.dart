@@ -270,6 +270,122 @@ void main() {
     expect(find.text('1 組時間重疊'), findsOneWidget);
   });
 
+  group('時間軸上點項目編輯', () {
+    const content =
+        '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- 09:00-10:00 早餐\n  - 子項目\n- 備註\n- 11:00 午餐\n';
+    final first = find.byKey(const Key('timeline-event-0'));
+
+    Future<void> openPanel(WidgetTester tester) async {
+      await openDetail(tester, content: content);
+      await tester.tap(first);
+      await waitFor(tester, find.byKey(const Key('item-body')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('item-body')), findsOneWidget);
+    }
+
+    testWidgets('改內容：只動那一行，時間與子項目保留', (tester) async {
+      await openPanel(tester);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('item-body')))
+            .controller!
+            .text,
+        '早餐',
+      );
+      expect(find.text('含 1 個子項目（在這裡不會改動）'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('item-body')), '早餐吃飯糰');
+      await tester.tap(find.byKey(const Key('item-save')));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(trip.readAsStringSync(), content.replaceFirst('早餐', '早餐吃飯糰'));
+      // 回到行程頁，時間軸顯示新內容
+      expect(find.byKey(const Key('item-body')), findsNothing);
+      expect(find.textContaining('早餐吃飯糰'), findsWidgets);
+    });
+
+    testWidgets('改成全日：拿掉行首時間，項目離開時間軸', (tester) async {
+      await openPanel(tester);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('item-time')),
+          matching: find.text('09:00–10:00'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('item-time')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('time-all-day')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('time-done')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('item-time')),
+          matching: find.text('全日'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('item-save')));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(trip.readAsStringSync(), content.replaceFirst('09:00-10:00 ', ''));
+    });
+
+    testWidgets('引用景點：接在內容後面', (tester) async {
+      await openPanel(tester);
+      await tester.tap(find.byKey(const Key('item-place')));
+      await waitFor(tester, find.widgetWithText(ListTile, '甲飯店'));
+      await tester.tap(find.widgetWithText(ListTile, '甲飯店'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('item-save')));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(
+        trip.readAsStringSync(),
+        content.replaceFirst('早餐', '早餐 [[list#甲飯店|甲飯店]]'),
+      );
+    });
+
+    testWidgets('刪除：含子項目先確認，一併刪除', (tester) async {
+      await openPanel(tester);
+      await tester.tap(find.byKey(const Key('item-delete')));
+      await tester.pumpAndSettle();
+      expect(find.text('刪除這個項目與它的 1 個子項目？'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, '刪除').last);
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(
+        trip.readAsStringSync(),
+        content.replaceFirst('- 09:00-10:00 早餐\n  - 子項目\n', ''),
+      );
+    });
+
+    testWidgets('取消、或沒有修改：不寫檔', (tester) async {
+      await openPanel(tester);
+      await tester.enterText(find.byKey(const Key('item-body')), '亂改');
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(trip.readAsStringSync(), content);
+
+      await tester.tap(first);
+      await waitFor(tester, find.byKey(const Key('item-save')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('item-save')));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(trip.readAsStringSync(), content);
+    });
+
+    testWidgets('檔案在畫面載入後被改過：提示內容已變更，不開面板', (tester) async {
+      await openDetail(tester, content: content);
+      trip.writeAsStringSync(content.replaceFirst('早餐', '別的'));
+      await tester.tap(first);
+      await settle(tester);
+      expect(find.byKey(const Key('item-body')), findsNothing);
+      expect(find.text(dayNotEditableMessage), findsOneWidget);
+    });
+  });
+
   testWidgets('行程頁：有時間的日子顯示時間軸，沒有時間的日子維持清單', (tester) async {
     const content =
         '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- 09:00-10:00 早餐\n- 備註\n\n### 📆 2025/10/19（日）\n- 休息\n';
