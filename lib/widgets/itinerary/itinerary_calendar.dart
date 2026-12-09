@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
 
@@ -10,7 +13,23 @@ class CalendarDay {
   final DateTime date;
   final ItineraryNote note;
   final DayItemView view;
-  const CalendarDay(this.date, this.note, this.view);
+
+  /// 這一天在筆記裡的位置：所在區塊（H2）標題、該區塊的單日項目與它在其中的序號。
+  /// 有了它才能像行程頁一樣定位到檔案裡的那一天來編輯；沒有就只能看
+  final String? section;
+  final List<Map<String, dynamic>>? items;
+  final int? index;
+
+  const CalendarDay(
+    this.date,
+    this.note,
+    this.view, {
+    this.section,
+    this.items,
+    this.index,
+  });
+
+  bool get editable => section != null && items != null && index != null;
 }
 
 /// 從所有行程筆記收集有日期的單日項目。
@@ -22,14 +41,27 @@ List<CalendarDay> collectCalendarDays(
 ) {
   final days = <CalendarDay>[];
   for (final note in notes) {
-    for (final value in note.data.values) {
+    for (final entry in note.data.entries) {
+      final value = entry.value;
       if (value is! List) continue;
-      for (final item in value) {
-        if (item is! Map<String, dynamic>) continue;
-        final view = DayItemView(schema.dayItem, item);
+      final items = [
+        for (final item in value)
+          if (item is Map<String, dynamic>) item,
+      ];
+      for (var i = 0; i < items.length; i++) {
+        final view = DayItemView(schema.dayItem, items[i]);
         final date = view.date;
         if (date == null) continue;
-        days.add(CalendarDay(date, note, view));
+        days.add(
+          CalendarDay(
+            date,
+            note,
+            view,
+            section: entry.key,
+            items: items,
+            index: i,
+          ),
+        );
       }
     }
   }
@@ -294,12 +326,14 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
 }
 
 /// 某一天的行程卡片：標題、來源筆記、當天內容；點擊進入該份行程筆記
-class CalendarDayCard extends StatelessWidget {
+class CalendarDayCard extends ConsumerWidget {
   final CalendarDay day;
   const CalendarDayCard({super.key, required this.day});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final schema = ref.watch(activeSchemaProvider);
+    final content = day.view.content ?? '';
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
@@ -330,13 +364,23 @@ class CalendarDayCard extends StatelessWidget {
                 day.note.title,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-              if ((day.view.content ?? '').isNotEmpty)
+              if (content.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: DayContent(
-                    content: day.view.content!,
-                    sourcePath: day.note.filePath,
-                  ),
+                  // 有位置資訊與 schema 時，時間軸上可以編輯；否則只看
+                  child: day.editable && schema != null
+                      ? DayItemActions(
+                          ref: ref,
+                          note: day.note,
+                          section: day.section!,
+                          items: day.items!,
+                          index: day.index!,
+                          schema: schema,
+                        ).buildContent(context, content)
+                      : DayContent(
+                          content: content,
+                          sourcePath: day.note.filePath,
+                        ),
                 ),
             ],
           ),

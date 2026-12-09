@@ -10,13 +10,9 @@ import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/day_structure.dart';
-import 'package:vault_trip/services/schema/day_time.dart';
-import 'package:vault_trip/services/schema/day_timeline.dart';
-import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
+import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
-import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
-import 'package:vault_trip/widgets/itinerary/item_edit_sheet.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 import '../../models/parsed_notes.dart';
 
@@ -229,55 +225,14 @@ class ItineraryDetailScreen extends ConsumerWidget {
           if (dayContent != null && dayContent.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(left: 8.0, top: 4.0),
-              child: DayContent(
-                content: dayContent,
-                sourcePath: current.filePath,
-                onEditItem: (blockIndex, lines) => _editItem(
-                  context,
-                  ref,
-                  current,
-                  section,
-                  items,
-                  index,
-                  schema,
-                  blockIndex,
-                  lines,
-                ),
-                onMoveItem: (blockIndex, lines, startMinutes) => _retimeItem(
-                  context,
-                  ref,
-                  current,
-                  section,
-                  items,
-                  index,
-                  schema,
-                  blockIndex,
-                  lines,
-                  (time) => movedRange(time, startMinutes),
-                ),
-                onResizeItem: (blockIndex, lines, endMinutes) => _retimeItem(
-                  context,
-                  ref,
-                  current,
-                  section,
-                  items,
-                  index,
-                  schema,
-                  blockIndex,
-                  lines,
-                  (time) => resizedRange(time, endMinutes),
-                ),
-                onAddItem: (startMinutes) => _addItem(
-                  context,
-                  ref,
-                  current,
-                  section,
-                  items,
-                  index,
-                  schema,
-                  startMinutes,
-                ),
-              ),
+              child: DayItemActions(
+                ref: ref,
+                note: current,
+                section: section,
+                items: items,
+                index: index,
+                schema: schema,
+              ).buildContent(context, dayContent),
             ),
         ],
       ),
@@ -364,233 +319,15 @@ class ItineraryDetailScreen extends ConsumerWidget {
     }
   }
 
-  /// 在最新的檔案內容裡找到 [items] 的第 [index] 天，連同它標題之後的內容；
-  /// 找不到（檔案已被改過）時顯示說明並回傳 null
-  Future<({VaultStorage storage, DayRef day, DayBody body})?> _loadDay(
-    WidgetRef ref,
-    ScaffoldMessengerState messenger,
-    ItineraryNote current,
-    String section,
-    List<Map<String, dynamic>> items,
-    int index,
-    VaultSchema schema,
-  ) async {
-    final storage = await ref.read(vaultStorageProvider.future);
-    final content = await storage.readString(current.filePath);
-    final data = items[index];
-    final day = locateDay(
-      content: content,
-      schema: schema,
-      section: section,
-      data: data,
-      occurrence: items.take(index).where((d) => mapEquals(d, data)).length,
-    );
-    if (day == null) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text(dayNotEditableMessage)));
-      return null;
-    }
-    final body = DayBody.parse(dayBodyOf(resolveDay(content, schema, day)!));
-    return (storage: storage, day: day, body: body);
-  }
-
-  /// 開編輯面板改 [blockIndex] 的項目，完成後只改這一天的內容寫回
-  Future<void> _saveFromSheet(
-    BuildContext context,
-    WidgetRef ref,
-    ItineraryNote current,
-    VaultSchema schema,
-    ({VaultStorage storage, DayRef day, DayBody body}) loaded,
-    DayBody body,
-    int blockIndex,
-  ) async {
-    final edited = await showItemEditSheet(
-      context,
-      body: body,
-      index: blockIndex,
-      entryTime: schema.dayItem.entryTime,
-      original: loaded.body,
-    );
-    if (edited == null) return;
-    await editDayBody(
-      storage: loaded.storage,
-      path: current.filePath,
-      schema: schema,
-      ref: loaded.day,
-      body: edited.toText(),
-    );
-    await _reload(ref);
-  }
-
-  /// 點時間軸（含全日區）上的項目：在最新的檔案內容裡找到那一行，開編輯面板，
-  /// 完成後只改那一行寫回
-  Future<void> _editItem(
-    BuildContext context,
-    WidgetRef ref,
-    ItineraryNote current,
-    String section,
-    List<Map<String, dynamic>> items,
-    int index,
-    VaultSchema schema,
-    int blockIndex,
-    List<String> lines,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final loaded = await _loadDay(
-        ref,
-        messenger,
-        current,
-        section,
-        items,
-        index,
-        schema,
-      );
-      if (loaded == null) return;
-      final body = loaded.body;
-      // 檔案裡那個位置的項目要和畫面上點的是同一行，否則內容已經變了
-      if (blockIndex >= body.blocks.length ||
-          !body.blocks[blockIndex].isItem ||
-          !listEquals(body.blocks[blockIndex].lines, lines)) {
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text(dayNotEditableMessage)));
-        return;
-      }
-      if (!context.mounted) return;
-      await _saveFromSheet(
-        context,
-        ref,
-        current,
-        schema,
-        loaded,
-        body,
-        blockIndex,
-      );
-    } catch (e) {
-      _showError(messenger, e, '儲存失敗');
-    }
-  }
-
-  /// 拖曳時間軸上的項目換時間或調整時長：確認檔案裡那一行沒有被改過，
-  /// 只把行首時間換成 [change] 算出的新時間寫回，其餘字元不動
-  Future<void> _retimeItem(
-    BuildContext context,
-    WidgetRef ref,
-    ItineraryNote current,
-    String section,
-    List<Map<String, dynamic>> items,
-    int index,
-    VaultSchema schema,
-    int blockIndex,
-    List<String> lines,
-    TimeRange? Function(TimeRange time) change,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final loaded = await _loadDay(
-        ref,
-        messenger,
-        current,
-        section,
-        items,
-        index,
-        schema,
-      );
-      if (loaded == null) return;
-      final body = loaded.body;
-      if (blockIndex >= body.blocks.length ||
-          !body.blocks[blockIndex].isItem ||
-          !listEquals(body.blocks[blockIndex].lines, lines)) {
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text(dayNotEditableMessage)));
-        return;
-      }
-      final time = body.blocks[blockIndex].time;
-      final moved = time == null ? null : change(time);
-      if (moved == null || moved == time) return;
-      final edited = body.setTime(
-        blockIndex,
-        moved,
-        entryTime: schema.dayItem.entryTime,
-      );
-      await editDayBody(
-        storage: loaded.storage,
-        path: current.filePath,
-        schema: schema,
-        ref: loaded.day,
-        body: edited.toText(),
-      );
-      await _reload(ref);
-    } catch (e) {
-      _showError(messenger, e, '儲存失敗');
-    }
-  }
-
-  /// 點時間軸的空白處：在這一天的最後新增一個從 [startMinutes] 開始的項目，
-  /// 開編輯面板輸入內容；按完成才寫入，取消就什麼都不改
-  Future<void> _addItem(
-    BuildContext context,
-    WidgetRef ref,
-    ItineraryNote current,
-    String section,
-    List<Map<String, dynamic>> items,
-    int index,
-    VaultSchema schema,
-    int startMinutes,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final loaded = await _loadDay(
-        ref,
-        messenger,
-        current,
-        section,
-        items,
-        index,
-        schema,
-      );
-      if (loaded == null || !context.mounted) return;
-      var body = loaded.body;
-      final at = body.insertedIndex(body.lastUnitStart);
-      body = body.insertItemAfter(body.lastUnitStart, '');
-      body = body.setTime(
-        at,
-        TimeRange(ClockTime(startMinutes)),
-        entryTime: schema.dayItem.entryTime,
-      );
-      await _saveFromSheet(context, ref, current, schema, loaded, body, at);
-    } catch (e) {
-      _showError(messenger, e, '儲存失敗');
-    }
-  }
-
-  /// 重新載入解析結果；寫入已經成功，失敗只記錄（行程頁可以下拉重整）
-  Future<void> _reload(WidgetRef ref) async {
-    try {
-      await ref.read(parsedNotesProvider.notifier).updateNotes();
-    } catch (e) {
-      debugPrint('重新載入筆記失敗: $e');
-    }
-  }
-
   String _plainTitle(String title) => title.replaceFirst(RegExp(r'^#+\s*'), '');
 
-  void _showError(ScaffoldMessengerState messenger, Object error, String what) {
-    final message = switch (error) {
-      DayExistsException() ||
-      DayHeaderUnsupportedException() ||
-      DaySectionNotFoundException() => error.toString(),
-      DayNotFoundException() => dayNotEditableMessage,
-      VaultEditConflict() => '檔案剛被修改，請再試一次',
-      _ => '$what：$error',
-    };
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
+  Future<void> _reload(WidgetRef ref) => reloadParsedNotes(ref);
+
+  void _showError(
+    ScaffoldMessengerState messenger,
+    Object error,
+    String what,
+  ) => showDayEditError(messenger, error, what);
 
   /// 選日期、寫入只有標題行的新單日，然後開啟編輯畫面輸入內容
   Future<void> _addDay(
