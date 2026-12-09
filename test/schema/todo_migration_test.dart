@@ -72,7 +72,7 @@ void main() {
 
   group('待辦區塊依 schema 順序建立', () {
     final schema = SchemaLoader().parse(_builtIn);
-    DayBody Function(DayBody) add = (b) => addTodo(b, '買票').body;
+    DayBody add(DayBody b) => addTodo(b, '買票').body;
 
     test('插在排在它後面的第一個區塊之前', () {
       const note =

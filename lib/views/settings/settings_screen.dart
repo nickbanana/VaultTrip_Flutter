@@ -7,6 +7,7 @@ import 'package:vault_trip/theme/app_theme.dart';
 import 'package:vault_trip/services/storage/vault_location.dart';
 import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
 import 'package:vault_trip/widgets/settings/path_container.dart';
+import 'package:vault_trip/views/settings/schema_editor_screen.dart';
 import 'package:vault_trip/widgets/settings/schema_status_card.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -124,6 +125,11 @@ class SettingsScreen extends ConsumerWidget {
                         status: status,
                         hasVault: (settingsState.vaultPath ?? '').isNotEmpty,
                         onCreate: () => _createSchema(context, ref),
+                        onEdit: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const SchemaEditorScreen(),
+                          ),
+                        ),
                       ),
                       loading: () => const LinearProgressIndicator(),
                       error: (e, s) => Text('無法載入 schema：$e'),

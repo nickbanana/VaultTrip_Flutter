@@ -5,6 +5,8 @@ import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
+import 'package:vault_trip/services/schema/schema_text_editor.dart'
+    as schema_editor;
 import 'package:vault_trip/services/schema/schema_text_patcher.dart';
 import 'package:vault_trip/services/storage/migration_backup.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
@@ -119,23 +121,34 @@ class SchemaActions {
     return created;
   }
 
-  /// 在旅途資料夾的 schema.yml 加入待辦區塊。先把原檔備份到隱藏資料夾，
-  /// 再只插入需要的幾行（註解與排版不動）。無法自動加入時丟 [SchemaPatchException]，什麼都不改。
-  /// 回傳備份資料夾的路徑。
-  Future<String> enableTodos() async {
+  /// 對旅途資料夾的 schema.yml 套用 [transform]：先試算（出錯就什麼都不改）、
+  /// 備份原檔到隱藏資料夾、再寫入（有修改時間與大小檢查），最後重新載入 schema。
+  /// 結果和原文一樣時什麼都不做，回傳 null；否則回傳備份資料夾的路徑。
+  /// 無法套用時丟 [SchemaPatchException]。
+  Future<String?> editSchemaText(String Function(String text) transform) async {
     final storage = await _ref.read(vaultStorageProvider.future);
     final text = await storage.readStringIfExists(schemaFileName);
     if (text == null) throw const SchemaPatchException('旅途資料夾沒有 schema.yml');
-    enableTodoSectionInSchemaText(text); // 先確認能改，才備份
+    if (transform(text) == text) return null; // 先確認能改、有變動，才備份
     final backup = await backupFiles(storage, [schemaFileName]);
     await editTextFile(
       storage: storage,
       path: schemaFileName,
-      transform: enableTodoSectionInSchemaText,
+      transform: transform,
     );
     _ref.invalidate(schemaStatusProvider);
     return backup;
   }
+
+  /// 在 schema.yml 加入待辦區塊（只插入需要的幾行，註解與排版不動）。
+  /// 回傳備份資料夾的路徑。
+  Future<String> enableTodos() async =>
+      (await editSchemaText(enableTodoSectionInSchemaText))!;
+
+  /// 設定單日項目行首時間的分隔符號。回傳備份資料夾的路徑；沒有變動回傳 null。
+  Future<String?> setEntryTimeSeparator(String separator) => editSchemaText(
+    (text) => schema_editor.setEntryTimeSeparator(text, separator),
+  );
 }
 
 final schemaActionsProvider = Provider((ref) => SchemaActions(ref));

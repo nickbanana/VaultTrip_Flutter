@@ -7,11 +7,15 @@ class SchemaStatusCard extends StatelessWidget {
   final bool hasVault;
   final VoidCallback? onCreate;
 
+  /// 旅途資料夾的 schema.yml 可用時，開編輯畫面
+  final VoidCallback? onEdit;
+
   const SchemaStatusCard({
     super.key,
     required this.status,
     required this.hasVault,
     this.onCreate,
+    this.onEdit,
   });
 
   @override
@@ -51,6 +55,19 @@ class SchemaStatusCard extends StatelessWidget {
               icon: const Icon(Icons.note_add_outlined),
               label: const Text('在資料夾建立 schema.yml'),
               onPressed: onCreate,
+            ),
+          ],
+          if (hasVault &&
+              !status.fileMissing &&
+              !hasError &&
+              status.origin == SchemaOrigin.folder &&
+              onEdit != null) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const Key('schema-edit'),
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('編輯 schema'),
+              onPressed: onEdit,
             ),
           ],
         ],

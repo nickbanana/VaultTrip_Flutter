@@ -264,6 +264,17 @@ class SchemaLoader {
   }
 
   /// 項目行首時間的寫入格式；沒寫就是預設
+  /// `entry_time.separator` 不合規則的原因（接在位置或名稱後面）；合規為 null
+  static String? entrySeparatorProblem(Object? separator) {
+    if (separator is! String || separator.trim().isEmpty) {
+      return '：必須是非空白的文字';
+    }
+    if (RegExp(r'[\r\n\d:：]').hasMatch(separator)) {
+      return '：不可以包含換行、數字或冒號';
+    }
+    return null;
+  }
+
   EntryTimeSchema _entryTime(Object? raw, String path) {
     if (raw == null) return EntryTimeSchema.defaults;
     final map = _map(raw, path);
@@ -276,13 +287,9 @@ class SchemaLoader {
     final separator = map['separator'];
     if (separator == null) return EntryTimeSchema.defaults;
     // 不用 _string：分隔字串前後可以有空白（例如 " ~ "），不能被 trim 掉
-    if (separator is! String || separator.trim().isEmpty) {
-      throw FormatException('$path.separator：必須是非空白的文字');
-    }
-    if (RegExp(r'[\r\n\d:：]').hasMatch(separator)) {
-      throw FormatException('$path.separator：不可以包含換行、數字或冒號');
-    }
-    return EntryTimeSchema(separator: separator);
+    final problem = entrySeparatorProblem(separator);
+    if (problem != null) throw FormatException('$path.separator$problem');
+    return EntryTimeSchema(separator: separator as String);
   }
 
   // --- 角色 ---
