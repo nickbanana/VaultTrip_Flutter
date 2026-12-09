@@ -11,24 +11,33 @@ String? todoDateLabel(Todo todo) {
       : '${md(range.$1)}–${md(range.$2)}';
 }
 
-/// 顯示順序：進行中（逾期的在前）→ 還沒到（日期近的在前）→ 沒有日期（原文順序）
-List<Todo> sortedOpenTodos(List<Todo> todos, DateTime today) {
-  final open = todos.where((t) => !t.done).toList();
+/// 依顯示順序排列 [items]（每個含一筆待辦）：進行中（逾期的在前）→ 還沒到（日期近的在前）→
+/// 沒有日期（原順序）。已完成的不處理，呼叫端先濾掉。
+List<T> sortTodoEntries<T>(
+  List<T> items,
+  Todo Function(T item) todoOf,
+  DateTime today,
+) {
   int rank(Todo t) => switch (t.bucketOf(today)) {
     TodoBucket.current => 0,
     TodoBucket.upcoming => 1,
     _ => 2,
   };
   DateTime key(Todo t) => t.span?.$1 ?? DateTime(9999);
-  final indexed = open.indexed.toList()
+  final indexed = items.indexed.toList()
     ..sort((a, b) {
-      final r = rank(a.$2).compareTo(rank(b.$2));
+      final ta = todoOf(a.$2), tb = todoOf(b.$2);
+      final r = rank(ta).compareTo(rank(tb));
       if (r != 0) return r;
-      final k = key(a.$2).compareTo(key(b.$2));
+      final k = key(ta).compareTo(key(tb));
       return k != 0 ? k : a.$1.compareTo(b.$1);
     });
   return [for (final e in indexed) e.$2];
 }
+
+/// 顯示順序的未完成待辦，見 [sortTodoEntries]
+List<Todo> sortedOpenTodos(List<Todo> todos, DateTime today) =>
+    sortTodoEntries(todos.where((t) => !t.done).toList(), (t) => t, today);
 
 /// 待辦清單：未完成的依日期排序，已完成的預設收起。
 /// 勾選交給 [onToggle]，點內容交給 [onEdit]，新增交給 [onAdd]。
@@ -93,7 +102,39 @@ class _TodoSectionViewState extends State<TodoSectionView> {
     );
   }
 
-  Widget _row(BuildContext context, Todo todo, DateTime today) {
+  Widget _row(BuildContext context, Todo todo, DateTime today) => TodoRow(
+    todo: todo,
+    today: today,
+    checkKey: Key('todo-check-${todo.index}'),
+    rowKey: Key('todo-${todo.index}'),
+    onToggle: (done) => widget.onToggle(todo, done),
+    onEdit: () => widget.onEdit(todo),
+  );
+}
+
+/// 一列待辦：核取方塊、內容、日期標籤（逾期紅字）、可選的來源（首頁用來標示哪份行程）
+class TodoRow extends StatelessWidget {
+  final Todo todo;
+  final DateTime today;
+  final Key checkKey;
+  final Key rowKey;
+  final String? source;
+  final ValueChanged<bool> onToggle;
+  final VoidCallback onEdit;
+
+  const TodoRow({
+    super.key,
+    required this.todo,
+    required this.today,
+    required this.checkKey,
+    required this.rowKey,
+    required this.onToggle,
+    required this.onEdit,
+    this.source,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final label = todoDateLabel(todo);
     final overdue = todo.isOverdue(today);
@@ -102,37 +143,47 @@ class _TodoSectionViewState extends State<TodoSectionView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Checkbox(
-          key: Key('todo-check-${todo.index}'),
+          key: checkKey,
           value: todo.done,
-          onChanged: (v) => widget.onToggle(todo, v ?? false),
+          onChanged: (v) => onToggle(v ?? false),
         ),
         Expanded(
           child: InkWell(
-            key: Key('todo-${todo.index}'),
-            onTap: () => widget.onEdit(todo),
+            key: rowKey,
+            onTap: onEdit,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text.rich(
-                TextSpan(
-                  children: [
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text.rich(
                     TextSpan(
-                      text: todo.text.isEmpty ? '（沒有內容）' : todo.text,
-                      style: todo.done
-                          ? TextStyle(
-                              decoration: TextDecoration.lineThrough,
-                              color: muted,
-                            )
-                          : null,
-                    ),
-                    if (label != null)
-                      TextSpan(
-                        text: overdue ? '  $label 已逾期' : '  $label',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: overdue ? theme.colorScheme.error : muted,
+                      children: [
+                        TextSpan(
+                          text: todo.text.isEmpty ? '（沒有內容）' : todo.text,
+                          style: todo.done
+                              ? TextStyle(
+                                  decoration: TextDecoration.lineThrough,
+                                  color: muted,
+                                )
+                              : null,
                         ),
-                      ),
-                  ],
-                ),
+                        if (label != null)
+                          TextSpan(
+                            text: overdue ? '  $label 已逾期' : '  $label',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: overdue ? theme.colorScheme.error : muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (source != null)
+                    Text(
+                      source!,
+                      style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                    ),
+                ],
               ),
             ),
           ),

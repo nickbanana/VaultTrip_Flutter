@@ -1,0 +1,184 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/services/schema/todo_list.dart';
+import 'package:vault_trip/views/itinerary/todo_actions.dart';
+import 'package:vault_trip/widgets/itinerary/todo_section.dart';
+
+/// 某份行程筆記裡的一筆待辦
+class NoteTodo {
+  final ItineraryNote note;
+  final Todo todo;
+  const NoteTodo(this.note, this.todo);
+}
+
+/// 所有行程筆記的待辦（依筆記與原文順序）。schema 沒有待辦區塊就沒有待辦。
+List<NoteTodo> collectTodos(Iterable<ItineraryNote> notes, VaultSchema schema) {
+  final heading = schema.itinerary.todoHeading;
+  if (heading == null) return const [];
+  return [
+    for (final note in notes)
+      if (note.data[heading] case final String body)
+        for (final todo in todosOfSection(body)) NoteTodo(note, todo),
+  ];
+}
+
+/// 首頁的待辦區塊：彙整所有行程筆記的待辦，一處看完。
+/// 分組：進行中（含逾期）、還沒到、沒有日期；已完成的預設收起。
+/// 可直接勾選、點內容編輯、新增（有多份行程時先選是哪一份）。
+class HomeTodoSection extends ConsumerStatefulWidget {
+  final List<ItineraryNote> notes;
+  final VaultSchema schema;
+  final DateTime Function() clock;
+
+  const HomeTodoSection({
+    super.key,
+    required this.notes,
+    required this.schema,
+    this.clock = DateTime.now,
+  });
+
+  @override
+  ConsumerState<HomeTodoSection> createState() => _HomeTodoSectionState();
+}
+
+class _HomeTodoSectionState extends ConsumerState<HomeTodoSection> {
+  bool _showDone = false;
+
+  TodoActions _actions(ItineraryNote note) =>
+      TodoActions(ref: ref, note: note, schema: widget.schema);
+
+  Future<void> _add() async {
+    final notes = widget.notes;
+    if (notes.isEmpty) return;
+    var target = notes.first;
+    if (notes.length > 1) {
+      final picked = await showDialog<ItineraryNote>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: const Text('新增到哪一份行程？'),
+          children: [
+            for (final (i, note) in notes.indexed)
+              SimpleDialogOption(
+                key: Key('home-todo-note-$i'),
+                onPressed: () => Navigator.pop(context, note),
+                child: Text(note.title),
+              ),
+          ],
+        ),
+      );
+      if (picked == null || !mounted) return;
+      target = picked;
+    }
+    await _actions(target).add(context, initialDate: widget.clock());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final today = widget.clock();
+    final all = collectTodos(widget.notes, widget.schema);
+    final entries = [for (final (i, e) in all.indexed) (i, e)];
+    final open = entries.where((e) => !e.$2.todo.done).toList();
+    final done = entries.where((e) => e.$2.todo.done).toList();
+
+    List<(int, NoteTodo)> group(TodoBucket bucket) => sortTodoEntries(
+      open.where((e) => e.$2.todo.bucketOf(today) == bucket).toList(),
+      (e) => e.$2.todo,
+      today,
+    );
+
+    Widget row((int, NoteTodo) e) {
+      final (n, item) = e;
+      return TodoRow(
+        todo: item.todo,
+        today: today,
+        checkKey: Key('home-todo-check-$n'),
+        rowKey: Key('home-todo-$n'),
+        source: item.note.title,
+        onToggle: (v) => _actions(item.note).toggle(context, item.todo, v),
+        onEdit: () => _actions(item.note).edit(context, item.todo),
+      );
+    }
+
+    Widget label(String text) => Padding(
+      padding: const EdgeInsets.only(top: 8, left: 4),
+      child: Text(
+        text,
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: theme.colorScheme.primary,
+        ),
+      ),
+    );
+
+    final groups = [
+      ('進行中', group(TodoBucket.current)),
+      ('還沒到', group(TodoBucket.upcoming)),
+      ('沒有日期', group(TodoBucket.undated)),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              '待辦事項',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (all.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Text(
+                        '還沒有待辦事項。',
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    ),
+                  for (final (title, items) in groups)
+                    if (items.isNotEmpty) ...[
+                      label(title),
+                      for (final e in items) row(e),
+                    ],
+                  if (done.isNotEmpty) ...[
+                    TextButton.icon(
+                      key: const Key('home-todo-done-toggle'),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: () => setState(() => _showDone = !_showDone),
+                      icon: Icon(
+                        _showDone ? Icons.expand_less : Icons.expand_more,
+                        size: 18,
+                      ),
+                      label: Text('已完成（${done.length}）'),
+                    ),
+                    if (_showDone)
+                      for (final e in done) row(e),
+                  ],
+                  TextButton.icon(
+                    key: const Key('home-todo-add'),
+                    onPressed: _add,
+                    icon: const Icon(Icons.add),
+                    label: const Text('新增待辦'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

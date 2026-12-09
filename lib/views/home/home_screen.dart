@@ -5,6 +5,7 @@ import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/widgets/home/countdown_card.dart';
+import 'package:vault_trip/widgets/home/home_todo_section.dart';
 import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
 
@@ -74,6 +75,14 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                 ],
+                // 待辦事項：所有行程筆記集中在一處（出發前倒數期間也顯示）
+                if (schema.itinerary.todoHeading != null &&
+                    states.notes.whereType<ItineraryNote>().isNotEmpty)
+                  HomeTodoSection(
+                    notes: states.notes.whereType<ItineraryNote>().toList(),
+                    schema: schema,
+                    clock: clock,
+                  ),
               ],
             ),
           );
