@@ -101,8 +101,15 @@ void main() {
   testWidgets('顯示：未完成的依日期排序（逾期的在前），已完成的預設收起', (tester) async {
     await open(tester);
     expect(find.text('沒有日期的事'), findsOneWidget);
-    expect(find.textContaining('訂晚餐'), findsOneWidget);
-    expect(find.textContaining('已逾期'), findsOneWidget);
+    // 10/18 那天也會列出涵蓋它的待辦，所以訂晚餐這個字會出現兩次；這裡只看待辦區塊的那一列
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('todo-1')),
+        matching: find.textContaining('訂晚餐'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('已逾期'), findsWidgets);
     // 已完成的收起
     expect(find.text('辦網卡'), findsNothing);
     expect(find.text('已完成（1）'), findsOneWidget);
@@ -110,8 +117,8 @@ void main() {
     expect(find.text('子項目'), findsNothing);
     // 有日期的排在沒有日期的前面
     expect(
-      tester.getTopLeft(find.textContaining('訂晚餐')).dy,
-      lessThan(tester.getTopLeft(find.text('沒有日期的事')).dy),
+      tester.getTopLeft(find.byKey(const Key('todo-1'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const Key('todo-0'))).dy),
     );
     await tester.tap(find.byKey(const Key('todo-done-toggle')));
     await tester.pumpAndSettle();

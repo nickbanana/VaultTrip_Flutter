@@ -2,27 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
 import 'package:vault_trip/views/itinerary/todo_actions.dart';
 import 'package:vault_trip/widgets/itinerary/todo_section.dart';
-
-/// 某份行程筆記裡的一筆待辦
-class NoteTodo {
-  final ItineraryNote note;
-  final Todo todo;
-  const NoteTodo(this.note, this.todo);
-}
-
-/// 所有行程筆記的待辦（依筆記與原文順序）。schema 沒有待辦區塊就沒有待辦。
-List<NoteTodo> collectTodos(Iterable<ItineraryNote> notes, VaultSchema schema) {
-  final heading = schema.itinerary.todoHeading;
-  if (heading == null) return const [];
-  return [
-    for (final note in notes)
-      if (note.data[heading] case final String body)
-        for (final todo in todosOfSection(body)) NoteTodo(note, todo),
-  ];
-}
 
 /// 首頁的待辦區塊：彙整所有行程筆記的待辦，一處看完。
 /// 分組：進行中（含逾期）、還沒到、沒有日期；已完成的預設收起。

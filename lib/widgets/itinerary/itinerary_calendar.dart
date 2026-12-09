@@ -6,7 +6,9 @@ import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
+import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
+import 'package:vault_trip/widgets/itinerary/day_todo_box.dart';
 
 /// 行程裡的某一天（來自某份行程筆記的單日項目）
 class CalendarDay {
@@ -72,7 +74,15 @@ List<CalendarDay> collectCalendarDays(
 /// 月曆模式：點日期，下方顯示當天的行程
 class ItineraryCalendar extends StatefulWidget {
   final List<CalendarDay> days;
-  const ItineraryCalendar({super.key, required this.days});
+
+  /// 所有行程筆記的待辦：日期格上標示有未完成待辦涵蓋的日子，選取的日子列出涵蓋它的待辦
+  final List<NoteTodo> todos;
+
+  const ItineraryCalendar({
+    super.key,
+    required this.days,
+    this.todos = const [],
+  });
 
   @override
   State<ItineraryCalendar> createState() => _ItineraryCalendarState();
@@ -159,6 +169,11 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
     final selectedDays = _selected == null
         ? <CalendarDay>[]
         : _daysOn(_selected!);
+    final todoDays = openTodoDaysInMonth(
+      widget.todos,
+      _month.year,
+      _month.month,
+    );
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -232,6 +247,7 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
                             daysInMonth,
                             today,
                             planned,
+                            todoDays,
                           ),
                         ),
                     ],
@@ -252,6 +268,7 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
     int daysInMonth,
     DateTime today,
     Set<int> planned,
+    Set<int> todoDays,
   ) {
     if (day < 1 || day > daysInMonth) return const SizedBox(height: 48);
     final theme = Theme.of(context);
@@ -259,6 +276,13 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
     final isSelected = _selected == date;
     final isToday = date == today;
     final hasPlan = planned.contains(day);
+    final hasTodo = todoDays.contains(day);
+    final dotColor = isSelected
+        ? theme.colorScheme.onPrimary
+        : theme.colorScheme.primary;
+    final todoColor = isSelected
+        ? theme.colorScheme.onPrimary
+        : theme.colorScheme.tertiary;
 
     return InkWell(
       borderRadius: BorderRadius.circular(24),
@@ -291,17 +315,28 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Container(
-                  width: 5,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: hasPlan
-                        ? (isSelected
-                              ? theme.colorScheme.onPrimary
-                              : theme.colorScheme.primary)
-                        : Colors.transparent,
-                  ),
+                // 行程（實心圓點）與待辦（較小的方點）
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 5,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: hasPlan ? dotColor : Colors.transparent,
+                      ),
+                    ),
+                    if (hasTodo) ...[
+                      const SizedBox(width: 2),
+                      Container(
+                        key: Key('todo-dot-$day'),
+                        width: 4,
+                        height: 4,
+                        color: todoColor,
+                      ),
+                    ],
+                  ],
                 ),
               ],
             ),
@@ -315,12 +350,17 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
     if (_selected == null) {
       return const Center(child: Text('點選日期查看當天行程'));
     }
-    if (selectedDays.isEmpty) {
+    final todos = todosCovering(widget.todos, _selected!);
+    if (selectedDays.isEmpty && todos.isEmpty) {
       return const Center(child: Text('這天沒有行程'));
     }
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      children: [for (final day in selectedDays) CalendarDayCard(day: day)],
+      children: [
+        // 涵蓋這天的待辦（可能來自不同行程筆記）
+        DayTodoBox(todos: todos, showSource: true),
+        for (final day in selectedDays) CalendarDayCard(day: day),
+      ],
     );
   }
 }

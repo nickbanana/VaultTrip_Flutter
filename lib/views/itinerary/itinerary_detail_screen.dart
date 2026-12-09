@@ -11,7 +11,9 @@ import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/day_structure.dart';
 import 'package:vault_trip/services/schema/schema_text_patcher.dart';
+import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
+import 'package:vault_trip/widgets/itinerary/day_todo_box.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/views/itinerary/todo_actions.dart';
@@ -331,6 +333,17 @@ class ItineraryDetailScreen extends ConsumerWidget {
                 index,
                 schema,
                 day.title,
+              ),
+            ),
+          // 涵蓋這一天的待辦（來自這份行程的待辦區塊）
+          if (day.date != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 8.0, top: 4.0),
+              child: DayTodoBox(
+                todos: todosCovering(
+                  collectTodos([current], schema),
+                  day.date!,
+                ),
               ),
             ),
           if (dayContent != null && dayContent.isNotEmpty)

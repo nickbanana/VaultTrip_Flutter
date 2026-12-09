@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:path/path.dart' as p;
 import '../../models/parsed_notes.dart';
@@ -72,6 +73,7 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
                 }
                 return ItineraryCalendar(
                   days: collectCalendarDays(itineraryNotes, schema),
+                  todos: collectTodos(itineraryNotes, schema),
                 );
               }
               return RefreshIndicator(

@@ -133,6 +133,7 @@ void main() {
   testWidgets('新增：多份行程時先選哪一份', (tester) async {
     await openHome(tester);
     await tester.tap(find.byKey(const Key('home-todo-add')));
+    await waitFor(tester, find.text('新增到哪一份行程？'));
     await tester.pumpAndSettle();
     expect(find.text('新增到哪一份行程？'), findsOneWidget);
     // 選項依筆記順序：甲、乙
