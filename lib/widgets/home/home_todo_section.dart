@@ -26,8 +26,12 @@ class HomeTodoSection extends ConsumerStatefulWidget {
   ConsumerState<HomeTodoSection> createState() => _HomeTodoSectionState();
 }
 
+/// 「還沒到」一開始最多顯示幾筆（日期近的在前），其餘折疊
+const int homeUpcomingLimit = 5;
+
 class _HomeTodoSectionState extends ConsumerState<HomeTodoSection> {
   bool _showDone = false;
+  bool _showAllUpcoming = false;
 
   TodoActions _actions(ItineraryNote note) =>
       TodoActions(ref: ref, note: note, schema: widget.schema);
@@ -132,7 +136,27 @@ class _HomeTodoSectionState extends ConsumerState<HomeTodoSection> {
                   for (final (title, items) in groups)
                     if (items.isNotEmpty) ...[
                       label(title),
-                      for (final e in items) row(e),
+                      // 「還沒到」可能很長：先只顯示日期最近的幾筆
+                      for (final e
+                          in title == '還沒到' && !_showAllUpcoming
+                              ? items.take(homeUpcomingLimit)
+                              : items)
+                        row(e),
+                      if (title == '還沒到' && items.length > homeUpcomingLimit)
+                        TextButton(
+                          key: const Key('home-todo-upcoming-toggle'),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () => setState(
+                            () => _showAllUpcoming = !_showAllUpcoming,
+                          ),
+                          child: Text(
+                            _showAllUpcoming
+                                ? '只顯示最近 $homeUpcomingLimit 筆'
+                                : '還有 ${items.length - homeUpcomingLimit} 筆，顯示全部',
+                          ),
+                        ),
                     ],
                   if (done.isNotEmpty) ...[
                     TextButton.icon(

@@ -155,6 +155,27 @@ void main() {
     );
   });
 
+  testWidgets('「還沒到」超過 5 筆：只顯示日期最近的 5 筆，可展開全部', (tester) async {
+    final many = [
+      for (var i = 1; i <= 8; i++) '- [ ] 未來的事$i 📅 2025-11-0$i\n',
+    ].join();
+    File('${vault.path}/a.md').writeAsStringSync(_note('行程甲', many));
+    File('${vault.path}/b.md').deleteSync();
+    await openHome(tester);
+    for (var i = 1; i <= 5; i++) {
+      expect(find.textContaining('未來的事$i'), findsOneWidget);
+    }
+    expect(find.textContaining('未來的事6'), findsNothing);
+    expect(find.text('還有 3 筆，顯示全部'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('home-todo-upcoming-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('未來的事8'), findsOneWidget);
+    expect(find.text('只顯示最近 5 筆'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('home-todo-upcoming-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('未來的事8'), findsNothing);
+  });
+
   testWidgets('出發前倒數期間也顯示待辦', (tester) async {
     await openHome(tester, now: DateTime(2025, 10, 1));
     expect(find.text('距離出發還有'), findsOneWidget);
