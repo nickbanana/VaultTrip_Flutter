@@ -5,10 +5,13 @@ import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
+import 'package:vault_trip/services/schema/todo_migration.dart';
+import 'package:vault_trip/services/storage/migration_backup.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart'
     show reloadParsedNotes, showDayEditError;
 import 'package:vault_trip/widgets/itinerary/todo_edit_sheet.dart';
+import 'package:vault_trip/widgets/itinerary/todo_migration_sheet.dart';
 
 /// 行程筆記裡待辦區塊的編輯：勾選、編輯（內容、日期、刪除）、新增。
 /// 都是在最新的檔案內容裡重新找到待辦區塊，確認那一行沒被改過，才只改那一行寫回。
@@ -73,6 +76,64 @@ class TodoActions {
         return next;
       }),
     );
+  }
+
+  /// 其他區塊裡可以搬進待辦區塊的核取項目
+  List<TodoCandidate> get migratable => findMigratableTodos(note.data, schema);
+
+  /// 搬入既有核取項目：開預覽面板逐項勾選；按「搬入」後先備份原檔到隱藏資料夾，
+  /// 再一次寫入（搬走、加進待辦區塊）。原位置的那一行被改過就整個中止，什麼都不改。
+  Future<void> migrate(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final heading = schema.itinerary.todoHeading;
+    final candidates = migratable;
+    if (heading == null || candidates.isEmpty) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('沒有可以搬入的核取項目')));
+      return;
+    }
+    final choice = await showTodoMigrationSheet(
+      context,
+      candidates: candidates,
+      todoHeading: heading,
+    );
+    if (choice == null || choice.moves.isEmpty) return;
+    try {
+      final storage = await ref.read(vaultStorageProvider.future);
+      // 先試算：會失敗（例如那一行被改過）就不留備份
+      moveTodosIntoTodoSection(
+        content: await storage.readString(note.filePath),
+        schema: schema,
+        moves: choice.moves,
+        due: choice.due,
+      );
+      final backup = await backupFiles(storage, [note.filePath]);
+      await editTextFile(
+        storage: storage,
+        path: note.filePath,
+        transform: (content) => moveTodosIntoTodoSection(
+          content: content,
+          schema: schema,
+          moves: choice.moves,
+          due: choice.due,
+        ),
+      );
+      await reloadParsedNotes(ref);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('已搬入 ${choice.moves.length} 項待辦，原檔備份在 $backup'),
+          ),
+        );
+    } on TodoChangedException catch (e) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.toString())));
+    } catch (e) {
+      showDayEditError(messenger, e, '搬入失敗');
+    }
   }
 
   /// 開面板輸入新待辦；[initialDate] 是日期選擇器一開始停在哪一天。區塊不存在就建立

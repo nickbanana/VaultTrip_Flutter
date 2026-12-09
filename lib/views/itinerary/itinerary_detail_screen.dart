@@ -132,12 +132,26 @@ class ItineraryDetailScreen extends ConsumerWidget {
     VaultSchema schema,
   ) {
     final actions = TodoActions(ref: ref, note: current, schema: schema);
+    final movable = actions.migratable.length;
     return Builder(
-      builder: (context) => TodoSectionView(
-        todos: todosOfSection(body),
-        onToggle: (todo, done) => actions.toggle(context, todo, done),
-        onEdit: (todo) => actions.edit(context, todo),
-        onAdd: () => actions.add(context),
+      builder: (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TodoSectionView(
+            todos: todosOfSection(body),
+            onToggle: (todo, done) => actions.toggle(context, todo, done),
+            onEdit: (todo) => actions.edit(context, todo),
+            onAdd: () => actions.add(context),
+          ),
+          // 其他區塊裡還有核取項目：可以搬進來（預覽、逐項勾選）
+          if (movable > 0)
+            TextButton.icon(
+              key: const Key('migrate-todos'),
+              onPressed: () => actions.migrate(context),
+              icon: const Icon(Icons.drive_file_move_outline),
+              label: Text('從其他區塊搬入（$movable）'),
+            ),
+        ],
       ),
     );
   }
