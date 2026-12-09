@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../models/vault_schema.dart';
 import 'day_body.dart';
 import 'day_patcher.dart';
+import 'line_patterns.dart';
 import 'section_patcher.dart';
 
 /// 要改的待辦已經不是畫面上那一筆（檔案被改過）
@@ -77,6 +78,9 @@ class Todo {
   final DateTime? start;
   final DateTime? due;
 
+  /// 子項目數（刪除時一併刪掉）
+  final int children;
+
   const Todo({
     required this.index,
     required this.line,
@@ -84,6 +88,7 @@ class Todo {
     required this.text,
     required this.start,
     required this.due,
+    this.children = 0,
   });
 
   bool get hasDates => start != null || due != null;
@@ -172,6 +177,7 @@ Todo? _todoAt(DayBody body, int index) {
     text: rest.substring(s, e),
     start: start,
     due: due,
+    children: body.childCount(index),
   );
 }
 
@@ -300,7 +306,9 @@ DayBody Function(DayBody) onTodo(
   DayBody Function(DayBody body, int index) edit,
 ) => (body) {
   final todo = index < body.blocks.length ? _todoAt(body, index) : null;
-  if (todo == null || todo.line != line) throw const TodoChangedException();
+  if (todo == null || todo.line.trim() != line.trim()) {
+    throw const TodoChangedException();
+  }
   return edit(body, index);
 };
 
@@ -321,11 +329,7 @@ String updateTodoSection({
   if (sections.length > 1) throw const TodoChangedException();
   if (sections.isEmpty) {
     if (!create) throw TodoSectionMissingException(heading);
-    final nl = content.contains('\r\n') ? '\r\n' : '\n';
-    final body = change(DayBody.parse('')).toText().replaceAll('\n', nl);
-    final base = content.trimRight();
-    final sep = base.isEmpty ? '' : '$nl$nl';
-    return '$base$sep## $heading$nl$nl$body$nl';
+    return _insertTodoSection(content, schema, heading, change);
   }
   final section = sections.single;
   final next = change(DayBody.parse(sectionBodyOf(section))).toText();
@@ -336,4 +340,40 @@ String updateTodoSection({
     raw: section.raw,
     body: next,
   );
+}
+
+/// 檔案裡沒有待辦區塊時新增：放在 schema 順序裡排在它後面的第一個區塊之前，
+/// 沒有就放檔案最後。
+String _insertTodoSection(
+  String content,
+  VaultSchema schema,
+  String heading,
+  DayBody Function(DayBody body) change,
+) {
+  final nl = content.contains('\r\n') ? '\r\n' : '\n';
+  final body = change(DayBody.parse('')).toText().replaceAll('\n', nl);
+  final block = body.isEmpty ? '## $heading' : '## $heading$nl$nl$body';
+
+  final order = schema.itinerary.sections.map((s) => s.heading).toList();
+  final later = order.skip(order.indexOf(heading) + 1).toSet();
+  var offset = 0;
+  int? at;
+  for (final rawLine in content.split('\n')) {
+    final h2 = h2Pattern.firstMatch(rawLine.trim());
+    if (h2 != null && later.contains(h2.group(1)!.trim())) {
+      at = offset;
+      break;
+    }
+    offset += rawLine.length + 1;
+  }
+
+  if (at == null) {
+    final base = content.trimRight();
+    final sep = base.isEmpty ? '' : '$nl$nl';
+    return '$base$sep$block$nl';
+  }
+  final before = content.substring(0, at);
+  final blank = before.endsWith('\n\n') || before.endsWith('\r\n\r\n');
+  final lead = at == 0 || blank ? '' : (before.endsWith('\n') ? nl : '$nl$nl');
+  return content.replaceRange(at, at, '$lead$block$nl$nl');
 }

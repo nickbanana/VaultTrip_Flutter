@@ -10,8 +10,12 @@ import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/day_structure.dart';
+import 'package:vault_trip/services/schema/schema_text_patcher.dart';
+import 'package:vault_trip/services/schema/todo_list.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
+import 'package:vault_trip/views/itinerary/todo_actions.dart';
+import 'package:vault_trip/widgets/itinerary/todo_section.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 import '../../models/parsed_notes.dart';
@@ -27,15 +31,28 @@ class ItineraryDetailScreen extends ConsumerWidget {
     final latest = ref.watch(noteByPathProvider(note.filePath)).value;
     final current = latest is ItineraryNote ? latest : note;
 
-    // 從 note.data 中取得所有頂層的 keys (e.g., "📋 行程概要", "✈️ 航班資訊")
-    final topLevelKeys = current.data.keys.toList();
+    final schema = ref.watch(activeSchemaProvider);
+    final schemaStatus = ref.watch(schemaStatusProvider).value;
+
+    // 從 note.data 中取得所有頂層的 keys (e.g., "📋 行程概要", "✈️ 航班資訊")；
+    // schema 有待辦區塊但檔案裡還沒有時，依 schema 順序補一個空的待辦區塊（新增時才寫進檔案）
+    final todoHeading = schema?.itinerary.todoHeading;
+    final topLevelKeys = _withTodoKey(current.data.keys.toList(), schema);
+    // 旅途資料夾有自己的 schema.yml、卻沒有待辦區塊：提供啟用
+    final canEnableTodos =
+        schema != null &&
+        todoHeading == null &&
+        schemaStatus?.origin == SchemaOrigin.folder;
 
     return Scaffold(
       appBar: AppBar(title: Text(current.title)),
       body: ListView.builder(
         padding: const EdgeInsets.all(8.0),
-        itemCount: topLevelKeys.length,
+        itemCount: topLevelKeys.length + (canEnableTodos ? 1 : 0),
         itemBuilder: (context, index) {
+          if (index == topLevelKeys.length) {
+            return _buildEnableTodos(context, ref);
+          }
           final key = topLevelKeys[index];
           final value = current.data[key];
 
@@ -74,7 +91,15 @@ class ItineraryDetailScreen extends ConsumerWidget {
                   const Divider(height: 24),
 
                   // --- 動態渲染區塊內容 ---
-                  _buildSectionContent(current, key, value),
+                  if (todoHeading != null && key == todoHeading)
+                    _buildTodos(
+                      ref,
+                      current,
+                      value is String ? value : null,
+                      schema!,
+                    )
+                  else
+                    _buildSectionContent(current, key, value),
                 ],
               ),
             ),
@@ -82,6 +107,92 @@ class ItineraryDetailScreen extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  /// [keys]（檔案裡有的區塊）加上 schema 的待辦區塊：已經有就不動；沒有就放在
+  /// schema 順序裡排在它後面的第一個區塊之前，都沒有就放最後
+  List<String> _withTodoKey(List<String> keys, VaultSchema? schema) {
+    final heading = schema?.itinerary.todoHeading;
+    if (schema == null || heading == null || keys.contains(heading)) {
+      return keys;
+    }
+    final order = schema.itinerary.sections.map((s) => s.heading).toList();
+    final later = order.skip(order.indexOf(heading) + 1).toSet();
+    final at = keys.indexWhere(later.contains);
+    return [...keys]..insert(at == -1 ? keys.length : at, heading);
+  }
+
+  /// 待辦區塊：勾選、點內容編輯、新增
+  Widget _buildTodos(
+    WidgetRef ref,
+    ItineraryNote current,
+    String? body,
+    VaultSchema schema,
+  ) {
+    final actions = TodoActions(ref: ref, note: current, schema: schema);
+    return Builder(
+      builder: (context) => TodoSectionView(
+        todos: todosOfSection(body),
+        onToggle: (todo, done) => actions.toggle(context, todo, done),
+        onEdit: (todo) => actions.edit(context, todo),
+        onAdd: () => actions.add(context),
+      ),
+    );
+  }
+
+  /// schema.yml 還沒有待辦區塊：確認後加入（原檔先備份到隱藏資料夾）
+  Widget _buildEnableTodos(BuildContext context, WidgetRef ref) {
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 8.0),
+      child: ListTile(
+        leading: const Icon(Icons.checklist),
+        title: const Text('啟用待辦事項'),
+        subtitle: const Text('旅途資料夾的 schema.yml 還沒有待辦區塊'),
+        trailing: FilledButton.tonal(
+          key: const Key('enable-todos'),
+          onPressed: () => _enableTodos(context, ref),
+          child: const Text('啟用'),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _enableTodos(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('啟用待辦事項'),
+        content: const Text(
+          '會在旅途資料夾的 schema.yml 加入「✅ 待辦事項」區塊（只加兩行，其餘不動）。'
+          '修改前會先把原檔備份到 .vault_trip/backups/ 底下。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            key: const Key('enable-todos-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('啟用'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final backup = await ref.read(schemaActionsProvider).enableTodos();
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('已啟用待辦事項，原檔備份在 $backup')));
+    } on SchemaPatchException catch (e) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      _showError(messenger, e, '啟用失敗');
+    }
   }
 
   /// 根據 value 的類型 (List 或 String) 回傳對應的 Widget

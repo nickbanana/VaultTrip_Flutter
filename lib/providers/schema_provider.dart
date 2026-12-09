@@ -5,6 +5,9 @@ import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
+import 'package:vault_trip/services/schema/schema_text_patcher.dart';
+import 'package:vault_trip/services/storage/migration_backup.dart';
+import 'package:vault_trip/services/storage/place_editor.dart';
 
 const String builtInSchemaAsset = 'assets/schemas/trip_schema_v1.yml';
 
@@ -114,6 +117,24 @@ class SchemaActions {
     final created = await storage.createIfMissing(schemaFileName, source);
     _ref.invalidate(schemaStatusProvider);
     return created;
+  }
+
+  /// 在旅途資料夾的 schema.yml 加入待辦區塊。先把原檔備份到隱藏資料夾，
+  /// 再只插入需要的幾行（註解與排版不動）。無法自動加入時丟 [SchemaPatchException]，什麼都不改。
+  /// 回傳備份資料夾的路徑。
+  Future<String> enableTodos() async {
+    final storage = await _ref.read(vaultStorageProvider.future);
+    final text = await storage.readStringIfExists(schemaFileName);
+    if (text == null) throw const SchemaPatchException('旅途資料夾沒有 schema.yml');
+    enableTodoSectionInSchemaText(text); // 先確認能改，才備份
+    final backup = await backupFiles(storage, [schemaFileName]);
+    await editTextFile(
+      storage: storage,
+      path: schemaFileName,
+      transform: enableTodoSectionInSchemaText,
+    );
+    _ref.invalidate(schemaStatusProvider);
+    return backup;
   }
 }
 

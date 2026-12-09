@@ -163,3 +163,10 @@ Future<void> editTodos({
     create: create,
   ),
 );
+
+/// 對 [path] 的最新內容套用 [transform]（有修改時間與大小檢查），給 schema.yml 這類單檔修改用
+Future<void> editTextFile({
+  required VaultStorage storage,
+  required String path,
+  required String Function(String content) transform,
+}) => _editFile(storage, path, transform);
