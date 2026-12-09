@@ -64,7 +64,29 @@ class SchemaLoader {
           '$sectionPath.items：這種筆記的項目只能是「${_expectedItems(path)}」',
         );
       }
-      sections.add(SectionSchema(heading: heading, hasItems: itemsRef != null));
+      final todosRef = section['todos'];
+      if (todosRef != null && todosRef is! bool) {
+        throw FormatException('$sectionPath.todos：必須是 true 或 false');
+      }
+      final todos = todosRef == true;
+      if (todos) {
+        if (!path.endsWith('itinerary')) {
+          throw FormatException('$sectionPath.todos：只有行程筆記可以有待辦區塊');
+        }
+        if (itemsRef != null) {
+          throw FormatException('$sectionPath：待辦區塊不能同時設定 items');
+        }
+        if (sections.any((s) => s.todos)) {
+          throw FormatException('$sectionPath.todos：待辦區塊只能有一個');
+        }
+      }
+      sections.add(
+        SectionSchema(
+          heading: heading,
+          hasItems: itemsRef != null,
+          todos: todos,
+        ),
+      );
     }
     if (!sections.any((s) => s.hasItems)) {
       throw FormatException(

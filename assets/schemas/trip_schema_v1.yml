@@ -20,6 +20,10 @@ notes:
     sections:
       - heading: "📋 行程概要"
         items: day_item
+      # 待辦事項：`- [ ] 內容 🛫 開始日 📅 截止日`（日期可省略；沒有日期的待辦
+      # 不屬於任何一天）。首頁與行程頁依這個區塊顯示待辦。
+      - heading: "✅ 待辦事項"
+        todos: true
       - heading: "✈️ 航班資訊"
       - heading: "🚇 交通安排"
       - heading: "🛏️ 住宿"

@@ -77,6 +77,14 @@
 - 待辦是全日性質，不排進時間軸格線，只在涵蓋日的全日區出現；因此**不需要動既有的時間解析**。
 - 要精確到時間的事，仍寫成那一天裡的一般項目（`- 14:00 訂餐廳`）；待辦只管「在某日期前／期間內完成」。
 
+## 實作備註：第 1 步資料層（已完成）
+
+- schema：區塊可寫 `todos: true`（只有行程筆記、不能同時有 `items`、最多一個）；`NoteSchema.todoHeading`。內建 schema 在「📋 行程概要」之後加了「✅ 待辦事項」。自訂 schema 沒有這個區塊就沒有待辦功能，不影響其他。沒有升 `schema_version`（理由同 `day_item.roles`：舊版 app 會拒絕未知 key，與當時決定相同）。
+- `lib/services/schema/todo_list.dart`：`Todo`（完成、內容、開始日、截止日、`coversDay`、`isOverdue`、`bucketOf` 分組）、`todosOf`；改寫 `setTodoDone`（只動方括號內一個字元）、`setTodoText`、`setTodoDates`（原有日期只換日期本身，沒有的加在行尾，開始日在截止日前）、`addTodo`、刪除用 `DayBody.deleteUnit`。
+- 解析寬鬆：只認最上層的 `- [ ]`／`- [x]`／`- [X]`；日期不補零、`📅` 後的變體符號都接受；不合法的日期（2025-02-30）當沒有。
+- 寫回：`updateTodoSection`／`editTodos`（沿用 `_editFile` 的修改時間與大小檢查）；`onTodo` 確認那一行還是畫面上看到的，否則丟 `TodoChangedException`；區塊不存在時 `create: true` 才會在檔案最後建立。
+- 分組規則：已完成→`done`；沒有日期→`undated`；已逾期或今天涵蓋到→`current`；只有開始日且已開始（還沒完成）→`current`；其餘→`upcoming`。
+
 ## 風險
 
 - 不同人對 `🛫`／`📅` 的用法不同；解析要寬鬆，只認得時不動它。

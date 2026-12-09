@@ -1,10 +1,12 @@
 import '../../models/vault_schema.dart';
+import '../schema/day_body.dart';
 import '../schema/day_patcher.dart';
 import '../schema/day_structure.dart';
 import '../schema/place_inserter.dart';
 import '../schema/place_locator.dart';
 import '../schema/place_patcher.dart';
 import '../schema/section_patcher.dart';
+import '../schema/todo_list.dart';
 import 'vault_storage.dart';
 
 /// 讀取之後、寫入之前，檔案被別的程式（例如同步工具）改過
@@ -142,4 +144,22 @@ Future<void> editSectionBody({
   path,
   (content) =>
       updateSectionBody(content: content, schema: schema, ref: ref, body: body),
+);
+
+/// 改待辦區塊的內容，見 [updateTodoSection]；[create] 為 true 時區塊不存在就新增
+Future<void> editTodos({
+  required VaultStorage storage,
+  required String path,
+  required VaultSchema schema,
+  required DayBody Function(DayBody body) change,
+  bool create = false,
+}) => _editFile(
+  storage,
+  path,
+  (content) => updateTodoSection(
+    content: content,
+    schema: schema,
+    change: change,
+    create: create,
+  ),
 );

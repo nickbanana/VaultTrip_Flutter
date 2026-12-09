@@ -135,7 +135,15 @@ class SectionSchema {
   /// 是否包含可重複的項目；否則是自由文字區塊
   final bool hasItems;
 
-  const SectionSchema({required this.heading, required this.hasItems});
+  /// 是否是待辦區塊：內容是 `- [ ]`／`- [x]` 待辦清單（`todos: true`）。
+  /// 與 [hasItems] 互斥；一種筆記最多一個。
+  final bool todos;
+
+  const SectionSchema({
+    required this.heading,
+    required this.hasItems,
+    this.todos = false,
+  });
 }
 
 /// 一種筆記（行程、景點清單）的區塊結構
@@ -144,6 +152,10 @@ class NoteSchema {
   final List<SectionSchema> sections;
 
   const NoteSchema({required this.sections});
+
+  /// 待辦區塊的標題；這種筆記沒有待辦區塊為 null
+  String? get todoHeading =>
+      sections.where((s) => s.todos).map((s) => s.heading).firstOrNull;
 }
 
 /// 旅途資料夾的完整 schema（對應 `schema.yml`）
