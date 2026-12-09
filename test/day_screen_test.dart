@@ -1,0 +1,202 @@
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/services/schema/schema_loader.dart';
+import 'package:vault_trip/services/schema/schema_parser.dart';
+import 'package:vault_trip/states/settings_state.dart';
+import 'package:vault_trip/theme/legacy_material_bridge.dart';
+import 'package:vault_trip/views/itinerary/day_screen.dart';
+import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
+
+class _FakeSettings extends SettingsNotifier {
+  final String vaultPath;
+  _FakeSettings(this.vaultPath);
+
+  @override
+  Future<SettingsState> build() async =>
+      SettingsState(vaultPath: vaultPath, isLoading: false);
+}
+
+const _trip =
+    '# 行程\n\n## 📋 行程概要\n\n### 📆 2025/10/18（六）\n'
+    '- 09:00-10:00 早餐\n- 11:00 午餐\n\n'
+    '### 📆 2025/10/19（日）\n- 14:00-15:00 咖啡\n\n'
+    '### 📆 2025/10/20（一）\n\n'
+    '## ✅ 待辦事項\n\n- [ ] 訂晚餐 📅 2025-10-18\n\n## 📎 備註\n\n手寫\n';
+
+void main() {
+  final schemaSource = File(
+    'assets/schemas/trip_schema_v1.yml',
+  ).readAsStringSync();
+  late Directory vault;
+  late File trip;
+
+  setUp(() async {
+    vault = await Directory.systemTemp.createTemp('vault_trip_day_screen');
+    addTearDown(() => vault.delete(recursive: true));
+    trip = File('${vault.path}/trip.md')..writeAsStringSync(_trip);
+  });
+
+  Future<void> settle(WidgetTester tester, [int times = 40]) async {
+    for (var i = 0; i < times; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  Future<void> waitFor(WidgetTester tester, Finder finder) async {
+    for (var i = 0; i < 300 && finder.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  ItineraryNote noteOf() =>
+      SchemaParser(
+            SchemaLoader().parse(schemaSource),
+          ).parse(filePath: 'trip.md', content: trip.readAsStringSync())
+          as ItineraryNote;
+
+  Future<void> pump(WidgetTester tester, Widget home) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+        ],
+        child: MaterialApp(builder: legacyMaterialBridge, home: home),
+      ),
+    );
+    await settle(tester);
+  }
+
+  Future<void> openDay(WidgetTester tester, int index) =>
+      pump(tester, DayScreen(note: noteOf(), section: '📋 行程概要', index: index));
+
+  double gridHeight(WidgetTester tester) =>
+      tester.getSize(find.byKey(const Key('timeline-grid')).first).height;
+
+  testWidgets('預設縮放「中」：每小時 80；可切到小（56）、大（112）', (tester) async {
+    await openDay(tester, 0);
+    // 項目在 09:00–11:30，可新增所以上下各多一小時：08:00–13:00 共 5 小時
+    expect(gridHeight(tester), 5 * 80);
+    for (final (i, hour) in [(0, 56.0), (2, 112.0), (1, 80.0)]) {
+      await tester.tap(find.byKey(const Key('day-zoom')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key('day-zoom-$i')));
+      await tester.pumpAndSettle();
+      expect(gridHeight(tester), 5 * hour);
+    }
+  });
+
+  testWidgets('標題與涵蓋當天的待辦；前一天、後一天', (tester) async {
+    await openDay(tester, 0);
+    expect(find.text('📆 2025/10/18（六）'), findsOneWidget);
+    expect(find.byKey(const Key('day-todo-box')), findsOneWidget);
+    expect(find.textContaining('訂晚餐'), findsOneWidget);
+    // 第一天：沒有前一天
+    expect(
+      tester.widget<IconButton>(find.byKey(const Key('day-prev'))).onPressed,
+      isNull,
+    );
+
+    await tester.tap(find.byKey(const Key('day-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('📆 2025/10/19（日）'), findsOneWidget);
+    expect(find.textContaining('咖啡'), findsWidgets);
+    // 這一天沒有涵蓋它的待辦
+    expect(find.byKey(const Key('day-todo-box')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('day-prev')));
+    await tester.pumpAndSettle();
+    expect(find.text('📆 2025/10/18（六）'), findsOneWidget);
+  });
+
+  testWidgets('左右滑動切換前後一天', (tester) async {
+    await openDay(tester, 0);
+    await tester.fling(
+      find.byKey(const Key('day-page-0')),
+      const Offset(-600, 0),
+      1500,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('📆 2025/10/19（日）'), findsOneWidget);
+  });
+
+  testWidgets('從第三天進入：標題是那一天，只有前一天、沒有後一天', (tester) async {
+    await openDay(tester, 2);
+    expect(find.text('📆 2025/10/20（一）'), findsOneWidget);
+    expect(
+      tester.widget<IconButton>(find.byKey(const Key('day-next'))).onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('沒有內容的一天：說明，可用「新增項目」從 09:00 開始新增', (tester) async {
+    await openDay(tester, 2);
+    expect(find.byKey(const Key('day-empty')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('day-add')));
+    await waitFor(tester, find.byKey(const Key('item-body')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('item-body')), '散步');
+    await tester.tap(find.byKey(const Key('item-save')));
+    await tester.pumpAndSettle();
+    await settle(tester);
+    expect(
+      trip.readAsStringSync(),
+      _trip.replaceFirst(
+        '### 📆 2025/10/20（一）\n',
+        '### 📆 2025/10/20（一）\n\n- 09:00 散步\n',
+      ),
+    );
+  });
+
+  testWidgets('有時間的一天：「新增項目」接在最後一個時間之後', (tester) async {
+    await openDay(tester, 0);
+    await tester.tap(find.byKey(const Key('day-add')));
+    await waitFor(tester, find.byKey(const Key('item-body')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('item-body')), '散步');
+    await tester.tap(find.byKey(const Key('item-save')));
+    await tester.pumpAndSettle();
+    await settle(tester);
+    // 最後是 11:00 午餐（沒有結束時間 → 加一小時）→ 12:00
+    expect(
+      trip.readAsStringSync(),
+      _trip.replaceFirst('- 11:00 午餐\n', '- 11:00 午餐\n- 12:00 散步\n'),
+    );
+  });
+
+  testWidgets('行程頁：縮小版時間軸點項目開單日頁，不能在縮小版上新增或編輯', (tester) async {
+    await pump(tester, ItineraryDetailScreen(note: noteOf()));
+    // 縮小版沒有點空白新增
+    expect(find.byKey(const Key('timeline-blank')), findsNothing);
+    expect(gridHeight(tester), 3 * 56); // 第一天 09:00–12:00
+    await tester.tap(find.byKey(const Key('timeline-event-0')).first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('day-screen-title')), findsOneWidget);
+    expect(find.byKey(const Key('item-body')), findsNothing);
+    expect(trip.readAsStringSync(), _trip);
+  });
+
+  testWidgets('行程頁：每一天的標題列有「單日頁」按鈕', (tester) async {
+    await pump(tester, ItineraryDetailScreen(note: noteOf()));
+    await tester.tap(find.byKey(const Key('open-day-1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('day-screen-title')), findsOneWidget);
+    expect(find.text('📆 2025/10/19（日）'), findsWidgets);
+  });
+}

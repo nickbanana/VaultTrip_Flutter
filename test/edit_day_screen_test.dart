@@ -104,6 +104,21 @@ void main() {
     await settle(tester);
   }
 
+  /// 開行程頁，再進第一天的單日頁，時間軸縮放選「小」（每小時 56，方便算拖曳距離）。
+  /// 項目層級的編輯（點項目、點空白新增、拖曳、調時長）都在單日頁。
+  Future<void> openDayPage(
+    WidgetTester tester, {
+    String content = _trip,
+  }) async {
+    await openDetail(tester, content: content);
+    await tester.tap(find.byKey(const Key('open-day-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('day-zoom')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('day-zoom-0')));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('區塊編輯：改項目文字、引用景點接在選取的項目之後', (tester) async {
     await openDetail(tester);
     await tester.tap(find.byTooltip(_editDay1));
@@ -276,7 +291,7 @@ void main() {
     final first = find.byKey(const Key('timeline-event-0'));
 
     Future<void> openPanel(WidgetTester tester) async {
-      await openDetail(tester, content: content);
+      await openDayPage(tester, content: content);
       await tester.tap(first);
       await waitFor(tester, find.byKey(const Key('item-body')));
       await tester.pumpAndSettle();
@@ -402,7 +417,7 @@ void main() {
     }
 
     testWidgets('長按拖曳：只改行首時間，時長不變，其餘原樣', (tester) async {
-      await openDetail(tester, content: content);
+      await openDayPage(tester, content: content);
       await dragEvent(tester, find.byKey(const Key('timeline-event-0')), 60);
       expect(
         trip.readAsStringSync(),
@@ -424,7 +439,7 @@ void main() {
     }
 
     testWidgets('拖下緣調整時長：只改結束時間，開始與其餘原樣', (tester) async {
-      await openDetail(tester, content: content);
+      await openDayPage(tester, content: content);
       await dragHandle(tester, 0, 30);
       expect(
         trip.readAsStringSync(),
@@ -433,7 +448,7 @@ void main() {
     });
 
     testWidgets('下緣往上拖到比開始還早：結束最少比開始晚 15 分鐘', (tester) async {
-      await openDetail(tester, content: content);
+      await openDayPage(tester, content: content);
       await dragHandle(tester, 0, -120);
       expect(
         trip.readAsStringSync(),
@@ -442,13 +457,13 @@ void main() {
     });
 
     testWidgets('拖曳不到 15 分鐘就放開：不寫檔', (tester) async {
-      await openDetail(tester, content: content);
+      await openDayPage(tester, content: content);
       await dragEvent(tester, find.byKey(const Key('timeline-event-0')), 5);
       expect(trip.readAsStringSync(), content);
     });
 
     testWidgets('點空白處新增：預設從點到的時間開始（15 分鐘），完成後加在這一天最後', (tester) async {
-      await openDetail(tester, content: content);
+      await openDayPage(tester, content: content);
       // 項目在 09:00–11:30，可新增時上下多一小時：格線 08:00–13:00
       await tapBlank(tester, at: 12.6, startHour: 8);
       await waitFor(tester, find.byKey(const Key('item-body')));
@@ -478,7 +493,7 @@ void main() {
     });
 
     testWidgets('點空白處新增：不輸入內容直接完成，也會寫入；取消不寫', (tester) async {
-      await openDetail(tester, content: content);
+      await openDayPage(tester, content: content);
       await tapBlank(tester, at: 8.2, startHour: 8);
       await waitFor(tester, find.byKey(const Key('item-body')));
       await tester.pumpAndSettle();
@@ -501,7 +516,7 @@ void main() {
     testWidgets('點空白處新增：最後一個單位有子項目時，新項目仍是最上層', (tester) async {
       const nested =
           '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- 09:00 早餐\n- 備註\n  - 子\n';
-      await openDetail(tester, content: nested);
+      await openDayPage(tester, content: nested);
       await tapBlank(tester, at: 10.5, startHour: 8);
       await waitFor(tester, find.byKey(const Key('item-save')));
       await tester.pumpAndSettle();
@@ -512,7 +527,7 @@ void main() {
     });
 
     testWidgets('全日區的項目也能點：改內容寫回', (tester) async {
-      await openDetail(tester, content: content);
+      await openDayPage(tester, content: content);
       await tester.tap(find.byKey(const Key('all-day-item-2')));
       await waitFor(tester, find.byKey(const Key('item-body')));
       await tester.pumpAndSettle();
@@ -538,7 +553,7 @@ void main() {
     });
 
     testWidgets('檔案在畫面載入後被改過：提示內容已變更，不開面板', (tester) async {
-      await openDetail(tester, content: content);
+      await openDayPage(tester, content: content);
       trip.writeAsStringSync(content.replaceFirst('早餐', '別的'));
       await tester.tap(first);
       await settle(tester);

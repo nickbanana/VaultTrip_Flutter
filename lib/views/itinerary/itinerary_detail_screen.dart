@@ -16,6 +16,8 @@ import 'package:vault_trip/services/schema/todo_list.dart';
 import 'package:vault_trip/widgets/itinerary/day_todo_box.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
+import 'package:vault_trip/views/itinerary/day_screen.dart';
+import 'package:vault_trip/widgets/itinerary/day_timeline.dart' show DayContent;
 import 'package:vault_trip/views/itinerary/todo_actions.dart';
 import 'package:vault_trip/widgets/itinerary/todo_section.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
@@ -304,6 +306,17 @@ class ItineraryDetailScreen extends ConsumerWidget {
                 ),
               ),
               IconButton(
+                key: Key('open-day-$index'),
+                tooltip: '單日頁 ${_plainTitle(day.title)}',
+                icon: const Icon(Icons.open_in_full),
+                onPressed: () => openDayScreen(
+                  context,
+                  note: current,
+                  section: section,
+                  index: index,
+                ),
+              ),
+              IconButton(
                 tooltip: '編輯 ${day.title.replaceFirst(RegExp(r'^#+\s*'), '')}',
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: () => _editDay(
@@ -363,14 +376,17 @@ class ItineraryDetailScreen extends ConsumerWidget {
           if (dayContent != null && dayContent.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(left: 8.0, top: 4.0),
-              child: DayItemActions(
-                ref: ref,
-                note: current,
-                section: section,
-                items: items,
-                index: index,
-                schema: schema,
-              ).buildContent(context, dayContent),
+              // 縮小版（唯讀）：點時間軸開單日頁，編輯都在單日頁
+              child: DayContent(
+                content: dayContent,
+                sourcePath: current.filePath,
+                onOpenDay: () => openDayScreen(
+                  context,
+                  note: current,
+                  section: section,
+                  index: index,
+                ),
+              ),
             ),
         ],
       ),

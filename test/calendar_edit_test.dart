@@ -100,8 +100,28 @@ void main() {
     expect(days.every((d) => d.editable), isTrue);
   });
 
-  testWidgets('月曆日卡：點時間軸上的項目改內容，只改那一天的那一行', (tester) async {
+  /// 縮小版時間軸點一下開單日頁；縮放選「小」（每小時 56，方便算拖曳距離）
+  Future<void> openDayPage(WidgetTester tester) async {
     await openCalendar(tester);
+    await tester.tap(find.byKey(const Key('timeline-event-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('day-zoom')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('day-zoom-0')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('月曆日卡：縮小版點項目只開單日頁，不直接編輯', (tester) async {
+    await openCalendar(tester);
+    await tester.tap(find.byKey(const Key('timeline-event-0')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('day-screen-title')), findsOneWidget);
+    expect(find.byKey(const Key('item-body')), findsNothing);
+    expect(trip.readAsStringSync(), _trip);
+  });
+
+  testWidgets('月曆日卡：點時間軸上的項目改內容，只改那一天的那一行', (tester) async {
+    await openDayPage(tester);
     await tester.tap(find.byKey(const Key('timeline-event-0')));
     await waitFor(tester, find.byKey(const Key('item-body')));
     await tester.pumpAndSettle();
@@ -113,7 +133,7 @@ void main() {
   });
 
   testWidgets('月曆日卡：長按拖曳換時間', (tester) async {
-    await openCalendar(tester);
+    await openDayPage(tester);
     final move = await tester.startGesture(
       tester.getCenter(find.byKey(const Key('timeline-event-0'))),
     );
@@ -130,7 +150,7 @@ void main() {
   });
 
   testWidgets('月曆日卡：點空白處新增項目，加在這一天最後', (tester) async {
-    await openCalendar(tester);
+    await openDayPage(tester);
     final grid = tester.getTopLeft(find.byKey(const Key('timeline-grid')));
     // 項目在 09:00–10:00，格線 08:00–11:00；點 10:30 那一格（落在格線外的一小時內）
     await tester.tapAt(grid + const Offset(300, 2.5 * 56));

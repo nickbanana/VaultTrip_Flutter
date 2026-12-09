@@ -42,6 +42,13 @@ class DayContent extends StatefulWidget {
   /// 長按拖曳項目下緣調整時長時呼叫；沒有就不能調整
   final ResizeItemCallback? onResizeItem;
 
+  /// 縮小版（唯讀）：點時間軸（項目、全日區）時呼叫，通常是開單日頁；
+  /// 沒有編輯回呼時才使用
+  final VoidCallback? onOpenDay;
+
+  /// 時間軸每小時的高度
+  final double hourHeight;
+
   const DayContent({
     super.key,
     required this.content,
@@ -50,6 +57,8 @@ class DayContent extends StatefulWidget {
     this.onAddItem,
     this.onMoveItem,
     this.onResizeItem,
+    this.onOpenDay,
+    this.hourHeight = defaultTimelineHourHeight,
   });
 
   @override
@@ -91,6 +100,8 @@ class _DayContentState extends State<DayContent> {
             onAddItem: widget.onAddItem,
             onMoveItem: widget.onMoveItem,
             onResizeItem: widget.onResizeItem,
+            onOpenDay: widget.onOpenDay,
+            hourHeight: widget.hourHeight,
           )
         else
           markdown,
@@ -99,7 +110,8 @@ class _DayContentState extends State<DayContent> {
   }
 }
 
-const double _hourHeight = 56;
+/// 時間軸每小時的預設高度（縮小版、行程頁與月曆日卡用）
+const double defaultTimelineHourHeight = 56;
 const double _gutterWidth = 44;
 const double _minEventHeight = 22;
 
@@ -115,6 +127,10 @@ class DayTimeline extends StatelessWidget {
   final MoveItemCallback? onMoveItem;
   final ResizeItemCallback? onResizeItem;
 
+  /// 縮小版：點項目或全日區時呼叫（沒有 [onEditItem] 時才用）
+  final VoidCallback? onOpenDay;
+  final double hourHeight;
+
   const DayTimeline({
     super.key,
     required this.body,
@@ -123,6 +139,8 @@ class DayTimeline extends StatelessWidget {
     this.onAddItem,
     this.onMoveItem,
     this.onResizeItem,
+    this.onOpenDay,
+    this.hourHeight = defaultTimelineHourHeight,
   });
 
   @override
@@ -138,6 +156,7 @@ class DayTimeline extends StatelessWidget {
             body: body,
             sourcePath: sourcePath,
             onEditItem: onEditItem,
+            onOpenDay: onOpenDay,
           ),
         if (slots.isNotEmpty)
           _Grid(
@@ -148,6 +167,8 @@ class DayTimeline extends StatelessWidget {
             onAddItem: onAddItem,
             onMoveItem: onMoveItem,
             onResizeItem: onResizeItem,
+            onOpenDay: onOpenDay,
+            hourHeight: hourHeight,
           ),
       ],
     );
@@ -159,18 +180,20 @@ class _AllDay extends StatelessWidget {
   final DayBody body;
   final String? sourcePath;
   final EditItemCallback? onEditItem;
+  final VoidCallback? onOpenDay;
 
   const _AllDay({
     required this.units,
     required this.body,
     required this.sourcePath,
     required this.onEditItem,
+    required this.onOpenDay,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
+    final box = Container(
       key: const Key('timeline-all-day'),
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 8),
@@ -215,6 +238,13 @@ class _AllDay extends StatelessWidget {
         ],
       ),
     );
+    if (onOpenDay == null || onEditItem != null) return box;
+    return GestureDetector(
+      key: const Key('timeline-all-day-open'),
+      behavior: HitTestBehavior.opaque,
+      onTap: onOpenDay,
+      child: box,
+    );
   }
 }
 
@@ -226,6 +256,8 @@ class _Grid extends StatelessWidget {
   final AddItemCallback? onAddItem;
   final MoveItemCallback? onMoveItem;
   final ResizeItemCallback? onResizeItem;
+  final VoidCallback? onOpenDay;
+  final double hourHeight;
 
   const _Grid({
     required this.slots,
@@ -235,6 +267,8 @@ class _Grid extends StatelessWidget {
     required this.onAddItem,
     required this.onMoveItem,
     required this.onResizeItem,
+    required this.onOpenDay,
+    required this.hourHeight,
   });
 
   @override
@@ -257,8 +291,8 @@ class _Grid extends StatelessWidget {
     if (endHour - startHour < 2) {
       endHour = startHour + 2 > 24 ? 24 : startHour + 2;
     }
-    final height = (endHour - startHour) * _hourHeight;
-    double top(int minutes) => (minutes - startHour * 60) / 60 * _hourHeight;
+    final height = (endHour - startHour) * hourHeight;
+    double top(int minutes) => (minutes - startHour * 60) / 60 * hourHeight;
 
     return SizedBox(
       key: const Key('timeline-grid'),
@@ -281,7 +315,7 @@ class _Grid extends StatelessWidget {
                       minutesAtOffset(
                         offset: details.localPosition.dy,
                         startHour: startHour,
-                        hourHeight: _hourHeight,
+                        hourHeight: hourHeight,
                       ),
                     ),
                   ),
@@ -324,6 +358,7 @@ class _Grid extends StatelessWidget {
                     enabled:
                         onMoveItem != null && !slot.event.time.crossesMidnight,
                     height: _eventHeight(slot.event),
+                    hourHeight: hourHeight,
                     endMinutes: slot.event.endMinutes,
                     canResize:
                         onResizeItem != null &&
@@ -351,6 +386,7 @@ class _Grid extends StatelessWidget {
                               slot.event.index,
                               body.blocks[slot.event.index].lines,
                             ),
+                      onOpen: onEditItem == null ? onOpenDay : null,
                     ),
                   ),
                 ),
@@ -362,7 +398,7 @@ class _Grid extends StatelessWidget {
   }
 
   double _eventHeight(TimelineEvent event) {
-    final h = (event.endMinutes - event.startMinutes) / 60 * _hourHeight - 2;
+    final h = (event.endMinutes - event.startMinutes) / 60 * hourHeight - 2;
     return h < _minEventHeight ? _minEventHeight : h;
   }
 }
@@ -379,12 +415,16 @@ class _EventBox extends StatelessWidget {
   final String? sourcePath;
   final VoidCallback? onEdit;
 
+  /// 縮小版：點項目就開單日頁（沒有 [onEdit] 時）
+  final VoidCallback? onOpen;
+
   const _EventBox({
     required this.event,
     required this.title,
     required this.markdown,
     required this.sourcePath,
     required this.onEdit,
+    this.onOpen,
   });
 
   @override
@@ -400,6 +440,7 @@ class _EventBox extends StatelessWidget {
         key: Key('timeline-event-${event.index}'),
         onTap:
             onEdit ??
+            onOpen ??
             () => showModalBottomSheet<void>(
               context: context,
               isScrollControlled: true,
@@ -466,6 +507,7 @@ class _Movable extends StatefulWidget {
   final int minStart;
   final int maxStart;
   final double height;
+  final double hourHeight;
   final bool enabled;
   final bool canResize;
   final Future<void> Function(int startMinutes) onMoved;
@@ -479,6 +521,7 @@ class _Movable extends StatefulWidget {
     required this.minStart,
     required this.maxStart,
     required this.height,
+    required this.hourHeight,
     required this.enabled,
     required this.canResize,
     required this.onMoved,
@@ -497,7 +540,7 @@ class _MovableState extends State<_Movable> {
   int _grow = 0; // 調整時長：結束時間增加的分鐘數（可為負）
 
   int _deltaFor(double dy) {
-    final raw = (dy / _hourHeight * 60 / _step).round() * _step;
+    final raw = (dy / widget.hourHeight * 60 / _step).round() * _step;
     final target = (widget.startMinutes + raw).clamp(
       widget.minStart,
       widget.maxStart < widget.minStart ? widget.minStart : widget.maxStart,
@@ -507,7 +550,7 @@ class _MovableState extends State<_Movable> {
 
   /// 結束時間：沒有結束時間的項目照畫出來的時間算；至少比開始晚 15 分鐘、最晚 24:00
   int _growFor(double dy) {
-    final raw = (dy / _hourHeight * 60 / _step).round() * _step;
+    final raw = (dy / widget.hourHeight * 60 / _step).round() * _step;
     final earliest = widget.startMinutes + _step;
     final target = (widget.endMinutes + raw).clamp(
       earliest > 24 * 60 ? 24 * 60 : earliest,
@@ -519,7 +562,7 @@ class _MovableState extends State<_Movable> {
   @override
   Widget build(BuildContext context) {
     if (!widget.enabled && !widget.canResize) return widget.child;
-    final height = widget.height + _grow / 60 * _hourHeight;
+    final height = widget.height + _grow / 60 * widget.hourHeight;
     final box = SizedBox(height: height, child: widget.child);
     final body = Stack(
       clipBehavior: Clip.none,
@@ -601,7 +644,7 @@ class _MovableState extends State<_Movable> {
       ],
     );
     return Transform.translate(
-      offset: Offset(0, _delta / 60 * _hourHeight),
+      offset: Offset(0, _delta / 60 * widget.hourHeight),
       child: body,
     );
   }

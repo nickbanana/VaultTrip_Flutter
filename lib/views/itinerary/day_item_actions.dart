@@ -67,10 +67,15 @@ class DayItemActions {
     required this.schema,
   });
 
-  /// 單日內容，並接上編輯、新增、拖曳、調整時長
-  Widget buildContent(BuildContext context, String content) => DayContent(
+  /// 單日內容，並接上編輯、新增、拖曳、調整時長；[hourHeight] 是時間軸每小時的高度
+  Widget buildContent(
+    BuildContext context,
+    String content, {
+    double hourHeight = defaultTimelineHourHeight,
+  }) => DayContent(
     content: content,
     sourcePath: note.filePath,
+    hourHeight: hourHeight,
     onEditItem: (blockIndex, lines) => editItem(context, blockIndex, lines),
     onMoveItem: (blockIndex, lines, startMinutes) => retimeItem(
       context,

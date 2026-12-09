@@ -4,7 +4,7 @@ import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
-import 'package:vault_trip/views/itinerary/day_item_actions.dart';
+import 'package:vault_trip/views/itinerary/day_screen.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
@@ -409,14 +409,17 @@ class CalendarDayCard extends ConsumerWidget {
                   padding: const EdgeInsets.only(top: 8),
                   // 有位置資訊與 schema 時，時間軸上可以編輯；否則只看
                   child: day.editable && schema != null
-                      ? DayItemActions(
-                          ref: ref,
-                          note: day.note,
-                          section: day.section!,
-                          items: day.items!,
-                          index: day.index!,
-                          schema: schema,
-                        ).buildContent(context, content)
+                      // 縮小版（唯讀）：點時間軸開單日頁，編輯都在單日頁
+                      ? DayContent(
+                          content: content,
+                          sourcePath: day.note.filePath,
+                          onOpenDay: () => openDayScreen(
+                            context,
+                            note: day.note,
+                            section: day.section!,
+                            index: day.index!,
+                          ),
+                        )
                       : DayContent(
                           content: content,
                           sourcePath: day.note.filePath,
