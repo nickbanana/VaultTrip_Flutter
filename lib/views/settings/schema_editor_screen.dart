@@ -7,6 +7,7 @@ import 'package:vault_trip/services/schema/schema_text_patcher.dart';
 import 'package:vault_trip/services/storage/place_editor.dart'
     show VaultEditConflict;
 import 'package:vault_trip/services/storage/vault_storage.dart';
+import 'package:vault_trip/views/settings/time_tidy_actions.dart';
 
 /// 分隔符號的常用選項；也可以自己輸入
 const List<String> entrySeparatorChoices = ['-', ' - ', ' ~ ', '–', '～'];
@@ -40,6 +41,10 @@ class SchemaEditorScreen extends ConsumerWidget {
           ),
         ),
       );
+      // 既有行程有寫法和新設定不同的時間，才問要不要整理
+      if (backup != null && context.mounted) {
+        await TimeTidyActions(ref).offerAfterSchemaChange(context);
+      }
     } on SchemaPatchException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('$e')));
     } on VaultEditConflict {
@@ -97,6 +102,16 @@ class SchemaEditorScreen extends ConsumerWidget {
                   ref,
                   schema.dayItem.entryTime.separator,
                 ),
+              ),
+              ListTile(
+                key: const Key('schema-time-tidy'),
+                title: const Text('整理既有行程的時間寫法'),
+                subtitle: Text(
+                  '統一成 HH:mm（24 小時制），範圍用「${schema.dayItem.entryTime.separator}」；'
+                  '先預覽、逐行勾選，修改前備份原檔',
+                ),
+                trailing: const Icon(Icons.cleaning_services_outlined),
+                onTap: () => TimeTidyActions(ref).run(context),
               ),
               const SizedBox(height: 8),
               _heading(context, '行程筆記的區塊'),
