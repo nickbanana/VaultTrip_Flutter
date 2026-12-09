@@ -79,7 +79,7 @@
 
 ## 實作備註：第 1 步資料層（已完成）
 
-- schema：區塊可寫 `todos: true`（只有行程筆記、不能同時有 `items`、最多一個）；`NoteSchema.todoHeading`。內建 schema 在「📋 行程概要」之後加了「✅ 待辦事項」。自訂 schema 沒有這個區塊就沒有待辦功能，不影響其他。沒有升 `schema_version`（理由同 `day_item.roles`：舊版 app 會拒絕未知 key，與當時決定相同）。
+- schema：區塊可寫 `todos: true`（只有行程筆記、不能同時有 `items`、最多一個）；`NoteSchema.todoHeading`。內建 schema 在「📋 行程概要」之後加了「✅ 待辦事項」。自訂 schema 沒有這個區塊就沒有待辦功能，不影響其他。沒有升 `schema_version`（區塊的 `todos` 與 `day_item.roles` 不同：載入器不會拒絕區塊上的未知 key，舊版 app 讀到只會把它當一般文字區塊，不會壞）。
 - `lib/services/schema/todo_list.dart`：`Todo`（完成、內容、開始日、截止日、`coversDay`、`isOverdue`、`bucketOf` 分組）、`todosOf`；改寫 `setTodoDone`（只動方括號內一個字元）、`setTodoText`、`setTodoDates`（原有日期只換日期本身，沒有的加在行尾，開始日在截止日前）、`addTodo`、刪除用 `DayBody.deleteUnit`。
 - 解析寬鬆：只認最上層的 `- [ ]`／`- [x]`／`- [X]`；日期不補零、`📅` 後的變體符號都接受；不合法的日期（2025-02-30）當沒有。
 - 寫回：`updateTodoSection`／`editTodos`（沿用 `_editFile` 的修改時間與大小檢查）；`onTodo` 確認那一行還是畫面上看到的，否則丟 `TodoChangedException`；區塊不存在時 `create: true` 才會在檔案最後建立。
