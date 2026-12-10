@@ -16,6 +16,10 @@ Riverpod
 
 Run `dart format lib test` before committing. CI fails if any file is not formatted (`--set-exit-if-changed`).
 
+## 實機驗證
+
+雲端開發環境沒有 Android 可建置或測試。只在測試裡（含模擬手勢）驗證過、沒在實機試過的功能，要把驗證項目加進 `docs/device-verification.md`，並在回報時說明沒有實機驗證。
+
 ## sample trip
 
 `docs/sample-trip/` 是展示 app **所有功能**的範例旅途資料夾（行程、景點清單、候選行程、`schema.yml`），功能對照見 `docs/sample-trip.md`。

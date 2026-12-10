@@ -27,6 +27,7 @@
 - 提交前先跑 `dart format lib test`；CI 會用 `--set-exit-if-changed` 檢查，沒排版會失敗。
 - 排版 commit 已登記在 `.git-blame-ignore-revs`；本機執行一次 `git config blame.ignoreRevsFile .git-blame-ignore-revs` 即可讓 `git blame` 略過。
 - 發布步驟見 [docs/release-ci.md](docs/release-ci.md)。
+- 只用測試驗證、還沒在實機試過的功能，列在 [docs/device-verification.md](docs/device-verification.md)；新增功能時若也只在測試裡驗證過，要把驗證項目加進去。
 - 範例旅途資料夾（展示所有功能）在 [docs/sample-trip/](docs/sample-trip/)，對照表見 [docs/sample-trip.md](docs/sample-trip.md)。新增功能或調整 `schema.yml` 後要一併更新。
 
 詳細的規劃與順序見 [roadmap.md](roadmap.md)，設計筆記在 [docs/design-notes](docs/design-notes/editor-and-standalone.md)。
