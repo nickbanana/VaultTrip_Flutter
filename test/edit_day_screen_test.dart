@@ -318,6 +318,8 @@ void main() {
     Future<void> openPanel(WidgetTester tester) async {
       await openDayPage(tester, content: content);
       await tester.tap(first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('item-view-edit')));
       await waitFor(tester, find.byKey(const Key('item-body')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('item-body')), findsOneWidget);
@@ -400,6 +402,19 @@ void main() {
       );
     });
 
+    testWidgets('點項目先開檢視 modal：顯示子項目，關掉後沒有進編輯、不寫檔', (tester) async {
+      await openDayPage(tester, content: content);
+      await tester.tap(first);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('item-view-dialog')), findsOneWidget);
+      expect(find.textContaining('子項目'), findsOneWidget);
+      expect(find.byKey(const Key('item-body')), findsNothing);
+      await tester.tap(find.byKey(const Key('item-view-close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('item-view-dialog')), findsNothing);
+      expect(trip.readAsStringSync(), content);
+    });
+
     testWidgets('取消、或沒有修改：不寫檔', (tester) async {
       await openPanel(tester);
       await tester.enterText(find.byKey(const Key('item-body')), '亂改');
@@ -408,6 +423,8 @@ void main() {
       expect(trip.readAsStringSync(), content);
 
       await tester.tap(first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('item-view-edit')));
       await waitFor(tester, find.byKey(const Key('item-save')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('item-save')));
@@ -564,6 +581,8 @@ void main() {
     testWidgets('全日區的項目也能點：改內容寫回', (tester) async {
       await openDayPage(tester, content: content);
       await tester.tap(find.byKey(const Key('all-day-item-2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('item-view-edit')));
       await waitFor(tester, find.byKey(const Key('item-body')));
       await tester.pumpAndSettle();
       expect(
@@ -591,6 +610,8 @@ void main() {
       await openDayPage(tester, content: content);
       trip.writeAsStringSync(content.replaceFirst('早餐', '別的'));
       await tester.tap(first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('item-view-edit')));
       await settle(tester);
       expect(find.byKey(const Key('item-body')), findsNothing);
       expect(find.text(dayNotEditableMessage), findsOneWidget);

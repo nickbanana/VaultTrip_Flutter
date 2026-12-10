@@ -14,16 +14,22 @@ class VaultMarkdownBlock extends ConsumerWidget {
   /// 內容所在筆記的絕對路徑
   final String? sourcePath;
 
+  /// 可以選取文字（預設）。選取會吃掉點擊，外面要接點擊（例如整列可點）時設成 false，
+  /// 連結仍然可以點。
+  final bool selectable;
+
   const VaultMarkdownBlock({
     super.key,
     required this.data,
     required this.sourcePath,
+    this.selectable = true,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MarkdownBlock(
       data: preprocessWikiLinks(data),
+      selectable: selectable,
       config: _buildConfig(context),
       generator: _buildGenerator(context, ref, sourcePath),
     );

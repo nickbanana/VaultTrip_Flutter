@@ -108,11 +108,12 @@ void main() {
     expect(long.height, closeTo(56 * 2 - 2, 0.5));
   });
 
-  testWidgets('點項目：顯示完整內容（含子項目）', (tester) async {
+  testWidgets('沒有 onEditItem：點項目開檢視 modal，顯示完整內容（含子項目），沒有鉛筆', (tester) async {
     await _pump(tester, const DayContent(content: _timed, sourcePath: null));
     await tester.tap(find.byKey(const Key('timeline-event-0')));
     await tester.pumpAndSettle();
     expect(find.textContaining('排隊很久'), findsOneWidget);
+    expect(find.byKey(const Key('item-view-edit')), findsNothing);
   });
 
   testWidgets('有 onEditItem：點項目交給它（block index 與原文行），不顯示唯讀內容', (tester) async {
@@ -129,14 +130,23 @@ void main() {
         },
       ),
     );
+    // 點項目先開檢視 modal（含子項目），還沒進編輯
     await tester.tap(find.byKey(const Key('timeline-event-0')));
+    await tester.pumpAndSettle();
+    expect(index, isNull);
+    expect(find.byKey(const Key('item-view-dialog')), findsOneWidget);
+    expect(find.textContaining('排隊很久'), findsOneWidget);
+    // 按鉛筆才交給 onEditItem，modal 關掉
+    await tester.tap(find.byKey(const Key('item-view-edit')));
     await tester.pumpAndSettle();
     expect(index, 0);
     expect(lines, ['- 10:00-11:00 [[list#淺草寺|淺草寺]]']);
-    expect(find.textContaining('排隊很久'), findsNothing);
+    expect(find.byKey(const Key('item-view-dialog')), findsNothing);
   });
 
-  testWidgets('有 onAddItem：點空白處回傳點到的時間（取整到 15 分鐘）；點項目仍是編輯', (tester) async {
+  testWidgets('有 onAddItem：點空白處回傳點到的時間（取整到 15 分鐘）；點項目先開檢視、按鉛筆才編輯', (
+    tester,
+  ) async {
     final added = <int>[];
     final edited = <int>[];
     await _pump(
@@ -156,7 +166,13 @@ void main() {
     expect(added, [10 * 60 + 30, 8 * 60]);
     // 點項目不算點空白
     await tester.tap(find.byKey(const Key('timeline-event-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('item-view-edit')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('all-day-item-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('item-view-edit')));
+    await tester.pumpAndSettle();
     expect(added, hasLength(2));
     expect(edited, [0, 1]);
   });
