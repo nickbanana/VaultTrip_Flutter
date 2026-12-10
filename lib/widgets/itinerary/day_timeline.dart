@@ -294,105 +294,111 @@ class _Grid extends StatelessWidget {
     final height = (endHour - startHour) * hourHeight;
     double top(int minutes) => (minutes - startHour * 60) / 60 * hourHeight;
 
-    return SizedBox(
-      key: const Key('timeline-grid'),
-      height: height,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final areaWidth = constraints.maxWidth - _gutterWidth;
-          return Stack(
-            children: [
-              if (onAddItem != null)
-                Positioned(
-                  key: const Key('timeline-blank'),
-                  left: _gutterWidth,
-                  right: 0,
-                  top: 0,
-                  bottom: 0,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapUp: (details) => onAddItem!(
-                      minutesAtOffset(
-                        offset: details.localPosition.dy,
-                        startHour: startHour,
-                        hourHeight: hourHeight,
+    // 上下各留一點空間，最上與最下的橫線和時間文字才不會貼在容器邊緣被切到
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: SizedBox(
+        key: const Key('timeline-grid'),
+        height: height,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final areaWidth = constraints.maxWidth - _gutterWidth;
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                if (onAddItem != null)
+                  Positioned(
+                    key: const Key('timeline-blank'),
+                    left: _gutterWidth,
+                    right: 0,
+                    top: 0,
+                    bottom: 0,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapUp: (details) => onAddItem!(
+                        minutesAtOffset(
+                          offset: details.localPosition.dy,
+                          startHour: startHour,
+                          hourHeight: hourHeight,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              for (var h = startHour; h <= endHour; h++) ...[
-                Positioned(
-                  left: 0,
-                  top: top(h * 60) - 7,
-                  width: _gutterWidth - 6,
-                  child: Text(
-                    '${h.toString().padLeft(2, '0')}:00',
-                    textAlign: TextAlign.right,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                for (var h = startHour; h <= endHour; h++) ...[
+                  Positioned(
+                    left: 0,
+                    top: top(h * 60) - 7,
+                    width: _gutterWidth - 6,
+                    child: Text(
+                      '${h.toString().padLeft(2, '0')}:00',
+                      textAlign: TextAlign.right,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: _gutterWidth,
-                  right: 0,
-                  top: top(h * 60),
-                  height: 1,
-                  child: ColoredBox(color: theme.dividerColor),
-                ),
-              ],
-              for (final slot in slots)
-                Positioned(
-                  left: _gutterWidth + areaWidth / slot.columns * slot.column,
-                  top: top(slot.event.startMinutes) + 1,
-                  width: areaWidth / slot.columns - 2,
-                  height: _eventHeight(slot.event),
-                  child: _Movable(
-                    key: Key('timeline-move-${slot.event.index}'),
-                    startMinutes: slot.event.startMinutes,
-                    // 起點最小 0；最大由 movedRange 決定（結束不超過 24:00）
-                    minStart: 0,
-                    maxStart:
-                        movedRange(slot.event.time, 24 * 60)?.start.minutes ??
-                        0,
-                    enabled:
-                        onMoveItem != null && !slot.event.time.crossesMidnight,
+                  Positioned(
+                    left: _gutterWidth,
+                    right: 0,
+                    top: top(h * 60),
+                    height: 1,
+                    child: ColoredBox(color: theme.dividerColor),
+                  ),
+                ],
+                for (final slot in slots)
+                  Positioned(
+                    left: _gutterWidth + areaWidth / slot.columns * slot.column,
+                    top: top(slot.event.startMinutes) + 1,
+                    width: areaWidth / slot.columns - 2,
                     height: _eventHeight(slot.event),
-                    hourHeight: hourHeight,
-                    endMinutes: slot.event.endMinutes,
-                    canResize:
-                        onResizeItem != null &&
-                        !slot.event.time.crossesMidnight,
-                    onResized: (end) => onResizeItem!(
-                      slot.event.index,
-                      body.blocks[slot.event.index].lines,
-                      end,
-                    ),
-                    onMoved: (start) => onMoveItem!(
-                      slot.event.index,
-                      body.blocks[slot.event.index].lines,
-                      start,
-                    ),
-                    child: _EventBox(
-                      event: slot.event,
-                      title: plainEventTitle(
-                        body.blocks[slot.event.index].body,
+                    child: _Movable(
+                      key: Key('timeline-move-${slot.event.index}'),
+                      startMinutes: slot.event.startMinutes,
+                      // 起點最小 0；最大由 movedRange 決定（結束不超過 24:00）
+                      minStart: 0,
+                      maxStart:
+                          movedRange(slot.event.time, 24 * 60)?.start.minutes ??
+                          0,
+                      enabled:
+                          onMoveItem != null &&
+                          !slot.event.time.crossesMidnight,
+                      height: _eventHeight(slot.event),
+                      hourHeight: hourHeight,
+                      endMinutes: slot.event.endMinutes,
+                      canResize:
+                          onResizeItem != null &&
+                          !slot.event.time.crossesMidnight,
+                      onResized: (end) => onResizeItem!(
+                        slot.event.index,
+                        body.blocks[slot.event.index].lines,
+                        end,
                       ),
-                      markdown: unitMarkdownOf(body, slot.event.index),
-                      sourcePath: sourcePath,
-                      onEdit: onEditItem == null
-                          ? null
-                          : () => onEditItem!(
-                              slot.event.index,
-                              body.blocks[slot.event.index].lines,
-                            ),
-                      onOpen: onEditItem == null ? onOpenDay : null,
+                      onMoved: (start) => onMoveItem!(
+                        slot.event.index,
+                        body.blocks[slot.event.index].lines,
+                        start,
+                      ),
+                      child: _EventBox(
+                        event: slot.event,
+                        title: plainEventTitle(
+                          body.blocks[slot.event.index].body,
+                        ),
+                        markdown: unitMarkdownOf(body, slot.event.index),
+                        sourcePath: sourcePath,
+                        onEdit: onEditItem == null
+                            ? null
+                            : () => onEditItem!(
+                                slot.event.index,
+                                body.blocks[slot.event.index].lines,
+                              ),
+                        onOpen: onEditItem == null ? onOpenDay : null,
+                      ),
                     ),
                   ),
-                ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -540,8 +546,11 @@ class _MovableState extends State<_Movable> {
   int _grow = 0; // 調整時長：結束時間增加的分鐘數（可為負）
 
   int _deltaFor(double dy) {
-    final raw = (dy / widget.hourHeight * 60 / _step).round() * _step;
-    final target = (widget.startMinutes + raw).clamp(
+    // 吸附的是目標時間本身（整點與 15 分鐘的倍數），不是移動量，
+    // 所以 10:39 能拖到 10:30、10:00，不會卡在 10:24、10:09
+    final raw = dy / widget.hourHeight * 60;
+    final snapped = ((widget.startMinutes + raw) / _step).round() * _step;
+    final target = snapped.clamp(
       widget.minStart,
       widget.maxStart < widget.minStart ? widget.minStart : widget.maxStart,
     );
@@ -550,9 +559,10 @@ class _MovableState extends State<_Movable> {
 
   /// 結束時間：沒有結束時間的項目照畫出來的時間算；至少比開始晚 15 分鐘、最晚 24:00
   int _growFor(double dy) {
-    final raw = (dy / widget.hourHeight * 60 / _step).round() * _step;
+    final raw = dy / widget.hourHeight * 60;
+    final snapped = ((widget.endMinutes + raw) / _step).round() * _step;
     final earliest = widget.startMinutes + _step;
-    final target = (widget.endMinutes + raw).clamp(
+    final target = snapped.clamp(
       earliest > 24 * 60 ? 24 * 60 : earliest,
       24 * 60,
     );

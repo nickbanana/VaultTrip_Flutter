@@ -35,6 +35,16 @@ class LocalNotificationBackend implements ReminderBackend {
         if (p != null) onOpen(p.path);
       },
     );
+    // 主動建立通知頻道：不然要等到第一則通知排程或送出才有，
+    // 系統設定的 app 通知頁會顯示「未發布任何通知」，看不出是否正常
+    await _android?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        _channelId,
+        '待辦提醒',
+        description: '行程待辦事項的提醒',
+        importance: Importance.high,
+      ),
+    );
   }
 
   @override
