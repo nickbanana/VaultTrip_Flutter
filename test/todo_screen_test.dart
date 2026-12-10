@@ -153,6 +153,73 @@ void main() {
     );
   });
 
+  group('提醒', () {
+    const withReminder =
+        '# 行程\n\n## 📋 行程概要\n\n\n### 📆 2025/10/18（六）\n- 早餐\n\n'
+        '## ✅ 待辦事項\n\n'
+        '- [ ] 買 Suica ⏰ 2025-10-16 08:30\n'
+        '- [ ] 訂餐廳\n\n## 📎 備註\n';
+
+    Future<void> waitForFile(
+      WidgetTester tester,
+      bool Function(String) ok,
+    ) async {
+      for (var i = 0; i < 300 && !ok(trip.readAsStringSync()); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    testWidgets('列上顯示提醒時間；已完成的不顯示', (tester) async {
+      await open(tester, content: withReminder);
+      expect(find.textContaining('⏰ 10/16 08:30'), findsOneWidget);
+    });
+
+    testWidgets('編輯：清除提醒，其餘原樣', (tester) async {
+      await open(tester, content: withReminder);
+      await tester.tap(find.byKey(const Key('todo-0')));
+      await waitFor(tester, find.byKey(const Key('todo-reminder')));
+      await tester.pumpAndSettle();
+      expect(find.text('提醒：10/16 08:30'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('todo-reminder-clear')));
+      await tester.pumpAndSettle();
+      expect(find.text('提醒：沒有'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('todo-save')));
+      await tester.pumpAndSettle();
+      await waitForFile(tester, (t) => !t.contains('⏰'));
+      expect(
+        trip.readAsStringSync(),
+        withReminder.replaceFirst(' ⏰ 2025-10-16 08:30', ''),
+      );
+    });
+
+    testWidgets('編輯：選日期與時間後寫成 ⏰ 日期 時間', (tester) async {
+      await open(tester, content: withReminder);
+      await tester.tap(find.byKey(const Key('todo-1')));
+      await waitFor(tester, find.byKey(const Key('todo-reminder')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('todo-reminder')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK')); // 日期選擇器（預設今天）
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK')); // 時間選擇器（預設 09:00）
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('todo-save')));
+      await tester.pumpAndSettle();
+      await waitForFile(tester, (t) => RegExp(r'訂餐廳 ⏰ ').hasMatch(t));
+      final today = DateTime.now();
+      final y = today.year.toString();
+      final m = today.month.toString().padLeft(2, '0');
+      final d = today.day.toString().padLeft(2, '0');
+      expect(
+        trip.readAsStringSync(),
+        withReminder.replaceFirst('- [ ] 訂餐廳', '- [ ] 訂餐廳 ⏰ $y-$m-$d 09:00'),
+      );
+    });
+  });
+
   testWidgets('刪除：含子項目先確認，一併刪除', (tester) async {
     await open(tester);
     await tester.tap(find.byKey(const Key('todo-1')));

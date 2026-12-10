@@ -11,6 +11,11 @@ String? todoDateLabel(Todo todo) {
       : '${md(range.$1)}–${md(range.$2)}';
 }
 
+/// 提醒標籤：`10/16 08:30`
+String reminderText(DateTime d) =>
+    '${d.month}/${d.day} '
+    '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
 /// 依顯示順序排列 [items]（每個含一筆待辦）：進行中（逾期的在前）→ 還沒到（日期近的在前）→
 /// 沒有日期（原順序）。已完成的不處理，呼叫端先濾掉。
 List<T> sortTodoEntries<T>(
@@ -173,6 +178,13 @@ class TodoRow extends StatelessWidget {
                             text: overdue ? '  $label 已逾期' : '  $label',
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: overdue ? theme.colorScheme.error : muted,
+                            ),
+                          ),
+                        if (todo.reminder != null && !todo.done)
+                          TextSpan(
+                            text: '  ⏰ ${reminderText(todo.reminder!)}',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: muted,
                             ),
                           ),
                       ],

@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/schema/todo_list.dart';
+import 'package:vault_trip/widgets/itinerary/todo_section.dart';
 
 /// 待辦編輯面板的結果：存檔（內容與日期）或刪除
 class TodoEditResult {
@@ -6,18 +8,21 @@ class TodoEditResult {
   final String text;
   final DateTime? start;
   final DateTime? due;
+  final DateTime? reminder;
 
   const TodoEditResult.save({
     required this.text,
     required this.start,
     required this.due,
+    this.reminder,
   }) : delete = false;
 
   const TodoEditResult.delete()
     : delete = true,
       text = '',
       start = null,
-      due = null;
+      due = null,
+      reminder = null;
 }
 
 String _ymd(DateTime d) =>
@@ -31,6 +36,7 @@ Future<TodoEditResult?> showTodoEditSheet(
   String text = '',
   DateTime? start,
   DateTime? due,
+  DateTime? reminder,
   bool existing = true,
   int childCount = 0,
   DateTime? initialDate,
@@ -43,6 +49,7 @@ Future<TodoEditResult?> showTodoEditSheet(
     text: text,
     start: start,
     due: due,
+    reminder: reminder,
     existing: existing,
     childCount: childCount,
     initialDate: initialDate,
@@ -53,6 +60,7 @@ class _TodoEditSheet extends StatefulWidget {
   final String text;
   final DateTime? start;
   final DateTime? due;
+  final DateTime? reminder;
   final bool existing;
   final int childCount;
   final DateTime? initialDate;
@@ -61,6 +69,7 @@ class _TodoEditSheet extends StatefulWidget {
     required this.text,
     required this.start,
     required this.due,
+    required this.reminder,
     required this.existing,
     required this.childCount,
     required this.initialDate,
@@ -76,6 +85,7 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
   );
   late DateTime? _start = widget.start;
   late DateTime? _due = widget.due;
+  late DateTime? _reminder = widget.reminder;
 
   @override
   void dispose() {
@@ -89,6 +99,53 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
     firstDate: DateTime(2000),
     lastDate: DateTime(2100),
   );
+
+  /// 先選日期再選時間；時間取消就放棄這次的選擇
+  Future<void> _pickReminder() async {
+    final current = _reminder;
+    final day = await _pick(current);
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: current != null
+          ? TimeOfDay(hour: current.hour, minute: current.minute)
+          : const TimeOfDay(hour: defaultReminderHour, minute: 0),
+    );
+    if (time == null || !mounted) return;
+    setState(
+      () => _reminder = DateTime(
+        day.year,
+        day.month,
+        day.day,
+        time.hour,
+        time.minute,
+      ),
+    );
+  }
+
+  Widget _reminderRow() {
+    final value = _reminder;
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            key: const Key('todo-reminder'),
+            icon: const Icon(Icons.notifications_outlined, size: 18),
+            label: Text(value == null ? '提醒：沒有' : '提醒：${reminderText(value)}'),
+            style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft),
+            onPressed: _pickReminder,
+          ),
+        ),
+        if (value != null)
+          IconButton(
+            key: const Key('todo-reminder-clear'),
+            tooltip: '清除提醒',
+            icon: const Icon(Icons.close),
+            onPressed: () => setState(() => _reminder = null),
+          ),
+      ],
+    );
+  }
 
   bool get _reversed =>
       _start != null && _due != null && _start!.isAfter(_due!);
@@ -183,6 +240,8 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
               value: _due,
               onChanged: (d) => setState(() => _due = d),
             ),
+            const SizedBox(height: 8),
+            _reminderRow(),
             if (_reversed)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -218,6 +277,7 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
                             text: _text.text.trim(),
                             start: _start,
                             due: _due,
+                            reminder: _reminder,
                           ),
                         ),
                   child: const Text('完成'),

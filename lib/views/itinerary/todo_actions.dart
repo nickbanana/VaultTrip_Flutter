@@ -64,6 +64,7 @@ class TodoActions {
       text: todo.text,
       start: todo.start,
       due: todo.due,
+      reminder: todo.reminder,
       childCount: todo.children,
     );
     if (result == null) return;
@@ -73,6 +74,7 @@ class TodoActions {
         if (result.delete) return b.deleteUnit(i);
         var next = setTodoText(b, i, result.text);
         next = setTodoDates(next, i, start: result.start, due: result.due);
+        next = setTodoReminder(next, i, result.reminder);
         return next;
       }),
     );
@@ -147,7 +149,13 @@ class TodoActions {
     if (result == null || result.delete) return;
     await _write(
       messenger,
-      (b) => addTodo(b, result.text, start: result.start, due: result.due).body,
+      (b) => addTodo(
+        b,
+        result.text,
+        start: result.start,
+        due: result.due,
+        reminder: result.reminder,
+      ).body,
       create: true,
     );
   }

@@ -25,7 +25,12 @@ class TodoSectionMissingException implements Exception {
 }
 
 final RegExp _checkbox = RegExp(r'^\[([ xX])\]([ \t]+|$)');
-final RegExp _dateToken = RegExp(r'(🛫|📅)️?[ \t]*(\d{4})-(\d{1,2})-(\d{1,2})');
+
+/// 待辦行裡的日期記號：開始日／截止日（群組 1–4）或提醒（群組 5–9，時間可省略）
+final RegExp _dateToken = RegExp(
+  r'(?:(🛫|📅)\uFE0F?[ \t]*(\d{4})-(\d{1,2})-(\d{1,2}))'
+  r'|(?:⏰\uFE0F?[ \t]*(\d{4})-(\d{1,2})-(\d{1,2})(?:[ \t]+(\d{1,2})[:：](\d{2}))?)',
+);
 final RegExp _dateDigits = RegExp(r'\d{4}-\d{1,2}-\d{1,2}$');
 
 const String _startEmoji = '🛫';
@@ -45,6 +50,28 @@ String _iso(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}';
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
+
+String _hm(DateTime d) =>
+    '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
+/// 提醒記號沒寫時間時的預設時間
+const int defaultReminderHour = 9;
+
+/// 提醒記號（[_dateToken] 的群組 5–9）讀出的時間；日期或時間不合法就是 null
+DateTime? _reminderOf(RegExpMatch m) {
+  final date = _validDate(m.group(5)!, m.group(6)!, m.group(7)!);
+  if (date == null) return null;
+  final hour = m.group(8) == null
+      ? defaultReminderHour
+      : int.parse(m.group(8)!);
+  final minute = m.group(9) == null ? 0 : int.parse(m.group(9)!);
+  if (hour > 23 || minute > 59) return null;
+  return DateTime(date.year, date.month, date.day, hour, minute);
+}
+
+/// 把 [d] 取到分鐘（提醒只到分鐘）
+DateTime _minute(DateTime d) =>
+    DateTime(d.year, d.month, d.day, d.hour, d.minute);
 
 /// 待辦在「今天」的狀況，首頁依此分組
 enum TodoBucket {
@@ -78,6 +105,9 @@ class Todo {
   final DateTime? start;
   final DateTime? due;
 
+  /// 提醒的時間（`⏰ 2025-10-18 09:00`，沒有時區的當地時間）；沒有為 null
+  final DateTime? reminder;
+
   /// 子項目數（刪除時一併刪掉）
   final int children;
 
@@ -88,6 +118,7 @@ class Todo {
     required this.text,
     required this.start,
     required this.due,
+    this.reminder,
     this.children = 0,
   });
 
@@ -157,8 +188,12 @@ Todo? _todoAt(DayBody body, int index) {
   if (box == null) return null;
   final rest = text.substring(box.end);
   final tokens = _dateToken.allMatches(rest).toList();
-  DateTime? start, due;
+  DateTime? start, due, reminder;
   for (final m in tokens) {
+    if (m.group(1) == null) {
+      reminder ??= _reminderOf(m);
+      continue;
+    }
     final date = _validDate(m.group(2)!, m.group(3)!, m.group(4)!);
     if (date == null) continue;
     if (m.group(1) == _startEmoji) {
@@ -177,6 +212,7 @@ Todo? _todoAt(DayBody body, int index) {
     text: rest.substring(s, e),
     start: start,
     due: due,
+    reminder: reminder,
     children: body.childCount(index),
   );
 }
@@ -258,16 +294,15 @@ DayBody setTodoDates(
     }
     if (value == null) return text;
     final token = '$emoji ${_iso(value)}';
-    if (emoji == _startEmoji) {
-      // 開始日放在截止日之前
-      final due = _dateToken
-          .allMatches(rest)
-          .where((m) => m.group(1) == _dueEmoji)
-          .firstOrNull;
-      if (due != null) {
-        final at = box.end + due.start;
-        return text.replaceRange(at, at, '$token ');
-      }
+    // 新加的日期放在後面的記號之前：開始日 → 截止日 → 提醒
+    final all = _dateToken.allMatches(rest);
+    final before = emoji == _startEmoji
+        ? all.where((m) => m.group(1) == _dueEmoji || m.group(1) == null)
+        : all.where((m) => m.group(1) == null);
+    final next = before.firstOrNull;
+    if (next != null) {
+      final at = box.end + next.start;
+      return text.replaceRange(at, at, '$token ');
     }
     final trimmed = text.trimRight();
     return '$trimmed $token';
@@ -279,12 +314,48 @@ DayBody setTodoDates(
   return body.setItemText(index, text);
 }
 
+/// 設定或清除提醒（傳 null 就清除），寫成 `⏰ 2025-10-18 09:00`。
+/// 原本就有提醒時只換日期與時間（記號前面的符號與空白不動）；沒有就加在行尾。
+/// 值和現有的相同（到分鐘）時不改，所以原本沒寫時間的 `⏰ 2025-10-18` 不會被改寫。
+DayBody setTodoReminder(DayBody body, int index, DateTime? reminder) {
+  final old = body.blocks[index].text;
+  final box = _checkbox.firstMatch(old)!;
+  final rest = old.substring(box.end);
+  final m = _dateToken
+      .allMatches(rest)
+      .where((m) => m.group(1) == null)
+      .firstOrNull;
+  final value = reminder == null ? null : _minute(reminder);
+  final String text;
+  if (m != null) {
+    final from = box.end + m.start, to = box.end + m.end;
+    if (value == null) {
+      var cut = from;
+      while (cut > box.end && ' \t'.contains(old[cut - 1])) {
+        cut--;
+      }
+      text = old.replaceRange(cut, to, '');
+    } else {
+      if (_reminderOf(m) == value) return body;
+      final token = m.group(0)!;
+      final prefix = token.substring(0, token.indexOf(RegExp(r'\d')));
+      text = old.replaceRange(from, to, '$prefix${_iso(value)} ${_hm(value)}');
+    }
+  } else {
+    if (value == null) return body;
+    text = '${old.trimRight()} ⏰ ${_iso(value)} ${_hm(value)}';
+  }
+  if (text == old) return body;
+  return body.setItemText(index, text);
+}
+
 /// 在最後新增一筆待辦（一定是最上層）；回傳新的內容與新待辦的 block 編號
 ({DayBody body, int index}) addTodo(
   DayBody body,
   String text, {
   DateTime? start,
   DateTime? due,
+  DateTime? reminder,
 }) {
   final after = body.lastUnitStart;
   final index = body.insertedIndex(after);
@@ -296,6 +367,7 @@ DayBody setTodoDates(
   if (start != null || due != null) {
     result = setTodoDates(result, index, start: start, due: due);
   }
+  if (reminder != null) result = setTodoReminder(result, index, reminder);
   return (body: result, index: index);
 }
 
