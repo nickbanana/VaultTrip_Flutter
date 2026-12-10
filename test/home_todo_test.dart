@@ -51,6 +51,20 @@ void main() {
     }
   }
 
+  /// 寫檔是真的檔案 IO，慢的機器上固定次數的 pump 不夠；輪詢到檔案變成預期內容才比對
+  Future<void> waitForFile(
+    WidgetTester tester,
+    File file,
+    bool Function(String) ok,
+  ) async {
+    for (var i = 0; i < 300 && !ok(file.readAsStringSync()); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
   Future<void> waitFor(WidgetTester tester, Finder finder) async {
     for (var i = 0; i < 300 && finder.evaluate().isEmpty; i++) {
       await tester.runAsync(
@@ -119,7 +133,11 @@ void main() {
       find.descendant(of: target.first, matching: find.byType(Checkbox)),
     );
     await tester.pumpAndSettle();
-    await settle(tester);
+    await waitForFile(
+      tester,
+      File('${vault.path}/b.md'),
+      (t) => t.contains('[x]'),
+    );
     expect(
       File('${vault.path}/b.md').readAsStringSync(),
       _note('行程乙', _todosB.replaceFirst('[ ]', '[x]'), day: '2025/10/20（一）'),
@@ -144,7 +162,11 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('todo-save')));
     await tester.pumpAndSettle();
-    await settle(tester);
+    await waitForFile(
+      tester,
+      File('${vault.path}/b.md'),
+      (t) => t.contains('訂飯店'),
+    );
     expect(
       File('${vault.path}/b.md').readAsStringSync(),
       _note('行程乙', '$_todosB- [ ] 訂飯店\n', day: '2025/10/20（一）'),

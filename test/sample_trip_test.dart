@@ -1,0 +1,183 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/services/itinerary/note_todos.dart';
+import 'package:vault_trip/services/schema/day_body.dart';
+import 'package:vault_trip/services/schema/schema_loader.dart';
+import 'package:vault_trip/services/schema/schema_parser.dart';
+import 'package:vault_trip/services/schema/todo_list.dart';
+
+// 範例旅途資料夾 docs/sample-trip 的守門測試。
+// 這份範例要展示 app 的所有功能（對照見 docs/sample-trip.md）；新增功能或調整
+// schema.yml 之後，要同步修改範例，並讓這裡的檢查反映新功能。
+const _dir = 'docs/sample-trip';
+const _builtIn = 'assets/schemas/trip_schema_v1.yml';
+
+String _read(String path) => File(path).readAsStringSync();
+
+void main() {
+  final schema = SchemaLoader().parse(_read(_builtIn));
+  final parser = SchemaParser(schema);
+  ParsedNote parse(String name) =>
+      parser.parse(filePath: name, content: _read('$_dir/$name'));
+
+  final itinerary = parse('行程-東京春遊.md') as ItineraryNote;
+  final places = parse('景點-東京.md') as LocationNote;
+
+  test('範例的 schema.yml 和內建 schema 一字不差', () {
+    expect(_read('$_dir/schema.yml'), _read(_builtIn));
+  });
+
+  test('一整套：行程、景點清單、候選行程', () {
+    expect(itinerary, isA<ItineraryNote>());
+    expect(places, isA<LocationNote>());
+    // 候選行程目前沒有專屬的筆記種類（roadmap 的「待選行程」還沒做）。
+    // 做了之後這裡會失敗，改成對應的筆記種類並更新範例與 docs/sample-trip.md。
+    expect(parse('候選行程-東京.md'), isA<GenericNote>());
+  });
+
+  group('行程：單日與時間', () {
+    final days = (itinerary.data['📋 行程概要'] as List)
+        .cast<Map<String, dynamic>>();
+    String content(int i) => days[i][SchemaParser.itemContentKey] as String;
+    final bodies = [
+      for (var i = 0; i < days.length; i++) DayBody.parse(content(i)),
+    ];
+    final blocks = [for (final b in bodies) ...b.blocks.where((x) => x.isItem)];
+
+    test('四天，日期連續', () {
+      expect(days.map((d) => '${d['年']}/${d['月']}/${d['日']}').toList(), [
+        '2027/03/12',
+        '2027/03/13',
+        '2027/03/14',
+        '2027/03/15',
+      ]);
+    });
+
+    test('每一天 parse → toText 逐字相同、時間排序正確', () {
+      for (var i = 0; i < bodies.length; i++) {
+        expect(bodies[i].toText(), content(i));
+        expect(bodies[i].isSortedByTime(), isTrue, reason: '第 ${i + 1} 天');
+      }
+    });
+
+    test('展示到各種項目：時間範圍、只有開始、全日、巢狀、跨午夜、不同寫法', () {
+      expect(blocks.any((b) => b.time?.end != null), isTrue, reason: '時間範圍');
+      expect(
+        blocks.any((b) => b.time != null && b.time!.end == null),
+        isTrue,
+        reason: '只有開始時間',
+      );
+      expect(blocks.any((b) => b.time == null), isTrue, reason: '全日（沒有時間）');
+      expect(blocks.any((b) => b.indent.isNotEmpty), isTrue, reason: '子項目');
+      expect(
+        blocks.any((b) => b.time?.crossesMidnight == true),
+        isTrue,
+        reason: '跨午夜',
+      );
+      expect(
+        blocks.any((b) => b.text.startsWith('9:30–')),
+        isTrue,
+        reason: '沒補零、全形連字號的寫法（讓「整理時間寫法」有東西可整理）',
+      );
+    });
+
+    test('只有 3/13 有時間重疊（展示重疊提示）', () {
+      expect([for (final b in bodies) b.findOverlaps().length], [0, 1, 0, 0]);
+    });
+
+    test('景點引用都對得到景點清單裡的景點', () {
+      final names = [
+        for (final section in places.data.values.whereType<List>())
+          for (final item in section.cast<Map<String, dynamic>>()) item['景點名稱'],
+      ];
+      final links = [for (final b in blocks) ?b.wholeWikilink];
+      expect(links, isNotEmpty);
+      for (final link in links) {
+        expect(link, startsWith('景點-東京#'));
+        expect(names, contains(link.split('#').last), reason: link);
+      }
+    });
+  });
+
+  group('待辦事項', () {
+    final todos = todosOfSection(
+      itinerary.data[schema.itinerary.todoHeading] as String,
+    );
+    final today = DateTime(2026, 12, 10);
+
+    test('完成與未完成、有無日期、各種日期組合', () {
+      expect(todos.any((t) => t.done), isTrue);
+      expect(todos.any((t) => !t.done), isTrue);
+      expect(todos.any((t) => t.start == null && t.due == null), isTrue);
+      expect(todos.any((t) => t.start == null && t.due != null), isTrue);
+      expect(todos.any((t) => t.start != null && t.due != null), isTrue);
+      expect(todos.any((t) => t.start != null && t.due == null), isTrue);
+      expect(todos.any((t) => t.children > 0), isTrue, reason: '有子項目');
+    });
+
+    test('提醒：有時間與只寫日期（預設 09:00）；都在 2026-12-10 之後', () {
+      final reminders = [
+        for (final t in todos)
+          if (t.reminder != null) t.reminder!,
+      ];
+      expect(reminders.any((r) => r.hour != defaultReminderHour), isTrue);
+      expect(
+        reminders.any((r) => r.hour == defaultReminderHour && r.minute == 0),
+        isTrue,
+      );
+      expect(
+        reminders,
+        everyElement(predicate<DateTime>((r) => r.isAfter(today))),
+      );
+    });
+
+    test('分組：進行中、逾期、還沒到、沒有日期都有', () {
+      final open = todos.where((t) => !t.done);
+      final buckets = {for (final t in open) t.bucketOf(today)};
+      expect(
+        buckets,
+        containsAll(TodoBucket.values.where((b) => b != TodoBucket.done)),
+      );
+      expect(open.any((t) => t.isOverdue(today)), isTrue, reason: '有逾期的');
+    });
+
+    test('3/13 當天有待辦涵蓋（單日待辦顯示在那一天）', () {
+      final all = [for (final t in todos) NoteTodo(itinerary, t)];
+      expect(todosCovering(all, DateTime(2027, 3, 13)), isNotEmpty);
+    });
+  });
+
+  group('景點清單', () {
+    final items = [
+      for (final section in places.data.values.whereType<List>())
+        ...section.cast<Map<String, dynamic>>(),
+    ];
+
+    test('每種欄位都有展示：網址、地址、經緯度、預算（有與沒有）、已預約（有與沒有）、備註', () {
+      for (final key in ['網址', '地址', '緯度', '經度', '備註']) {
+        expect(
+          items.any((i) => '${i[key] ?? ''}'.isNotEmpty),
+          isTrue,
+          reason: key,
+        );
+      }
+      expect(items.any((i) => '${i['預算'] ?? ''}'.isNotEmpty), isTrue);
+      expect(items.any((i) => '${i['預算'] ?? ''}'.isEmpty), isTrue);
+      expect(items.any((i) => '${i['已預約'] ?? ''}'.isNotEmpty), isTrue);
+      expect(items.any((i) => '${i['已預約'] ?? ''}'.isEmpty), isTrue);
+    });
+
+    test('涵蓋多個區塊，沒有景點的區塊也留著', () {
+      final withItems = places.data.entries
+          .where((e) => e.value is List && (e.value as List).isNotEmpty)
+          .length;
+      expect(withItems, greaterThanOrEqualTo(4));
+      expect(
+        places.data.values.whereType<List>().any((l) => l.isEmpty),
+        isTrue,
+      );
+    });
+  });
+}
