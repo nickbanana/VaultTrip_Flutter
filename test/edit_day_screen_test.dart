@@ -148,6 +148,31 @@ void main() {
     expect(find.textContaining('甲飯店'), findsOneWidget);
   });
 
+  testWidgets('區塊編輯：點項目以外的空白處，項目取消選取並收起鍵盤', (tester) async {
+    await openDetail(tester);
+    await tester.tap(find.byTooltip(_editDay1));
+    await waitFor(tester, find.byTooltip('儲存'));
+
+    final field = find.byType(TextField);
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
+      isTrue,
+    );
+
+    // 清單最下面項目之外的空白處
+    final bottom = tester.getBottomLeft(
+      find.byKey(const Key('edit-day-blank')),
+    );
+    await tester.tapAt(bottom + const Offset(40, -8));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
+      isFalse,
+    );
+  });
+
   testWidgets('時間：全日改成有時間，寫成行首前綴；再改回全日就拿掉', (tester) async {
     await openDetail(tester);
     await tester.tap(find.byTooltip(_editDay1));
@@ -422,6 +447,16 @@ void main() {
       expect(
         trip.readAsStringSync(),
         content.replaceFirst('09:00-10:00', '10:00-11:00'),
+      );
+    });
+
+    testWidgets('長按拖曳吸附到整點與 15 分鐘的倍數：10:39 能拖回 10:00', (tester) async {
+      final odd = content.replaceFirst('09:00-10:00', '09:39-10:39');
+      await openDayPage(tester, content: odd);
+      await dragEvent(tester, find.byKey(const Key('timeline-event-0')), -39);
+      expect(
+        trip.readAsStringSync(),
+        odd.replaceFirst('09:39-10:39', '09:00-10:00'),
       );
     });
 

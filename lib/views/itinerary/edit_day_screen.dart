@@ -419,7 +419,7 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
             index: index,
           );
 
-    return ListView.builder(
+    final list = ListView.builder(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
       itemCount: blocks.length,
       itemBuilder: (context, i) {
@@ -486,6 +486,16 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
           menu: menu,
         );
       },
+    );
+    // 點項目以外的空白處：取消選取並收起鍵盤（項目自己的點擊會先被處理）
+    return GestureDetector(
+      key: const Key('edit-day-blank'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        FocusManager.instance.primaryFocus?.unfocus();
+        if (_selectedId != null) setState(() => _selectedId = null);
+      },
+      child: list,
     );
   }
 
