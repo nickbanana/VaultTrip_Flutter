@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- 展開 Google 地圖分享的短連結 -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- 待辦提醒：Android 13 以上要通知權限；重開機後要重新排程。不要求精確鬧鐘權限 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
         android:label="蕉遊"
         android:name="${applicationName}"
@@ -38,6 +41,20 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- 待辦提醒（flutter_local_notifications）：顯示排程的通知、開機與更新後重新排程 -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
         <!-- Google Maps API Key -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"

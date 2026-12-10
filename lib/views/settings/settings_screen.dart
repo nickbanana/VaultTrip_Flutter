@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/providers/reminder_provider.dart';
 import 'package:vault_trip/providers/theme_provider.dart';
 import 'package:vault_trip/theme/app_theme.dart';
 import 'package:vault_trip/services/storage/vault_location.dart';
@@ -9,6 +10,34 @@ import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
 import 'package:vault_trip/widgets/settings/path_container.dart';
 import 'package:vault_trip/views/settings/schema_editor_screen.dart';
 import 'package:vault_trip/widgets/settings/schema_status_card.dart';
+
+/// 待辦提醒的開關。開啟時請求通知權限，沒授予就維持關閉並說明
+class _ReminderTile extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(remindersEnabledProvider).value ?? false;
+    return SwitchListTile(
+      key: const Key('reminders-switch'),
+      contentPadding: EdgeInsets.zero,
+      title: const Text('待辦提醒'),
+      subtitle: const Text(
+        '待辦寫了 ⏰ 時間，就在那個時間跳出通知。可能晚幾分鐘。'
+        '提醒依手機目前的時區計算，每次打開 app 會重新排程；'
+        '在 Obsidian 改了待辦，要打開 app 才會更新通知。',
+      ),
+      value: enabled,
+      onChanged: (value) async {
+        final messenger = ScaffoldMessenger.of(context);
+        final ok = await ref.read(reminderControllerProvider).setEnabled(value);
+        if (value && !ok) {
+          messenger.showSnackBar(
+            const SnackBar(content: Text('沒有通知權限，無法開啟提醒。請到系統設定允許通知。')),
+          );
+        }
+      },
+    );
+  }
+}
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -112,6 +141,15 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                   ],
                 ),
+                if (ref.watch(reminderBackendProvider).supported) ...[
+                  const Divider(height: 16),
+                  const Text(
+                    '提醒',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 10),
+                  _ReminderTile(),
+                ],
                 const Divider(height: 16),
                 const Text(
                   '旅途 schema',

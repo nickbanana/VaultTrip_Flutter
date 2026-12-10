@@ -1,6 +1,6 @@
 # 待辦提醒（本機通知）
 
-狀態：第 1 步（資料與邏輯）已實作；Android 端與航班時區尚未做。
+狀態：第 1 步（資料與邏輯）、第 2 步（Android 端）已實作，**第 2 步還沒在實機驗證**；航班時區尚未做。
 
 ## 決定
 
@@ -42,7 +42,13 @@
 ## 實作切分
 
 1. **資料與邏輯（可測）**——已完成：待辦解析與改寫 `⏰`（保真）、編輯面板加提醒欄位（日期＋時間）、待辦列顯示提醒時間、算出「該有的提醒」（`planReminders`：未完成、時間在之後、取最近 50 則、穩定編號）、對帳（`diffReminders`／`reconcileReminders`）、`ReminderScheduler` 介面與測試用的假排程器。時區用第一版（跟著手機）。
-2. **Android 端**：加依賴（`flutter_local_notifications`、`timezone` 等）與 Manifest、設定頁的通知開關與權限請求、載入與回到 app 時對帳。Gradle／AGP 相容性要實際建置驗證。
+2. **Android 端**——已實作，待實機驗證：
+   - `flutter_local_notifications` **22.3.3**（不用 23：它要求 `compileSdk` 37，Flutter 預設是 36，又無法在雲端環境建置確認，所以先用 22 系列）、`timezone`、`flutter_timezone`。
+   - Gradle 開啟 core library desugaring；Manifest 加 `POST_NOTIFICATIONS`、`RECEIVE_BOOT_COMPLETED` 與兩個 receiver（顯示排程通知、開機與更新後重排）；`res/raw/keep.xml` 避免通知圖示被資源縮減移除。
+   - `ReminderBackend`（`LocalNotificationBackend` 是 Android 實作，其他平台與測試是不做事的版本）。排程用 `inexactAllowWhileIdle`，不需要精確鬧鐘權限。
+   - 待發通知的 payload 是 JSON（行程路徑＋排程的當地時間），對帳才比對得出時間變了；不是我們排的待發通知會被取消。
+   - `ReminderController.sync()`：重新算出該有的提醒並對帳，多次呼叫排隊依序做。`ReminderSync`（最外層）在筆記重新解析、開關改變時對帳；回到 app 時重新讀檔（所以手機換了時區、Obsidian 同步來的待辦變動都在這時更新）；點通知開對應的行程，也處理點通知冷啟動。
+   - 設定頁「提醒」開關：開啟時請求通知權限，沒授予就不開，並說明取捨。預設關閉。
 3. **航班與時區（選用）**：航班行解析、機場對照表、旅程期間判斷（見上）。
 4. **之後再說**：背景對帳、行程項目的「提前提醒」（可共用同一套機制）。
 

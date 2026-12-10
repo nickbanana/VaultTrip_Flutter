@@ -10,6 +10,9 @@ import 'package:vault_trip/views/itinerary/itinerary_list_screen.dart';
 import 'package:vault_trip/views/location/location_list_screen.dart';
 import 'package:vault_trip/views/settings/settings_screen.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
+import 'package:vault_trip/widgets/reminders/reminder_sync.dart';
+
+final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,12 +32,13 @@ class MyApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(themeProvider);
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       title: 'Vault Trip',
       themeMode: mode.materialThemeMode,
       theme: buildLightTheme(),
       darkTheme: buildDarkTheme(amoled: mode == AppThemeMode.amoled),
       builder: legacyMaterialBridge,
-      home: const MainPage(),
+      home: ReminderSync(navigatorKey: _navigatorKey, child: const MainPage()),
     );
   }
 }

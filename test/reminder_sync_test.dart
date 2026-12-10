@@ -1,0 +1,140 @@
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vault_trip/providers/parsed_notes_provider.dart';
+import 'package:vault_trip/providers/reminder_provider.dart';
+import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/services/reminders/reminder_backend.dart';
+import 'package:vault_trip/states/settings_state.dart';
+
+import 'reminders/reminder_plan_test.dart' show FakeScheduler;
+
+class FakeBackend extends FakeScheduler implements ReminderBackend {
+  bool grant;
+  int tzRefreshes = 0;
+  FakeBackend({this.grant = true});
+
+  @override
+  bool get supported => true;
+  @override
+  Future<void> init(void Function(String path) onOpen) async {}
+  @override
+  Future<bool> permissionGranted() async => grant;
+  @override
+  Future<bool> requestPermission() async => grant;
+  @override
+  Future<void> refreshTimezone() async => tzRefreshes++;
+  @override
+  Future<String?> launchPath() async => null;
+}
+
+class _FakeSettings extends SettingsNotifier {
+  final String vaultPath;
+  _FakeSettings(this.vaultPath);
+  @override
+  Future<SettingsState> build() async =>
+      SettingsState(vaultPath: vaultPath, isLoading: false);
+}
+
+void main() {
+  final builtIn = File('assets/schemas/trip_schema_v1.yml').readAsStringSync();
+  late Directory vault;
+  late File trip;
+  late FakeBackend backend;
+
+  setUp(() async {
+    vault = await Directory.systemTemp.createTemp('vault_trip_reminder');
+    addTearDown(() => vault.delete(recursive: true));
+    final soon = DateTime.now().add(const Duration(days: 3));
+    final ymd =
+        '${soon.year}-${soon.month.toString().padLeft(2, '0')}-${soon.day.toString().padLeft(2, '0')}';
+    trip = File('${vault.path}/trip.md')
+      ..writeAsStringSync(
+        '# 行程\n\n## 📋 行程概要\n\n\n### 📆 2025/10/18（六）\n- 早餐\n\n'
+        '## ✅ 待辦事項\n\n'
+        '- [ ] 買 Suica ⏰ $ymd 08:30\n'
+        '- [x] 已做完 ⏰ $ymd 09:00\n'
+        '- [ ] 沒提醒\n',
+      );
+    backend = FakeBackend();
+  });
+
+  ProviderContainer container() {
+    final c = ProviderContainer(
+      overrides: [
+        settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
+        builtInSchemaSourceProvider.overrideWith((ref) async => builtIn),
+        reminderBackendProvider.overrideWithValue(backend),
+      ],
+    );
+    addTearDown(c.dispose);
+    return c;
+  }
+
+  // 真的檔案 IO 不能在假的計時器環境裡跑，所以每個測試都用 runAsync 包起來
+  Future<void> run(Future<void> Function() body) async {
+    await body();
+  }
+
+  test('預設關閉：同步時什麼都不排', () async {
+    await run(() async {
+      final c = container();
+      await c.read(reminderControllerProvider).sync();
+      expect(backend.store, isEmpty);
+      expect(backend.tzRefreshes, 1);
+    });
+  });
+
+  test('開啟：只排未完成且有提醒的；關閉後全部取消', () async {
+    await run(() async {
+      final c = container();
+      final ctl = c.read(reminderControllerProvider);
+      expect(await ctl.setEnabled(true), isTrue);
+      expect(backend.store.length, 1);
+      final r = backend.store.values.single;
+      expect(r.title, '買 Suica');
+      expect(r.at.hour, 8);
+      expect(r.at.minute, 30);
+      expect(r.payload, endsWith('trip.md'));
+
+      expect(await ctl.setEnabled(false), isFalse);
+      expect(backend.store, isEmpty);
+    });
+  });
+
+  test('沒有通知權限：不開啟、不排程', () async {
+    await run(() async {
+      backend.grant = false;
+      final c = container();
+      expect(
+        await c.read(reminderControllerProvider).setEnabled(true),
+        isFalse,
+      );
+      expect(await c.read(remindersEnabledProvider.future), isFalse);
+      expect(backend.store, isEmpty);
+    });
+  });
+
+  test('檔案改了待辦再同步：取消舊的、補上新的；沒變就不動', () async {
+    await run(() async {
+      final c = container();
+      final ctl = c.read(reminderControllerProvider);
+      await ctl.setEnabled(true);
+      final first = backend.store.keys.single;
+      backend.log.clear();
+      await ctl.sync();
+      expect(backend.log, isEmpty);
+
+      // 完成待辦（只改方括號）
+      trip.writeAsStringSync(
+        trip.readAsStringSync().replaceFirst('- [ ] 買 Suica', '- [x] 買 Suica'),
+      );
+      await c.read(parsedNotesProvider.notifier).updateNotes();
+      await ctl.sync();
+      expect(backend.store, isEmpty);
+      expect(backend.log, contains('cancel $first'));
+    });
+  });
+}
