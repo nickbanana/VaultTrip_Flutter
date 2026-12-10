@@ -29,6 +29,20 @@ void main() {
     schemaFile = File('${vault.path}/schema.yml');
   });
 
+  /// 等到 [file] 的內容符合 [done]（寫檔是真實 IO，CI 的機器比較慢，不能只靠固定的等待次數）
+  Future<void> waitForFile(
+    WidgetTester tester,
+    File file,
+    bool Function(String content) done,
+  ) async {
+    for (var i = 0; i < 500 && !done(file.readAsStringSync()); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
   Future<void> settle(WidgetTester tester, [int times = 40]) async {
     for (var i = 0; i < times; i++) {
       await tester.runAsync(
@@ -77,6 +91,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('separator-save')));
     await tester.pumpAndSettle();
+    await waitForFile(tester, schemaFile, (c) => c != builtIn);
     await settle(tester);
 
     expect(
@@ -137,6 +152,11 @@ void main() {
     schemaFile.writeAsStringSync(changed);
     await tester.tap(find.byKey(const Key('separator-save')));
     await tester.pumpAndSettle();
+    await waitForFile(
+      tester,
+      schemaFile,
+      (c) => c.contains('separator: " ~ "'),
+    );
     await settle(tester);
     // transform 讀到的是最新內容，所以仍可成功套用：結果必須保留別人加的註解
     expect(schemaFile.readAsStringSync(), contains('# 別人加的註解'));

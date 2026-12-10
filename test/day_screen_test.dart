@@ -42,6 +42,20 @@ void main() {
     trip = File('${vault.path}/trip.md')..writeAsStringSync(_trip);
   });
 
+  /// 等到 [file] 的內容符合 [done]（寫檔是真實 IO，CI 的機器比較慢，不能只靠固定的等待次數）
+  Future<void> waitForFile(
+    WidgetTester tester,
+    File file,
+    bool Function(String content) done,
+  ) async {
+    for (var i = 0; i < 500 && !done(file.readAsStringSync()); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
   Future<void> settle(WidgetTester tester, [int times = 40]) async {
     for (var i = 0; i < times; i++) {
       await tester.runAsync(
@@ -154,6 +168,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('item-body')), '散步');
     await tester.tap(find.byKey(const Key('item-save')));
     await tester.pumpAndSettle();
+    await waitForFile(tester, trip, (c) => c != _trip);
     await settle(tester);
     expect(
       trip.readAsStringSync(),
@@ -172,6 +187,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('item-body')), '散步');
     await tester.tap(find.byKey(const Key('item-save')));
     await tester.pumpAndSettle();
+    await waitForFile(tester, trip, (c) => c != _trip);
     await settle(tester);
     // 最後是 11:00 午餐（沒有結束時間 → 加一小時）→ 12:00
     expect(

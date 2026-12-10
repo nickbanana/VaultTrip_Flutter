@@ -40,6 +40,20 @@ void main() {
     trip = File('${vault.path}/trip.md')..writeAsStringSync(_messy);
   });
 
+  /// 等到 [file] 的內容符合 [done]（寫檔是真實 IO，CI 的機器比較慢，不能只靠固定的等待次數）
+  Future<void> waitForFile(
+    WidgetTester tester,
+    File file,
+    bool Function(String content) done,
+  ) async {
+    for (var i = 0; i < 500 && !done(file.readAsStringSync()); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
   Future<void> settle(WidgetTester tester, [int times = 40]) async {
     for (var i = 0; i < times; i++) {
       await tester.runAsync(
@@ -98,6 +112,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('tidy-confirm')));
     await tester.pumpAndSettle();
+    await waitForFile(tester, trip, (c) => c != _messy);
     await settle(tester);
 
     expect(
@@ -121,6 +136,7 @@ void main() {
     expect(find.text('整理（2 行）'), findsOneWidget);
     await tester.tap(find.byKey(const Key('tidy-confirm')));
     await tester.pumpAndSettle();
+    await waitForFile(tester, trip, (c) => c != _messy);
     await settle(tester);
     final text = trip.readAsStringSync();
     expect(text, contains('- 09:00 早餐'));
@@ -171,7 +187,7 @@ void main() {
     trip.writeAsStringSync(changed);
     await tester.tap(find.byKey(const Key('tidy-confirm')));
     await tester.pumpAndSettle();
-    await settle(tester);
+    await waitFor(tester, find.textContaining('已變更'));
     expect(find.textContaining('已變更'), findsOneWidget);
     expect(trip.readAsStringSync(), changed);
     expect(Directory('${vault.path}/.vault_trip').existsSync(), isFalse);
@@ -202,6 +218,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('tidy-confirm')));
       await tester.pumpAndSettle();
+      await waitForFile(tester, trip, (c) => c != _messy);
       await settle(tester);
       final text = trip.readAsStringSync();
       expect(text, contains('- 10:30 ~ 11:45 逛街'));
