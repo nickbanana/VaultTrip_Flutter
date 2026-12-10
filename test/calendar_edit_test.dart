@@ -123,6 +123,8 @@ void main() {
   testWidgets('月曆日卡：點時間軸上的項目改內容，只改那一天的那一行', (tester) async {
     await openDayPage(tester);
     await tester.tap(find.byKey(const Key('timeline-event-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('item-view-edit')));
     await waitFor(tester, find.byKey(const Key('item-body')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('item-body')), '早午餐');

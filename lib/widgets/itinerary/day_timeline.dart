@@ -213,25 +213,27 @@ class _AllDay extends StatelessWidget {
           ),
           for (final unit in units)
             if (unit.isItem && onEditItem != null)
-              // Markdown 會自己吃掉點擊（連結、選取），所以另外放編輯鈕
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: VaultMarkdownBlock(
-                      data: unit.markdown,
-                      sourcePath: sourcePath,
-                    ),
+              // 和有時間的項目一樣：點整列先開檢視 modal，按鉛筆才編輯。不能選取文字（選取會吃掉點擊），
+              // 標題裡的 wikilink 仍然點得開
+              InkWell(
+                key: Key('all-day-item-${unit.index}'),
+                borderRadius: BorderRadius.circular(6),
+                onTap: () => showItemViewDialog(
+                  context,
+                  label: '全日',
+                  markdown: unit.markdown,
+                  sourcePath: sourcePath,
+                  onEdit: () =>
+                      onEditItem!(unit.index, body.blocks[unit.index].lines),
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: VaultMarkdownBlock(
+                    data: unit.markdown,
+                    sourcePath: sourcePath,
+                    selectable: false,
                   ),
-                  IconButton(
-                    key: Key('all-day-item-${unit.index}'),
-                    tooltip: '編輯這個項目',
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.edit_outlined, size: 18),
-                    onPressed: () =>
-                        onEditItem!(unit.index, body.blocks[unit.index].lines),
-                  ),
-                ],
+                ),
               )
             else
               VaultMarkdownBlock(data: unit.markdown, sourcePath: sourcePath),
@@ -444,34 +446,17 @@ class _EventBox extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: Key('timeline-event-${event.index}'),
-        onTap:
-            onEdit ??
-            onOpen ??
-            () => showModalBottomSheet<void>(
-              context: context,
-              isScrollControlled: true,
-              useSafeArea: true,
-              showDragHandle: true,
-              builder: (_) => Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      VaultMarkdownBlock(
-                        data: markdown,
-                        sourcePath: sourcePath,
-                      ),
-                    ],
-                  ),
-                ),
+        // 縮小版（沒有 onEdit、有 onOpen）直接開單日頁；其餘先開檢視 modal，
+        // 可編輯時 modal 上有鉛筆
+        onTap: onEdit == null && onOpen != null
+            ? onOpen
+            : () => showItemViewDialog(
+                context,
+                label: label,
+                markdown: markdown,
+                sourcePath: sourcePath,
+                onEdit: onEdit,
               ),
-            ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           child: ClipRect(
@@ -659,3 +644,46 @@ class _MovableState extends State<_Movable> {
     );
   }
 }
+
+/// 點時間軸或全日區的項目：置中的檢視 modal，顯示時間、描述與子項（連結可點）。
+/// 有 [onEdit] 時標題列有鉛筆，按了關掉 modal 並進入編輯。
+Future<void> showItemViewDialog(
+  BuildContext context, {
+  required String label,
+  required String markdown,
+  required String? sourcePath,
+  VoidCallback? onEdit,
+}) => showDialog<void>(
+  context: context,
+  builder: (dialogContext) => AlertDialog(
+    key: const Key('item-view-dialog'),
+    title: Row(
+      children: [
+        Expanded(child: Text(label)),
+        if (onEdit != null)
+          IconButton(
+            key: const Key('item-view-edit'),
+            tooltip: '編輯',
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              onEdit();
+            },
+          ),
+      ],
+    ),
+    content: SizedBox(
+      width: double.maxFinite,
+      child: SingleChildScrollView(
+        child: VaultMarkdownBlock(data: markdown, sourcePath: sourcePath),
+      ),
+    ),
+    actions: [
+      TextButton(
+        key: const Key('item-view-close'),
+        onPressed: () => Navigator.of(dialogContext).pop(),
+        child: const Text('關閉'),
+      ),
+    ],
+  ),
+);
