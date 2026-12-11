@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
+import 'package:vault_trip/services/schema/item_draft.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
@@ -80,6 +81,37 @@ void main() {
         blocks.any((b) => b.text.startsWith('9:30–')),
         isTrue,
         reason: '沒補零、全形連字號的寫法（讓「整理時間寫法」有東西可整理）',
+      );
+    });
+
+    test('單項目編輯頁會用到的寫法：標題加景點、兩層說明', () {
+      final day1 = bodies[0];
+      // 3/12 的晚餐：標題 + 結尾的景點連結，景點在景點清單裡
+      final dinner = day1.blocks.indexWhere((b) => b.text.contains('晚餐'));
+      final dinnerDraft = draftFromItem(day1, dinner);
+      expect(dinnerDraft.title, '晚餐');
+      expect(dinnerDraft.place, '景點-東京#阿美橫町');
+      expect(dinnerDraft.details, '河童橋道具街附近的拉麵');
+      // 淺草寺底下的說明有第二層
+      final temple = day1.blocks.indexWhere(
+        (b) => b.wholeWikilink?.endsWith('淺草寺') ?? false,
+      );
+      final templeDraft = draftFromItem(day1, temple);
+      expect(templeDraft.title, '');
+      expect(templeDraft.details.split('\n'), [
+        '雷門拍照',
+        '仲見世通買人形燒',
+        '  人形燒要排隊（第二層說明）',
+      ]);
+      // 沒有修改就存回去：原文逐字不變
+      expect(
+        applyItemDraft(
+          day1,
+          temple,
+          templeDraft,
+          original: templeDraft,
+        ).toText(),
+        content(0),
       );
     });
 

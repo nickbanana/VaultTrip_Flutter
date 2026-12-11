@@ -241,6 +241,10 @@ void main() {
       );
       await open(tester);
       await changeSeparatorToTilde(tester);
+      // 存檔是真實 IO，提示出現的時間不固定（CI 慢的機器會更晚）：先等到提示，
+      // 再多等一輪掃描，確認沒有跳出整理的詢問
+      await waitFor(tester, find.textContaining('已更新 schema.yml'));
+      await settle(tester);
       expect(find.byKey(const Key('tidy-now')), findsNothing);
       expect(find.textContaining('已更新 schema.yml'), findsOneWidget);
     });

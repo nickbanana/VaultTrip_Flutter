@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
 import 'package:vault_trip/services/schema/day_timeline.dart';
+import 'package:vault_trip/services/schema/item_draft.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
 import 'package:vault_trip/widgets/markdown/open_wikilink.dart';
@@ -661,9 +662,14 @@ Future<void> showItemViewDialog(
   final body = DayBody.parse(markdown);
   final head = body.blocks.isEmpty ? null : body.blocks.first;
   final isItem = head != null && head.isItem;
-  final text = isItem ? head.body.trim() : markdown;
-  final place = isItem ? head.wholeWikilink : null;
-  final title = plainEventTitle(text);
+  final split = isItem
+      ? splitTitleAndPlace(head.body)
+      : (title: markdown, place: null);
+  final text = split.title;
+  final place = split.place;
+  final title = plainEventTitle(
+    text.isEmpty && place != null ? '[[$place]]' : text,
+  );
   final details = isItem ? _detailMarkdown(body) : '';
   return showDialog<void>(
     context: context,
@@ -674,7 +680,7 @@ Future<void> showItemViewDialog(
         title: Row(
           children: [
             Expanded(
-              child: isItem && place == null && _hasLink(text)
+              child: isItem && _hasLink(text)
                   ? VaultMarkdownBlock(
                       key: const Key('item-view-title'),
                       data: text,

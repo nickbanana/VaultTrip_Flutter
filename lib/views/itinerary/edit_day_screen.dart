@@ -9,7 +9,6 @@ import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/itinerary/place_reference.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
-import 'package:vault_trip/services/schema/day_time.dart';
 import 'package:vault_trip/services/schema/section_patcher.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/widgets/itinerary/place_picker_sheet.dart';
@@ -42,21 +41,12 @@ class EditDayScreen extends ConsumerStatefulWidget {
   /// 標題行之後的現有內容
   final String initialBody;
 
-  /// 開啟時要選到並捲到的 block（從時間軸點項目進來時用），沒有就不選
-  final int? focusIndex;
-
-  /// 開啟時先在這一天的最後新增一個從這個時間（午夜起算的分鐘）開始的項目，
-  /// 並讓它取得焦點（從時間軸點空白處進來時用）；只用於單日
-  final int? newItemStartMinutes;
-
   const EditDayScreen({
     super.key,
     required this.filePath,
     required this.title,
     required DayRef this.day,
     required this.initialBody,
-    this.focusIndex,
-    this.newItemStartMinutes,
   }) : section = null;
 
   /// 編輯單日以外的文字區塊
@@ -66,9 +56,7 @@ class EditDayScreen extends ConsumerStatefulWidget {
     required this.title,
     required SectionRef this.section,
     required this.initialBody,
-  }) : day = null,
-       focusIndex = null,
-       newItemStartMinutes = null;
+  }) : day = null;
 
   @override
   ConsumerState<EditDayScreen> createState() => _EditDayScreenState();
@@ -86,10 +74,6 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
   /// 新增後要取得焦點的項目
   int? _focusId;
 
-  /// 開啟時要捲到的項目；捲動靠它的 [_scrollKey]
-  int? _scrollToId;
-  final GlobalKey _scrollKey = GlobalKey();
-
   bool _saving = false;
 
   /// 使用者已確認放棄修改；讓返回不再被攔截
@@ -106,38 +90,6 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
     super.initState();
     _raw.addListener(() {
       if (_rawMode) setState(() {});
-    });
-    _openAtItem();
-  }
-
-  /// 從時間軸點項目（[EditDayScreen.focusIndex]）或點空白處新增
-  /// （[EditDayScreen.newItemStartMinutes]）進來：選到那個項目、讓它取得焦點並捲到可見
-  void _openAtItem() {
-    var target = widget.focusIndex;
-    final start = widget.newItemStartMinutes;
-    final entryTime = ref.read(activeSchemaProvider)?.dayItem.entryTime;
-    if (start != null && entryTime != null) {
-      final last = _body.lastUnitStart;
-      final at = _body.insertedIndex(last);
-      _body = _body
-          .insertItemAfter(last, '')
-          .setTime(at, TimeRange(ClockTime(start)), entryTime: entryTime);
-      target = at;
-    }
-    if (target == null || target < 0 || target >= _body.blocks.length) return;
-    final id = _body.blocks[target].id;
-    _selectedId = id;
-    _focusId = id;
-    _scrollToId = id;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final context = _scrollKey.currentContext;
-      if (context != null) {
-        Scrollable.ensureVisible(
-          context,
-          alignment: 0.3,
-          duration: const Duration(milliseconds: 200),
-        );
-      }
     });
   }
 
@@ -531,15 +483,9 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
       );
     }
 
-    // 日子的項目不多，不用 builder 延遲建立：要捲到的項目一定已經建好、找得到
     final list = ListView(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
-      children: [
-        for (var i = 0; i < blocks.length; i++)
-          blocks[i].id == _scrollToId
-              ? KeyedSubtree(key: _scrollKey, child: rowAt(context, i))
-              : rowAt(context, i),
-      ],
+      children: [for (var i = 0; i < blocks.length; i++) rowAt(context, i)],
     );
     // 點項目以外的空白處：取消選取並收起鍵盤（項目自己的點擊會先被處理）
     return GestureDetector(

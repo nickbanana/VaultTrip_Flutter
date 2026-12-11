@@ -190,7 +190,7 @@ void main() {
     await tester.tap(find.byKey(const Key('day-add')));
     await waitFor(tester, find.byTooltip('儲存'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, '散步');
+    await tester.enterText(find.byKey(const Key('item-edit-title')), '散步');
     await tester.pump();
     await tester.tap(find.byTooltip('儲存'));
     await waitForFile(tester, trip, (c) => c != _trip);
@@ -210,7 +210,7 @@ void main() {
     await tester.tap(find.byKey(const Key('day-add')));
     await waitFor(tester, find.byTooltip('儲存'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, '散步');
+    await tester.enterText(find.byKey(const Key('item-edit-title')), '散步');
     await tester.pump();
     await tester.tap(find.byTooltip('儲存'));
     await waitForFile(tester, trip, (c) => c != _trip);

@@ -268,6 +268,31 @@ class DayBody {
     return (indent: afterRaw ? '' : source.indent, marker: source.marker);
   }
 
+  /// 把 [index] 項目的子項目整個換成 [childLines]（每個元素是一行完整的原文，含縮排與 bullet）。
+  /// 單位後面的空行留在原位置，版面不變。
+  DayBody replaceChildren(int index, List<String> childLines) {
+    assert(blocks[index].isItem);
+    final end = unitEnd(index);
+    final tailGap = blocks[end - 1].gap;
+    var nextId = _nextId;
+    final created = [
+      for (final line in childLines)
+        DayBodyBlock._(
+          id: nextId++,
+          kind: DayBlockKind.item,
+          lines: [line],
+          gap: [],
+        ),
+    ];
+    final result = [...blocks]
+      ..removeRange(index + 1, end)
+      ..insertAll(index + 1, created);
+    result[index] = result[index]._copy(gap: []);
+    final last = index + created.length;
+    result[last] = result[last]._copy(gap: tailGap);
+    return DayBody._(preamble, result, nextId);
+  }
+
   /// 刪除 [index] 的 block 連同子項目；前面 block 沒有空行時，承接被刪除範圍後面的空行
   DayBody deleteUnit(int index) {
     final end = unitEnd(index);

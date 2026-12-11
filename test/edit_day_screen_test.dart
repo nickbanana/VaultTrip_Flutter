@@ -338,24 +338,38 @@ void main() {
       expect(trip.readAsStringSync(), content);
     });
 
-    testWidgets('按鉛筆進編輯單日：整天的項目與子項都在清單裡，被點的項目取得焦點', (tester) async {
+    testWidgets('按鉛筆進單項目編輯頁：標題、時間、說明分開，只有這一項', (tester) async {
       await openPanel(tester);
       expect(find.byKey(const Key('item-view-dialog')), findsNothing);
-      // 整天的項目（含子項目）都可以編輯
-      expect(find.widgetWithText(TextField, '早餐'), findsOneWidget);
-      expect(find.widgetWithText(TextField, '子項目'), findsOneWidget);
-      expect(find.widgetWithText(TextField, '備註'), findsOneWidget);
-      expect(find.widgetWithText(TextField, '午餐'), findsOneWidget);
-      final focused = tester
-          .widgetList<EditableText>(find.byType(EditableText))
-          .where((e) => e.focusNode.hasFocus)
-          .map((e) => e.controller.text);
-      expect(focused, ['早餐']);
+      expect(find.text('編輯項目'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('item-edit-title')))
+            .controller!
+            .text,
+        '早餐',
+      );
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('item-edit-details')))
+            .controller!
+            .text,
+        '子項目',
+      );
+      expect(find.text('09:00–10:00'), findsOneWidget);
+      // 整天清單裡的其他項目不在這一頁
+      expect(find.widgetWithText(TextField, '午餐'), findsNothing);
+      expect(find.byKey(const Key('item-edit-delete')), findsOneWidget);
+      // 沒有改任何東西：儲存是灰的
+      final save = tester.widget<IconButton>(
+        find.widgetWithIcon(IconButton, Icons.check),
+      );
+      expect(save.onPressed, isNull);
     });
 
-    testWidgets('改內容：只動那一行，時間與子項目保留；儲存後回到單日頁', (tester) async {
+    testWidgets('改標題：只動那一行，時間與子項目保留；儲存後回到單日頁', (tester) async {
       await openPanel(tester);
-      await tester.enterText(find.widgetWithText(TextField, '早餐'), '早餐吃飯糰');
+      await tester.enterText(find.byKey(const Key('item-edit-title')), '早餐吃飯糰');
       await tester.pump();
       await saveAndWait(tester);
       expect(trip.readAsStringSync(), content.replaceFirst('早餐', '早餐吃飯糰'));
@@ -363,12 +377,76 @@ void main() {
       expect(find.textContaining('早餐吃飯糰'), findsWidgets);
     });
 
-    testWidgets('子項目也能改', (tester) async {
+    testWidgets('改說明：一個空白也是下一層，存檔時正規化成一致的縮排', (tester) async {
       await openPanel(tester);
-      await tester.enterText(find.widgetWithText(TextField, '子項目'), '子項目2');
+      await tester.enterText(
+        find.byKey(const Key('item-edit-details')),
+        'a\n b\nc',
+      );
       await tester.pump();
       await saveAndWait(tester);
-      expect(trip.readAsStringSync(), content.replaceFirst('子項目', '子項目2'));
+      expect(
+        trip.readAsStringSync(),
+        content.replaceFirst('  - 子項目\n', '  - a\n    - b\n  - c\n'),
+      );
+    });
+
+    testWidgets('縮排按鈕：游標所在那一行往下一層', (tester) async {
+      await openPanel(tester);
+      await tester.enterText(
+        find.byKey(const Key('item-edit-details')),
+        'a\nb',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('item-edit-indent')));
+      await tester.pump();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('item-edit-details')))
+            .controller!
+            .text,
+        'a\n  b',
+      );
+      await saveAndWait(tester);
+      expect(
+        trip.readAsStringSync(),
+        content.replaceFirst('  - 子項目\n', '  - a\n    - b\n'),
+      );
+    });
+
+    testWidgets('全日開關：打開就拿掉行首時間，子項目不動', (tester) async {
+      await openPanel(tester);
+      await tester.tap(find.byKey(const Key('item-edit-all-day')));
+      await tester.pump();
+      expect(find.byKey(const Key('item-edit-time')), findsNothing);
+      await saveAndWait(tester);
+      expect(
+        trip.readAsStringSync(),
+        content.replaceFirst('- 09:00-10:00 早餐', '- 早餐'),
+      );
+    });
+
+    testWidgets('刪除：含子項目先確認，確認後連子項目一起刪', (tester) async {
+      await openPanel(tester);
+      await tester.tap(find.byKey(const Key('item-edit-delete')));
+      await tester.pumpAndSettle();
+      expect(find.text('刪除這個項目與它的 1 個子項目？'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('item-edit-delete-confirm')));
+      for (
+        var i = 0;
+        i < 300 && find.byTooltip('儲存').evaluate().isNotEmpty;
+        i++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pumpAndSettle();
+      expect(
+        trip.readAsStringSync(),
+        content.replaceFirst('- 09:00-10:00 早餐\n  - 子項目\n', ''),
+      );
     });
 
     testWidgets('沒有修改就返回：直接回到單日頁，不寫檔', (tester) async {
@@ -382,7 +460,7 @@ void main() {
 
     testWidgets('改了內容按返回：確認放棄後才離開，不寫檔', (tester) async {
       await openPanel(tester);
-      await tester.enterText(find.widgetWithText(TextField, '早餐'), '亂改');
+      await tester.enterText(find.byKey(const Key('item-edit-title')), '亂改');
       await tester.pump();
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -474,26 +552,22 @@ void main() {
       expect(trip.readAsStringSync(), content);
     });
 
-    testWidgets('點空白處新增：開編輯單日，新項目預設從點到的時間開始（15 分鐘）並取得焦點，儲存後加在最後', (
-      tester,
-    ) async {
+    testWidgets('點空白處新增：開單項目編輯頁，時間預填成點到的時間（15 分鐘），沒有標題前不能儲存', (tester) async {
       await openDayPage(tester, content: content);
       // 項目在 09:00–11:30，可新增時上下多一小時：格線 08:00–13:00
       await tapBlank(tester, at: 12.6, startHour: 8);
       await waitFor(tester, find.byTooltip('儲存'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(ActionChip, '12:30'), findsOneWidget);
-      final fields = find.byType(TextField);
-      expect(tester.widget<TextField>(fields.last).controller!.text, '');
-      expect(
-        tester
-            .widgetList<EditableText>(find.byType(EditableText))
-            .where((e) => e.focusNode.hasFocus)
-            .length,
-        1,
+      expect(find.text('新增項目'), findsWidgets);
+      expect(find.text('12:30'), findsOneWidget);
+      expect(find.byKey(const Key('item-edit-delete')), findsNothing);
+      IconButton save() => tester.widget<IconButton>(
+        find.widgetWithIcon(IconButton, Icons.check),
       );
-      await tester.enterText(fields.last, '散步');
+      expect(save().onPressed, isNull);
+      await tester.enterText(find.byKey(const Key('item-edit-title')), '散步');
       await tester.pump();
+      expect(save().onPressed, isNotNull);
       await saveAndWait(tester);
       expect(
         trip.readAsStringSync(),
@@ -501,26 +575,28 @@ void main() {
       );
     });
 
-    testWidgets('點空白處新增：返回放棄不寫；不輸入內容直接儲存也會寫入', (tester) async {
+    testWidgets('點空白處新增：什麼都沒填直接返回不問；填了再返回要確認，放棄不寫', (tester) async {
       await openDayPage(tester, content: content);
       await tapBlank(tester, at: 8.2, startHour: 8);
       await waitFor(tester, find.byTooltip('儲存'));
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('放棄修改？'), findsOneWidget);
-      await tester.tap(find.text('放棄'));
-      await tester.pumpAndSettle();
+      expect(find.text('放棄修改？'), findsNothing);
+      expect(find.byTooltip('儲存'), findsNothing);
       expect(trip.readAsStringSync(), content);
 
       await tapBlank(tester, at: 8.2, startHour: 8);
       await waitFor(tester, find.byTooltip('儲存'));
       await tester.pumpAndSettle();
-      await saveAndWait(tester);
-      expect(
-        trip.readAsStringSync(),
-        content.replaceFirst('- 11:00 午餐\n', '- 11:00 午餐\n- 08:00\n'),
-      );
+      await tester.enterText(find.byKey(const Key('item-edit-title')), '亂填');
+      await tester.pump();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('放棄修改？'), findsOneWidget);
+      await tester.tap(find.text('放棄'));
+      await tester.pumpAndSettle();
+      expect(trip.readAsStringSync(), content);
     });
 
     testWidgets('點空白處新增：最後一個單位有子項目時，新項目仍是最上層', (tester) async {
@@ -530,23 +606,32 @@ void main() {
       await tapBlank(tester, at: 10.5, startHour: 8);
       await waitFor(tester, find.byTooltip('儲存'));
       await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('item-edit-title')), '搭車');
+      await tester.pump();
+      await tester.enterText(
+        find.byKey(const Key('item-edit-details')),
+        '記得買票',
+      );
+      await tester.pump();
       await saveAndWait(tester);
-      expect(trip.readAsStringSync(), '$nested- 10:30\n');
+      expect(trip.readAsStringSync(), '$nested- 10:30 搭車\n  - 記得買票\n');
     });
 
-    testWidgets('全日區的項目也能點：先開 modal，按鉛筆進編輯單日，改內容寫回', (tester) async {
+    testWidgets('全日區的項目也能點：先開 modal，按鉛筆進編輯頁（全日開關已開），改標題寫回', (tester) async {
       await openDayPage(tester, content: content);
       await tester.tap(find.byKey(const Key('all-day-item-2')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('item-view-edit')));
       await waitFor(tester, find.byTooltip('儲存'));
       await tester.pumpAndSettle();
-      final focused = tester
-          .widgetList<EditableText>(find.byType(EditableText))
-          .where((e) => e.focusNode.hasFocus)
-          .map((e) => e.controller.text);
-      expect(focused, ['備註']);
-      await tester.enterText(find.widgetWithText(TextField, '備註'), '備註2');
+      expect(
+        tester
+            .widget<SwitchListTile>(find.byKey(const Key('item-edit-all-day')))
+            .value,
+        isTrue,
+      );
+      expect(find.byKey(const Key('item-edit-time')), findsNothing);
+      await tester.enterText(find.byKey(const Key('item-edit-title')), '備註2');
       await tester.pump();
       await saveAndWait(tester);
       expect(trip.readAsStringSync(), content.replaceFirst('- 備註', '- 備註2'));
