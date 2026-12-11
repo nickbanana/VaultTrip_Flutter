@@ -74,3 +74,15 @@ TextEditingValue _mapLines(
     selection: TextSelection(baseOffset: newStart, extentOffset: newEnd),
   );
 }
+
+/// 在游標處插入 [text]（有選取就取代選取的文字）；沒有游標（還沒點過輸入框）就接在最後
+TextEditingValue insertAtSelection(TextEditingValue value, String text) {
+  final selection = value.selection;
+  final length = value.text.length;
+  final start = selection.isValid ? selection.start.clamp(0, length) : length;
+  final end = selection.isValid ? selection.end.clamp(start, length) : length;
+  return TextEditingValue(
+    text: value.text.replaceRange(start, end, text),
+    selection: TextSelection.collapsed(offset: start + text.length),
+  );
+}

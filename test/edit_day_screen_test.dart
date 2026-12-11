@@ -414,6 +414,31 @@ void main() {
       );
     });
 
+    testWidgets('說明框也能引用景點：插在游標處，存檔寫成 wikilink', (tester) async {
+      await openPanel(tester);
+      await tester.enterText(find.byKey(const Key('item-edit-details')), '去');
+      await tester.pump();
+      await tester.ensureVisible(
+        find.byKey(const Key('item-edit-details-place')),
+      );
+      await tester.tap(find.byKey(const Key('item-edit-details-place')));
+      await waitFor(tester, find.widgetWithText(ListTile, '甲飯店'));
+      await tester.tap(find.widgetWithText(ListTile, '甲飯店'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('item-edit-details')))
+            .controller!
+            .text,
+        '去[[list#甲飯店|甲飯店]]',
+      );
+      await saveAndWait(tester);
+      expect(
+        trip.readAsStringSync(),
+        content.replaceFirst('  - 子項目\n', '  - 去[[list#甲飯店|甲飯店]]\n'),
+      );
+    });
+
     testWidgets('全日開關：打開就拿掉行首時間，子項目不動', (tester) async {
       await openPanel(tester);
       await tester.tap(find.byKey(const Key('item-edit-all-day')));
