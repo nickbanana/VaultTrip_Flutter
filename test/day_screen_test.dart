@@ -163,13 +163,14 @@ void main() {
     await openDay(tester, 2);
     expect(find.byKey(const Key('day-empty')), findsOneWidget);
     await tester.tap(find.byKey(const Key('day-add')));
-    await waitFor(tester, find.byKey(const Key('item-body')));
+    await waitFor(tester, find.byTooltip('儲存'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('item-body')), '散步');
-    await tester.tap(find.byKey(const Key('item-save')));
-    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '散步');
+    await tester.pump();
+    await tester.tap(find.byTooltip('儲存'));
     await waitForFile(tester, trip, (c) => c != _trip);
     await settle(tester);
+    await tester.pumpAndSettle();
     expect(
       trip.readAsStringSync(),
       _trip.replaceFirst(
@@ -182,13 +183,14 @@ void main() {
   testWidgets('有時間的一天：「新增項目」接在最後一個時間之後', (tester) async {
     await openDay(tester, 0);
     await tester.tap(find.byKey(const Key('day-add')));
-    await waitFor(tester, find.byKey(const Key('item-body')));
+    await waitFor(tester, find.byTooltip('儲存'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('item-body')), '散步');
-    await tester.tap(find.byKey(const Key('item-save')));
-    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '散步');
+    await tester.pump();
+    await tester.tap(find.byTooltip('儲存'));
     await waitForFile(tester, trip, (c) => c != _trip);
     await settle(tester);
+    await tester.pumpAndSettle();
     // 最後是 11:00 午餐（沒有結束時間 → 加一小時）→ 12:00
     expect(
       trip.readAsStringSync(),
@@ -204,7 +206,7 @@ void main() {
     await tester.tap(find.byKey(const Key('timeline-event-0')).first);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('day-screen-title')), findsOneWidget);
-    expect(find.byKey(const Key('item-body')), findsNothing);
+    expect(find.byTooltip('儲存'), findsNothing);
     expect(trip.readAsStringSync(), _trip);
   });
 
