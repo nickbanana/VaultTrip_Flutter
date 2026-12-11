@@ -12,6 +12,7 @@ import 'package:vault_trip/views/location/location_list_screen.dart';
 import 'package:vault_trip/views/settings/settings_screen.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/widgets/reminders/reminder_sync.dart';
+import 'package:vault_trip/widgets/update/update_prompt.dart';
 
 final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
@@ -43,7 +44,12 @@ class MyApp extends ConsumerWidget {
       theme: buildLightTheme(),
       darkTheme: buildDarkTheme(amoled: mode == AppThemeMode.amoled),
       builder: legacyMaterialBridge,
-      home: ReminderSync(navigatorKey: _navigatorKey, child: const MainPage()),
+      home: UpdateCheck(
+        child: ReminderSync(
+          navigatorKey: _navigatorKey,
+          child: const MainPage(),
+        ),
+      ),
     );
   }
 }

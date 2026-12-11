@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/providers/app_update_provider.dart';
 import 'package:vault_trip/providers/reminder_provider.dart';
 import 'package:vault_trip/providers/theme_provider.dart';
 import 'package:vault_trip/providers/timeline_zoom_provider.dart';
@@ -11,6 +12,7 @@ import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
 import 'package:vault_trip/widgets/settings/path_container.dart';
 import 'package:vault_trip/views/settings/schema_editor_screen.dart';
 import 'package:vault_trip/widgets/settings/schema_status_card.dart';
+import 'package:vault_trip/widgets/update/update_prompt.dart';
 
 /// 待辦提醒的開關。開啟時請求通知權限，沒授予就維持關閉並說明
 class _ReminderTile extends ConsumerWidget {
@@ -174,6 +176,32 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 10),
                   _ReminderTile(),
+                ],
+                if (ref.watch(appUpdateBackendProvider).supported) ...[
+                  const Divider(height: 16),
+                  const Text(
+                    'App 更新',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '啟動時會自動檢查 Google Play 有沒有新版。只有從 Google Play 安裝的版本才能更新。',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      key: const Key('check-update-button'),
+                      icon: const Icon(Icons.system_update),
+                      label: const Text('檢查更新'),
+                      onPressed: () => checkForAppUpdate(
+                        ref,
+                        ScaffoldMessenger.of(context),
+                        manual: true,
+                      ),
+                    ),
+                  ),
                 ],
                 const Divider(height: 16),
                 const Text(
