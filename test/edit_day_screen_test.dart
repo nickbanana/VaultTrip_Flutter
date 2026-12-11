@@ -439,6 +439,54 @@ void main() {
       );
     });
 
+    testWidgets('檢視 modal 的「新增待辦」：內容預填項目標題、截止日預填那一天，存檔寫進待辦區塊', (tester) async {
+      await openDayPage(tester, content: content);
+      await tester.tap(first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('item-view-add-todo')));
+      await waitFor(tester, find.byKey(const Key('todo-text')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('todo-text')))
+            .controller!
+            .text,
+        '早餐',
+      );
+      expect(find.textContaining('2025/10/18'), findsWidgets);
+      await tester.tap(find.byKey(const Key('todo-save')));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      final text = trip.readAsStringSync();
+      expect(text, contains('- [ ] 早餐 📅 2025-10-18'));
+      // 行程本身不動
+      expect(text, contains('- 09:00-10:00 早餐\n  - 子項目\n- 備註\n- 11:00 午餐'));
+    });
+
+    testWidgets('單項目編輯頁的「新增待辦」：用畫面上目前的內容，不用先儲存', (tester) async {
+      await openPanel(tester);
+      await tester.enterText(find.byKey(const Key('item-edit-title')), '早餐吃飯糰');
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('item-edit-add-todo')));
+      await tester.tap(find.byKey(const Key('item-edit-add-todo')));
+      await waitFor(tester, find.byKey(const Key('todo-text')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('todo-text')))
+            .controller!
+            .text,
+        '早餐吃飯糰',
+      );
+      await tester.tap(find.byKey(const Key('todo-save')));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(trip.readAsStringSync(), contains('- [ ] 早餐吃飯糰 📅 2025-10-18'));
+      // 編輯頁還在、尚未儲存的標題沒被寫進行程
+      expect(find.byKey(const Key('item-edit-title')), findsOneWidget);
+      expect(trip.readAsStringSync(), contains('- 09:00-10:00 早餐\n'));
+    });
+
     testWidgets('全日開關：打開就拿掉行首時間，子項目不動', (tester) async {
       await openPanel(tester);
       await tester.tap(find.byKey(const Key('item-edit-all-day')));

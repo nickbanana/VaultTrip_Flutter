@@ -138,11 +138,19 @@ class TodoActions {
     }
   }
 
-  /// 開面板輸入新待辦；[initialDate] 是日期選擇器一開始停在哪一天。區塊不存在就建立
-  Future<void> add(BuildContext context, {DateTime? initialDate}) async {
+  /// 開面板輸入新待辦；[initialDate] 是日期選擇器一開始停在哪一天。區塊不存在就建立。
+  /// [text]、[due] 是預填的內容與截止日（從行程項目新增待辦時帶入）。
+  Future<void> add(
+    BuildContext context, {
+    DateTime? initialDate,
+    String text = '',
+    DateTime? due,
+  }) async {
     final messenger = ScaffoldMessenger.of(context);
     final result = await showTodoEditSheet(
       context,
+      text: text,
+      due: due,
       existing: false,
       initialDate: initialDate,
     );

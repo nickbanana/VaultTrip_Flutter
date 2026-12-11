@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
+import 'package:vault_trip/services/schema/item_draft.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/day_structure.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
@@ -15,6 +17,7 @@ import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart'
     show dayNotEditableMessage;
 import 'package:vault_trip/views/itinerary/edit_item_screen.dart';
+import 'package:vault_trip/views/itinerary/todo_actions.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
 
 /// 重新載入解析結果；寫入已經成功，失敗只記錄（行程頁可以下拉重整）
@@ -77,6 +80,8 @@ class DayItemActions {
     sourcePath: note.filePath,
     hourHeight: hourHeight,
     onEditItem: (blockIndex, lines) => editItem(context, blockIndex, lines),
+    onAddTodo: (blockIndex, lines) =>
+        addTodoFromItem(context, blockIndex, lines),
     onMoveItem: (blockIndex, lines, startMinutes) => retimeItem(
       context,
       blockIndex,
@@ -150,6 +155,7 @@ class DayItemActions {
           initialBody: loaded.body.toText(),
           index: index,
           newItemStartMinutes: newItemStartMinutes,
+          onAddTodo: addTodoForDraft,
         ),
       ),
     );
@@ -174,6 +180,38 @@ class DayItemActions {
       await _openEditor(context, loaded, index: blockIndex);
     } catch (e) {
       showDayEditError(messenger, e, '儲存失敗');
+    }
+  }
+
+  /// 從行程項目新增待辦：開待辦面板，內容預填成項目的標題（有景點連結就一起帶），
+  /// 截止日預填成這一天；按完成才寫進待辦區塊，取消什麼都不改。
+  Future<void> addTodoForDraft(BuildContext context, ItemDraft draft) {
+    final date = DayItemView(schema.dayItem, items[index]).date;
+    return TodoActions(
+      ref: ref,
+      note: note,
+      schema: schema,
+    ).add(context, initialDate: date, text: draft.bodyText, due: date);
+  }
+
+  /// 檢視 modal 上的「新增待辦」：確認那一行還在，用項目的內容開待辦面板
+  Future<void> addTodoFromItem(
+    BuildContext context,
+    int blockIndex,
+    List<String> lines,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final loaded = await _loadDay(messenger);
+      if (loaded == null) return;
+      if (!_sameItem(loaded.body, blockIndex, lines)) {
+        _changed(messenger);
+        return;
+      }
+      if (!context.mounted) return;
+      await addTodoForDraft(context, draftFromItem(loaded.body, blockIndex));
+    } catch (e) {
+      showDayEditError(messenger, e, '新增待辦失敗');
     }
   }
 
