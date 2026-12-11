@@ -1,10 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/providers/timeline_zoom_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
@@ -81,7 +83,11 @@ void main() {
           ).parse(filePath: 'trip.md', content: trip.readAsStringSync())
           as ItineraryNote;
 
-  Future<void> pump(WidgetTester tester, Widget home) async {
+  Future<void> pump(
+    WidgetTester tester,
+    Widget home, {
+    List<Override> overrides = const [],
+  }) async {
     tester.view.physicalSize = const Size(900, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -90,6 +96,7 @@ void main() {
         overrides: [
           settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+          ...overrides,
         ],
         child: MaterialApp(builder: legacyMaterialBridge, home: home),
       ),
@@ -114,6 +121,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(gridHeight(tester), 5 * hour);
     }
+  });
+
+  testWidgets('單日頁的大小跟著設定（共用 timelineZoomProvider），切換會寫回設定', (tester) async {
+    await pump(
+      tester,
+      DayScreen(note: noteOf(), section: '📋 行程概要', index: 0),
+      overrides: [initialTimelineZoomProvider.overrideWithValue(2)],
+    );
+    expect(gridHeight(tester), 5 * 112);
+    await tester.tap(find.byKey(const Key('day-zoom')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('day-zoom-0')));
+    await tester.pumpAndSettle();
+    expect(gridHeight(tester), 5 * 56);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DayScreen)),
+    );
+    expect(container.read(timelineZoomProvider), 0);
   });
 
   testWidgets('標題與涵蓋當天的待辦；前一天、後一天', (tester) async {
@@ -165,7 +190,7 @@ void main() {
     await tester.tap(find.byKey(const Key('day-add')));
     await waitFor(tester, find.byTooltip('儲存'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, '散步');
+    await tester.enterText(find.byKey(const Key('item-edit-title')), '散步');
     await tester.pump();
     await tester.tap(find.byTooltip('儲存'));
     await waitForFile(tester, trip, (c) => c != _trip);
@@ -185,7 +210,7 @@ void main() {
     await tester.tap(find.byKey(const Key('day-add')));
     await waitFor(tester, find.byTooltip('儲存'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, '散步');
+    await tester.enterText(find.byKey(const Key('item-edit-title')), '散步');
     await tester.pump();
     await tester.tap(find.byTooltip('儲存'));
     await waitForFile(tester, trip, (c) => c != _trip);

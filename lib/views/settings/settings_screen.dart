@@ -4,6 +4,7 @@ import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/reminder_provider.dart';
 import 'package:vault_trip/providers/theme_provider.dart';
+import 'package:vault_trip/providers/timeline_zoom_provider.dart';
 import 'package:vault_trip/theme/app_theme.dart';
 import 'package:vault_trip/services/storage/vault_location.dart';
 import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
@@ -138,6 +139,30 @@ class SettingsScreen extends ConsumerWidget {
                         selected: ref.watch(themeProvider) == mode,
                         onSelected: (_) =>
                             ref.read(themeProvider.notifier).select(mode),
+                      ),
+                  ],
+                ),
+                const Divider(height: 16),
+                const Text(
+                  '時間軸大小',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '單日頁時間軸每小時的高度，會記住上次的選擇。單日頁右上角的放大鏡也能切換。',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final (i, level) in timelineZoomLevels.indexed)
+                      ChoiceChip(
+                        key: Key('timeline-zoom-$i'),
+                        label: Text(level.label),
+                        selected: ref.watch(timelineZoomProvider) == i,
+                        onSelected: (_) =>
+                            ref.read(timelineZoomProvider.notifier).select(i),
                       ),
                   ],
                 ),

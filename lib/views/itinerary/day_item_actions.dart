@@ -12,7 +12,9 @@ import 'package:vault_trip/services/schema/day_time.dart';
 import 'package:vault_trip/services/schema/day_timeline.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
-import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
+import 'package:vault_trip/views/itinerary/edit_day_screen.dart'
+    show dayNotEditableMessage;
+import 'package:vault_trip/views/itinerary/edit_item_screen.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
 
 /// 重新載入解析結果；寫入已經成功，失敗只記錄（行程頁可以下拉重整）
@@ -130,23 +132,23 @@ class DayItemActions {
     ..hideCurrentSnackBar()
     ..showSnackBar(const SnackBar(content: Text(dayNotEditableMessage)));
 
-  /// 開「編輯單日」的清單式編輯畫面（和行程頁每天標題旁的編輯鈕同一個畫面）。
-  /// [focusIndex] 要選到並捲到的項目；[newItemStartMinutes] 先在最後新增一個
-  /// 從這個時間開始的項目。儲存由編輯畫面自己做，成功後它會重新載入筆記。
+  /// 開單項目編輯頁（景點、標題、時間、說明）。[index] 是要編輯的項目的 block 位置；
+  /// [newItemStartMinutes] 是新增一個從這個時間開始的項目。儲存由編輯頁自己做，
+  /// 成功後它會重新載入筆記。
   Future<void> _openEditor(
     BuildContext context,
     ({VaultStorage storage, DayRef day, DayBody body, String title}) loaded, {
-    int? focusIndex,
+    int? index,
     int? newItemStartMinutes,
   }) async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => EditDayScreen(
+        builder: (_) => EditItemScreen(
           filePath: note.filePath,
           title: loaded.title,
           day: loaded.day,
           initialBody: loaded.body.toText(),
-          focusIndex: focusIndex,
+          index: index,
           newItemStartMinutes: newItemStartMinutes,
         ),
       ),
@@ -154,7 +156,7 @@ class DayItemActions {
   }
 
   /// 點時間軸（含全日區）上的項目：在最新的檔案內容裡確認那一行還在，
-  /// 開編輯單日畫面並選到那個項目
+  /// 開單項目編輯頁
   Future<void> editItem(
     BuildContext context,
     int blockIndex,
@@ -169,7 +171,7 @@ class DayItemActions {
         return;
       }
       if (!context.mounted) return;
-      await _openEditor(context, loaded, focusIndex: blockIndex);
+      await _openEditor(context, loaded, index: blockIndex);
     } catch (e) {
       showDayEditError(messenger, e, '儲存失敗');
     }
@@ -213,8 +215,8 @@ class DayItemActions {
     }
   }
 
-  /// 點時間軸的空白處：開編輯單日畫面，先在這一天的最後新增一個從 [startMinutes] 開始的
-  /// 項目並讓它取得焦點；按儲存才寫入，返回放棄就什麼都不改
+  /// 點時間軸的空白處：開單項目編輯頁新增一個從 [startMinutes] 開始的項目；
+  /// 按儲存才寫入，返回放棄就什麼都不改
   Future<void> addItem(BuildContext context, int startMinutes) async {
     final messenger = ScaffoldMessenger.of(context);
     try {

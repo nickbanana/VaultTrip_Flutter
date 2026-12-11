@@ -175,7 +175,7 @@ void main() {
     await tester.tapAt(grid + const Offset(300, 2.5 * 56));
     await waitFor(tester, find.byTooltip('儲存'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, '散步');
+    await tester.enterText(find.byKey(const Key('item-edit-title')), '散步');
     await tester.pump();
     await saveAndWait(tester);
     expect(

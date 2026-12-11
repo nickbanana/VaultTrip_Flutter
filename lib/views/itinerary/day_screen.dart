@@ -4,20 +4,11 @@ import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/providers/timeline_zoom_provider.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/widgets/itinerary/day_todo_box.dart';
-
-/// 單日頁的時間軸縮放：每小時的高度
-const List<({String label, double hourHeight})> dayZoomLevels = [
-  (label: '小', hourHeight: 56),
-  (label: '中', hourHeight: 80),
-  (label: '大', hourHeight: 112),
-];
-
-/// 預設的縮放（中）
-const int defaultDayZoom = 1;
 
 /// 開某一天的單日頁
 Future<void> openDayScreen(
@@ -56,7 +47,6 @@ class DayScreen extends ConsumerStatefulWidget {
 class _DayScreenState extends ConsumerState<DayScreen> {
   late final PageController _pages = PageController(initialPage: widget.index);
   late int _page = widget.index;
-  int _zoom = defaultDayZoom;
 
   @override
   void dispose() {
@@ -118,10 +108,11 @@ class _DayScreenState extends ConsumerState<DayScreen> {
             key: const Key('day-zoom'),
             tooltip: '時間軸大小',
             icon: const Icon(Icons.zoom_in),
-            initialValue: _zoom,
-            onSelected: (v) => setState(() => _zoom = v),
+            initialValue: ref.watch(timelineZoomProvider),
+            onSelected: (v) =>
+                ref.read(timelineZoomProvider.notifier).select(v),
             itemBuilder: (_) => [
-              for (final (i, level) in dayZoomLevels.indexed)
+              for (final (i, level) in timelineZoomLevels.indexed)
                 PopupMenuItem(
                   key: Key('day-zoom-$i'),
                   value: i,
@@ -141,7 +132,8 @@ class _DayScreenState extends ConsumerState<DayScreen> {
           items: items,
           index: i,
           schema: schema,
-          hourHeight: dayZoomLevels[_zoom].hourHeight,
+          hourHeight:
+              timelineZoomLevels[ref.watch(timelineZoomProvider)].hourHeight,
         ),
       ),
     );
