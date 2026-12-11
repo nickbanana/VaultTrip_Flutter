@@ -12,10 +12,8 @@ import 'package:vault_trip/services/schema/day_time.dart';
 import 'package:vault_trip/services/schema/day_timeline.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
-import 'package:vault_trip/views/itinerary/edit_day_screen.dart'
-    show dayNotEditableMessage;
+import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
-import 'package:vault_trip/widgets/itinerary/item_edit_sheet.dart';
 
 /// 重新載入解析結果；寫入已經成功，失敗只記錄（行程頁可以下拉重整）
 Future<void> reloadParsedNotes(WidgetRef ref) async {
@@ -94,9 +92,8 @@ class DayItemActions {
 
   /// 在最新的檔案內容裡找到這一天，連同它標題之後的內容；
   /// 找不到（檔案已被改過）時顯示說明並回傳 null
-  Future<({VaultStorage storage, DayRef day, DayBody body})?> _loadDay(
-    ScaffoldMessengerState messenger,
-  ) async {
+  Future<({VaultStorage storage, DayRef day, DayBody body, String title})?>
+  _loadDay(ScaffoldMessengerState messenger) async {
     final storage = await ref.read(vaultStorageProvider.future);
     final content = await storage.readString(note.filePath);
     final data = items[index];
@@ -113,8 +110,14 @@ class DayItemActions {
         ..showSnackBar(const SnackBar(content: Text(dayNotEditableMessage)));
       return null;
     }
-    final body = DayBody.parse(dayBodyOf(resolveDay(content, schema, day)!));
-    return (storage: storage, day: day, body: body);
+    final block = resolveDay(content, schema, day)!;
+    final body = DayBody.parse(dayBodyOf(block));
+    return (
+      storage: storage,
+      day: day,
+      body: body,
+      title: block.raw.split('\n').first.trim(),
+    );
   }
 
   /// 檔案裡 [blockIndex] 的項目要和畫面上點的是同一行，否則內容已經變了
@@ -127,33 +130,31 @@ class DayItemActions {
     ..hideCurrentSnackBar()
     ..showSnackBar(const SnackBar(content: Text(dayNotEditableMessage)));
 
-  /// 開編輯面板改 [blockIndex] 的項目，完成後只改這一天的內容寫回
-  Future<void> _saveFromSheet(
+  /// 開「編輯單日」的清單式編輯畫面（和行程頁每天標題旁的編輯鈕同一個畫面）。
+  /// [focusIndex] 要選到並捲到的項目；[newItemStartMinutes] 先在最後新增一個
+  /// 從這個時間開始的項目。儲存由編輯畫面自己做，成功後它會重新載入筆記。
+  Future<void> _openEditor(
     BuildContext context,
-    ({VaultStorage storage, DayRef day, DayBody body}) loaded,
-    DayBody body,
-    int blockIndex,
-  ) async {
-    final edited = await showItemEditSheet(
-      context,
-      body: body,
-      index: blockIndex,
-      entryTime: schema.dayItem.entryTime,
-      original: loaded.body,
+    ({VaultStorage storage, DayRef day, DayBody body, String title}) loaded, {
+    int? focusIndex,
+    int? newItemStartMinutes,
+  }) async {
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => EditDayScreen(
+          filePath: note.filePath,
+          title: loaded.title,
+          day: loaded.day,
+          initialBody: loaded.body.toText(),
+          focusIndex: focusIndex,
+          newItemStartMinutes: newItemStartMinutes,
+        ),
+      ),
     );
-    if (edited == null) return;
-    await editDayBody(
-      storage: loaded.storage,
-      path: note.filePath,
-      schema: schema,
-      ref: loaded.day,
-      body: edited.toText(),
-    );
-    await reloadParsedNotes(ref);
   }
 
-  /// 點時間軸（含全日區）上的項目：在最新的檔案內容裡找到那一行，開編輯面板，
-  /// 完成後只改那一行寫回
+  /// 點時間軸（含全日區）上的項目：在最新的檔案內容裡確認那一行還在，
+  /// 開編輯單日畫面並選到那個項目
   Future<void> editItem(
     BuildContext context,
     int blockIndex,
@@ -168,7 +169,7 @@ class DayItemActions {
         return;
       }
       if (!context.mounted) return;
-      await _saveFromSheet(context, loaded, loaded.body, blockIndex);
+      await _openEditor(context, loaded, focusIndex: blockIndex);
     } catch (e) {
       showDayEditError(messenger, e, '儲存失敗');
     }
@@ -212,22 +213,14 @@ class DayItemActions {
     }
   }
 
-  /// 點時間軸的空白處：在這一天的最後新增一個從 [startMinutes] 開始的項目，
-  /// 開編輯面板輸入內容；按完成才寫入，取消就什麼都不改
+  /// 點時間軸的空白處：開編輯單日畫面，先在這一天的最後新增一個從 [startMinutes] 開始的
+  /// 項目並讓它取得焦點；按儲存才寫入，返回放棄就什麼都不改
   Future<void> addItem(BuildContext context, int startMinutes) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final loaded = await _loadDay(messenger);
       if (loaded == null || !context.mounted) return;
-      var body = loaded.body;
-      final at = body.insertedIndex(body.lastUnitStart);
-      body = body.insertItemAfter(body.lastUnitStart, '');
-      body = body.setTime(
-        at,
-        TimeRange(ClockTime(startMinutes)),
-        entryTime: schema.dayItem.entryTime,
-      );
-      await _saveFromSheet(context, loaded, body, at);
+      await _openEditor(context, loaded, newItemStartMinutes: startMinutes);
     } catch (e) {
       showDayEditError(messenger, e, '儲存失敗');
     }

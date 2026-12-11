@@ -100,6 +100,24 @@ void main() {
     expect(days.every((d) => d.editable), isTrue);
   });
 
+  /// 按儲存，等到編輯畫面真的關閉（寫檔是真實 IO，慢的機器要等比較久）。
+  /// 編輯中的輸入框游標會一直閃，不能用 pumpAndSettle 等。
+  Future<void> saveAndWait(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('儲存'));
+    for (
+      var i = 0;
+      i < 300 && find.byTooltip('儲存').evaluate().isNotEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+    await settle(tester);
+  }
+
   /// 縮小版時間軸點一下開單日頁；縮放選「小」（每小時 56，方便算拖曳距離）
   Future<void> openDayPage(WidgetTester tester) async {
     await openCalendar(tester);
@@ -116,7 +134,7 @@ void main() {
     await tester.tap(find.byKey(const Key('timeline-event-0')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('day-screen-title')), findsOneWidget);
-    expect(find.byKey(const Key('item-body')), findsNothing);
+    expect(find.byTooltip('儲存'), findsNothing);
     expect(trip.readAsStringSync(), _trip);
   });
 
@@ -125,12 +143,11 @@ void main() {
     await tester.tap(find.byKey(const Key('timeline-event-0')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('item-view-edit')));
-    await waitFor(tester, find.byKey(const Key('item-body')));
+    await waitFor(tester, find.byTooltip('儲存'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('item-body')), '早午餐');
-    await tester.tap(find.byKey(const Key('item-save')));
-    await tester.pumpAndSettle();
-    await settle(tester);
+    await tester.enterText(find.widgetWithText(TextField, '早餐'), '早午餐');
+    await tester.pump();
+    await saveAndWait(tester);
     expect(trip.readAsStringSync(), _trip.replaceFirst('早餐', '早午餐'));
   });
 
@@ -156,12 +173,11 @@ void main() {
     final grid = tester.getTopLeft(find.byKey(const Key('timeline-grid')));
     // 項目在 09:00–10:00，格線 08:00–11:00；點 10:30 那一格（落在格線外的一小時內）
     await tester.tapAt(grid + const Offset(300, 2.5 * 56));
-    await waitFor(tester, find.byKey(const Key('item-body')));
+    await waitFor(tester, find.byTooltip('儲存'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('item-body')), '散步');
-    await tester.tap(find.byKey(const Key('item-save')));
-    await tester.pumpAndSettle();
-    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, '散步');
+    await tester.pump();
+    await saveAndWait(tester);
     expect(
       trip.readAsStringSync(),
       _trip.replaceFirst('- 備註\n', '- 備註\n- 10:30 散步\n'),
