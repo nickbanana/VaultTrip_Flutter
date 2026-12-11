@@ -38,6 +38,9 @@ class EditItemScreen extends ConsumerStatefulWidget {
   /// 新增項目：時間預填成這個開始時間（午夜起算的分鐘）；與 [index] 二選一
   final int? newItemStartMinutes;
 
+  /// 按「新增待辦」時呼叫，帶目前畫面上的內容；沒有就不顯示按鈕
+  final Future<void> Function(BuildContext context, ItemDraft draft)? onAddTodo;
+
   const EditItemScreen({
     super.key,
     required this.filePath,
@@ -46,6 +49,7 @@ class EditItemScreen extends ConsumerStatefulWidget {
     required this.initialBody,
     this.index,
     this.newItemStartMinutes,
+    this.onAddTodo,
   }) : assert((index == null) != (newItemStartMinutes == null));
 
   @override
@@ -390,6 +394,17 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
                 ),
               ],
             ),
+            if (widget.onAddTodo != null && !_draft.isEmpty) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const Key('item-edit-add-todo'),
+                onPressed: _saving
+                    ? null
+                    : () => widget.onAddTodo!(context, _draft),
+                icon: const Icon(Icons.checklist),
+                label: const Text('新增待辦'),
+              ),
+            ],
             if (!_isNew) ...[
               const SizedBox(height: 16),
               OutlinedButton.icon(

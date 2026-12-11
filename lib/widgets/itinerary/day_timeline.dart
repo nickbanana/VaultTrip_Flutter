@@ -36,6 +36,9 @@ class DayContent extends StatefulWidget {
   /// 點時間軸上的項目要編輯時呼叫；沒有就只顯示完整內容（唯讀）
   final EditItemCallback? onEditItem;
 
+  /// 檢視 modal 上按「新增待辦」時呼叫（block index 與當時該項目的原文行）；沒有就不顯示按鈕
+  final EditItemCallback? onAddTodo;
+
   /// 點時間軸空白處要新增項目時呼叫；沒有就不能從時間軸新增
   final AddItemCallback? onAddItem;
 
@@ -57,6 +60,7 @@ class DayContent extends StatefulWidget {
     required this.content,
     required this.sourcePath,
     this.onEditItem,
+    this.onAddTodo,
     this.onAddItem,
     this.onMoveItem,
     this.onResizeItem,
@@ -100,6 +104,7 @@ class _DayContentState extends State<DayContent> {
             body: body,
             sourcePath: widget.sourcePath,
             onEditItem: widget.onEditItem,
+            onAddTodo: widget.onAddTodo,
             onAddItem: widget.onAddItem,
             onMoveItem: widget.onMoveItem,
             onResizeItem: widget.onResizeItem,
@@ -126,6 +131,7 @@ class DayTimeline extends StatelessWidget {
   final DayBody body;
   final String? sourcePath;
   final EditItemCallback? onEditItem;
+  final EditItemCallback? onAddTodo;
   final AddItemCallback? onAddItem;
   final MoveItemCallback? onMoveItem;
   final ResizeItemCallback? onResizeItem;
@@ -139,6 +145,7 @@ class DayTimeline extends StatelessWidget {
     required this.body,
     required this.sourcePath,
     this.onEditItem,
+    this.onAddTodo,
     this.onAddItem,
     this.onMoveItem,
     this.onResizeItem,
@@ -159,6 +166,7 @@ class DayTimeline extends StatelessWidget {
             body: body,
             sourcePath: sourcePath,
             onEditItem: onEditItem,
+            onAddTodo: onAddTodo,
             onOpenDay: onOpenDay,
           ),
         if (slots.isNotEmpty)
@@ -167,6 +175,7 @@ class DayTimeline extends StatelessWidget {
             body: body,
             sourcePath: sourcePath,
             onEditItem: onEditItem,
+            onAddTodo: onAddTodo,
             onAddItem: onAddItem,
             onMoveItem: onMoveItem,
             onResizeItem: onResizeItem,
@@ -183,6 +192,7 @@ class _AllDay extends StatelessWidget {
   final DayBody body;
   final String? sourcePath;
   final EditItemCallback? onEditItem;
+  final EditItemCallback? onAddTodo;
   final VoidCallback? onOpenDay;
 
   const _AllDay({
@@ -190,6 +200,7 @@ class _AllDay extends StatelessWidget {
     required this.body,
     required this.sourcePath,
     required this.onEditItem,
+    required this.onAddTodo,
     required this.onOpenDay,
   });
 
@@ -228,6 +239,12 @@ class _AllDay extends StatelessWidget {
                   sourcePath: sourcePath,
                   onEdit: () =>
                       onEditItem!(unit.index, body.blocks[unit.index].lines),
+                  onAddTodo: onAddTodo == null
+                      ? null
+                      : () => onAddTodo!(
+                          unit.index,
+                          body.blocks[unit.index].lines,
+                        ),
                 ),
                 child: SizedBox(
                   width: double.infinity,
@@ -258,6 +275,7 @@ class _Grid extends StatelessWidget {
   final DayBody body;
   final String? sourcePath;
   final EditItemCallback? onEditItem;
+  final EditItemCallback? onAddTodo;
   final AddItemCallback? onAddItem;
   final MoveItemCallback? onMoveItem;
   final ResizeItemCallback? onResizeItem;
@@ -269,6 +287,7 @@ class _Grid extends StatelessWidget {
     required this.body,
     required this.sourcePath,
     required this.onEditItem,
+    required this.onAddTodo,
     required this.onAddItem,
     required this.onMoveItem,
     required this.onResizeItem,
@@ -396,6 +415,12 @@ class _Grid extends StatelessWidget {
                                 slot.event.index,
                                 body.blocks[slot.event.index].lines,
                               ),
+                        onAddTodo: onAddTodo == null
+                            ? null
+                            : () => onAddTodo!(
+                                slot.event.index,
+                                body.blocks[slot.event.index].lines,
+                              ),
                         onOpen: onEditItem == null ? onOpenDay : null,
                       ),
                     ),
@@ -425,6 +450,7 @@ class _EventBox extends StatelessWidget {
   final String markdown;
   final String? sourcePath;
   final VoidCallback? onEdit;
+  final VoidCallback? onAddTodo;
 
   /// 縮小版：點項目就開單日頁（沒有 [onEdit] 時）
   final VoidCallback? onOpen;
@@ -435,6 +461,7 @@ class _EventBox extends StatelessWidget {
     required this.markdown,
     required this.sourcePath,
     required this.onEdit,
+    this.onAddTodo,
     this.onOpen,
   });
 
@@ -459,6 +486,7 @@ class _EventBox extends StatelessWidget {
                 markdown: markdown,
                 sourcePath: sourcePath,
                 onEdit: onEdit,
+                onAddTodo: onAddTodo,
               ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -658,6 +686,7 @@ Future<void> showItemViewDialog(
   required String markdown,
   required String? sourcePath,
   VoidCallback? onEdit,
+  VoidCallback? onAddTodo,
 }) {
   final body = DayBody.parse(markdown);
   final head = body.blocks.isEmpty ? null : body.blocks.first;
@@ -764,6 +793,16 @@ Future<void> showItemViewDialog(
           ),
         ),
         actions: [
+          if (onAddTodo != null)
+            TextButton.icon(
+              key: const Key('item-view-add-todo'),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                onAddTodo();
+              },
+              icon: const Icon(Icons.checklist),
+              label: const Text('新增待辦'),
+            ),
           TextButton(
             key: const Key('item-view-close'),
             onPressed: () => Navigator.of(dialogContext).pop(),
