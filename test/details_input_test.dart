@@ -52,4 +52,24 @@ void main() {
       expect(out.text, '  a\nb\n  c');
     });
   });
+
+  group('insertAtSelection', () {
+    test('在游標處插入', () {
+      final out = insertAtSelection(v('ab', 1), '[[x]]');
+      expect(out.text, 'a[[x]]b');
+      expect(out.selection.baseOffset, 6);
+    });
+
+    test('有選取就取代選取的文字', () {
+      expect(insertAtSelection(v('abc', 0, 2), '[[x]]').text, '[[x]]c');
+    });
+
+    test('沒有游標：接在最後', () {
+      final out = insertAtSelection(
+        const TextEditingValue(text: 'a\nb'),
+        '[[x]]',
+      );
+      expect(out.text, 'a\nb[[x]]');
+    });
+  });
 }

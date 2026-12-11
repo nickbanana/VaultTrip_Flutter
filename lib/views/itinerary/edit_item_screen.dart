@@ -141,6 +141,13 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
     _detailsCtl.value = change(_detailsCtl.value);
   }
 
+  /// 在說明框游標處引用景點：插入 `[[景點]]`
+  Future<void> _insertPlaceInDetails() async {
+    final link = await showPlacePicker(context);
+    if (!mounted || link == null) return;
+    _detailsCtl.value = insertAtSelection(_detailsCtl.value, link);
+  }
+
   Future<void> _write(String body) async {
     final schema = ref.read(activeSchemaProvider);
     if (schema == null) return;
@@ -355,7 +362,7 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
               inputFormatters: const [KeepIndentFormatter()],
               decoration: const InputDecoration(
                 labelText: '說明',
-                helperText: '一行一點；行首多打空白就是下一層',
+                helperText: '一行一點；行首多打空白就是下一層；景點用「引用景點」插入',
                 alignLabelWithHint: true,
                 border: OutlineInputBorder(),
               ),
@@ -374,6 +381,12 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
                   onPressed: () => _applyToDetails(outdentSelectedLines),
                   icon: const Icon(Icons.format_indent_decrease),
                   label: const Text('取消縮排'),
+                ),
+                TextButton.icon(
+                  key: const Key('item-edit-details-place'),
+                  onPressed: _insertPlaceInDetails,
+                  icon: const Icon(Icons.place_outlined),
+                  label: const Text('引用景點'),
                 ),
               ],
             ),
