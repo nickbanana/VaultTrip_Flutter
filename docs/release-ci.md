@@ -61,6 +61,7 @@
 3. 在 GitHub 以 `master` 的該 commit 建 tag `vx.y.z`（要與 `version` 的前半段一致），也可以手動觸發 `Release (Play internal)`。
 4. `release.yml` 依序做：檢查 secrets、檢查版本與 tag、`dart format` 檢查、`flutter analyze`、`flutter test`、還原簽章、`flutter build appbundle --release`、上傳到 internal 軌道。
 5. 要推到 production，在 Play Console 手動晉升。
+6. App 內更新：已安裝的版本啟動時會向 Play 查詢，所以新版上到 internal 軌道後，手機不必等 Play 商店自動更新就會提示（Play 回報有更新可能要等一段時間）。不需要額外設定；`+N` 一定要遞增，否則 Play 不會視為新版。
 
 一般 CI（`ci.yml`）在每次 push／PR 執行 `dart format` 檢查、`flutter analyze`、`flutter test`。
 
