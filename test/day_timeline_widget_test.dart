@@ -144,6 +144,50 @@ void main() {
     expect(find.byKey(const Key('item-view-dialog')), findsNothing);
   });
 
+  testWidgets('檢視 modal：標題是景點名，時間與景點卡片在下面，子項目列在說明（其他景點是連結）', (tester) async {
+    await _pump(
+      tester,
+      DayContent(
+        content:
+            '- 10:00-11:00 [[list#淺草寺|淺草寺]]\n  - 雷門拍照\n  - 順路去 [[list#上野公園|上野公園]]\n',
+        sourcePath: null,
+        onEditItem: (i, l) async {},
+      ),
+    );
+    await tester.tap(find.byKey(const Key('timeline-event-0')));
+    await tester.pumpAndSettle();
+
+    final title = tester.widget<Text>(find.byKey(const Key('item-view-title')));
+    expect(title.data, '淺草寺');
+    expect(find.byKey(const Key('item-view-time')), findsOneWidget);
+    expect(find.text('10:00–11:00'), findsOneWidget);
+    expect(find.text('景點：淺草寺'), findsOneWidget);
+    expect(find.text('說明'), findsOneWidget);
+    expect(find.byKey(const Key('item-view-details')), findsOneWidget);
+    expect(find.textContaining('雷門拍照'), findsOneWidget);
+    // 時間不放在標題，也不重複出現在說明裡
+    expect(find.textContaining('10:00-11:00'), findsNothing);
+  });
+
+  testWidgets('檢視 modal：純文字項目沒有景點卡片，沒有子項目就沒有說明', (tester) async {
+    await _pump(
+      tester,
+      DayContent(
+        content: '- 09:00 早餐\n- 10:00 出發\n',
+        sourcePath: null,
+        onEditItem: (i, l) async {},
+      ),
+    );
+    await tester.tap(find.byKey(const Key('timeline-event-0')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(find.byKey(const Key('item-view-title'))).data,
+      '早餐',
+    );
+    expect(find.byKey(const Key('item-view-place')), findsNothing);
+    expect(find.text('說明'), findsNothing);
+  });
+
   testWidgets('有 onAddItem：點空白處回傳點到的時間（取整到 15 分鐘）；點項目先開檢視、按鉛筆才編輯', (
     tester,
   ) async {

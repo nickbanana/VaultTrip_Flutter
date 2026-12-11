@@ -3,6 +3,8 @@ import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
 import 'package:vault_trip/services/schema/day_timeline.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
+import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
+import 'package:vault_trip/widgets/markdown/open_wikilink.dart';
 
 /// 點時間軸上的項目要編輯時的回呼：項目在單日內容的 block index，與當時該項目的原文行
 /// （呼叫端用來確認檔案裡的內容沒有被改過）
@@ -645,7 +647,9 @@ class _MovableState extends State<_Movable> {
   }
 }
 
-/// 點時間軸或全日區的項目：置中的檢視 modal，顯示時間、描述與子項（連結可點）。
+/// 點時間軸或全日區的項目：置中的檢視 modal。
+/// 標題是項目名稱（時間是結構資料，不放進標題），下面依序是時間、景點卡片
+/// （整行只有一個 wikilink 時）與「說明」（子項目條列，其他連結照常可點）。
 /// 有 [onEdit] 時標題列有鉛筆，按了關掉 modal 並進入編輯。
 Future<void> showItemViewDialog(
   BuildContext context, {
@@ -653,37 +657,132 @@ Future<void> showItemViewDialog(
   required String markdown,
   required String? sourcePath,
   VoidCallback? onEdit,
-}) => showDialog<void>(
-  context: context,
-  builder: (dialogContext) => AlertDialog(
-    key: const Key('item-view-dialog'),
-    title: Row(
-      children: [
-        Expanded(child: Text(label)),
-        if (onEdit != null)
-          IconButton(
-            key: const Key('item-view-edit'),
-            tooltip: '編輯',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              onEdit();
-            },
+}) {
+  final body = DayBody.parse(markdown);
+  final head = body.blocks.isEmpty ? null : body.blocks.first;
+  final isItem = head != null && head.isItem;
+  final text = isItem ? head.body.trim() : markdown;
+  final place = isItem ? head.wholeWikilink : null;
+  final title = plainEventTitle(text);
+  final details = isItem ? _detailMarkdown(body) : '';
+  return showDialog<void>(
+    context: context,
+    builder: (dialogContext) {
+      final theme = Theme.of(dialogContext);
+      return AlertDialog(
+        key: const Key('item-view-dialog'),
+        title: Row(
+          children: [
+            Expanded(
+              child: isItem && place == null && _hasLink(text)
+                  ? VaultMarkdownBlock(
+                      key: const Key('item-view-title'),
+                      data: text,
+                      sourcePath: sourcePath,
+                    )
+                  : Text(title, key: const Key('item-view-title')),
+            ),
+            if (onEdit != null)
+              IconButton(
+                key: const Key('item-view-edit'),
+                tooltip: '編輯',
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  onEdit();
+                },
+              ),
+          ],
+        ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  key: const Key('item-view-time'),
+                  children: [
+                    Icon(
+                      Icons.schedule,
+                      size: 18,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(label),
+                  ],
+                ),
+                if (place != null) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    key: const Key('item-view-place'),
+                    margin: EdgeInsets.zero,
+                    child: ListTile(
+                      leading: const Icon(Icons.place_outlined),
+                      title: Text(
+                        '景點：${parseLinktext(place).displayText}',
+                        style: TextStyle(
+                          color: theme.colorScheme.primary,
+                          decoration: TextDecoration.underline,
+                          decorationColor: theme.colorScheme.primary,
+                        ),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.of(dialogContext).pop();
+                        openWikiLink(
+                          context,
+                          parseLinktext(place),
+                          sourcePath: sourcePath,
+                        );
+                      },
+                    ),
+                  ),
+                ],
+                if (!isItem) ...[
+                  const SizedBox(height: 12),
+                  VaultMarkdownBlock(data: markdown, sourcePath: sourcePath),
+                ],
+                if (details.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Text('說明', style: theme.textTheme.labelLarge),
+                  const SizedBox(height: 4),
+                  VaultMarkdownBlock(
+                    key: const Key('item-view-details'),
+                    data: details,
+                    sourcePath: sourcePath,
+                  ),
+                ],
+              ],
+            ),
           ),
-      ],
-    ),
-    content: SizedBox(
-      width: double.maxFinite,
-      child: SingleChildScrollView(
-        child: VaultMarkdownBlock(data: markdown, sourcePath: sourcePath),
-      ),
-    ),
-    actions: [
-      TextButton(
-        key: const Key('item-view-close'),
-        onPressed: () => Navigator.of(dialogContext).pop(),
-        child: const Text('關閉'),
-      ),
-    ],
-  ),
-);
+        ),
+        actions: [
+          TextButton(
+            key: const Key('item-view-close'),
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('關閉'),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+bool _hasLink(String text) => text.contains('[[') || text.contains('](');
+
+/// 單位裡第一行以外的行（子項目），拿掉最外層的縮排後原樣當作 Markdown
+String _detailMarkdown(DayBody body) {
+  final lines = [
+    for (var i = 1; i < body.blocks.length; i++) ...body.blocks[i].lines,
+  ];
+  if (lines.isEmpty) return '';
+  final indents = [
+    for (final l in lines)
+      if (l.trim().isNotEmpty) l.length - l.trimLeft().length,
+  ];
+  final cut = indents.isEmpty ? 0 : indents.reduce((a, b) => a < b ? a : b);
+  return lines
+      .map((l) => l.length >= cut ? l.substring(cut) : l.trimLeft())
+      .join('\n');
+}
