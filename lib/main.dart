@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/providers/theme_provider.dart';
+import 'package:vault_trip/providers/timeline_zoom_provider.dart';
 import 'package:vault_trip/services/share/share_channel.dart';
 import 'package:vault_trip/views/share/share_import_screen.dart';
 import 'package:vault_trip/theme/app_theme.dart';
@@ -17,9 +18,13 @@ final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final themeMode = await loadSavedThemeMode();
+  final timelineZoom = await loadSavedTimelineZoom();
   runApp(
     ProviderScope(
-      overrides: [initialThemeModeProvider.overrideWithValue(themeMode)],
+      overrides: [
+        initialThemeModeProvider.overrideWithValue(themeMode),
+        initialTimelineZoomProvider.overrideWithValue(timelineZoom),
+      ],
       child: MyApp(),
     ),
   );
