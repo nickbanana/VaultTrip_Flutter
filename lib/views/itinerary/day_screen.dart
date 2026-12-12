@@ -6,6 +6,8 @@ import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/timeline_zoom_provider.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
+import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart'
+    show collectCalendarDays;
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/widgets/itinerary/day_todo_box.dart';
@@ -24,7 +26,8 @@ Future<void> openDayScreen(
 
 /// 單日頁：一整頁的時間軸，每小時比行程頁的縮小版高，項目看得清楚、也好拖曳。
 /// 編輯（點項目、點空白新增、長按拖曳換時間、拖下緣調時長）都在這裡；
-/// 可以左右滑動（或用標題列的箭頭）切到同一個區塊的前一天、後一天。
+/// 可以左右滑動（或用標題列的箭頭）切到旅途的前一天、後一天：
+/// 依日期排序，跨過同一份行程的所有區塊與其他行程筆記，所以每份行程只有一天也能滑。
 class DayScreen extends ConsumerStatefulWidget {
   /// 進入頁面時的筆記；之後以最新解析的內容為準
   final ItineraryNote note;
@@ -44,40 +47,87 @@ class DayScreen extends ConsumerStatefulWidget {
   ConsumerState<DayScreen> createState() => _DayScreenState();
 }
 
+/// 單日頁上的一天：它所在的筆記、區塊與在區塊裡的序號
+class _Slot {
+  final ItineraryNote note;
+  final String section;
+  final List<Map<String, dynamic>> items;
+  final int index;
+  const _Slot(this.note, this.section, this.items, this.index);
+
+  bool isSame(String path, String sec, int i) =>
+      note.filePath == path && section == sec && index == i;
+}
+
 class _DayScreenState extends ConsumerState<DayScreen> {
-  late final PageController _pages = PageController(initialPage: widget.index);
-  late int _page = widget.index;
+  PageController? _pages;
+  late int _page;
 
   @override
   void dispose() {
-    _pages.dispose();
+    _pages?.dispose();
     super.dispose();
   }
 
   String _plain(String title) => title.replaceFirst(RegExp(r'^#+\s*'), '');
 
-  void _go(int page) => _pages.animateToPage(
+  void _go(int page) => _pages?.animateToPage(
     page,
     duration: const Duration(milliseconds: 250),
     curve: Curves.easeOut,
   );
+
+  /// 可以切換的所有天：整個旅途所有行程筆記的單日項目，依日期排序。
+  /// 這樣一份行程只有一天（或一個區塊只有一天）時，也能滑到旅途的前後一天。
+  /// 找不到這一天（例如標題沒有日期）就退回同一個區塊裡的天。
+  List<_Slot> _slots(ItineraryNote note, dynamic schema) {
+    final notes = <ItineraryNote>[
+      for (final n in ref.watch(parsedNotesProvider).value?.notes ?? const [])
+        if (n is ItineraryNote)
+          if (n.filePath == note.filePath) note else n,
+    ];
+    if (!notes.any((n) => n.filePath == note.filePath)) notes.add(note);
+    final slots = [
+      for (final d in collectCalendarDays(notes, schema))
+        _Slot(d.note, d.section!, d.items!, d.index!),
+    ];
+    final here = slots.indexWhere(
+      (s) => s.isSame(note.filePath, widget.section, widget.index),
+    );
+    if (here >= 0) return slots;
+    final items = [
+      for (final item in (note.data[widget.section] as List? ?? const []))
+        item as Map<String, dynamic>,
+    ];
+    return [
+      for (var i = 0; i < items.length; i++)
+        _Slot(note, widget.section, items, i),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     final latest = ref.watch(noteByPathProvider(widget.note.filePath)).value;
     final note = latest is ItineraryNote ? latest : widget.note;
     final schema = ref.watch(activeSchemaProvider);
-    final items = [
-      for (final item in (note.data[widget.section] as List? ?? const []))
-        item as Map<String, dynamic>,
-    ];
     if (schema == null) {
       return Scaffold(
         appBar: AppBar(),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
-    if (items.isEmpty) {
+    final slots = _slots(note, schema);
+    final first = slots.indexWhere(
+      (s) => s.isSame(widget.note.filePath, widget.section, widget.index),
+    );
+    if (_pages == null) {
+      _page = first < 0 ? 0 : first;
+      _pages = PageController(initialPage: _page);
+    }
+    final pages = _pages!;
+    if (slots.isEmpty ||
+        !(note.data[widget.section] as List? ?? const []).isNotEmpty &&
+            first < 0) {
       return Scaffold(
         appBar: AppBar(),
         body: const Center(
@@ -85,8 +135,10 @@ class _DayScreenState extends ConsumerState<DayScreen> {
         ),
       );
     }
-    final page = _page.clamp(0, items.length - 1);
-    final title = _plain(DayItemView(schema.dayItem, items[page]).title);
+    final page = _page.clamp(0, slots.length - 1);
+    final title = _plain(
+      DayItemView(schema.dayItem, slots[page].items[slots[page].index]).title,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -102,7 +154,7 @@ class _DayScreenState extends ConsumerState<DayScreen> {
             key: const Key('day-next'),
             tooltip: '後一天',
             icon: const Icon(Icons.chevron_right),
-            onPressed: page < items.length - 1 ? () => _go(page + 1) : null,
+            onPressed: page < slots.length - 1 ? () => _go(page + 1) : null,
           ),
           PopupMenuButton<int>(
             key: const Key('day-zoom'),
@@ -123,14 +175,15 @@ class _DayScreenState extends ConsumerState<DayScreen> {
         ],
       ),
       body: PageView.builder(
-        controller: _pages,
-        itemCount: items.length,
+        controller: pages,
+        itemCount: slots.length,
         onPageChanged: (p) => setState(() => _page = p),
         itemBuilder: (context, i) => _DayPage(
-          note: note,
-          section: widget.section,
-          items: items,
-          index: i,
+          note: slots[i].note,
+          section: slots[i].section,
+          items: slots[i].items,
+          index: slots[i].index,
+          pageKey: i,
           schema: schema,
           hourHeight:
               timelineZoomLevels[ref.watch(timelineZoomProvider)].hourHeight,
@@ -145,6 +198,7 @@ class _DayPage extends ConsumerWidget {
   final String section;
   final List<Map<String, dynamic>> items;
   final int index;
+  final int pageKey;
   final dynamic schema;
   final double hourHeight;
 
@@ -153,6 +207,7 @@ class _DayPage extends ConsumerWidget {
     required this.section,
     required this.items,
     required this.index,
+    required this.pageKey,
     required this.schema,
     required this.hourHeight,
   });
@@ -173,7 +228,7 @@ class _DayPage extends ConsumerWidget {
     return Stack(
       children: [
         ListView(
-          key: Key('day-page-$index'),
+          key: Key('day-page-$pageKey'),
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
           children: [
             if (day.date != null)
