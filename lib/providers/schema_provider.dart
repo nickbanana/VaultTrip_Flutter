@@ -4,6 +4,7 @@ import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
+import 'package:vault_trip/services/schema/schema_change.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_text_editor.dart'
     as schema_editor;
@@ -144,6 +145,34 @@ class SchemaActions {
   /// 回傳備份資料夾的路徑。
   Future<String> enableTodos() async =>
       (await editSchemaText(enableTodoSectionInSchemaText))!;
+
+  /// 改行程筆記或景點清單第 [index] 個區塊的標題。回傳備份資料夾的路徑；沒有變動回傳 null。
+  /// 只改 schema.yml；既有筆記裡的標題要另外遷移（見 `SchemaMigrationActions`）。
+  Future<String?> renameSection({
+    required SchemaNoteKind note,
+    required int index,
+    required String heading,
+  }) => editSchemaText(
+    (text) => schema_editor.renameSectionHeading(
+      text,
+      note: switch (note) {
+        SchemaNoteKind.itinerary => 'itinerary',
+        SchemaNoteKind.placeList => 'place_list',
+      },
+      index: index,
+      heading: heading,
+    ),
+  );
+
+  /// 改景點項目第 [index] 個欄位的標籤。回傳備份資料夾的路徑；沒有變動回傳 null。
+  Future<String?> renamePlaceFieldLabel(int index, String label) =>
+      editSchemaText(
+        (text) => schema_editor.renamePlaceFieldLabel(
+          text,
+          index: index,
+          label: label,
+        ),
+      );
 
   /// 設定單日項目行首時間的分隔符號。回傳備份資料夾的路徑；沒有變動回傳 null。
   Future<String?> setEntryTimeSeparator(String separator) => editSchemaText(
