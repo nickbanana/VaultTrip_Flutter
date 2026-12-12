@@ -233,9 +233,17 @@ void main() {
       );
     });
 
-    test('跨午夜與太晚：不超過 23:59', () {
-      expect(suggest('- 23:00-01:00 a\n- b', 1), ClockTime.hm(23, 59));
+    test('太晚：不超過 23:59', () {
       expect(suggest('- 22:00-24:00 a\n- b', 1), ClockTime.hm(23, 59));
+      expect(suggest('- 23:30 a\n- b', 1), ClockTime.hm(23, 59));
+    });
+
+    test('跨午夜的項目略過：往前找上一個沒跨午夜的，都沒有就是 09:00', () {
+      expect(
+        suggest('- 09:00-10:00 a\n- 23:00-01:00 b\n- c', 2),
+        ClockTime.hm(10, 0),
+      );
+      expect(suggest('- 23:00-01:00 a\n- b', 1), ClockTime.hm(9, 0));
     });
   });
 

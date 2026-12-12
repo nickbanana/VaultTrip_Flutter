@@ -420,17 +420,17 @@ class DayBody {
 
   /// 替 [index] 的項目新增時間時建議的開始時間：它之前最後一個有時間的最上層項目的
   /// 結束時間（沒有結束時間就是開始加一小時），最晚 23:59；前面都沒有時間就是 09:00。
+  /// 跨午夜的項目（`23:00-01:00`）略過：它的結束在隔天，不代表這一天接下來的空檔。
   ClockTime suggestedStart(int index) {
     TimeRange? previous;
     for (final u in _units()) {
       if (u.start >= index) break;
-      if (u.time != null) previous = u.time;
+      final time = u.time;
+      if (time != null && !time.crossesMidnight) previous = time;
     }
     if (previous == null) return ClockTime.hm(9, 0);
     final end = previous.end;
-    final after = end != null && !previous.crossesMidnight
-        ? end.minutes
-        : previous.start.minutes + 60;
+    final after = end != null ? end.minutes : previous.start.minutes + 60;
     return ClockTime(after > 23 * 60 + 59 ? 23 * 60 + 59 : after);
   }
 
