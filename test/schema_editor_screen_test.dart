@@ -162,4 +162,104 @@ void main() {
     expect(schemaFile.readAsStringSync(), contains('# 別人加的註解'));
     expect(schemaFile.readAsStringSync(), contains('separator: " ~ "'));
   });
+
+  const placeList =
+      '# 東京景點\n\n## 🍜 美食推薦\n\n### 拉麵\n- 地址：渋谷\n- 預算：900\n\n## 📝 備註\n\n- 地址：不動\n';
+
+  Future<void> renameTo(
+    WidgetTester tester,
+    Key tile,
+    String name, {
+    bool expectDialog = true,
+  }) async {
+    await tester.scrollUntilVisible(
+      find.byKey(tile),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.byKey(tile));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(tile));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('name-input')), name);
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('name-save')));
+    await tester.pumpAndSettle();
+    await waitForFile(tester, schemaFile, (c) => c != builtIn);
+    for (var i = 0; i < 400; i++) {
+      final shown = find.text('讓既有筆記跟上新的 schema？').evaluate().isNotEmpty;
+      if (expectDialog && shown) break;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    if (!expectDialog) await settle(tester, 80);
+  }
+
+  testWidgets('區塊改名：提示遷移，確認後筆記的標題跟著改、先備份', (tester) async {
+    final list = File('${vault.path}/景點-東京.md')..writeAsStringSync(placeList);
+    await open(tester, schema: builtIn);
+    await renameTo(tester, const Key('schema-place-list-section-3'), '🍣 美食');
+
+    expect(find.text('讓既有筆記跟上新的 schema？'), findsOneWidget);
+    expect(find.textContaining('🍜 美食推薦 → 🍣 美食'), findsOneWidget);
+    expect(find.textContaining('東京景點'), findsOneWidget);
+    // 還沒按遷移：筆記不動，schema 已改
+    expect(list.readAsStringSync(), placeList);
+    expect(schemaFile.readAsStringSync(), contains('heading: "🍣 美食"'));
+
+    await tester.tap(find.byKey(const Key('migrate-now')));
+    await tester.pumpAndSettle();
+    await waitForFile(tester, list, (c) => c != placeList);
+    await settle(tester);
+
+    expect(list.readAsStringSync(), placeList.replaceFirst('🍜 美食推薦', '🍣 美食'));
+    final backups = Directory('${vault.path}/.vault_trip/backups')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .map((f) => f.path.split('.vault_trip/backups/').last.split('/').last)
+        .toList();
+    expect(backups, containsAll(['schema.yml', '景點-東京.md']));
+    expect(find.textContaining('已更新 1 份筆記'), findsOneWidget);
+  });
+
+  testWidgets('欄位改名：選「稍後」就不動筆記', (tester) async {
+    final list = File('${vault.path}/景點-東京.md')..writeAsStringSync(placeList);
+    await open(tester, schema: builtIn);
+    await renameTo(tester, const Key('schema-field-1'), '住址');
+
+    expect(find.text('讓既有筆記跟上新的 schema？'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('migrate-later')));
+    await tester.pumpAndSettle();
+    await settle(tester);
+    expect(list.readAsStringSync(), placeList);
+    expect(schemaFile.readAsStringSync(), contains('label: "住址"'));
+  });
+
+  testWidgets('沒有筆記用到這個區塊：改名後不打擾', (tester) async {
+    File('${vault.path}/隨手記.md').writeAsStringSync('# 隨手記\n\n隨便寫\n');
+    await open(tester, schema: builtIn);
+    await renameTo(
+      tester,
+      const Key('schema-place-list-section-3'),
+      '🍣 美食',
+      expectDialog: false,
+    );
+    expect(find.text('讓既有筆記跟上新的 schema？'), findsNothing);
+    expect(schemaFile.readAsStringSync(), contains('heading: "🍣 美食"'));
+  });
+
+  testWidgets('改名的名稱重複：不能儲存', (tester) async {
+    await open(tester, schema: builtIn);
+    await tester.tap(find.byKey(const Key('schema-itinerary-section-2')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('name-input')), '🛏️ 住宿');
+    await tester.pump();
+    expect(find.textContaining('已經有同名'), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byKey(const Key('name-save'))).onPressed,
+      isNull,
+    );
+  });
 }

@@ -2,11 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/services/schema/schema_change.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
+import 'package:vault_trip/services/schema/schema_text_editor.dart'
+    show fieldLabelProblem;
 import 'package:vault_trip/services/schema/schema_text_patcher.dart';
 import 'package:vault_trip/services/storage/place_editor.dart'
     show VaultEditConflict;
 import 'package:vault_trip/services/storage/vault_storage.dart';
+import 'package:vault_trip/views/settings/schema_migration_actions.dart';
 import 'package:vault_trip/views/settings/time_tidy_actions.dart';
 
 /// 分隔符號的常用選項；也可以自己輸入
@@ -19,21 +23,17 @@ const List<String> entrySeparatorChoices = ['-', ' - ', ' ~ ', '–', '～'];
 class SchemaEditorScreen extends ConsumerWidget {
   const SchemaEditorScreen({super.key});
 
-  Future<void> _editSeparator(
+  /// 存檔流程：成功就顯示備份位置，再依新舊 schema 的差異提示整理或遷移既有筆記
+  Future<void> _save(
     BuildContext context,
     WidgetRef ref,
-    String current,
-  ) async {
+    Future<String?> Function() action, {
+    required VaultSchema before,
+    bool tidyTimes = false,
+  }) async {
     final messenger = ScaffoldMessenger.of(context);
-    final value = await showDialog<String>(
-      context: context,
-      builder: (_) => _SeparatorDialog(initial: current),
-    );
-    if (value == null || value == current) return;
     try {
-      final backup = await ref
-          .read(schemaActionsProvider)
-          .setEntryTimeSeparator(value);
+      final backup = await action();
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -41,10 +41,18 @@ class SchemaEditorScreen extends ConsumerWidget {
           ),
         ),
       );
+      if (backup == null || !context.mounted) return;
       // 既有行程有寫法和新設定不同的時間，才問要不要整理
-      if (backup != null && context.mounted) {
+      if (tidyTimes) {
         await TimeTidyActions(ref).offerAfterSchemaChange(context);
       }
+      // 區塊或欄位改名：既有筆記裡的寫法要一起改，否則會對不上
+      if (!context.mounted) return;
+      final after = (await ref.read(schemaStatusProvider.future)).schema;
+      if (!context.mounted) return;
+      await SchemaMigrationActions(
+        ref,
+      ).offerAfterSchemaChange(context, before: before, after: after);
     } on SchemaPatchException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('$e')));
     } on VaultEditConflict {
@@ -54,6 +62,102 @@ class SchemaEditorScreen extends ConsumerWidget {
     } on VaultStorageException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('無法寫入 schema.yml：$e')));
     }
+  }
+
+  Future<void> _editSeparator(
+    BuildContext context,
+    WidgetRef ref,
+    VaultSchema schema,
+  ) async {
+    final current = schema.dayItem.entryTime.separator;
+    final value = await showDialog<String>(
+      context: context,
+      builder: (_) => _SeparatorDialog(initial: current),
+    );
+    if (value == null || value == current || !context.mounted) return;
+    await _save(
+      context,
+      ref,
+      () => ref.read(schemaActionsProvider).setEntryTimeSeparator(value),
+      before: schema,
+      tidyTimes: true,
+    );
+  }
+
+  Future<void> _renameSection(
+    BuildContext context,
+    WidgetRef ref,
+    VaultSchema schema,
+    SchemaNoteKind note,
+    int index,
+  ) async {
+    final sections = switch (note) {
+      SchemaNoteKind.itinerary => schema.itinerary.sections,
+      SchemaNoteKind.placeList => schema.placeList.sections,
+    };
+    final current = sections[index].heading;
+    final others = {
+      for (final (i, s) in sections.indexed)
+        if (i != index) s.heading,
+    };
+    final value = await showDialog<String>(
+      context: context,
+      builder: (_) => _NameDialog(
+        title: '區塊標題',
+        initial: current,
+        problem: (text) {
+          final t = text.trim();
+          if (t.isEmpty) return '標題不可以空白';
+          if (others.contains(t)) return '已經有同名的區塊';
+          return null;
+        },
+        hint: '改名後，既有筆記裡的標題可以一起改。',
+      ),
+    );
+    if (value == null || value == current || !context.mounted) return;
+    await _save(
+      context,
+      ref,
+      () => ref
+          .read(schemaActionsProvider)
+          .renameSection(note: note, index: index, heading: value),
+      before: schema,
+    );
+  }
+
+  Future<void> _renameField(
+    BuildContext context,
+    WidgetRef ref,
+    VaultSchema schema,
+    int index,
+  ) async {
+    final fields = schema.placeItem.fields;
+    final current = fields[index].label;
+    final others = {
+      for (final (i, f) in fields.indexed)
+        if (i != index) f.label,
+    };
+    final value = await showDialog<String>(
+      context: context,
+      builder: (_) => _NameDialog(
+        title: '欄位標籤',
+        initial: current,
+        problem: (text) {
+          final p = fieldLabelProblem(text);
+          if (p != null) return p;
+          if (others.contains(text.trim())) return '已經有同名的欄位';
+          return null;
+        },
+        hint: '只改標籤；改名後，既有筆記裡的欄位行可以一起改。',
+      ),
+    );
+    if (value == null || value == current || !context.mounted) return;
+    await _save(
+      context,
+      ref,
+      () => ref.read(schemaActionsProvider).renamePlaceFieldLabel(index, value),
+      before: schema,
+    );
   }
 
   @override
@@ -97,11 +201,7 @@ class SchemaEditorScreen extends ConsumerWidget {
                   '${schema.dayItem.entryTime.separator}10:30',
                 ),
                 trailing: const Icon(Icons.edit_outlined),
-                onTap: () => _editSeparator(
-                  context,
-                  ref,
-                  schema.dayItem.entryTime.separator,
-                ),
+                onTap: () => _editSeparator(context, ref, schema),
               ),
               ListTile(
                 key: const Key('schema-time-tidy'),
@@ -115,20 +215,35 @@ class SchemaEditorScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               _heading(context, '行程筆記的區塊'),
-              ..._sections(schema.itinerary, 'itinerary'),
+              ..._sections(
+                context,
+                ref,
+                schema,
+                SchemaNoteKind.itinerary,
+                'itinerary',
+              ),
               const SizedBox(height: 8),
               _heading(context, '景點清單的區塊'),
-              ..._sections(schema.placeList, 'place-list'),
+              ..._sections(
+                context,
+                ref,
+                schema,
+                SchemaNoteKind.placeList,
+                'place-list',
+              ),
               const SizedBox(height: 8),
               _heading(context, '景點項目的欄位'),
-              for (final field in schema.placeItem.fields)
+              for (final (i, field) in schema.placeItem.fields.indexed)
                 ListTile(
+                  key: Key('schema-field-$i'),
                   dense: true,
                   title: Text(field.label),
                   subtitle: Text(_typeLabel(field.type)),
+                  trailing: const Icon(Icons.edit_outlined),
+                  onTap: () => _renameField(context, ref, schema, i),
                 ),
               const SizedBox(height: 8),
-              const Text('區塊與欄位目前只能查看，之後會陸續開放編輯。'),
+              const Text('區塊標題與欄位標籤可以改名（點一下）；其他設定目前只能查看，之後會陸續開放編輯。'),
             ],
           );
         },
@@ -141,10 +256,21 @@ class SchemaEditorScreen extends ConsumerWidget {
     child: Text(text, style: Theme.of(context).textTheme.titleMedium),
   );
 
-  Iterable<Widget> _sections(NoteSchema note, String keyPrefix) sync* {
+  Iterable<Widget> _sections(
+    BuildContext context,
+    WidgetRef ref,
+    VaultSchema schema,
+    SchemaNoteKind kind,
+    String keyPrefix,
+  ) sync* {
+    final note = kind == SchemaNoteKind.itinerary
+        ? schema.itinerary
+        : schema.placeList;
     for (var i = 0; i < note.sections.length; i++) {
       final section = note.sections[i];
       yield ListTile(
+        trailing: const Icon(Icons.edit_outlined),
+        onTap: () => _renameSection(context, ref, schema, kind, i),
         key: Key('schema-$keyPrefix-section-$i'),
         dense: true,
         title: Text(section.heading),
@@ -244,6 +370,71 @@ class _SeparatorDialogState extends State<_SeparatorDialog> {
           key: const Key('separator-save'),
           onPressed: problem == null
               ? () => Navigator.pop(context, _controller.text)
+              : null,
+          child: const Text('儲存'),
+        ),
+      ],
+    );
+  }
+}
+
+/// 改一個名稱（區塊標題、欄位標籤）的對話框；[problem] 回傳不能存的原因
+class _NameDialog extends StatefulWidget {
+  final String title;
+  final String initial;
+  final String hint;
+  final String? Function(String text) problem;
+  const _NameDialog({
+    required this.title,
+    required this.initial,
+    required this.hint,
+    required this.problem,
+  });
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final problem = widget.problem(_controller.text);
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            key: const Key('name-input'),
+            controller: _controller,
+            autofocus: true,
+            decoration: InputDecoration(errorText: problem),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 8),
+          Text(widget.hint, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          key: const Key('name-save'),
+          onPressed: problem == null
+              ? () => Navigator.pop(context, _controller.text.trim())
               : null,
           child: const Text('儲存'),
         ),

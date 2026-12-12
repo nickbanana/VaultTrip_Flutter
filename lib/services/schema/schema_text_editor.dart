@@ -183,3 +183,146 @@ void _insertMissing(
   }
   lines.insertAll(before, added);
 }
+
+/// 改區塊標題：[note] 是 `itinerary` 或 `place_list`，[index] 是它在 `sections`
+/// 清單裡的第幾個（從 0 起）。
+///
+/// 只換那一行 `heading:` 的值（行尾註解保留），其餘字元不動。標題不合規則（空白、
+/// 含換行、與同一種筆記的其他區塊重複）、版面看不懂、或改完載入不了就丟
+/// [SchemaPatchException]，不改任何東西。
+String renameSectionHeading(
+  String text, {
+  required String note,
+  required int index,
+  required String heading,
+}) {
+  final value = heading.trim();
+  if (value.isEmpty) throw const SchemaPatchException('標題不可以空白');
+  final result = _replaceEntryValue(
+    text,
+    path: ['notes', note, 'sections'],
+    entryKey: 'heading',
+    index: index,
+    yamlValue: yamlDoubleQuoted(value),
+  );
+  final schema = _loadChecked(result);
+  final sections = note == 'itinerary'
+      ? schema.itinerary.sections
+      : schema.placeList.sections;
+  if (index >= sections.length || sections[index].heading != value) {
+    throw const SchemaPatchException(_manual);
+  }
+  return result;
+}
+
+/// 改景點項目第 [index] 個欄位的標籤（`items.place_item.fields`）。
+///
+/// 只換那一行 `label:` 的值，key、型別與其他字元不動。標籤不合規則（空白、含換行、
+/// 冒號與大括號、與其他欄位重複）、版面看不懂、或改完載入不了就丟 [SchemaPatchException]。
+String renamePlaceFieldLabel(
+  String text, {
+  required int index,
+  required String label,
+}) {
+  final value = label.trim();
+  final problem = fieldLabelProblem(value);
+  if (problem != null) throw SchemaPatchException(problem);
+  final result = _replaceEntryValue(
+    text,
+    path: ['items', 'place_item', 'fields'],
+    entryKey: 'label',
+    index: index,
+    yamlValue: yamlDoubleQuoted(value),
+  );
+  final schema = _loadChecked(result);
+  final fields = schema.placeItem.fields;
+  if (index >= fields.length || fields[index].label != value) {
+    throw const SchemaPatchException(_manual);
+  }
+  return result;
+}
+
+/// 欄位標籤不能用的原因；可以用就回傳 null。檔案裡欄位行是 `- 標籤：值`，
+/// 所以標籤不能有全形冒號，也不能有換行與大括號。
+String? fieldLabelProblem(String label) {
+  final v = label.trim();
+  if (v.isEmpty) return '標籤不可以空白';
+  if (RegExp(r'[\x00-\x1f]').hasMatch(v)) return '標籤不可以包含換行或控制字元';
+  if (v.contains('：') || v.contains(':')) return '標籤不可以包含冒號';
+  if (v.contains('{') || v.contains('}')) return '標籤不可以包含大括號';
+  return null;
+}
+
+VaultSchema _loadChecked(String text) {
+  try {
+    return SchemaLoader().parse(text);
+  } on FormatException catch (e) {
+    throw SchemaPatchException('改完的 schema.yml 無法載入：${e.message}');
+  }
+}
+
+/// 找到 [path] 指向的區塊式清單，把第 [index] 項（`- entryKey: 值`）的值換成 [yamlValue]。
+String _replaceEntryValue(
+  String text, {
+  required List<String> path,
+  required String entryKey,
+  required int index,
+  required String yamlValue,
+}) {
+  final nl = text.contains('\r\n') ? '\r\n' : '\n';
+  final lines = text
+      .split('\n')
+      .map((l) => l.endsWith('\r') ? l.substring(0, l.length - 1) : l)
+      .toList();
+
+  var parentIndent = -1;
+  var from = 0;
+  var to = lines.length;
+  for (final key in path) {
+    final keyPattern = RegExp('^(\\s*)${RegExp.escape(key)}:\\s*(#.*)?\$');
+    int? childIndent;
+    var found = -1;
+    for (var i = from; i < to; i++) {
+      if (_blankOrComment(lines[i])) continue;
+      childIndent ??= _indentOf(lines[i]);
+      if (_indentOf(lines[i]) != childIndent) continue;
+      if (keyPattern.hasMatch(lines[i])) {
+        found = i;
+        break;
+      }
+    }
+    if (found == -1) throw const SchemaPatchException(_manual);
+    final indent = _indentOf(lines[found]);
+    var end = found + 1;
+    while (end < lines.length &&
+        (_blankOrComment(lines[end]) || _indentOf(lines[end]) > indent)) {
+      end++;
+    }
+    parentIndent = indent;
+    from = found + 1;
+    to = end;
+  }
+  if (parentIndent < 0) throw const SchemaPatchException(_manual);
+
+  final entryPattern = RegExp('^(\\s*-\\s+${RegExp.escape(entryKey)}:)(.*)\$');
+  final starts = <int>[];
+  int? dashIndent;
+  for (var i = from; i < to; i++) {
+    if (_blankOrComment(lines[i])) continue;
+    final m = entryPattern.firstMatch(lines[i]);
+    if (m == null) continue;
+    dashIndent ??= _indentOf(lines[i]);
+    if (_indentOf(lines[i]) == dashIndent) starts.add(i);
+  }
+  if (index < 0 || index >= starts.length) {
+    throw const SchemaPatchException(_manual);
+  }
+  final at = starts[index];
+  final m = entryPattern.firstMatch(lines[at])!;
+  final r = _splitValueComment(m.group(2)!);
+  if (r.value.isEmpty || r.value.startsWith('{') || r.value.startsWith('[')) {
+    throw const SchemaPatchException(_manual);
+  }
+  lines[at] = '${m.group(1)} $yamlValue${r.comment}';
+  return lines.join(nl);
+}

@@ -5,7 +5,10 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/item_draft.dart';
+import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/services/schema/schema_change.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
+import 'package:vault_trip/services/schema/schema_migration.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
 
@@ -210,6 +213,48 @@ void main() {
         places.data.values.whereType<List>().any((l) => l.isEmpty),
         isTrue,
       );
+    });
+  });
+
+  group('schema 改名之後的遷移', () {
+    const renames = [
+      SectionRenamed(
+        note: SchemaNoteKind.placeList,
+        from: '🍜 美食推薦',
+        to: '🍣 美食',
+      ),
+      FieldRenamed(type: FieldType.text, from: '地址', to: '住址'),
+      FieldRenamed(type: FieldType.checkbox, from: '已預約', to: '訂好了'),
+    ];
+
+    test('景點清單：區塊標題與欄位標籤都改到，且只改標籤那幾個字', () {
+      final original = _read('$_dir/景點-東京.md');
+      final r = migrateNoteText(original, oldSchema: schema, renames: renames);
+      expect(r.count.sections, 1);
+      expect(r.count.fields, greaterThan(0));
+      expect(r.text, contains('## 🍣 美食'));
+      expect(r.text, isNot(contains('## 🍜 美食推薦')));
+      expect(r.text, isNot(contains('- 地址：')));
+      expect(r.text, contains('- [x] 訂好了'));
+      // 把改的字換回來就是原文
+      expect(
+        r.text
+            .replaceAll('## 🍣 美食', '## 🍜 美食推薦')
+            .replaceAll('- 住址：', '- 地址：')
+            .replaceAll('] 訂好了', '] 已預約'),
+        original,
+      );
+    });
+
+    test('行程與候選行程沒有景點清單的區塊，不會被動到', () {
+      for (final name in ['行程-東京春遊.md', '候選行程-東京.md']) {
+        final text = _read('$_dir/$name');
+        expect(
+          migrateNoteText(text, oldSchema: schema, renames: renames).text,
+          text,
+          reason: name,
+        );
+      }
     });
   });
 }
