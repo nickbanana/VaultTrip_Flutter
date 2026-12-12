@@ -11,22 +11,38 @@ import 'package:vault_trip/services/update/app_update_backend.dart';
 ///
 /// [manual] 為 true（設定頁的按鈕）時，已是最新或查詢失敗也會說明；
 /// 啟動時的自動檢查則只在有新版時才出聲。
+///
+/// [retryAfter] 大於零時，第一次查不到新版或查詢失敗，會等這麼久再查一次：
+/// Play 的更新資訊有時剛啟動還沒更新（手動檢查查得到、啟動卻沒提示）。
 Future<void> checkForAppUpdate(
   WidgetRef ref,
   ScaffoldMessengerState messenger, {
   bool manual = false,
+  Duration retryAfter = Duration.zero,
 }) async {
   final backend = ref.read(appUpdateBackendProvider);
   if (!backend.supported) {
     if (manual) _say(messenger, '這個平台不支援 App 內更新');
     return;
   }
-  final PlayUpdateStatus status;
+  PlayUpdateStatus? status;
   try {
     status = await backend.check();
   } catch (e) {
-    // 不是從 Google Play 安裝的版本（debug、側載）、沒有網路或 Play 商店太舊都會到這裡
     debugPrint('檢查更新失敗：$e');
+  }
+  if ((status == null || status == PlayUpdateStatus.none) &&
+      retryAfter > Duration.zero) {
+    await Future<void>.delayed(retryAfter);
+    status = null;
+    try {
+      status = await backend.check();
+    } catch (e) {
+      debugPrint('再次檢查更新失敗：$e');
+    }
+  }
+  if (status == null) {
+    // 不是從 Google Play 安裝的版本（debug、側載）、沒有網路或 Play 商店太舊都會到這裡
     if (manual) {
       _say(messenger, '無法檢查更新。只有從 Google Play 安裝的版本才能用 App 內更新。');
     }
@@ -114,7 +130,12 @@ class _UpdateCheckState extends ConsumerState<UpdateCheck>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) checkForAppUpdate(ref, ScaffoldMessenger.of(context));
+      if (!mounted) return;
+      checkForAppUpdate(
+        ref,
+        ScaffoldMessenger.of(context),
+        retryAfter: const Duration(seconds: 5),
+      );
     });
   }
 
