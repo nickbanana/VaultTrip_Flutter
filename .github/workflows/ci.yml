@@ -1,9 +1,20 @@
 name: CI
 
+# 純文件變更不跑 CI（docs/sample-trip 是測試資料，不在忽略範圍）
 on:
   push:
     branches: [master]
+    paths-ignore:
+      - '*.md'
+      - 'docs/*.md'
+      - 'docs/design-notes/**'
+      - 'docs/superpowers/**'
   pull_request:
+    paths-ignore:
+      - '*.md'
+      - 'docs/*.md'
+      - 'docs/design-notes/**'
+      - 'docs/superpowers/**'
   workflow_dispatch:
 
 permissions:
@@ -11,7 +22,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # 只取消 PR 的舊執行；master 推送不取消，避免 Gradle 快取預熱被中斷
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
