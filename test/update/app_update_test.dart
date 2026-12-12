@@ -38,7 +38,11 @@ class FakeUpdateBackend implements AppUpdateBackend {
   Future<void> complete() async => completes++;
 }
 
-Future<void> _pump(WidgetTester tester, AppUpdateBackend backend) async {
+Future<void> _pump(
+  WidgetTester tester,
+  AppUpdateBackend backend, {
+  bool skipRetry = true,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [appUpdateBackendProvider.overrideWithValue(backend)],
@@ -62,14 +66,26 @@ Future<void> _pump(WidgetTester tester, AppUpdateBackend backend) async {
     ),
   );
   await tester.pump();
+  // 啟動檢查查不到會隔幾秒再查一次：先讓它跑完，免得留著沒結束的計時器
+  if (skipRetry) await tester.pump(const Duration(seconds: 6));
 }
 
 void main() {
   testWidgets('啟動時沒有新版：不出聲', (tester) async {
     final backend = FakeUpdateBackend();
     await _pump(tester, backend);
-    expect(backend.checks, 1);
+    expect(backend.checks, 2); // 啟動後隔幾秒再查一次
     expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('啟動時第一次查不到、隔幾秒再查才有新版：還是會提示', (tester) async {
+    final backend = FakeUpdateBackend();
+    await _pump(tester, backend, skipRetry: false);
+    expect(find.byType(SnackBar), findsNothing);
+    backend.status = PlayUpdateStatus.available;
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pump();
+    expect(find.text('有新版本可以更新'), findsOneWidget);
   });
 
   testWidgets('啟動時查詢失敗（非 Play 安裝）：不出聲、不當掉', (tester) async {
