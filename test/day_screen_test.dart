@@ -175,6 +175,26 @@ void main() {
     expect(find.text('📆 2025/10/19（日）'), findsOneWidget);
   });
 
+  testWidgets('旅途裡別份行程只有一天：也能左右滑到它', (tester) async {
+    File('${vault.path}/trip2.md').writeAsStringSync(
+      '# 行程二\n\n## 📋 行程概要\n\n### 📆 2025/10/21（二）\n- 10:00 逛街\n',
+    );
+    await openDay(tester, 2);
+    expect(find.text('📆 2025/10/20（一）'), findsOneWidget);
+    expect(
+      tester.widget<IconButton>(find.byKey(const Key('day-next'))).onPressed,
+      isNotNull,
+    );
+    await tester.fling(
+      find.byKey(const Key('day-page-2')),
+      const Offset(-600, 0),
+      1500,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('📆 2025/10/21（二）'), findsOneWidget);
+    expect(find.textContaining('逛街'), findsWidgets);
+  });
+
   testWidgets('從第三天進入：標題是那一天，只有前一天、沒有後一天', (tester) async {
     await openDay(tester, 2);
     expect(find.text('📆 2025/10/20（一）'), findsOneWidget);
