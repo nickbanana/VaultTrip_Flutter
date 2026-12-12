@@ -64,6 +64,12 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      # 快取 Gradle 依賴，減少 Maven Central 429 限流。tag 觸發的快取只讀不寫，
+      # 由 master 上 ci.yml 的 gradle-cache job 負責寫入（tag 只能讀 master 的快取）
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

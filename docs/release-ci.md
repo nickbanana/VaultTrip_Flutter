@@ -65,6 +65,8 @@
 
 一般 CI（`ci.yml`）在每次 push／PR 執行 `dart format` 檢查、`flutter analyze`、`flutter test`。
 
+Gradle 依賴快取：master 推送時 `ci.yml` 的 `gradle-cache` job 會建置 debug APK 並寫入快取；`release.yml`（tag 觸發）只讀這份快取，用來減少 Maven Central 429 限流的機會。tag 只能讀 master 的快取，所以不能在 release 內寫入。快取可能被淘汰（7 天沒用到），此時第一次建置仍會完整下載。
+
 ## 動工前要確認（早期備忘，以下由你對照 Play Console 補上答案）
 
 - 開發者帳號是個人還是組織（影響封閉測試門檻）
