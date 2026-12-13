@@ -95,6 +95,8 @@ class DayItemActions {
       (time) => resizedRange(time, endMinutes),
     ),
     onAddItem: (startMinutes) => addItem(context, startMinutes),
+    onUseAlternative: (blockIndex, unitMarkdown, offset) =>
+        useAlternative(context, blockIndex, unitMarkdown, offset),
   );
 
   /// 在最新的檔案內容裡找到這一天，連同它標題之後的內容；
@@ -246,6 +248,36 @@ class DayItemActions {
         schema: schema,
         ref: loaded.day,
         body: edited.toText(),
+      );
+      await reloadParsedNotes(ref);
+    } catch (e) {
+      showDayEditError(messenger, e, '儲存失敗');
+    }
+  }
+
+  /// 改用備案：確認整個單位（主項目、說明、備案）沒有被改過才對調寫回
+  Future<void> useAlternative(
+    BuildContext context,
+    int blockIndex,
+    String unitMarkdown,
+    int offset,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final loaded = await _loadDay(messenger);
+      if (loaded == null) return;
+      final body = loaded.body;
+      if (blockIndex >= body.blocks.length ||
+          unitMarkdownOf(body, blockIndex) != unitMarkdown) {
+        _changed(messenger);
+        return;
+      }
+      await editDayBody(
+        storage: loaded.storage,
+        path: note.filePath,
+        schema: schema,
+        ref: loaded.day,
+        body: body.useAlternative(blockIndex, blockIndex + offset).toText(),
       );
       await reloadParsedNotes(ref);
     } catch (e) {

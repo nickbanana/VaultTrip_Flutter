@@ -9,9 +9,27 @@ enum DayBlockKind { item, raw }
 final RegExp _bullet = RegExp(r'^([ \t]*)([-*+][ \t]+)(.*)$');
 final RegExp _wholeWikilink = RegExp(r'^\[\[([^\[\]]+)\]\]$');
 
+/// 備案子項目的開頭：`備案 `、`備案：`。「備案班次」這種詞不算。
+final RegExp _alternativePrefix = RegExp(r'^備案(?:[:：]\s*|\s+|$)');
+
 /// 縮排寬度；tab 算 4（與 Obsidian 預設相同）
 int _width(String indent) =>
     indent.split('').fold(0, (sum, c) => sum + (c == '\t' ? 4 : 1));
+
+/// 項目的一個備案（直接子項目 `備案 13:24-15:49 名稱`），例如同一段路的另一班車
+@immutable
+class DayAlternative {
+  /// 在 [DayBody.blocks] 的 index
+  final int index;
+
+  /// 沒有寫時間為 null
+  final TimeRange? time;
+
+  /// 拿掉「備案」與時間之後的文字
+  final String title;
+
+  const DayAlternative(this.index, this.time, this.title);
+}
 
 /// 單日內容裡的一個 block
 @immutable
@@ -144,6 +162,97 @@ class DayBody {
       end++;
     }
     return end;
+  }
+
+  /// [index] 項目的備案：直接子項目裡以「備案」開頭的
+  List<DayAlternative> alternativesOf(int index) {
+    final result = <DayAlternative>[];
+    final end = unitEnd(index);
+    for (var i = index + 1; i < end; i = unitEnd(i)) {
+      final prefix = _alternativePrefix.firstMatch(blocks[i].text);
+      if (prefix == null) continue;
+      final rest = blocks[i].text.substring(prefix.end);
+      final entry = parseEntryTime(rest);
+      result.add(
+        DayAlternative(
+          i,
+          entry?.range,
+          entry == null ? rest : rest.substring(entry.bodyStart),
+        ),
+      );
+    }
+    return result;
+  }
+
+  /// 改用備案：[alternative]（[alternativesOf] 裡的 block index）和 [index] 的主項目對調。
+  /// 各自的說明（子項目）跟著走，原本的主項目變成備案、留在原備案的位置；
+  /// 其他備案與單位後面的空行不動。
+  DayBody useAlternative(int index, int alternative) {
+    final head = blocks[index];
+    final chosen = blocks[alternative];
+    final end = unitEnd(index);
+    final tailGap = blocks[end - 1].gap;
+    final alternatives = {for (final a in alternativesOf(index)) a.index};
+    if (!alternatives.contains(alternative)) return this;
+    // 主項目到備案之間多出的那一層縮排
+    final step = chosen.indent.startsWith(head.indent)
+        ? chosen.indent.substring(head.indent.length)
+        : indentUnit;
+
+    DayBodyBlock reindent(DayBodyBlock b, {required bool deeper}) {
+      if (!b.indent.startsWith(head.indent)) return b;
+      var rest = b.indent.substring(head.indent.length);
+      if (deeper) {
+        rest = '$step$rest';
+      } else if (rest.startsWith(step)) {
+        rest = rest.substring(step.length);
+      }
+      return b._copy(lines: ['${head.indent}$rest${b.marker}${b.text}']);
+    }
+
+    // 尾端的空行先拿掉，重排之後放回整個單位的最後
+    final source = [
+      ...blocks.sublist(0, end - 1),
+      blocks[end - 1]._copy(gap: []),
+    ];
+    final details = <DayBodyBlock>[];
+    final others = <DayBodyBlock>[];
+    for (var i = index + 1; i < end; i = unitEnd(i)) {
+      if (i == alternative) {
+        others
+          ..add(
+            chosen._copy(
+              lines: ['${chosen.indent}${chosen.marker}備案 ${head.text}'],
+              gap: source[i].gap,
+            ),
+          )
+          // 佔位：主項目的說明等收集完再插進來
+          ..add(source[i]);
+        continue;
+      }
+      final group = source.sublist(i, unitEnd(i));
+      (alternatives.contains(i) ? others : details).addAll(group);
+    }
+    final at = others.indexOf(source[alternative]);
+    others.replaceRange(at, at + 1, [
+      for (final b in details) reindent(b, deeper: true),
+    ]);
+
+    final rest = chosen.text.substring(
+      _alternativePrefix.firstMatch(chosen.text)!.end,
+    );
+    final unit = [
+      head._copy(lines: ['${head.indent}${head.marker}$rest'], gap: []),
+      for (var i = alternative + 1; i < unitEnd(alternative); i++)
+        reindent(source[i], deeper: false),
+      ...others,
+    ];
+    unit[unit.length - 1] = unit.last._copy(gap: tailGap);
+    return _with([
+      ...blocks.sublist(0, index),
+      ...unit,
+      ...blocks.sublist(end),
+    ]);
   }
 
   /// 刪除 [index] 時一併刪掉的子項目數
