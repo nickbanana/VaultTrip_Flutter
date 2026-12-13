@@ -25,6 +25,11 @@ typedef MoveItemCallback =
 typedef ResizeItemCallback =
     Future<void> Function(int blockIndex, List<String> lines, int endMinutes);
 
+/// 在檢視 modal 上按「改用」備案時的回呼：主項目的 block index、畫面上這個單位
+/// （主項目連同子項目）的原文，與備案行在單位裡的位置（主項目是 0）
+typedef UseAlternativeCallback =
+    Future<void> Function(int blockIndex, String unitMarkdown, int offset);
+
 /// 單日的內容：有行首時間的項目時預設以時間軸顯示，可切換成原本的清單（Markdown）；
 /// 沒有任何時間的項目就只顯示 Markdown，不出現切換。唯讀。
 class DayContent extends StatefulWidget {
@@ -48,6 +53,9 @@ class DayContent extends StatefulWidget {
   /// 長按拖曳項目下緣調整時長時呼叫；沒有就不能調整
   final ResizeItemCallback? onResizeItem;
 
+  /// 檢視 modal 上改用某個備案時呼叫；沒有就只列出備案
+  final UseAlternativeCallback? onUseAlternative;
+
   /// 縮小版（唯讀）：點時間軸（項目、全日區）時呼叫，通常是開單日頁；
   /// 沒有編輯回呼時才使用
   final VoidCallback? onOpenDay;
@@ -64,6 +72,7 @@ class DayContent extends StatefulWidget {
     this.onAddItem,
     this.onMoveItem,
     this.onResizeItem,
+    this.onUseAlternative,
     this.onOpenDay,
     this.hourHeight = defaultTimelineHourHeight,
   });
@@ -108,6 +117,7 @@ class _DayContentState extends State<DayContent> {
             onAddItem: widget.onAddItem,
             onMoveItem: widget.onMoveItem,
             onResizeItem: widget.onResizeItem,
+            onUseAlternative: widget.onUseAlternative,
             onOpenDay: widget.onOpenDay,
             hourHeight: widget.hourHeight,
           )
@@ -135,6 +145,7 @@ class DayTimeline extends StatelessWidget {
   final AddItemCallback? onAddItem;
   final MoveItemCallback? onMoveItem;
   final ResizeItemCallback? onResizeItem;
+  final UseAlternativeCallback? onUseAlternative;
 
   /// 縮小版：點項目或全日區時呼叫（沒有 [onEditItem] 時才用）
   final VoidCallback? onOpenDay;
@@ -149,6 +160,7 @@ class DayTimeline extends StatelessWidget {
     this.onAddItem,
     this.onMoveItem,
     this.onResizeItem,
+    this.onUseAlternative,
     this.onOpenDay,
     this.hourHeight = defaultTimelineHourHeight,
   });
@@ -167,6 +179,7 @@ class DayTimeline extends StatelessWidget {
             sourcePath: sourcePath,
             onEditItem: onEditItem,
             onAddTodo: onAddTodo,
+            onUseAlternative: onUseAlternative,
             onOpenDay: onOpenDay,
           ),
         if (slots.isNotEmpty)
@@ -179,6 +192,7 @@ class DayTimeline extends StatelessWidget {
             onAddItem: onAddItem,
             onMoveItem: onMoveItem,
             onResizeItem: onResizeItem,
+            onUseAlternative: onUseAlternative,
             onOpenDay: onOpenDay,
             hourHeight: hourHeight,
           ),
@@ -193,6 +207,7 @@ class _AllDay extends StatelessWidget {
   final String? sourcePath;
   final EditItemCallback? onEditItem;
   final EditItemCallback? onAddTodo;
+  final UseAlternativeCallback? onUseAlternative;
   final VoidCallback? onOpenDay;
 
   const _AllDay({
@@ -201,6 +216,7 @@ class _AllDay extends StatelessWidget {
     required this.sourcePath,
     required this.onEditItem,
     required this.onAddTodo,
+    required this.onUseAlternative,
     required this.onOpenDay,
   });
 
@@ -245,6 +261,13 @@ class _AllDay extends StatelessWidget {
                           unit.index,
                           body.blocks[unit.index].lines,
                         ),
+                  onUseAlternative: onUseAlternative == null
+                      ? null
+                      : (offset) => onUseAlternative!(
+                          unit.index,
+                          unit.markdown,
+                          offset,
+                        ),
                 ),
                 child: SizedBox(
                   width: double.infinity,
@@ -279,6 +302,7 @@ class _Grid extends StatelessWidget {
   final AddItemCallback? onAddItem;
   final MoveItemCallback? onMoveItem;
   final ResizeItemCallback? onResizeItem;
+  final UseAlternativeCallback? onUseAlternative;
   final VoidCallback? onOpenDay;
   final double hourHeight;
 
@@ -291,6 +315,7 @@ class _Grid extends StatelessWidget {
     required this.onAddItem,
     required this.onMoveItem,
     required this.onResizeItem,
+    required this.onUseAlternative,
     required this.onOpenDay,
     required this.hourHeight,
   });
@@ -408,6 +433,16 @@ class _Grid extends StatelessWidget {
                           body.blocks[slot.event.index].body,
                         ),
                         markdown: unitMarkdownOf(body, slot.event.index),
+                        alternatives: body
+                            .alternativesOf(slot.event.index)
+                            .length,
+                        onUseAlternative: onUseAlternative == null
+                            ? null
+                            : (offset) => onUseAlternative!(
+                                slot.event.index,
+                                unitMarkdownOf(body, slot.event.index),
+                                offset,
+                              ),
                         sourcePath: sourcePath,
                         onEdit: onEditItem == null
                             ? null
@@ -452,6 +487,10 @@ class _EventBox extends StatelessWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onAddTodo;
 
+  /// 備案數；有備案時在標題後面標示
+  final int alternatives;
+  final void Function(int offset)? onUseAlternative;
+
   /// 縮小版：點項目就開單日頁（沒有 [onEdit] 時）
   final VoidCallback? onOpen;
 
@@ -461,6 +500,8 @@ class _EventBox extends StatelessWidget {
     required this.markdown,
     required this.sourcePath,
     required this.onEdit,
+    this.alternatives = 0,
+    this.onUseAlternative,
     this.onAddTodo,
     this.onOpen,
   });
@@ -487,6 +528,7 @@ class _EventBox extends StatelessWidget {
                 sourcePath: sourcePath,
                 onEdit: onEdit,
                 onAddTodo: onAddTodo,
+                onUseAlternative: onUseAlternative,
               ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -501,6 +543,14 @@ class _EventBox extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  if (alternatives > 0)
+                    TextSpan(
+                      text: '  備案 $alternatives',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.tertiary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   if (title.isNotEmpty)
                     TextSpan(
                       text: '  $label',
@@ -680,6 +730,8 @@ class _MovableState extends State<_Movable> {
 /// 標題是項目名稱（時間是結構資料，不放進標題），下面依序是時間、景點卡片
 /// （整行只有一個 wikilink 時）與「說明」（子項目條列，其他連結照常可點）。
 /// 有 [onEdit] 時標題列有鉛筆，按了關掉 modal 並進入編輯。
+/// 備案另外列出；有 [onUseAlternative] 時每個備案可以改用（主項目有時間、備案沒有
+/// 時間的除外，改用了項目會從時間軸上消失）。
 Future<void> showItemViewDialog(
   BuildContext context, {
   required String label,
@@ -687,6 +739,7 @@ Future<void> showItemViewDialog(
   required String? sourcePath,
   VoidCallback? onEdit,
   VoidCallback? onAddTodo,
+  void Function(int offset)? onUseAlternative,
 }) {
   final body = DayBody.parse(markdown);
   final head = body.blocks.isEmpty ? null : body.blocks.first;
@@ -699,7 +752,10 @@ Future<void> showItemViewDialog(
   final title = plainEventTitle(
     text.isEmpty && place != null ? '[[$place]]' : text,
   );
-  final details = isItem ? _detailMarkdown(body) : '';
+  final alternatives = isItem
+      ? body.alternativesOf(0)
+      : const <DayAlternative>[];
+  final details = isItem ? _detailMarkdown(body, alternatives) : '';
   return showDialog<void>(
     context: context,
     builder: (dialogContext) {
@@ -788,6 +844,25 @@ Future<void> showItemViewDialog(
                     sourcePath: sourcePath,
                   ),
                 ],
+                if (alternatives.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Text('備案', style: theme.textTheme.labelLarge),
+                  for (final alternative in alternatives)
+                    _AlternativeTile(
+                      key: Key('item-view-alternative-${alternative.index}'),
+                      body: body,
+                      alternative: alternative,
+                      sourcePath: sourcePath,
+                      onUse:
+                          onUseAlternative == null ||
+                              (alternative.time == null && head!.time != null)
+                          ? null
+                          : () {
+                              Navigator.of(dialogContext).pop();
+                              onUseAlternative(alternative.index);
+                            },
+                    ),
+                ],
               ],
             ),
           ),
@@ -816,11 +891,75 @@ Future<void> showItemViewDialog(
 
 bool _hasLink(String text) => text.contains('[[') || text.contains('](');
 
-/// 單位裡第一行以外的行（子項目），拿掉最外層的縮排後原樣當作 Markdown
-String _detailMarkdown(DayBody body) {
-  final lines = [
-    for (var i = 1; i < body.blocks.length; i++) ...body.blocks[i].lines,
-  ];
+/// 檢視 modal 上的一個備案：時間、名稱（連結可點）、它自己的說明，與「改用」
+class _AlternativeTile extends StatelessWidget {
+  final DayBody body;
+  final DayAlternative alternative;
+  final String? sourcePath;
+  final VoidCallback? onUse;
+
+  const _AlternativeTile({
+    super.key,
+    required this.body,
+    required this.alternative,
+    required this.sourcePath,
+    required this.onUse,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final time = alternative.time;
+    final details = _dedent([
+      for (
+        var i = alternative.index + 1;
+        i < body.unitEnd(alternative.index);
+        i++
+      )
+        ...body.blocks[i].lines,
+    ]);
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (time != null)
+              Text(_rangeLabel(time), style: theme.textTheme.labelMedium),
+            VaultMarkdownBlock(data: alternative.title, sourcePath: sourcePath),
+            if (details.isNotEmpty)
+              VaultMarkdownBlock(data: details, sourcePath: sourcePath),
+            if (onUse != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  key: Key('use-alternative-${alternative.index}'),
+                  onPressed: onUse,
+                  icon: const Icon(Icons.swap_horiz, size: 18),
+                  label: const Text('改用'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 單位裡第一行以外、不屬於備案的行（子項目），拿掉最外層的縮排後原樣當作 Markdown
+String _detailMarkdown(DayBody body, List<DayAlternative> alternatives) {
+  final skip = {
+    for (final a in alternatives)
+      for (var i = a.index; i < body.unitEnd(a.index); i++) i,
+  };
+  return _dedent([
+    for (var i = 1; i < body.blocks.length; i++)
+      if (!skip.contains(i)) ...body.blocks[i].lines,
+  ]);
+}
+
+String _dedent(List<String> lines) {
   if (lines.isEmpty) return '';
   final indents = [
     for (final l in lines)

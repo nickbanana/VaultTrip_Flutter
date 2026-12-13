@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
+import 'package:vault_trip/services/schema/day_timeline.dart';
 import 'package:vault_trip/services/schema/item_draft.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/services/schema/schema_change.dart';
@@ -84,6 +85,22 @@ void main() {
         blocks.any((b) => b.text.startsWith('9:30–')),
         isTrue,
         reason: '沒補零、全形連字號的寫法（讓「整理時間寫法」有東西可整理）',
+      );
+    });
+
+    test('備案：3/14 的成田特快有兩個備案，不上時間軸', () {
+      final body = bodies[2];
+      final main = [
+        for (var i = 0; i < body.blocks.length; i++)
+          if (body.alternativesOf(i).isNotEmpty) i,
+      ].single;
+      final alternatives = body.alternativesOf(main);
+      expect(body.blocks[main].body, '搭成田特快到機場');
+      expect(alternatives.map((a) => a.title), ['京成電鐵特急', 'Skyliner']);
+      expect(alternatives.every((a) => a.time != null), isTrue);
+      expect(
+        timelineEventsOf(body).map((e) => e.index),
+        isNot(contains(alternatives.first.index)),
       );
     });
 

@@ -262,4 +262,33 @@ void main() {
     expect(find.byKey(const Key('day-screen-title')), findsOneWidget);
     expect(find.text('📆 2025/10/19（日）'), findsWidgets);
   });
+
+  testWidgets('備案：方塊標數量，modal 列出各備案，「改用」對調後寫回檔案', (tester) async {
+    trip.writeAsStringSync(
+      _trip.replaceFirst(
+        '- 11:00 午餐\n',
+        '- 11:00-12:00 踊り子 58 號\n'
+            '  - 備案 12:30-13:30 踊り子 6 號\n',
+      ),
+    );
+    await openDay(tester, 0);
+    expect(find.textContaining('備案 1', findRichText: true), findsOneWidget);
+
+    await tester.tap(find.textContaining('踊り子 58 號', findRichText: true));
+    await tester.pumpAndSettle();
+    expect(find.text('12:30–13:30'), findsOneWidget);
+    // 備案不重複出現在「說明」
+    expect(find.byKey(const Key('item-view-details')), findsNothing);
+
+    await tester.tap(find.widgetWithText(TextButton, '改用'));
+    // 等畫面換成新的主班次再讀檔：寫入中一直輪詢讀檔，Windows 上會讓改名覆蓋失敗
+    await waitFor(
+      tester,
+      find.textContaining('踊り子 6 號  備案 1', findRichText: true),
+    );
+    expect(
+      trip.readAsStringSync(),
+      contains('- 12:30-13:30 踊り子 6 號\n  - 備案 11:00-12:00 踊り子 58 號\n'),
+    );
+  });
 }
