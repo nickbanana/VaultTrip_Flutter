@@ -32,6 +32,9 @@ class SchemaParser {
 
   /// 解析一份筆記的內容。[filePath] 只用來取標題與記錄來源。
   ParsedNote parse({required String filePath, required String content}) {
+    // 解析結果的換行一律是 `\n`：保留 `\r` 的話，單日與待辦的清單行會認不出來。
+    // 寫回時各個 patcher 直接讀原檔，沿用原本的換行字元。
+    content = content.replaceAll('\r\n', '\n');
     final title = parseTitle(content, p.basenameWithoutExtension(filePath));
 
     // 行程：內容裡有單日標題；景點清單：有 H2 與放景點的區塊同名
