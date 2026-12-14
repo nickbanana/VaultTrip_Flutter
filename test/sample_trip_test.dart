@@ -185,6 +185,13 @@ void main() {
       );
     });
 
+    test('提醒標明日本時間', () {
+      expect(
+        todos.where((t) => t.reminderZone == 'Asia/Tokyo').map((t) => t.text),
+        contains(startsWith('預約 teamLab')),
+      );
+    });
+
     test('分組：進行中、逾期、還沒到、沒有日期都有', () {
       final open = todos.where((t) => !t.done);
       final buckets = {for (final t in open) t.bucketOf(today)};

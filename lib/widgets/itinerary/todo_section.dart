@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/reminders/reminder_time.dart';
+import 'package:vault_trip/services/schema/reminder_zones.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
 
 /// 待辦的日期標籤：`10/18`、`10/15–10/18`；沒有日期為 null
@@ -11,10 +13,21 @@ String? todoDateLabel(Todo todo) {
       : '${md(range.$1)}–${md(range.$2)}';
 }
 
-/// 提醒標籤：`10/16 08:30`
-String reminderText(DateTime d) =>
-    '${d.month}/${d.day} '
-    '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+/// 提醒標籤：`10/16 08:30`；標了時區就加簡稱與對應的台灣時間，
+/// 例如 `1/25 10:00 JST（台灣 09:00）`（台灣的日期不同時連日期一起寫）
+String reminderText(DateTime d, {String? zone}) {
+  String hm(DateTime x) =>
+      '${x.hour.toString().padLeft(2, '0')}:${x.minute.toString().padLeft(2, '0')}';
+  final base = '${d.month}/${d.day} ${hm(d)}';
+  final label = reminderZoneLabel(zone);
+  if (label == null) return base;
+  final home = toHomeWallTime(d, zone!);
+  if (home == null || zone == homeZoneId) return '$base $label';
+  final sameDay =
+      home.year == d.year && home.month == d.month && home.day == d.day;
+  final homeText = sameDay ? hm(home) : '${home.month}/${home.day} ${hm(home)}';
+  return '$base $label（台灣 $homeText）';
+}
 
 /// 依顯示順序排列 [items]（每個含一筆待辦）：進行中（逾期的在前）→ 還沒到（日期近的在前）→
 /// 沒有日期（原順序）。已完成的不處理，呼叫端先濾掉。
@@ -182,7 +195,8 @@ class TodoRow extends StatelessWidget {
                           ),
                         if (todo.reminder != null && !todo.done)
                           TextSpan(
-                            text: '  ⏰ ${reminderText(todo.reminder!)}',
+                            text:
+                                '  ⏰ ${reminderText(todo.reminder!, zone: todo.reminderZone)}',
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: muted,
                             ),

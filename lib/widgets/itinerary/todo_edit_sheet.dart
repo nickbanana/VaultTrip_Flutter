@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/schema/reminder_zones.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
 import 'package:vault_trip/widgets/itinerary/todo_section.dart';
 
@@ -9,12 +10,14 @@ class TodoEditResult {
   final DateTime? start;
   final DateTime? due;
   final DateTime? reminder;
+  final String? reminderZone;
 
   const TodoEditResult.save({
     required this.text,
     required this.start,
     required this.due,
     this.reminder,
+    this.reminderZone,
   }) : delete = false;
 
   const TodoEditResult.delete()
@@ -22,7 +25,8 @@ class TodoEditResult {
       text = '',
       start = null,
       due = null,
-      reminder = null;
+      reminder = null,
+      reminderZone = null;
 }
 
 String _ymd(DateTime d) =>
@@ -37,6 +41,7 @@ Future<TodoEditResult?> showTodoEditSheet(
   DateTime? start,
   DateTime? due,
   DateTime? reminder,
+  String? reminderZone,
   bool existing = true,
   int childCount = 0,
   DateTime? initialDate,
@@ -50,6 +55,7 @@ Future<TodoEditResult?> showTodoEditSheet(
     start: start,
     due: due,
     reminder: reminder,
+    reminderZone: reminderZone,
     existing: existing,
     childCount: childCount,
     initialDate: initialDate,
@@ -61,6 +67,7 @@ class _TodoEditSheet extends StatefulWidget {
   final DateTime? start;
   final DateTime? due;
   final DateTime? reminder;
+  final String? reminderZone;
   final bool existing;
   final int childCount;
   final DateTime? initialDate;
@@ -70,6 +77,7 @@ class _TodoEditSheet extends StatefulWidget {
     required this.start,
     required this.due,
     required this.reminder,
+    required this.reminderZone,
     required this.existing,
     required this.childCount,
     required this.initialDate,
@@ -86,6 +94,7 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
   late DateTime? _start = widget.start;
   late DateTime? _due = widget.due;
   late DateTime? _reminder = widget.reminder;
+  late String? _reminderZone = widget.reminderZone;
 
   @override
   void dispose() {
@@ -125,13 +134,45 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
 
   Widget _reminderRow() {
     final value = _reminder;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _reminderButtons(value),
+        if (value != null)
+          Wrap(
+            spacing: 8,
+            children: [
+              ChoiceChip(
+                key: const Key('todo-reminder-zone-local'),
+                label: const Text('手機時區'),
+                selected: _reminderZone == null,
+                onSelected: (_) => setState(() => _reminderZone = null),
+              ),
+              for (final z in reminderZones)
+                ChoiceChip(
+                  key: Key('todo-reminder-zone-${z.label}'),
+                  label: Text(z.label),
+                  selected: _reminderZone == z.id,
+                  onSelected: (_) => setState(() => _reminderZone = z.id),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _reminderButtons(DateTime? value) {
     return Row(
       children: [
         Expanded(
           child: OutlinedButton.icon(
             key: const Key('todo-reminder'),
             icon: const Icon(Icons.notifications_outlined, size: 18),
-            label: Text(value == null ? '提醒：沒有' : '提醒：${reminderText(value)}'),
+            label: Text(
+              value == null
+                  ? '提醒：沒有'
+                  : '提醒：${reminderText(value, zone: _reminderZone)}',
+            ),
             style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft),
             onPressed: _pickReminder,
           ),
@@ -141,7 +182,10 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
             key: const Key('todo-reminder-clear'),
             tooltip: '清除提醒',
             icon: const Icon(Icons.close),
-            onPressed: () => setState(() => _reminder = null),
+            onPressed: () => setState(() {
+              _reminder = null;
+              _reminderZone = null;
+            }),
           ),
       ],
     );
@@ -278,6 +322,9 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
                             start: _start,
                             due: _due,
                             reminder: _reminder,
+                            reminderZone: _reminder == null
+                                ? null
+                                : _reminderZone,
                           ),
                         ),
                   child: const Text('完成'),
