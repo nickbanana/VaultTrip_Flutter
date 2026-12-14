@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/providers/reminder_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
@@ -25,6 +26,21 @@ class TodoActions {
     required this.note,
     required this.schema,
   });
+
+  /// 編輯面板的「加到手機鬧鐘」；不是 Android（沒有通知功能）就回傳 null，面板不顯示鈕
+  PhoneAlarmCallback? get _phoneAlarm {
+    if (!ref.read(reminderBackendProvider).supported) return null;
+    return (at, zone, label) async {
+      final result = await ref
+          .read(reminderControllerProvider)
+          .addPhoneAlarm(at: at, zone: zone, label: label);
+      return switch (result) {
+        PhoneAlarmResult.added => '已送給手機的時鐘 app，請在時鐘確認鬧鐘',
+        PhoneAlarmResult.outOfRange => '鬧鐘只能設 24 小時內的時間',
+        PhoneAlarmResult.unavailable => '找不到可以設鬧鐘的時鐘 app',
+      };
+    };
+  }
 
   Future<void> _write(
     ScaffoldMessengerState messenger,
@@ -67,6 +83,7 @@ class TodoActions {
       reminder: todo.reminder,
       reminderZone: todo.reminderZone,
       childCount: todo.children,
+      onPhoneAlarm: _phoneAlarm,
     );
     if (result == null) return;
     await _write(
@@ -159,6 +176,7 @@ class TodoActions {
       due: due,
       existing: false,
       initialDate: initialDate,
+      onPhoneAlarm: _phoneAlarm,
     );
     if (result == null || result.delete) return;
     await _write(

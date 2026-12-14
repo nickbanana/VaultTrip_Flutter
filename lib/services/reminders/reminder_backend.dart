@@ -18,6 +18,24 @@ abstract class ReminderBackend implements ReminderScheduler {
   /// 讓排程用手機「現在」的時區。每次對帳前呼叫，才會跟著換時區
   Future<void> refreshTimezone();
 
+  /// 是否可以排「精確」提醒（Android 12 以上要使用者在系統設定開啟「鬧鐘與提醒」）。
+  /// 不行時提醒會退回不精確模式，可能晚幾分鐘。
+  Future<bool> exactAlarmsAllowed();
+
+  /// 開系統設定頁讓使用者允許精確鬧鐘。回來之後用 [exactAlarmsAllowed] 再查
+  Future<void> requestExactAlarms();
+
+  /// 開系統的電池最佳化設定頁，讓使用者把本 app 設成「不限制」
+  Future<void> openBatterySettings();
+
+  /// 用手機內建的時鐘 app 設一個鬧鐘（不分品牌的標準 intent）。
+  /// 只能設時和分，會響在下一個到來的那一刻；設好之後 app 管不到。回傳是否送出
+  Future<bool> addPhoneAlarm({
+    required int hour,
+    required int minute,
+    required String label,
+  });
+
   /// 因為點通知而啟動 app 時，要開的行程筆記路徑；否則 null
   Future<String?> launchPath();
 }
@@ -38,6 +56,18 @@ class NoopReminderBackend implements ReminderBackend {
   Future<void> refreshTimezone() async {}
   @override
   Future<String?> launchPath() async => null;
+  @override
+  Future<bool> exactAlarmsAllowed() async => false;
+  @override
+  Future<void> requestExactAlarms() async {}
+  @override
+  Future<void> openBatterySettings() async {}
+  @override
+  Future<bool> addPhoneAlarm({
+    required int hour,
+    required int minute,
+    required String label,
+  }) async => false;
   @override
   Future<List<PlannedReminder>> pending() async => const [];
   @override

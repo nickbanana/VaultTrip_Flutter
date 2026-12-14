@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/reminders/reminder_time.dart';
 import 'package:vault_trip/services/schema/reminder_zones.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
 import 'package:vault_trip/widgets/itinerary/todo_section.dart';
@@ -45,6 +46,7 @@ Future<TodoEditResult?> showTodoEditSheet(
   bool existing = true,
   int childCount = 0,
   DateTime? initialDate,
+  PhoneAlarmCallback? onPhoneAlarm,
 }) => showModalBottomSheet<TodoEditResult>(
   context: context,
   isScrollControlled: true,
@@ -59,8 +61,14 @@ Future<TodoEditResult?> showTodoEditSheet(
     existing: existing,
     childCount: childCount,
     initialDate: initialDate,
+    onPhoneAlarm: onPhoneAlarm,
   ),
 );
+
+/// 把提醒加到手機內建鬧鐘。[at]、[zone] 是提醒的時間與時區，[label] 是待辦內容。
+/// 回傳要顯示給使用者的一句話
+typedef PhoneAlarmCallback =
+    Future<String> Function(DateTime at, String? zone, String label);
 
 class _TodoEditSheet extends StatefulWidget {
   final String text;
@@ -71,6 +79,7 @@ class _TodoEditSheet extends StatefulWidget {
   final bool existing;
   final int childCount;
   final DateTime? initialDate;
+  final PhoneAlarmCallback? onPhoneAlarm;
 
   const _TodoEditSheet({
     required this.text,
@@ -81,6 +90,7 @@ class _TodoEditSheet extends StatefulWidget {
     required this.existing,
     required this.childCount,
     required this.initialDate,
+    this.onPhoneAlarm,
   });
 
   @override
@@ -138,6 +148,8 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _reminderButtons(value),
+        if (value != null && widget.onPhoneAlarm != null)
+          _phoneAlarmButton(value),
         if (value != null)
           Wrap(
             spacing: 8,
@@ -158,6 +170,44 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
             ],
           ),
       ],
+    );
+  }
+
+  /// 「加到手機鬧鐘」：內建鬧鐘只有時和分，所以只有 24 小時內的提醒能按
+  Widget _phoneAlarmButton(DateTime value) {
+    final inRange =
+        phoneAlarmTime(value, _reminderZone, DateTime.now()) != null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          TextButton.icon(
+            key: const Key('todo-reminder-alarm'),
+            icon: const Icon(Icons.alarm_add_outlined, size: 18),
+            label: const Text('加到手機鬧鐘'),
+            onPressed: inRange
+                ? () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final message = await widget.onPhoneAlarm!(
+                      value,
+                      _reminderZone,
+                      _text.text.trim(),
+                    );
+                    messenger
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(SnackBar(content: Text(message)));
+                  }
+                : null,
+          ),
+          if (!inRange)
+            const Expanded(
+              child: Text(
+                '鬧鐘只能設 24 小時內的時間',
+                key: Key('todo-reminder-alarm-hint'),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
