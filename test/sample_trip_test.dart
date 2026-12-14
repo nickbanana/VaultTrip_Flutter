@@ -12,6 +12,7 @@ import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_migration.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
+import 'package:vault_trip/services/search/search_index.dart';
 
 // 範例旅途資料夾 docs/sample-trip 的守門測試。
 // 這份範例要展示 app 的所有功能（對照見 docs/sample-trip.md）；新增功能或調整
@@ -280,5 +281,24 @@ void main() {
         );
       }
     });
+  });
+
+  test('全域搜尋：範例的行程、景點、待辦、一般筆記都搜得到', () {
+    final index = buildSearchIndex((
+      notes: [itinerary, places, parse('候選行程-東京.md')],
+      schema: schema,
+    ));
+    Set<SearchKind> kindsOf(String query) => {
+      for (final h in searchEntries(index, query)) h.entry.kind,
+    };
+    expect(kindsOf('阿美橫町'), {
+      SearchKind.itinerary,
+      SearchKind.place,
+      SearchKind.note,
+    });
+    expect(kindsOf('辦護照'), {SearchKind.todo});
+    expect(kindsOf('谷根千'), {SearchKind.note});
+    // 全形英數視為半形
+    expect(kindsOf('ＣＩ１００'), {SearchKind.itinerary});
   });
 }

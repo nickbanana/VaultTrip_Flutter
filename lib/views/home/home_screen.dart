@@ -4,6 +4,7 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/views/search/search_screen.dart';
 import 'package:vault_trip/widgets/home/countdown_card.dart';
 import 'package:vault_trip/widgets/home/home_todo_section.dart';
 import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
@@ -27,7 +28,18 @@ class HomeScreen extends ConsumerWidget {
     final schema = ref.watch(activeSchemaProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('首頁')),
+      appBar: AppBar(
+        title: const Text('首頁'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.search),
+            tooltip: '搜尋',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SearchScreen()),
+            ),
+          ),
+        ],
+      ),
       body: notesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, s) => Center(child: Text('發生錯誤：$e')),
