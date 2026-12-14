@@ -543,19 +543,19 @@ class _EventBox extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  if (alternatives > 0)
-                    TextSpan(
-                      text: '  備案 $alternatives',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.tertiary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
                   if (title.isNotEmpty)
                     TextSpan(
                       text: '  $label',
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                  if (alternatives > 0)
+                    TextSpan(
+                      text: '  $alternatives 個備案',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.tertiary,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                 ],

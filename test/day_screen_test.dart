@@ -272,7 +272,7 @@ void main() {
       ),
     );
     await openDay(tester, 0);
-    expect(find.textContaining('備案 1', findRichText: true), findsOneWidget);
+    expect(find.textContaining('1 個備案', findRichText: true), findsOneWidget);
 
     await tester.tap(find.textContaining('踊り子 58 號', findRichText: true));
     await tester.pumpAndSettle();
@@ -284,7 +284,7 @@ void main() {
     // 等畫面換成新的主班次再讀檔：寫入中一直輪詢讀檔，Windows 上會讓改名覆蓋失敗
     await waitFor(
       tester,
-      find.textContaining('踊り子 6 號  備案 1', findRichText: true),
+      find.textContaining('踊り子 6 號  12:30–13:30  1 個備案', findRichText: true),
     );
     expect(
       trip.readAsStringSync(),
