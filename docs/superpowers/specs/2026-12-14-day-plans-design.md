@@ -166,6 +166,19 @@ UI 用核取方塊，檔案裡要怎麼寫，有下面幾種。共同要求：�
 - 副作用要一併處理：搬入既有 `- [ ]` 的遷移（`lib/services/schema/schema_migration.dart`）要略過 Plan 開頭的行；待辦只讀 `✅ 待辦事項` 區塊，不受影響。
 - 若你不想讓 Plan 行出現在 Obsidian Tasks 的清單裡，退而求其次選 3，UI 仍然用核取方塊，只是寫成 ✅ 記號。
 
+### Obsidian Tasks 外掛能排除 Plan 行嗎？
+
+查過官方文件（obsidian-tasks 的 Global Filter、Global Query、Statuses、Filters 頁，2026-12-14 讀的 main 分支）。結論：**可以，在外掛設定裡加一行全域查詢就行，不需要改筆記寫法。**
+
+| 做法 | 能不能 | 代價 |
+| --- | --- | --- |
+| **Global Query**：設定裡填 `description regex does not match /^Plan [A-Za-z][0-9]{0,2}/`（Tasks 3.5.0 起；會加到 vault 裡每個查詢的開頭） | 可以，官方範例就有 `path regex does not match` 這類寫法；`description` 比對時會先拿掉日期等符號與全域過濾字串 | 要在外掛設定填一次；某個查詢想看到 Plan 行時加 `ignore global query`（4.6.0 起）。文件警告：全域查詢裡的過濾「不一定能被單一查詢覆蓋」（issue #2074） |
+| Global Query 依標題排除：`heading regex does not match /📆/` | 理論上可以（`heading` 過濾存在，比對最近的上層標題） | 同時會排除寫在單日標題底下的真待辦；本專案待辦在 `✅ 待辦事項` 區塊，影響小，但我沒實測 |
+| Global Filter（設定裡的字串，只有含這個字串的核取項目才算任務） | 可以，反向做法：沒有該字串的 `- [x] Plan A` 自然不算 | 你所有真待辦都得帶那個字串（例如 `#task`），本 App 的待辦寫法沒有，不適合 |
+| 自訂狀態符號（例如 `- [P] Plan A`）設成 `NON_TASK` 類型 | 可以排除 `not done` 的查詢，但 `done` 查詢仍會含它（文件：`done` 包含 `NON_TASK`）；沒設定的符號會被當成 `Unknown`、類型 `TODO`，反而變成未完成任務 | 要改外掛設定、改寫入的記號，不再是 `[x]`，和 UI 核取方塊與 Markdown 通用寫法脫鉤；不建議 |
+
+結論：寫法維持 `- [x] Plan A：…`，外掛端用 Global Query 排除（文件「使用者設定」提示一行即可）。若你不想動外掛設定，才退回 `✅` 記號（寫法 3）。
+
 ## 和現有「備案」的對照
 
 | | 備案（已完成） | 方案（這份設計） |
