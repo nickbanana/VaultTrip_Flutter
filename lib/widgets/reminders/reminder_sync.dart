@@ -61,6 +61,8 @@ class _ReminderSyncState extends ConsumerState<ReminderSync>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     if (!ref.read(reminderBackendProvider).supported) return;
+    // 使用者可能剛從系統設定回來（開了精確鬧鐘）：重查，排程也會跟著重排
+    ref.invalidate(exactAlarmsAllowedProvider);
     // 重新讀檔；解析完會觸發下面的 listen 對帳
     ref.read(parsedNotesProvider.notifier).updateNotes();
   }

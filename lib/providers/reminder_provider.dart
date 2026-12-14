@@ -10,8 +10,20 @@ import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/services/reminders/local_notification_backend.dart';
 import 'package:vault_trip/services/reminders/reminder_backend.dart';
 import 'package:vault_trip/services/reminders/reminder_plan.dart';
+import 'package:vault_trip/services/reminders/reminder_time.dart';
 
 const String _enabledKey = 'todo_reminders_enabled';
+
+/// 上一次排程用的是不是精確模式；變了（使用者開或關了精確鬧鐘權限）就要全部重排
+const String _exactKey = 'todo_reminders_scheduled_exact';
+
+/// 「加到手機鬧鐘」的結果
+enum PhoneAlarmResult { added, outOfRange, unavailable }
+
+/// 精確鬧鐘權限現在有沒有開。設定頁用；從系統設定回到 app 時要 invalidate
+final exactAlarmsAllowedProvider = FutureProvider<bool>(
+  (ref) => ref.read(reminderBackendProvider).exactAlarmsAllowed(),
+);
 
 /// 通知的系統端。只有 Android 有實作；其他平台與測試預設不做事，測試可以 override。
 /// 用真正的作業系統判斷，不看 `defaultTargetPlatform`（widget 測試裡它預設是 Android）。
@@ -75,10 +87,39 @@ class ReminderController {
       await reconcileReminders(backend, const []);
       return;
     }
+    await _rescheduleIfModeChanged(backend);
     final parsed = await ref.read(parsedNotesProvider.future);
     final schema = (await ref.read(schemaStatusProvider.future)).schema;
     final todos = collectTodos(parsed.notes.whereType<ItineraryNote>(), schema);
     await reconcileReminders(backend, planReminders(todos, DateTime.now()));
+  }
+
+  /// 精確／不精確模式和上次排程時不同：已排的提醒全部取消，接著由對帳用新模式重排
+  Future<void> _rescheduleIfModeChanged(ReminderBackend backend) async {
+    try {
+      final exact = await backend.exactAlarmsAllowed();
+      final prefs = SharedPreferencesAsync();
+      if (await prefs.getBool(_exactKey) == exact) return;
+      await reconcileReminders(backend, const []);
+      await prefs.setBool(_exactKey, exact);
+    } catch (e) {
+      debugPrint('檢查精確鬧鐘模式失敗：$e');
+    }
+  }
+
+  /// 在手機內建時鐘設一個鬧鐘，時間取自提醒 [at]（時區 [zone]）。
+  /// 內建鬧鐘只有時和分，所以超過 24 小時或已過去的提醒回傳 [PhoneAlarmResult.outOfRange]
+  Future<PhoneAlarmResult> addPhoneAlarm({
+    required DateTime at,
+    String? zone,
+    required String label,
+  }) async {
+    final time = phoneAlarmTime(at, zone, DateTime.now());
+    if (time == null) return PhoneAlarmResult.outOfRange;
+    final ok = await ref
+        .read(reminderBackendProvider)
+        .addPhoneAlarm(hour: time.hour, minute: time.minute, label: label);
+    return ok ? PhoneAlarmResult.added : PhoneAlarmResult.unavailable;
   }
 
   /// 開啟或關閉提醒。開啟時先請求通知權限，沒授予就不開，回傳是否已開啟。

@@ -14,30 +14,68 @@ import 'package:vault_trip/views/settings/schema_editor_screen.dart';
 import 'package:vault_trip/widgets/settings/schema_status_card.dart';
 import 'package:vault_trip/widgets/update/update_prompt.dart';
 
-/// 待辦提醒的開關。開啟時請求通知權限，沒授予就維持關閉並說明
+/// 待辦提醒的開關。開啟時請求通知權限，沒授予就維持關閉並說明；
+/// 開啟後引導使用者允許精確鬧鐘、關掉電池最佳化，提醒才準時。
 class _ReminderTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final enabled = ref.watch(remindersEnabledProvider).value ?? false;
-    return SwitchListTile(
-      key: const Key('reminders-switch'),
-      contentPadding: EdgeInsets.zero,
-      title: const Text('待辦提醒'),
-      subtitle: const Text(
-        '待辦寫了 ⏰ 時間，就在那個時間跳出通知。可能晚幾分鐘。'
-        '提醒依手機目前的時區計算，每次打開 app 會重新排程；'
-        '在 Obsidian 改了待辦，要打開 app 才會更新通知。',
-      ),
-      value: enabled,
-      onChanged: (value) async {
-        final messenger = ScaffoldMessenger.of(context);
-        final ok = await ref.read(reminderControllerProvider).setEnabled(value);
-        if (value && !ok) {
-          messenger.showSnackBar(
-            const SnackBar(content: Text('沒有通知權限，無法開啟提醒。請到系統設定允許通知。')),
-          );
-        }
-      },
+    final backend = ref.watch(reminderBackendProvider);
+    // 還在查（null）時先不顯示警告，免得閃一下
+    final exact = ref.watch(exactAlarmsAllowedProvider).value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile(
+          key: const Key('reminders-switch'),
+          contentPadding: EdgeInsets.zero,
+          title: const Text('待辦提醒'),
+          subtitle: const Text(
+            '待辦寫了 ⏰ 時間，就在那個時間跳出通知。'
+            '提醒依手機目前的時區計算，每次打開 app 會重新排程；'
+            '在 Obsidian 改了待辦，要打開 app 才會更新通知。',
+          ),
+          value: enabled,
+          onChanged: (value) async {
+            final messenger = ScaffoldMessenger.of(context);
+            final ok = await ref
+                .read(reminderControllerProvider)
+                .setEnabled(value);
+            if (value && !ok) {
+              messenger.showSnackBar(
+                const SnackBar(content: Text('沒有通知權限，無法開啟提醒。請到系統設定允許通知。')),
+              );
+            }
+          },
+        ),
+        if (enabled && backend.supported) ...[
+          if (exact == false)
+            ListTile(
+              key: const Key('reminders-exact-tile'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.alarm_off_outlined),
+              title: const Text('精確提醒未開啟'),
+              subtitle: const Text('目前提醒可能晚幾分鐘。允許「鬧鐘與提醒」後會準時。'),
+              trailing: TextButton(
+                key: const Key('reminders-exact-button'),
+                onPressed: backend.requestExactAlarms,
+                child: const Text('前往開啟'),
+              ),
+            ),
+          ListTile(
+            key: const Key('reminders-battery-tile'),
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.battery_saver_outlined),
+            title: const Text('電池最佳化'),
+            subtitle: const Text('部分手機的省電機制會延後或清掉提醒。把本 app 設成「不限制」比較可靠。'),
+            trailing: TextButton(
+              key: const Key('reminders-battery-button'),
+              onPressed: backend.openBatterySettings,
+              child: const Text('前往設定'),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

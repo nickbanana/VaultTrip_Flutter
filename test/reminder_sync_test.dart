@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/reminder_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
@@ -28,6 +30,23 @@ class FakeBackend extends FakeScheduler implements ReminderBackend {
   Future<void> refreshTimezone() async => tzRefreshes++;
   @override
   Future<String?> launchPath() async => null;
+  bool exact = false;
+  final alarms = <(int, int, String)>[];
+  @override
+  Future<bool> exactAlarmsAllowed() async => exact;
+  @override
+  Future<void> requestExactAlarms() async {}
+  @override
+  Future<void> openBatterySettings() async {}
+  @override
+  Future<bool> addPhoneAlarm({
+    required int hour,
+    required int minute,
+    required String label,
+  }) async {
+    alarms.add((hour, minute, label));
+    return true;
+  }
 }
 
 class _FakeSettings extends SettingsNotifier {
@@ -135,6 +154,64 @@ void main() {
       await ctl.sync();
       expect(backend.store, isEmpty);
       expect(backend.log, contains('cancel $first'));
+    });
+  });
+
+  test('精確鬧鐘權限開關後：已排的提醒全部重排', () async {
+    await run(() async {
+      SharedPreferencesAsyncPlatform.instance =
+          InMemorySharedPreferencesAsync.empty();
+      final c = container();
+      final ctl = c.read(reminderControllerProvider);
+      await ctl.setEnabled(true);
+      final id = backend.store.keys.single;
+      backend.log.clear();
+      await ctl.sync();
+      expect(backend.log, isEmpty, reason: '模式沒變就不動');
+
+      backend.exact = true;
+      await ctl.sync();
+      expect(backend.log, ['cancel $id', 'schedule $id']);
+      backend.log.clear();
+      await ctl.sync();
+      expect(backend.log, isEmpty);
+    });
+  });
+
+  test('加到手機鬧鐘：24 小時內送出時和分；超過或已過去不送', () async {
+    await run(() async {
+      final c = container();
+      final ctl = c.read(reminderControllerProvider);
+      final soon = DateTime.now().add(const Duration(hours: 3));
+      final at = DateTime(
+        soon.year,
+        soon.month,
+        soon.day,
+        soon.hour,
+        soon.minute,
+      );
+      // 剛好整分，之後的 now 一定比 at 早（at 最多比 soon 早不到一分鐘，仍在 2 小時以上之後）
+      expect(
+        await ctl.addPhoneAlarm(at: at, label: '早班車'),
+        PhoneAlarmResult.added,
+      );
+      expect(backend.alarms.single, (at.hour, at.minute, '早班車'));
+
+      expect(
+        await ctl.addPhoneAlarm(
+          at: DateTime.now().add(const Duration(days: 2)),
+          label: 'x',
+        ),
+        PhoneAlarmResult.outOfRange,
+      );
+      expect(
+        await ctl.addPhoneAlarm(
+          at: DateTime.now().subtract(const Duration(hours: 1)),
+          label: 'x',
+        ),
+        PhoneAlarmResult.outOfRange,
+      );
+      expect(backend.alarms.length, 1);
     });
   });
 }

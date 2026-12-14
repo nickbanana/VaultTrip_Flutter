@@ -1,9 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- 展開 Google 地圖分享的短連結 -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- 待辦提醒：Android 13 以上要通知權限；重開機後要重新排程。不要求精確鬧鐘權限 -->
+    <!-- 待辦提醒：Android 13 以上要通知權限；重開機後要重新排程 -->
+    <!-- 「加到手機鬧鐘」：用內建時鐘設鬧鐘（一般權限，安裝時自動給） -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- 精確鬧鐘：讓提醒準時。Android 14 起預設關閉，要使用者在系統設定允許（設定頁有引導） -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <application
         android:label="蕉遊"
         android:name="${applicationName}"
@@ -66,6 +70,10 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- 確認有時鐘 app 可以設鬧鐘 -->
+        <intent>
+            <action android:name="android.intent.action.SET_ALARM"/>
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

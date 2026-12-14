@@ -51,3 +51,13 @@ DateTime? toHomeWallTime(DateTime wall, String zoneId) {
     return null;
   }
 }
+
+/// 內建鬧鐘只能設「時：分」，會響在下一個到來的那一刻，所以只接受 24 小時內的提醒。
+/// 回傳該提醒換算成手機時區後的「時：分」（日期不用）；已過去或超過 24 小時回傳 null。
+DateTime? phoneAlarmTime(DateTime wall, String? zoneId, DateTime now) {
+  final instant = reminderInstant(wall, zoneId);
+  if (!instant.isAfter(now)) return null;
+  if (instant.isAfter(now.add(const Duration(hours: 24)))) return null;
+  // 轉成手機時區的牆上時間（reminderInstant 對有時區的提醒回傳的是該時區的時間）
+  return DateTime.fromMillisecondsSinceEpoch(instant.millisecondsSinceEpoch);
+}

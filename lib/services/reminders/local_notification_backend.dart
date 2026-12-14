@@ -1,3 +1,4 @@
+import 'package:android_intent_plus/android_intent.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -9,8 +10,8 @@ import 'reminder_time.dart';
 
 const _channelId = 'todo_reminders';
 
-/// Android 的實作：本機排程通知，一般通知、不精確（可能晚幾分鐘），
-/// 所以不需要「精確鬧鐘」權限。
+/// Android 的實作：本機排程通知。使用者允許「鬧鐘與提醒」（精確鬧鐘）就準時，
+/// 沒有就退回不精確模式（可能晚幾分鐘）。
 class LocalNotificationBackend implements ReminderBackend {
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -55,6 +56,43 @@ class LocalNotificationBackend implements ReminderBackend {
       await _android?.requestNotificationsPermission() ?? false;
 
   @override
+  Future<bool> exactAlarmsAllowed() async =>
+      await _android?.canScheduleExactNotifications() ?? false;
+
+  @override
+  Future<void> requestExactAlarms() async =>
+      await _android?.requestExactAlarmsPermission();
+
+  @override
+  Future<void> openBatterySettings() => const AndroidIntent(
+    action: 'android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS',
+  ).launch();
+
+  @override
+  Future<bool> addPhoneAlarm({
+    required int hour,
+    required int minute,
+    required String label,
+  }) async {
+    try {
+      await AndroidIntent(
+        action: 'android.intent.action.SET_ALARM',
+        arguments: <String, dynamic>{
+          'android.intent.extra.alarm.HOUR': hour,
+          'android.intent.extra.alarm.MINUTES': minute,
+          'android.intent.extra.alarm.MESSAGE': label,
+          // 各家時鐘不一定遵守；不遵守就會跳出時鐘畫面讓使用者確認
+          'android.intent.extra.alarm.SKIP_UI': true,
+        },
+      ).launch();
+      return true;
+    } catch (_) {
+      // 沒有時鐘 app 接這個 intent
+      return false;
+    }
+  }
+
+  @override
   Future<void> refreshTimezone() async {
     ensureTimezonesLoaded();
     final info = await FlutterTimezone.getLocalTimezone();
@@ -93,23 +131,29 @@ class LocalNotificationBackend implements ReminderBackend {
   }
 
   @override
-  Future<void> schedule(PlannedReminder r) => _plugin.zonedSchedule(
-    id: r.id,
-    title: r.title,
-    body: r.body,
-    payload: encodeReminderPayload(r.payload, r.at, zone: r.zone),
-    scheduledDate: _scheduledDate(r),
-    notificationDetails: const NotificationDetails(
-      android: AndroidNotificationDetails(
-        _channelId,
-        '待辦提醒',
-        channelDescription: '行程待辦事項的提醒',
-        importance: Importance.high,
-        priority: Priority.high,
+  Future<void> schedule(PlannedReminder r) async {
+    // 查不到或沒權限就退回不精確，不然系統會丟例外、整個提醒排不進去
+    final exact = await exactAlarmsAllowed();
+    await _plugin.zonedSchedule(
+      id: r.id,
+      title: r.title,
+      body: r.body,
+      payload: encodeReminderPayload(r.payload, r.at, zone: r.zone),
+      scheduledDate: _scheduledDate(r),
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          '待辦提醒',
+          channelDescription: '行程待辦事項的提醒',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
       ),
-    ),
-    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-  );
+      androidScheduleMode: exact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+  }
 
   /// 排程的時間點：有標時區就用那個時區，否則用手機當下的時區
   tz.TZDateTime _scheduledDate(PlannedReminder r) {
