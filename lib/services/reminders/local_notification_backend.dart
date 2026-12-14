@@ -1,11 +1,11 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'reminder_backend.dart';
 import 'reminder_payload.dart';
 import 'reminder_plan.dart';
+import 'reminder_time.dart';
 
 const _channelId = 'todo_reminders';
 
@@ -14,7 +14,6 @@ const _channelId = 'todo_reminders';
 class LocalNotificationBackend implements ReminderBackend {
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
-  bool _timezonesLoaded = false;
 
   AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
       .resolvePlatformSpecificImplementation<
@@ -57,10 +56,7 @@ class LocalNotificationBackend implements ReminderBackend {
 
   @override
   Future<void> refreshTimezone() async {
-    if (!_timezonesLoaded) {
-      tzdata.initializeTimeZones();
-      _timezonesLoaded = true;
-    }
+    ensureTimezonesLoaded();
     final info = await FlutterTimezone.getLocalTimezone();
     try {
       tz.setLocalLocation(tz.getLocation(info.identifier));
@@ -101,15 +97,8 @@ class LocalNotificationBackend implements ReminderBackend {
     id: r.id,
     title: r.title,
     body: r.body,
-    payload: encodeReminderPayload(r.payload, r.at),
-    scheduledDate: tz.TZDateTime(
-      tz.local,
-      r.at.year,
-      r.at.month,
-      r.at.day,
-      r.at.hour,
-      r.at.minute,
-    ),
+    payload: encodeReminderPayload(r.payload, r.at, zone: r.zone),
+    scheduledDate: _scheduledDate(r),
     notificationDetails: const NotificationDetails(
       android: AndroidNotificationDetails(
         _channelId,
@@ -121,6 +110,27 @@ class LocalNotificationBackend implements ReminderBackend {
     ),
     androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
   );
+
+  /// 排程的時間點：有標時區就用那個時區，否則用手機當下的時區
+  tz.TZDateTime _scheduledDate(PlannedReminder r) {
+    ensureTimezonesLoaded();
+    var location = tz.local;
+    if (r.zone != null) {
+      try {
+        location = tz.getLocation(r.zone!);
+      } on tz.LocationNotFoundException {
+        // 認不得的時區代碼：當作手機時區
+      }
+    }
+    return tz.TZDateTime(
+      location,
+      r.at.year,
+      r.at.month,
+      r.at.day,
+      r.at.hour,
+      r.at.minute,
+    );
+  }
 
   @override
   Future<void> cancel(int id) => _plugin.cancel(id: id);

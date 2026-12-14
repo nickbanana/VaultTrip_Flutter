@@ -1,10 +1,13 @@
 import '../itinerary/note_todos.dart';
+import 'reminder_time.dart';
 
-/// 一則該排程的提醒。[at] 是沒有時區的當地時間（跟著手機當下的時區）。
+/// 一則該排程的提醒。[at] 是沒有時區的時間，[zone] 是它所屬的時區（IANA 代碼）；
+/// [zone] 是 null 就跟著手機當下的時區。
 class PlannedReminder {
   /// 穩定的 31 位元編號：同一筆待辦的同一個提醒時間永遠得到同一個編號
   final int id;
   final DateTime at;
+  final String? zone;
   final String title;
   final String body;
 
@@ -14,6 +17,7 @@ class PlannedReminder {
   const PlannedReminder({
     required this.id,
     required this.at,
+    this.zone,
     required this.title,
     required this.body,
     required this.payload,
@@ -24,12 +28,13 @@ class PlannedReminder {
       other is PlannedReminder &&
       other.id == id &&
       other.at == at &&
+      other.zone == zone &&
       other.title == title &&
       other.body == body &&
       other.payload == payload;
 
   @override
-  int get hashCode => Object.hash(id, at, title, body, payload);
+  int get hashCode => Object.hash(id, at, zone, title, body, payload);
 
   @override
   String toString() => 'PlannedReminder($id, $at, $title)';
@@ -61,13 +66,15 @@ List<PlannedReminder> planReminders(
     final at = t.todo.reminder;
     if (at == null || t.todo.done) continue;
     final path = t.note.filePath;
+    final zone = t.todo.reminderZone;
     final key = '$path|${t.todo.text}|${at.toIso8601String()}';
     final n = seen.update(key, (v) => v + 1, ifAbsent: () => 0);
-    if (!at.isAfter(now)) continue;
+    if (!reminderInstant(at, zone).isAfter(now)) continue;
     all.add(
       PlannedReminder(
         id: stableReminderId('$key|$n'),
         at: at,
+        zone: zone,
         title: t.todo.text.isEmpty ? '待辦提醒' : t.todo.text,
         body: t.note.title,
         payload: path,
@@ -75,7 +82,10 @@ List<PlannedReminder> planReminders(
     );
   }
   all.sort((a, b) {
-    final c = a.at.compareTo(b.at);
+    final c = reminderInstant(
+      a.at,
+      a.zone,
+    ).compareTo(reminderInstant(b.at, b.zone));
     return c != 0 ? c : a.id.compareTo(b.id);
   });
   return all.length > limit ? all.sublist(0, limit) : all;

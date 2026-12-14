@@ -4,6 +4,7 @@ import '../../models/vault_schema.dart';
 import 'day_body.dart';
 import 'day_patcher.dart';
 import 'line_patterns.dart';
+import 'reminder_zones.dart';
 import 'section_patcher.dart';
 
 /// 要改的待辦已經不是畫面上那一筆（檔案被改過）
@@ -29,7 +30,11 @@ final RegExp _checkbox = RegExp(r'^\[([ xX])\]([ \t]+|$)');
 /// 待辦行裡的日期記號：開始日／截止日（群組 1–4）或提醒（群組 5–9，時間可省略）
 final RegExp _dateToken = RegExp(
   r'(?:(🛫|📅)\uFE0F?[ \t]*(\d{4})-(\d{1,2})-(\d{1,2}))'
-  r'|(?:⏰\uFE0F?[ \t]*(\d{4})-(\d{1,2})-(\d{1,2})(?:[ \t]+(\d{1,2})[:：](\d{2}))?)',
+  r'|(?:⏰\uFE0F?[ \t]*(\d{4})-(\d{1,2})-(\d{1,2})'
+  r'(?:[ \t]+(\d{1,2})[:：](\d{2})(?:[ \t]*('
+  '${reminderZonePattern()}'
+  r')(?![A-Za-z]))?)?)',
+  caseSensitive: false,
 );
 final RegExp _dateDigits = RegExp(r'\d{4}-\d{1,2}-\d{1,2}$');
 
@@ -67,6 +72,12 @@ DateTime? _reminderOf(RegExpMatch m) {
   final minute = m.group(9) == null ? 0 : int.parse(m.group(9)!);
   if (hour > 23 || minute > 59) return null;
   return DateTime(date.year, date.month, date.day, hour, minute);
+}
+
+/// 提醒記號標明的時區代碼（群組 10，要有寫時間才能標）；沒標為 null
+String? _zoneOf(RegExpMatch m) {
+  final z = m.group(10);
+  return z == null ? null : reminderZoneIdOf(z);
 }
 
 /// 把 [d] 取到分鐘（提醒只到分鐘）
@@ -108,6 +119,9 @@ class Todo {
   /// 提醒的時間（`⏰ 2025-10-18 09:00`，沒有時區的當地時間）；沒有為 null
   final DateTime? reminder;
 
+  /// 提醒標明的時區（IANA 代碼，如 `Asia/Tokyo`）；沒標就是手機當下的時區
+  final String? reminderZone;
+
   /// 子項目數（刪除時一併刪掉）
   final int children;
 
@@ -119,6 +133,7 @@ class Todo {
     required this.start,
     required this.due,
     this.reminder,
+    this.reminderZone,
     this.children = 0,
   });
 
@@ -189,9 +204,14 @@ Todo? _todoAt(DayBody body, int index) {
   final rest = text.substring(box.end);
   final tokens = _dateToken.allMatches(rest).toList();
   DateTime? start, due, reminder;
+  String? reminderZone;
   for (final m in tokens) {
     if (m.group(1) == null) {
-      reminder ??= _reminderOf(m);
+      final r = _reminderOf(m);
+      if (reminder == null && r != null) {
+        reminder = r;
+        reminderZone = _zoneOf(m);
+      }
       continue;
     }
     final date = _validDate(m.group(2)!, m.group(3)!, m.group(4)!);
@@ -213,6 +233,7 @@ Todo? _todoAt(DayBody body, int index) {
     start: start,
     due: due,
     reminder: reminder,
+    reminderZone: reminderZone,
     children: body.childCount(index),
   );
 }
@@ -314,10 +335,20 @@ DayBody setTodoDates(
   return body.setItemText(index, text);
 }
 
+String _zoneSuffix(String? zone) {
+  final label = reminderZoneLabel(zone);
+  return label == null ? '' : ' $label';
+}
+
 /// 設定或清除提醒（傳 null 就清除），寫成 `⏰ 2025-10-18 09:00`。
 /// 原本就有提醒時只換日期與時間（記號前面的符號與空白不動）；沒有就加在行尾。
 /// 值和現有的相同（到分鐘）時不改，所以原本沒寫時間的 `⏰ 2025-10-18` 不會被改寫。
-DayBody setTodoReminder(DayBody body, int index, DateTime? reminder) {
+DayBody setTodoReminder(
+  DayBody body,
+  int index,
+  DateTime? reminder, {
+  String? zone,
+}) {
   final old = body.blocks[index].text;
   final box = _checkbox.firstMatch(old)!;
   final rest = old.substring(box.end);
@@ -336,14 +367,19 @@ DayBody setTodoReminder(DayBody body, int index, DateTime? reminder) {
       }
       text = old.replaceRange(cut, to, '');
     } else {
-      if (_reminderOf(m) == value) return body;
+      if (_reminderOf(m) == value && _zoneOf(m) == zone) return body;
       final token = m.group(0)!;
       final prefix = token.substring(0, token.indexOf(RegExp(r'\d')));
-      text = old.replaceRange(from, to, '$prefix${_iso(value)} ${_hm(value)}');
+      text = old.replaceRange(
+        from,
+        to,
+        '$prefix${_iso(value)} ${_hm(value)}${_zoneSuffix(zone)}',
+      );
     }
   } else {
     if (value == null) return body;
-    text = '${old.trimRight()} ⏰ ${_iso(value)} ${_hm(value)}';
+    text =
+        '${old.trimRight()} ⏰ ${_iso(value)} ${_hm(value)}${_zoneSuffix(zone)}';
   }
   if (text == old) return body;
   return body.setItemText(index, text);
@@ -356,6 +392,7 @@ DayBody setTodoReminder(DayBody body, int index, DateTime? reminder) {
   DateTime? start,
   DateTime? due,
   DateTime? reminder,
+  String? reminderZone,
 }) {
   final after = body.lastUnitStart;
   final index = body.insertedIndex(after);
@@ -367,7 +404,9 @@ DayBody setTodoReminder(DayBody body, int index, DateTime? reminder) {
   if (start != null || due != null) {
     result = setTodoDates(result, index, start: start, due: due);
   }
-  if (reminder != null) result = setTodoReminder(result, index, reminder);
+  if (reminder != null) {
+    result = setTodoReminder(result, index, reminder, zone: reminderZone);
+  }
   return (body: result, index: index);
 }
 

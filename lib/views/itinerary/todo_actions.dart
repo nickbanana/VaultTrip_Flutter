@@ -65,6 +65,7 @@ class TodoActions {
       start: todo.start,
       due: todo.due,
       reminder: todo.reminder,
+      reminderZone: todo.reminderZone,
       childCount: todo.children,
     );
     if (result == null) return;
@@ -74,7 +75,12 @@ class TodoActions {
         if (result.delete) return b.deleteUnit(i);
         var next = setTodoText(b, i, result.text);
         next = setTodoDates(next, i, start: result.start, due: result.due);
-        next = setTodoReminder(next, i, result.reminder);
+        next = setTodoReminder(
+          next,
+          i,
+          result.reminder,
+          zone: result.reminderZone,
+        );
         return next;
       }),
     );
@@ -163,6 +169,7 @@ class TodoActions {
         start: result.start,
         due: result.due,
         reminder: result.reminder,
+        reminderZone: result.reminderZone,
       ).body,
       create: true,
     );
