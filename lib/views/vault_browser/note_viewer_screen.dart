@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/providers/note_provider.dart';
+import 'package:vault_trip/providers/note_sharer_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
+
+enum _ShareMode { text, file }
 
 class NoteViewerScreen extends ConsumerWidget {
   final String filePath;
@@ -25,11 +28,54 @@ class NoteViewerScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _share(
+    BuildContext context,
+    WidgetRef ref,
+    String content,
+    _ShareMode mode,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final sharer = ref.read(noteSharerProvider);
+    final name = p.basename(filePath);
+    try {
+      switch (mode) {
+        case _ShareMode.text:
+          await sharer.shareText(
+            content,
+            title: p.basenameWithoutExtension(filePath),
+          );
+        case _ShareMode.file:
+          await sharer.shareFile(content, fileName: name);
+      }
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('分享失敗：$e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncContent = ref.watch(noteContentProvider(filePath));
     return Scaffold(
-      appBar: AppBar(title: Text(p.basename(filePath))),
+      appBar: AppBar(
+        title: Text(p.basename(filePath)),
+        actions: [
+          if (asyncContent.hasValue)
+            PopupMenuButton<_ShareMode>(
+              key: const Key('note-share'),
+              tooltip: '分享',
+              icon: const Icon(Icons.share),
+              onSelected: (mode) =>
+                  _share(context, ref, asyncContent.requireValue, mode),
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: _ShareMode.text,
+                  child: Text('分享 Markdown 文字'),
+                ),
+                PopupMenuItem(value: _ShareMode.file, child: Text('分享 .md 檔')),
+              ],
+            ),
+        ],
+      ),
       body: asyncContent.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) => RefreshIndicator(
