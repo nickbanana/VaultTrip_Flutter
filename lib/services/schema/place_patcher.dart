@@ -62,6 +62,15 @@ Map<FieldSchema, int> _fieldLineIndexes(ItemSchema item, List<String> lines) {
   return indexes;
 }
 
+/// 只有標籤、沒有值的 `- 標籤：` 行（第一行標題除外）；沒有時為 null
+int? _emptyLabelLine(FieldSchema field, List<String> lines) {
+  final blank = RegExp('^-\\s*${RegExp.escape(field.label)}[：:]\\s*\$');
+  for (var i = 1; i < lines.length; i++) {
+    if (blank.hasMatch(lines[i].trim())) return i;
+  }
+  return null;
+}
+
 bool _isNote(ItemSchema item, FieldSchema field) =>
     item.roles[ItemRole.note]?.firstOrNull == field.keys.first;
 
@@ -148,6 +157,15 @@ String _patchBlock(
     }
     // 缺欄位行：沒有值就不補
     if (field.keys.every((k) => (values[k] ?? '').trim().isEmpty)) continue;
+    // 模板留下的空 `- 經緯度：` 不算欄位行（解析成自由文字）；補座標時直接換成有值的那行
+    if (field.type == FieldType.latlng) {
+      final blank = _emptyLabelLine(field, lines.text);
+      if (blank != null && written.isNotEmpty) {
+        written[0] = '${indentOf(lines.text[blank])}${written[0]}';
+        lines.splice(blank, blank + 1, written);
+        continue;
+      }
+    }
     var at = 1;
     if (_isNote(item, field)) {
       // 放最後，免得後面的手寫文字變成備註的一部分

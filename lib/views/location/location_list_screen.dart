@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
+import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/services/itinerary/day_places.dart';
+import 'package:vault_trip/views/location/missing_coordinates_screen.dart';
 import 'package:vault_trip/views/location/location_detail_screen.dart';
 
 class LocationListScreen extends ConsumerWidget {
@@ -11,8 +14,33 @@ class LocationListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final parsedNotesAsync = ref.watch(parsedNotesProvider);
+    final schema = ref.watch(activeSchemaProvider);
+    final notes = parsedNotesAsync.value?.notes;
+    final missingCount = schema == null || notes == null
+        ? 0
+        : canWriteCoordinates(schema)
+        ? placesMissingCoordinates(notes, schema).length
+        : 0;
     return Scaffold(
-      appBar: AppBar(title: const Text('景點導覽')),
+      appBar: AppBar(
+        title: const Text('景點導覽'),
+        actions: [
+          if (missingCount > 0)
+            IconButton(
+              key: const Key('missing-coordinates-button'),
+              tooltip: '$missingCount 個景點沒有座標',
+              icon: Badge(
+                label: Text('$missingCount'),
+                child: const Icon(Icons.location_off_outlined),
+              ),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const MissingCoordinatesScreen(),
+                ),
+              ),
+            ),
+        ],
+      ),
       body: Builder(
         builder: (context) {
           return parsedNotesAsync.when(

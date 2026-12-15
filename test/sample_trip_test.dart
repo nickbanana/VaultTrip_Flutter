@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/providers/wikilink_index_provider.dart';
+import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
@@ -230,6 +232,33 @@ void main() {
     test('3/13 當天有待辦涵蓋（單日待辦顯示在那一天）', () {
       final all = [for (final t in todos) NoteTodo(itinerary, t)];
       expect(todosCovering(all, DateTime(2027, 3, 13)), isNotEmpty);
+    });
+  });
+
+  group('地圖：缺座標與當天地圖', () {
+    test('只有築地場外市場缺座標（展示「補座標」）', () {
+      expect(
+        placesMissingCoordinates([
+          places,
+          itinerary,
+        ], schema).map((p) => p.name),
+        ['築地場外市場'],
+      );
+      expect(canWriteCoordinates(schema), isTrue);
+    });
+
+    test('3/14 引用一個沒座標、一個有座標的景點；3/15 沒有引用景點', () {
+      final index = VaultLinkIndex(filePaths: ['景點-東京.md', '行程-東京春遊.md']);
+      final days = (itinerary.data['📋 行程概要'] as List)
+          .cast<Map<String, dynamic>>();
+      List<ListedPlace> onDay(int i) => placesOnDay(
+        body: DayBody.parse(days[i][SchemaParser.itemContentKey] as String),
+        notes: [places, itinerary],
+        schema: schema,
+        index: index,
+      );
+      expect(onDay(2).map((p) => p.point == null), [true, false]);
+      expect(onDay(3), isEmpty);
     });
   });
 

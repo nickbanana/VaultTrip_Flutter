@@ -14,6 +14,7 @@ import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart'
     show collectCalendarDays;
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
+import 'package:vault_trip/widgets/itinerary/day_map_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_sections_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_stay_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_todo_box.dart';
@@ -199,6 +200,18 @@ class _DayScreenState extends ConsumerState<DayScreen> {
   }
 }
 
+/// 當天地圖用的內容：有已採用的方案就只看共用項目加那個方案，否則全部
+DayBody _mapBody(DayBody body, DayPlans? plans) {
+  if (plans == null) return body;
+  for (final plan in plans.plans) {
+    if (plan.adopted) {
+      final sub = plan.subPlans.where((s) => s.adopted).firstOrNull;
+      return body.planView(plan, sub: sub).body;
+    }
+  }
+  return body;
+}
+
 class _DayPage extends ConsumerWidget {
   final ItineraryNote note;
   final String section;
@@ -246,6 +259,7 @@ class _DayPage extends ConsumerWidget {
               DayStayBox(
                 stays: staysOnNight(collectStays([note], schema), day.date!),
               ),
+            DayMapBox(body: _mapBody(body, plans)),
             if (plans != null)
               actions.buildPlans(context, body, plans, hourHeight: hourHeight)
             else if (content.isNotEmpty)
