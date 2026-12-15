@@ -87,6 +87,18 @@ class DayPlans {
   const DayPlans(this.plans, this.sharedIndexes);
 }
 
+/// 選定方案後的單日檢視：共用項目加上選到的方案內容（拿掉方案那一層縮排），
+/// 排成一份新的 [DayBody] 給時間軸畫；[origin] 把檢視裡的 block index 對回原本的 index。
+@immutable
+class PlanView {
+  final DayBody body;
+
+  /// 檢視的第 i 個 block 在原本 [DayBody.blocks] 的 index
+  final List<int> origin;
+
+  const PlanView(this.body, this.origin);
+}
+
 /// 單日內容裡的一個 block
 @immutable
 class DayBodyBlock {
@@ -394,6 +406,54 @@ class DayBody {
     if (indents.isEmpty) return lines.join('\n');
     final cut = indents.reduce((a, b) => a < b ? a : b);
     return lines.map((l) => l.length >= cut ? l.substring(cut) : l).join('\n');
+  }
+
+  /// [plan]（選了子方案 [sub] 就再加上它的內容）的檢視：共用項目，接著方案底下的內容。
+  /// 選了子方案時，方案底下的其他子方案不列出。檢視裡的行拿掉方案那一層縮排。
+  PlanView planView(DayPlan plan, {DayPlan? sub}) {
+    final shared = plansOf()?.sharedIndexes ?? const <int>[];
+    final picked = <int>[]; // 原本的 block index，依顯示順序
+    final cuts = <int, int>{}; // block index → 要拿掉的縮排字元數
+    for (final i in shared) {
+      for (var k = i; k < unitEnd(i); k++) {
+        picked.add(k);
+        cuts[k] = 0;
+      }
+    }
+    void addChildren(DayPlan p, {Set<int> skip = const {}}) {
+      final end = planEnd(p);
+      var cut = -1;
+      for (var k = p.index + 1; k < end; k++) {
+        final indent = blocks[k].isItem ? blocks[k].indent.length : 0;
+        if (blocks[k].isItem && (cut < 0 || indent < cut)) cut = indent;
+      }
+      for (var k = p.index + 1; k < end; k = unitEnd(k)) {
+        if (skip.contains(k)) continue;
+        for (var j = k; j < unitEnd(k); j++) {
+          picked.add(j);
+          cuts[j] = cut < 0 ? 0 : cut;
+        }
+      }
+    }
+
+    if (sub == null) {
+      addChildren(plan);
+    } else {
+      addChildren(plan, skip: {for (final s in plan.subPlans) s.index});
+      addChildren(sub);
+    }
+    final view = [
+      for (final k in picked)
+        blocks[k].isItem && cuts[k]! > 0
+            ? blocks[k]._copy(
+                lines: [
+                  '${blocks[k].indent.substring(cuts[k]!)}'
+                      '${blocks[k].marker}${blocks[k].text}',
+                ],
+              )
+            : blocks[k],
+    ];
+    return PlanView(DayBody._(const [], view, _nextId), picked);
   }
 
   /// 採用 [index] 的方案：只在那一行的 bullet 後面加上 `[x] `（原本有 `[ ]` 就改成 `[x]`）；

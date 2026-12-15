@@ -237,7 +237,7 @@ class _DayPage extends ConsumerWidget {
                 todos: todosCovering(collectTodos([note], schema), day.date!),
               ),
             if (plans != null)
-              actions.buildPlans(context, body, plans)
+              actions.buildPlans(context, body, plans, hourHeight: hourHeight)
             else if (content.isNotEmpty)
               actions.buildContent(context, content, hourHeight: hourHeight)
             else

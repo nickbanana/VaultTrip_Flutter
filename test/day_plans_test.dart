@@ -11,6 +11,7 @@ const _day = '''
 ''';
 
 void main() {
+  planViewTests();
   group('plansOf', () {
     test('解析方案、條件、子方案與共用項目', () {
       final body = DayBody.parse(_day);
@@ -113,6 +114,39 @@ void main() {
       const text = '\n- Plan A：一\n\n  - 內容\n\n- Plan B：二\n';
       final body = DayBody.parse(text);
       expect(body.adoptPlan(2).clearAdoption(2).toText(), text);
+    });
+  });
+}
+
+void planViewTests() {
+  group('planView', () {
+    const text =
+        '- 08:00 早餐\n- Plan A：一\n  - 13:00 入場\n    - 說明\n'
+        '- Plan B：二\n  - 14:00 博物館\n  - Plan B1：晴\n    - 15:00 梅林\n'
+        '- 住宿\n';
+    test('共用項目加方案內容，拿掉方案那一層縮排，origin 對回原位置', () {
+      final body = DayBody.parse(text);
+      final plans = body.plansOf()!.plans;
+      final view = body.planView(plans[0]);
+      expect(view.body.blocks.map((b) => b.lines.single), [
+        '- 08:00 早餐',
+        '- 住宿',
+        '- 13:00 入場',
+        '  - 說明',
+      ]);
+      expect(view.origin, [0, 8, 2, 3]);
+      expect(view.body.blocks[2].time, isNotNull);
+    });
+
+    test('選了子方案：方案的其他內容加子方案的內容，不列其他子方案', () {
+      final body = DayBody.parse(text);
+      final b = body.plansOf()!.plans[1];
+      final all = body.planView(b).body.blocks.map((x) => x.lines.single);
+      expect(all, contains('- Plan B1：晴'));
+      final sub = body.planView(b, sub: b.subPlans.single);
+      final lines = sub.body.blocks.map((x) => x.lines.single).toList();
+      expect(lines, ['- 08:00 早餐', '- 住宿', '- 14:00 博物館', '- 15:00 梅林']);
+      expect(sub.origin, [0, 8, 5, 7]);
     });
   });
 }

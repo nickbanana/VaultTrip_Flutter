@@ -101,15 +101,58 @@ class DayItemActions {
   );
 
   /// 有兩個以上方案的一天：方案切換與採用（不畫時間軸）
-  Widget buildPlans(BuildContext context, DayBody body, DayPlans plans) =>
-      DayPlansView(
-        body: body,
-        plans: plans,
-        dayKey: '${note.filePath}|$section|$index',
-        sourcePath: note.filePath,
-        onAdopt: (blockIndex, lines, adopt) =>
-            adoptPlan(context, blockIndex, lines, adopt),
-      );
+  Widget buildPlans(
+    BuildContext context,
+    DayBody body,
+    DayPlans plans, {
+    double hourHeight = defaultTimelineHourHeight,
+  }) => DayPlansView(
+    contentBuilder: (view) => _planContent(context, body, view, hourHeight),
+    body: body,
+    plans: plans,
+    dayKey: '${note.filePath}|$section|$index',
+    sourcePath: note.filePath,
+    onAdopt: (blockIndex, lines, adopt) =>
+        adoptPlan(context, blockIndex, lines, adopt),
+  );
+
+  /// 方案檢視的時間軸：回呼裡的 block index 與原文行換回檔案裡原本的（檢視拿掉了方案那一層縮排）
+  Widget _planContent(
+    BuildContext context,
+    DayBody original,
+    PlanView view,
+    double hourHeight,
+  ) {
+    int at(int i) => view.origin[i];
+    List<String> lines(int i) => original.blocks[at(i)].lines;
+    return DayContent(
+      content: view.body.toText(),
+      body: view.body,
+      sourcePath: note.filePath,
+      hourHeight: hourHeight,
+      onEditItem: (i, _) => editItem(context, at(i), lines(i)),
+      onAddTodo: (i, _) => addTodoFromItem(context, at(i), lines(i)),
+      onMoveItem: (i, _, start) => retimeItem(
+        context,
+        at(i),
+        lines(i),
+        (time) => movedRange(time, start),
+      ),
+      onResizeItem: (i, _, end) => retimeItem(
+        context,
+        at(i),
+        lines(i),
+        (time) => resizedRange(time, end),
+      ),
+      onAddItem: (start) => addItem(context, start),
+      onUseAlternative: (i, _, offset) => useAlternative(
+        context,
+        at(i),
+        unitMarkdownOf(original, at(i)),
+        offset,
+      ),
+    );
+  }
 
   /// 在最新的檔案內容裡找到這一天，連同它標題之後的內容；
   /// 找不到（檔案已被改過）時顯示說明並回傳 null

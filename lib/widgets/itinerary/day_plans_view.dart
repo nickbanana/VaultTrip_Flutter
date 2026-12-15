@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/providers/day_plan_selection_provider.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
+import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 
 /// 採用或取消採用某個方案時的回呼：方案標頭的 block index、當時的原文行，與要不要採用
@@ -20,6 +21,9 @@ class DayPlansView extends ConsumerWidget {
   final String? sourcePath;
   final AdoptPlanCallback? onAdopt;
 
+  /// 畫選到的方案（共用項目加方案內容）的內容；沒有就用唯讀的 [DayContent]
+  final Widget Function(PlanView view)? contentBuilder;
+
   const DayPlansView({
     super.key,
     required this.body,
@@ -27,7 +31,19 @@ class DayPlansView extends ConsumerWidget {
     required this.dayKey,
     required this.sourcePath,
     this.onAdopt,
+    this.contentBuilder,
   });
+
+  Widget _content(DayPlan plan, DayPlan? sub) {
+    final view = body.planView(plan, sub: sub);
+    if (view.body.blocks.isEmpty) return const SizedBox.shrink();
+    return contentBuilder?.call(view) ??
+        DayContent(
+          content: view.body.toText(),
+          body: view.body,
+          sourcePath: sourcePath,
+        );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -48,15 +64,6 @@ class DayPlansView extends ConsumerWidget {
       key: const Key('day-plans'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (plans.sharedIndexes.isNotEmpty) ...[
-          Text('共用', style: theme.textTheme.labelLarge),
-          for (final i in plans.sharedIndexes)
-            VaultMarkdownBlock(
-              data: body.unitContent(i),
-              sourcePath: sourcePath,
-            ),
-          const SizedBox(height: 8),
-        ],
         SegmentedButton<String>(
           key: const Key('plan-switch'),
           showSelectedIcon: false,
@@ -78,6 +85,7 @@ class DayPlansView extends ConsumerWidget {
         _PlanCard(
           body: body,
           plan: sub ?? selected,
+          content: _content(selected, sub),
           label: sub == null ? 'Plan ${selected.id}' : 'Plan ${sub.id}',
           cardKey: Key('plan-card-${(sub ?? selected).id}'),
           sourcePath: sourcePath,
@@ -149,6 +157,7 @@ class _PlanCard extends StatelessWidget {
   final String? sourcePath;
   final AdoptPlanCallback? onAdopt;
   final Widget? header;
+  final Widget content;
 
   const _PlanCard({
     required this.body,
@@ -158,12 +167,12 @@ class _PlanCard extends StatelessWidget {
     required this.sourcePath,
     required this.onAdopt,
     required this.header,
+    required this.content,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final content = body.planContent(plan);
     return Card(
       key: cardKey,
       margin: EdgeInsets.zero,
@@ -216,8 +225,7 @@ class _PlanCard extends StatelessWidget {
               ),
             if (plan.title.isNotEmpty)
               VaultMarkdownBlock(data: plan.title, sourcePath: sourcePath),
-            if (content.isNotEmpty)
-              VaultMarkdownBlock(data: content, sourcePath: sourcePath),
+            content,
           ],
         ),
       ),

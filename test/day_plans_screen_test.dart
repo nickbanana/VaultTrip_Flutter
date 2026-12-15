@@ -12,6 +12,7 @@ import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
+import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
 
 class _FakeSettings extends SettingsNotifier {
   final String vaultPath;
@@ -24,7 +25,7 @@ class _FakeSettings extends SettingsNotifier {
 
 const _trip =
     '# 行程\n\n## 📋 行程概要\n\n### 📆 2025/10/18（六）\n'
-    '- Plan A（有抽到票）：看活動\n  - 場次：13:00\n'
+    '- 08:00 早餐\n- Plan A（有抽到票）：看活動\n  - 場次：13:00\n  - 13:00-14:00 入場\n'
     '- Plan B（沒拿到票）：以池袋為基地\n'
     '  - Plan B1（天氣好）：小田原\n  - Plan B2（下雨）：博物館\n'
     '- 住宿 池袋飯店\n\n'
@@ -120,6 +121,22 @@ void main() {
     expect(find.text('下雨'), findsWidgets);
   });
 
+  testWidgets('有方案的天也畫時間軸：共用項目加選到的方案；切換後換內容', (tester) async {
+    await openDay(tester, 0);
+    expect(find.byKey(const Key('timeline-grid')), findsOneWidget);
+    expect(find.textContaining('入場'), findsWidgets);
+    expect(find.textContaining('早餐'), findsWidgets);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('plan-switch')),
+        matching: find.text('Plan B'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('入場'), findsNothing);
+    expect(find.textContaining('早餐'), findsWidgets);
+  });
+
   testWidgets('勾採用只改那一行，取消後檔案還原', (tester) async {
     await openDay(tester, 0);
     await tester.tap(find.byKey(const Key('plan-adopt-A')));
@@ -149,5 +166,53 @@ void main() {
     await openDay(tester, 1);
     expect(find.byKey(const Key('day-plans')), findsNothing);
     expect(find.byKey(const Key('timeline-grid')), findsWidgets);
+  });
+
+  group('縮小版（行程頁、月曆日卡、首頁共用的 DayContent）', () {
+    Future<void> pumpMini(WidgetTester tester, String content) async {
+      var opened = 0;
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            builder: legacyMaterialBridge,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: DayContent(
+                  content: content,
+                  sourcePath: null,
+                  onOpenDay: () => opened++,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      addTearDown(() => expect(opened, greaterThanOrEqualTo(0)));
+    }
+
+    testWidgets('沒有採用：標示「2 個方案」，只列共用項目', (tester) async {
+      await pumpMini(tester, '- Plan A：一\n  - 13:00 入場\n- Plan B：二\n- 住宿 池袋飯店');
+      expect(find.text('2 個方案'), findsOneWidget);
+      expect(find.textContaining('池袋飯店'), findsOneWidget);
+      expect(find.textContaining('入場'), findsNothing);
+    });
+
+    testWidgets('已採用：標示採用的方案，時間軸只畫共用加採用的方案', (tester) async {
+      await pumpMini(
+        tester,
+        '- 08:00 早餐\n- [x] Plan A（晴）：一\n  - 13:00 入場\n'
+        '- Plan B：二\n  - 14:00 博物館\n',
+      );
+      expect(find.text('Plan A 已採用（晴）'), findsOneWidget);
+      expect(find.textContaining('入場'), findsWidgets);
+      expect(find.textContaining('博物館'), findsNothing);
+      expect(find.byKey(const Key('timeline-grid')), findsOneWidget);
+    });
+
+    testWidgets('一般的天沒有方案標示', (tester) async {
+      await pumpMini(tester, '- 08:00 早餐\n- Plan A：只有一個');
+      expect(find.byKey(const Key('day-plans-badge')), findsNothing);
+    });
   });
 }

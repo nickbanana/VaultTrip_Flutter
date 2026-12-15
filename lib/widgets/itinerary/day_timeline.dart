@@ -63,9 +63,13 @@ class DayContent extends StatefulWidget {
   /// 時間軸每小時的高度
   final double hourHeight;
 
+  /// 直接指定要畫的內容（方案檢視用）；指定時不再檢查方案，[content] 是它的原文
+  final DayBody? body;
+
   const DayContent({
     super.key,
     required this.content,
+    this.body,
     required this.sourcePath,
     this.onEditItem,
     this.onAddTodo,
@@ -86,11 +90,13 @@ class _DayContentState extends State<DayContent> {
 
   @override
   Widget build(BuildContext context) {
-    final body = DayBody.parse(widget.content);
+    final body = widget.body ?? DayBody.parse(widget.content);
     final markdown = VaultMarkdownBlock(
       data: widget.content,
       sourcePath: widget.sourcePath,
     );
+    final plans = widget.body == null ? body.plansOf() : null;
+    if (plans != null) return _buildPlans(context, body, plans);
     if (timelineEventsOf(body).isEmpty) return markdown;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,6 +129,49 @@ class _DayContentState extends State<DayContent> {
           )
         else
           markdown,
+      ],
+    );
+  }
+}
+
+extension on _DayContentState {
+  /// 有方案的一天（縮小版）：標示方案數，或已採用的方案；已採用時畫共用項目加上
+  /// 該方案的內容，沒有採用就只列共用項目，點了開單日頁
+  Widget _buildPlans(BuildContext context, DayBody body, DayPlans plans) {
+    final adopted = plans.plans.where((p) => p.adopted).firstOrNull;
+    final label = adopted == null
+        ? '${plans.plans.length} 個方案'
+        : 'Plan ${adopted.id} 已採用'
+              '${adopted.condition == null ? '' : '（${adopted.condition}）'}';
+    final badge = Align(
+      alignment: Alignment.centerLeft,
+      child: ActionChip(
+        key: const Key('day-plans-badge'),
+        visualDensity: VisualDensity.compact,
+        avatar: Icon(adopted == null ? Icons.alt_route : Icons.check, size: 18),
+        label: Text(label),
+        onPressed: widget.onOpenDay,
+      ),
+    );
+    final PlanView? view = adopted == null ? null : body.planView(adopted);
+    final shared = [for (final i in plans.sharedIndexes) body.unitContent(i)];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        badge,
+        if (view != null)
+          DayContent(
+            content: view.body.toText(),
+            body: view.body,
+            sourcePath: widget.sourcePath,
+            onOpenDay: widget.onOpenDay,
+            hourHeight: widget.hourHeight,
+          )
+        else if (shared.isNotEmpty)
+          VaultMarkdownBlock(
+            data: shared.join('\n'),
+            sourcePath: widget.sourcePath,
+          ),
       ],
     );
   }
