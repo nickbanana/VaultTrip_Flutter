@@ -11,6 +11,7 @@ import 'package:vault_trip/views/itinerary/itinerary_list_screen.dart';
 import 'package:vault_trip/views/location/location_list_screen.dart';
 import 'package:vault_trip/views/settings/settings_screen.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
+import 'package:vault_trip/widgets/home_widget/widget_sync.dart';
 import 'package:vault_trip/widgets/reminders/reminder_sync.dart';
 import 'package:vault_trip/widgets/update/update_prompt.dart';
 
@@ -47,7 +48,10 @@ class MyApp extends ConsumerWidget {
       home: UpdateCheck(
         child: ReminderSync(
           navigatorKey: _navigatorKey,
-          child: const MainPage(),
+          child: WidgetSync(
+            navigatorKey: _navigatorKey,
+            child: const MainPage(),
+          ),
         ),
       ),
     );
