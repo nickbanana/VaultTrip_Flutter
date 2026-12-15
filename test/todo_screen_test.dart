@@ -298,9 +298,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('enable-todos-confirm')));
       await tester.pumpAndSettle();
-      await settle(tester);
-
       final schemaFile = File('${vault.path}/schema.yml');
+      // 寫檔與重新載入是真實 IO，CI 較慢時固定次數的等待不夠，等到按鈕消失為止
+      for (var i = 0; i < 300; i++) {
+        await settle(tester, 1);
+        if (find.byKey(const Key('enable-todos')).evaluate().isEmpty) break;
+      }
       expect(schemaFile.readAsStringSync(), contains('todos: true'));
       final backups = Directory(
         '${vault.path}/.vault_trip/backups',
