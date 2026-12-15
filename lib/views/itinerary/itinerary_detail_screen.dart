@@ -20,6 +20,7 @@ import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart' show DayContent;
+import 'package:vault_trip/providers/pending_todo_provider.dart';
 import 'package:vault_trip/views/itinerary/todo_actions.dart';
 import 'package:vault_trip/widgets/itinerary/todo_section.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
@@ -160,7 +161,14 @@ class ItineraryDetailScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TodoSectionView(
-            todos: todosOfSection(body),
+            todos: [
+              for (final t in todosOfSection(body))
+                withPendingDone(
+                  ref.watch(pendingTodoDoneProvider),
+                  current.filePath,
+                  t,
+                ),
+            ],
             onToggle: (todo, done) => actions.toggle(context, todo, done),
             onEdit: (todo) => actions.edit(context, todo),
             onAdd: () => actions.add(context),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/providers/pending_todo_provider.dart';
 import 'package:vault_trip/providers/reminder_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
@@ -67,10 +68,19 @@ class TodoActions {
   }
 
   /// 勾選或取消勾選
-  Future<void> toggle(BuildContext context, Todo todo, bool done) => _write(
-    ScaffoldMessenger.of(context),
-    onTodo(todo.index, todo.line, (b, i) => setTodoDone(b, i, done)),
-  );
+  /// 寫入與重新載入完成前，畫面先照勾選的結果顯示（失敗就回到原狀）
+  Future<void> toggle(BuildContext context, Todo todo, bool done) async {
+    final pending = ref.read(pendingTodoDoneProvider.notifier);
+    pending.set(note.filePath, todo.index, done);
+    try {
+      await _write(
+        ScaffoldMessenger.of(context),
+        onTodo(todo.index, todo.line, (b, i) => setTodoDone(b, i, done)),
+      );
+    } finally {
+      pending.clear(note.filePath, todo.index);
+    }
+  }
 
   /// 開編輯面板；完成才寫入，取消就什麼都不改
   Future<void> edit(BuildContext context, Todo todo) async {

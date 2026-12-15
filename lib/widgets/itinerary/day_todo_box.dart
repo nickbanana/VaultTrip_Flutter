@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/providers/pending_todo_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/views/itinerary/todo_actions.dart';
@@ -18,15 +19,20 @@ class DayTodoBox extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (todos.isEmpty) return const SizedBox.shrink();
     final schema = ref.watch(activeSchemaProvider);
+    final pending = ref.watch(pendingTodoDoneProvider);
     final theme = Theme.of(context);
     final today = DateTime.now();
+    final shown = [
+      for (final t in todos)
+        NoteTodo(t.note, withPendingDone(pending, t.note.filePath, t.todo)),
+    ];
     final ordered = [
       ...sortTodoEntries(
-        todos.where((t) => !t.todo.done).toList(),
+        shown.where((t) => !t.todo.done).toList(),
         (t) => t.todo,
         today,
       ),
-      ...todos.where((t) => t.todo.done),
+      ...shown.where((t) => t.todo.done),
     ];
     return Container(
       key: const Key('day-todo-box'),
