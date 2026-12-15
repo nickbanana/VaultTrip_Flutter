@@ -252,6 +252,11 @@ void main() {
 
   testWidgets('改名的名稱重複：不能儲存', (tester) async {
     await open(tester, schema: builtIn);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('schema-itinerary-section-2')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.byKey(const Key('schema-itinerary-section-2')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('name-input')), '🛏️ 住宿');

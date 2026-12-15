@@ -53,6 +53,45 @@ enum ItemRole {
 /// 單日項目標題裡年、月、日三個欄位的 key
 typedef DayDateKeys = ({String year, String month, String day});
 
+/// 單日項目裡「花費」的設定（`expenses`）：認哪個關鍵字、金額單位，以及換算成另一種貨幣的固定匯率。
+///
+/// 整個區塊可省略，省略就用 [defaults]。
+@immutable
+class ExpenseSchema {
+  /// 花費行的開頭，例如 `花費：1,380 午餐` 的「花費」
+  final String keyword;
+
+  /// 金額的單位（顯示用），例如「円」
+  final String unit;
+
+  /// 換算後的貨幣名稱，例如「台幣」
+  final String rateUnit;
+
+  /// 1 [unit] 等於多少 [rateUnit]；null 表示不換算
+  final double? rate;
+
+  const ExpenseSchema({
+    this.keyword = '花費',
+    this.unit = '円',
+    this.rateUnit = '台幣',
+    this.rate = defaultRate,
+  });
+
+  static const double defaultRate = 0.21;
+  static const ExpenseSchema defaults = ExpenseSchema();
+
+  @override
+  bool operator ==(Object other) =>
+      other is ExpenseSchema &&
+      other.keyword == keyword &&
+      other.unit == unit &&
+      other.rateUnit == rateUnit &&
+      other.rate == rate;
+
+  @override
+  int get hashCode => Object.hash(keyword, unit, rateUnit, rate);
+}
+
 /// 單日項目裡「項目行首時間」的寫入格式（`entry_time`）。
 ///
 /// 只管新寫入時用的格式；解析寬鬆，改既有行時沿用該行自己的寫法，都不依賴它。
@@ -115,6 +154,9 @@ class ItemSchema {
   /// 單日項目：項目行首時間的寫入格式
   final EntryTimeSchema entryTime;
 
+  /// 單日項目：花費的設定
+  final ExpenseSchema expenses;
+
   const ItemSchema({
     required this.header,
     required this.headerKeys,
@@ -123,6 +165,7 @@ class ItemSchema {
     this.dateKeys,
     this.weekdayKey,
     this.entryTime = EntryTimeSchema.defaults,
+    this.expenses = ExpenseSchema.defaults,
   });
 }
 

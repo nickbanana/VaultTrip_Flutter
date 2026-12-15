@@ -5,6 +5,7 @@ import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
+import 'package:vault_trip/services/itinerary/expenses.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
@@ -13,6 +14,7 @@ import 'package:vault_trip/services/schema/item_draft.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
 import 'package:vault_trip/widgets/itinerary/details_input.dart';
+import 'package:vault_trip/widgets/itinerary/expense_dialog.dart';
 import 'package:vault_trip/widgets/itinerary/place_picker_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/time_sheet.dart';
 
@@ -150,6 +152,22 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
     final link = await showPlacePicker(context);
     if (!mounted || link == null) return;
     _detailsCtl.value = insertAtSelection(_detailsCtl.value, link);
+  }
+
+  /// 記一筆花費：問金額與品項，加在說明最後一行（`花費：金額 品項`）
+  Future<void> _addExpense() async {
+    final expenses =
+        ref.read(activeSchemaProvider)?.dayItem.expenses ??
+        ExpenseSchema.defaults;
+    final entered = await showExpenseDialog(context, expenses);
+    if (!mounted || entered == null) return;
+    final line = expenseLineText(expenses, entered.amount, entered.label);
+    final current = _detailsCtl.text.trimRight();
+    final text = current.isEmpty ? line : '$current\n$line';
+    _detailsCtl.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
   }
 
   Future<void> _write(String body) async {
@@ -372,7 +390,7 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
               ),
             ),
             const SizedBox(height: 4),
-            Row(
+            Wrap(
               children: [
                 TextButton.icon(
                   key: const Key('item-edit-indent'),
@@ -391,6 +409,12 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
                   onPressed: _insertPlaceInDetails,
                   icon: const Icon(Icons.place_outlined),
                   label: const Text('引用景點'),
+                ),
+                TextButton.icon(
+                  key: const Key('item-edit-add-expense'),
+                  onPressed: _addExpense,
+                  icon: const Icon(Icons.payments_outlined),
+                  label: const Text('記一筆花費'),
                 ),
               ],
             ),

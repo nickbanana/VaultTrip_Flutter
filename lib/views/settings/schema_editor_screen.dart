@@ -84,6 +84,29 @@ class SchemaEditorScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _editRate(
+    BuildContext context,
+    WidgetRef ref,
+    VaultSchema schema,
+  ) async {
+    final current = schema.dayItem.expenses.rate;
+    final value = await showDialog<double>(
+      context: context,
+      builder: (_) => _RateDialog(
+        unit: schema.dayItem.expenses.unit,
+        rateUnit: schema.dayItem.expenses.rateUnit,
+        initial: current,
+      ),
+    );
+    if (value == null || value == current || !context.mounted) return;
+    await _save(
+      context,
+      ref,
+      () => ref.read(schemaActionsProvider).setExpenseRate(value),
+      before: schema,
+    );
+  }
+
   Future<void> _renameSection(
     BuildContext context,
     WidgetRef ref,
@@ -213,6 +236,19 @@ class SchemaEditorScreen extends ConsumerWidget {
                 trailing: const Icon(Icons.cleaning_services_outlined),
                 onTap: () => TimeTidyActions(ref).run(context),
               ),
+              ListTile(
+                key: const Key('schema-expense-rate'),
+                title: const Text('花費的匯率'),
+                subtitle: Text(
+                  schema.dayItem.expenses.rate == null
+                      ? '沒有設定匯率，不換算'
+                      : '1 ${schema.dayItem.expenses.unit} ≈ '
+                            '${schema.dayItem.expenses.rate} '
+                            '${schema.dayItem.expenses.rateUnit}（固定匯率，只求大概）',
+                ),
+                trailing: const Icon(Icons.edit_outlined),
+                onTap: () => _editRate(context, ref, schema),
+              ),
               const SizedBox(height: 8),
               _heading(context, '行程筆記的區塊'),
               ..._sections(
@@ -292,6 +328,70 @@ class SchemaEditorScreen extends ConsumerWidget {
     FieldType.number => '數字',
     FieldType.checkbox => '核取方塊',
   };
+}
+
+class _RateDialog extends StatefulWidget {
+  final String unit;
+  final String rateUnit;
+  final double? initial;
+  const _RateDialog({
+    required this.unit,
+    required this.rateUnit,
+    required this.initial,
+  });
+
+  @override
+  State<_RateDialog> createState() => _RateDialogState();
+}
+
+class _RateDialogState extends State<_RateDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial?.toString() ?? '',
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  double? get _value {
+    final v = double.tryParse(_controller.text.trim());
+    return v != null && v.isFinite && v > 0 ? v : null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('花費的匯率'),
+      content: TextField(
+        key: const Key('expense-rate-input'),
+        controller: _controller,
+        autofocus: true,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(
+          labelText: '1 ${widget.unit} = 幾 ${widget.rateUnit}',
+          errorText: _controller.text.trim().isNotEmpty && _value == null
+              ? '請輸入大於 0 的數字'
+              : null,
+        ),
+        onChanged: (_) => setState(() {}),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        TextButton(
+          key: const Key('expense-rate-confirm'),
+          onPressed: _value == null
+              ? null
+              : () => Navigator.pop(context, _value),
+          child: const Text('儲存'),
+        ),
+      ],
+    );
+  }
 }
 
 class _SeparatorDialog extends StatefulWidget {

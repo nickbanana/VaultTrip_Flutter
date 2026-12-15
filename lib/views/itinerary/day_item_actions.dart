@@ -6,6 +6,7 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
+import 'package:vault_trip/services/itinerary/expenses.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/item_draft.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
@@ -19,6 +20,7 @@ import 'package:vault_trip/views/itinerary/edit_day_screen.dart'
 import 'package:vault_trip/views/itinerary/edit_item_screen.dart';
 import 'package:vault_trip/views/itinerary/todo_actions.dart';
 import 'package:vault_trip/widgets/itinerary/day_plans_view.dart';
+import 'package:vault_trip/widgets/itinerary/expense_dialog.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
 
 /// 重新載入解析結果；寫入已經成功，失敗只記錄（行程頁可以下拉重整）
@@ -382,6 +384,34 @@ class DayItemActions {
       final loaded = await _loadDay(messenger);
       if (loaded == null || !context.mounted) return;
       await _openEditor(context, loaded, newItemStartMinutes: startMinutes);
+    } catch (e) {
+      showDayEditError(messenger, e, '儲存失敗');
+    }
+  }
+
+  /// 記一筆當天的花費：問金額與品項，加在這一天最後一個最上層項目後面
+  /// （`花費：金額 品項`，沒有時間）
+  Future<void> addExpense(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final expenses = schema.dayItem.expenses;
+    final entered = await showExpenseDialog(context, expenses);
+    if (entered == null) return;
+    try {
+      final loaded = await _loadDay(messenger);
+      if (loaded == null) return;
+      final body = loaded.body;
+      final edited = body.insertItemAfter(
+        body.lastUnitStart,
+        expenseLineText(expenses, entered.amount, entered.label),
+      );
+      await editDayBody(
+        storage: loaded.storage,
+        path: note.filePath,
+        schema: schema,
+        ref: loaded.day,
+        body: edited.toText(),
+      );
+      await reloadParsedNotes(ref);
     } catch (e) {
       showDayEditError(messenger, e, '儲存失敗');
     }

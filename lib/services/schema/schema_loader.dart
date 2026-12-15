@@ -206,6 +206,50 @@ class SchemaLoader {
       dateKeys: day.date,
       weekdayKey: day.weekday,
       entryTime: _entryTime(map['entry_time'], '$path.entry_time'),
+      expenses: _expenses(map['expenses'], '$path.expenses'),
+    );
+  }
+
+  /// 花費的設定；整個區塊沒寫就是預設。`rate_to.rate` 必須是大於 0 的數字
+  ExpenseSchema _expenses(Object? raw, String path) {
+    if (raw == null) return ExpenseSchema.defaults;
+    final map = _map(raw, path);
+    final keyword = map['keyword'] == null
+        ? ExpenseSchema.defaults.keyword
+        : _singleLine(map['keyword'], '$path.keyword');
+    if (RegExp(r'[:：\s]').hasMatch(keyword)) {
+      throw FormatException('$path.keyword：不可以包含空白或冒號');
+    }
+    final unit = map['unit'] == null
+        ? ExpenseSchema.defaults.unit
+        : _singleLine(map['unit'], '$path.unit');
+    var rateUnit = ExpenseSchema.defaults.rateUnit;
+    // 寫了 expenses 區塊卻沒有 rate_to：不換算（整個區塊省略才用預設匯率）
+    double? rate;
+    if (map.containsKey('rate_to')) {
+      final rateTo = map['rate_to'];
+      if (rateTo == null) {
+        rate = null;
+      } else {
+        final rateMap = _map(rateTo, '$path.rate_to');
+        if (rateMap['unit'] != null) {
+          rateUnit = _singleLine(rateMap['unit'], '$path.rate_to.unit');
+        }
+        final value = rateMap['rate'];
+        if (value == null) {
+          rate = null;
+        } else if (value is num && value > 0) {
+          rate = value.toDouble();
+        } else {
+          throw FormatException('$path.rate_to.rate：必須是大於 0 的數字');
+        }
+      }
+    }
+    return ExpenseSchema(
+      keyword: keyword,
+      unit: unit,
+      rateUnit: rateUnit,
+      rate: rate,
     );
   }
 

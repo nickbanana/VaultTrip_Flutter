@@ -5,6 +5,7 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
+import 'package:vault_trip/services/itinerary/expenses.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/services/reminders/reminder_plan.dart';
@@ -134,7 +135,7 @@ void main() {
       final dinnerDraft = draftFromItem(day1, dinner);
       expect(dinnerDraft.title, '晚餐');
       expect(dinnerDraft.place, '景點-東京#阿美橫町');
-      expect(dinnerDraft.details, '河童橋道具街附近的拉麵');
+      expect(dinnerDraft.details, '河童橋道具街附近的拉麵\n花費：1,380 拉麵');
       // 淺草寺底下的說明有第二層
       final temple = day1.blocks.indexWhere(
         (b) => b.wholeWikilink?.endsWith('淺草寺') ?? false,
@@ -145,6 +146,9 @@ void main() {
         '雷門拍照',
         '仲見世通買人形燒',
         '  人形燒要排隊（第二層說明）',
+        '花費：500 御守',
+        '花費：300 抽籤',
+        '花費：400 人形燒',
       ]);
       // 沒有修改就存回去：原文逐字不變
       expect(
@@ -420,6 +424,22 @@ void main() {
     );
     expect(frames.first.title, '飯店早餐');
     expect(frames.first.header, endsWith('進行中'));
+  });
+
+  test('旅途記帳：項目底下多筆花費、最上層的當天雜支、整趟合計；3/14 沒有花費', () {
+    final days = tripExpenses([itinerary], schema);
+    expect(days.map((d) => d.date?.day), [12, 13, 15]);
+    final first = days.first.expenses;
+    expect(first.groups.map((g) => g.title), ['淺草寺', '晚餐']);
+    expect(first.groups.first.entries.map((e) => e.label), ['御守', '抽籤', '人形燒']);
+    expect(first.total, 2580);
+    expect(days[1].expenses.total, 1800 + 3800);
+    expect(days[2].expenses.groups.single.title, isNull);
+    expect(days[2].expenses.total, 3200);
+    final expenses = schema.dayItem.expenses;
+    expect(expenses.unit, '円');
+    expect(expenses.rate, 0.21);
+    expect(formatConverted(expenses, first.total), '約 542 台幣');
   });
 
   test('全域搜尋：範例的行程、景點、待辦、一般筆記都搜得到', () {

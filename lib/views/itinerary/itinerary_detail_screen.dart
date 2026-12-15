@@ -11,7 +11,9 @@ import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/day_structure.dart';
 import 'package:vault_trip/services/schema/schema_text_patcher.dart';
+import 'package:vault_trip/services/itinerary/expenses.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
+import 'package:vault_trip/widgets/itinerary/trip_expense_card.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
 import 'package:vault_trip/widgets/itinerary/day_todo_box.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
@@ -48,12 +50,30 @@ class ItineraryDetailScreen extends ConsumerWidget {
         todoHeading == null &&
         schemaStatus?.origin == SchemaOrigin.folder;
 
+    // 整趟旅途（所有行程筆記）的花費；沒有花費就不佔位置
+    final tripDays = schema == null
+        ? const <TripDayExpenses>[]
+        : tripExpenses([
+            for (final n
+                in ref.watch(parsedNotesProvider).value?.notes ?? const [])
+              if (n is ItineraryNote)
+                if (n.filePath == current.filePath) current else n,
+          ], schema);
+    final lead = tripDays.isEmpty ? 0 : 1;
+
     return Scaffold(
       appBar: AppBar(title: Text(current.title)),
       body: ListView.builder(
         padding: const EdgeInsets.all(8.0),
-        itemCount: topLevelKeys.length + (canEnableTodos ? 1 : 0),
-        itemBuilder: (context, index) {
+        itemCount: topLevelKeys.length + (canEnableTodos ? 1 : 0) + lead,
+        itemBuilder: (context, listIndex) {
+          if (lead == 1 && listIndex == 0) {
+            return TripExpenseCard(
+              days: tripDays,
+              schema: schema!.dayItem.expenses,
+            );
+          }
+          final index = listIndex - lead;
           if (index == topLevelKeys.length) {
             return _buildEnableTodos(context, ref);
           }
