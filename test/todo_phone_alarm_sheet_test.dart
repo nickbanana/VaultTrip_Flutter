@@ -71,7 +71,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(gotAt, at);
     expect(gotLabel, '早班車');
+    // 結果顯示在面板內（SnackBar 會被 bottom sheet 蓋住）
+    expect(find.byKey(const Key('todo-reminder-alarm-result')), findsOneWidget);
     expect(find.text('已送出'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
   });
 
   testWidgets('超過 24 小時：按鈕停用並說明', (tester) async {

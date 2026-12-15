@@ -106,6 +106,9 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
   late DateTime? _reminder = widget.reminder;
   late String? _reminderZone = widget.reminderZone;
 
+  /// 「加到手機鬧鐘」的結果；顯示在按鈕旁（SnackBar 會被 bottom sheet 蓋住）
+  String? _alarmMessage;
+
   @override
   void dispose() {
     _text.dispose();
@@ -131,15 +134,16 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
           : const TimeOfDay(hour: defaultReminderHour, minute: 0),
     );
     if (time == null || !mounted) return;
-    setState(
-      () => _reminder = DateTime(
+    setState(() {
+      _alarmMessage = null;
+      _reminder = DateTime(
         day.year,
         day.month,
         day.day,
         time.hour,
         time.minute,
-      ),
-    );
+      );
+    });
   }
 
   Widget _reminderRow() {
@@ -187,15 +191,13 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
             label: const Text('加到手機鬧鐘'),
             onPressed: inRange
                 ? () async {
-                    final messenger = ScaffoldMessenger.of(context);
                     final message = await widget.onPhoneAlarm!(
                       value,
                       _reminderZone,
                       _text.text.trim(),
                     );
-                    messenger
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(SnackBar(content: Text(message)));
+                    // 不用 SnackBar：它會被這個 bottom sheet 蓋住，看不到
+                    if (mounted) setState(() => _alarmMessage = message);
                   }
                 : null,
           ),
@@ -204,6 +206,13 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
               child: Text(
                 '鬧鐘只能設 24 小時內的時間',
                 key: Key('todo-reminder-alarm-hint'),
+              ),
+            )
+          else if (_alarmMessage != null)
+            Expanded(
+              child: Text(
+                _alarmMessage!,
+                key: const Key('todo-reminder-alarm-result'),
               ),
             ),
         ],
