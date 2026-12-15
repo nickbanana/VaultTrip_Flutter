@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/next_item_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- 圖片由 Dart 畫好（含圓角與底色） -->
+    <ImageView
+        android:id="@+id/next_item_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:contentDescription="@string/next_item_widget_description" />
+
+    <!-- Dart 還沒畫過時（剛放上桌面、app 還沒開過）的提示 -->
+    <TextView
+        android:id="@+id/next_item_hint"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#FFFFFBFE"
+        android:gravity="center"
+        android:padding="16dp"
+        android:text="@string/next_item_widget_hint"
+        android:textColor="#FF1C1B1F"
+        android:textSize="15sp" />
+</FrameLayout>

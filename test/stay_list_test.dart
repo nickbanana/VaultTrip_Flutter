@@ -60,4 +60,35 @@ void main() {
       expect(linesMentioning(body, DateTime(2027, 3, 13)), isNull);
     });
   });
+
+  group('rangeCovers', () {
+    test('區間涵蓋中間日期與頭尾', () {
+      const t = '3/12–3/15：示範飯店';
+      for (final d in [12, 13, 15]) {
+        expect(rangeCovers(t, DateTime(2027, 3, d)), isTrue, reason: '$d');
+      }
+      expect(rangeCovers(t, DateTime(2027, 3, 11)), isFalse);
+      expect(rangeCovers(t, DateTime(2027, 3, 16)), isFalse);
+    });
+
+    test('各種寫法：結束省略月、完整日期、跨年、不是日期的數字', () {
+      expect(rangeCovers('3/12~15 Suica', DateTime(2027, 3, 14)), isTrue);
+      expect(
+        rangeCovers('2027-03-12 至 2027-03-15', DateTime(2027, 3, 13)),
+        isTrue,
+      );
+      expect(rangeCovers('12/30–1/2', DateTime(2027, 1, 1)), isTrue);
+      expect(rangeCovers('12/30–1/2', DateTime(2026, 12, 31)), isTrue);
+      expect(rangeCovers('12/30–1/2', DateTime(2027, 1, 3)), isFalse);
+      expect(rangeCovers('09:00-10:30 早餐', DateTime(2027, 9, 10)), isFalse);
+      expect(rangeCovers('2/30–3/2', DateTime(2027, 3, 1)), isFalse);
+    });
+
+    test('linesMentioning 也認得區間', () {
+      expect(
+        linesMentioning('- 3/12–3/15：卡\n- 別的', DateTime(2027, 3, 13)),
+        '- 3/12–3/15：卡',
+      );
+    });
+  });
 }

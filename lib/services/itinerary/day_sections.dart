@@ -34,6 +34,41 @@ RegExp dateMention(DateTime date) {
   return RegExp('(?<![0-9])(?:${forms.map(RegExp.escape).join('|')})(?![0-9])');
 }
 
+/// 日期區間：`3/12–3/15`、`3/12~15`、`2027-03-12 至 2027-03-15`、`12/30–1/2`。
+/// 分隔可用 `-`、`–`、`—`、`~`、`～`、`至`、`到`；結束可省略月（同月）。
+final RegExp _range = RegExp(
+  r'(?<![0-9])(?:(\d{4})[-/])?(\d{1,2})[/-](\d{1,2})'
+  r'[ \t]*[-–—~～至到][ \t]*'
+  r'(?:(?:(\d{4})[-/])?(\d{1,2})[/-])?(\d{1,2})(?![0-9/])',
+);
+
+/// [text] 裡有沒有哪個日期區間涵蓋 [date]（含頭尾）。沒寫年就用 [date] 的年；
+/// 結束比開始早（`12/30–1/2`）當作跨年。
+bool rangeCovers(String text, DateTime date) {
+  final day = DateTime(date.year, date.month, date.day);
+  for (final m in _range.allMatches(text)) {
+    final sm = int.parse(m.group(2)!);
+    final sd = int.parse(m.group(3)!);
+    final em = m.group(5) == null ? sm : int.parse(m.group(5)!);
+    final ed = int.parse(m.group(6)!);
+    final startYears = m.group(1) != null
+        ? [int.parse(m.group(1)!)]
+        : [date.year, date.year - 1];
+    for (final sy in startYears) {
+      final start = DateTime(sy, sm, sd);
+      if (start.month != sm || start.day != sd) continue;
+      var ey = m.group(4) != null ? int.parse(m.group(4)!) : sy;
+      var end = DateTime(ey, em, ed);
+      if (end.month != em || end.day != ed) continue;
+      if (m.group(4) == null && end.isBefore(start)) {
+        end = DateTime(ey + 1, em, ed);
+      }
+      if (!day.isBefore(start) && !day.isAfter(end)) return true;
+    }
+  }
+  return false;
+}
+
 /// 區塊 [body] 裡寫到 [date] 的最上層項目（連同子項目）；沒有回 null
 String? linesMentioning(String body, DateTime date) {
   final day = DayBody.parse(body);
@@ -44,7 +79,8 @@ String? linesMentioning(String body, DateTime date) {
     if (!block.isItem || day.depthOf(i) != 0) continue;
     final end = day.unitEnd(i);
     final unit = [for (var j = i; j < end; j++) ...day.blocks[j].lines];
-    if (mention.hasMatch(unit.join('\n'))) picked.addAll(unit);
+    final text = unit.join('\n');
+    if (mention.hasMatch(text) || rangeCovers(text, date)) picked.addAll(unit);
   }
   return picked.isEmpty ? null : picked.join('\n');
 }
