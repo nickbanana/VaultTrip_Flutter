@@ -2,7 +2,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/services/itinerary/day_sections.dart';
+import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
+import 'package:vault_trip/services/reminders/reminder_plan.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_timeline.dart';
 import 'package:vault_trip/services/schema/item_draft.dart';
@@ -305,6 +308,51 @@ void main() {
           reason: name,
         );
       }
+    });
+  });
+
+  group('住宿與當天的其他區塊', () {
+    final stays = collectStays([itinerary], schema);
+
+    test('住宿區塊：入住退房、地址、訂房代碼、取消期限都解析得到', () {
+      expect(stays, hasLength(1));
+      final s = stays.single.stay;
+      expect(s.name, '示範飯店（含早餐，已預約）');
+      expect(s.checkIn, DateTime(2027, 3, 12, 15));
+      expect(s.checkOut, DateTime(2027, 3, 15, 11));
+      expect(s.address, contains('東京都台東區'));
+      expect(s.confirmation, 'DEMO-12345');
+      expect(s.cancelBy, DateTime(2027, 3, 10, 23, 59));
+      expect(s.cancelZone, 'Asia/Tokyo');
+      expect(s.notes, hasLength(1));
+    });
+
+    test('今晚住宿：3/12–3/14 三晚有，3/15 退房那天沒有', () {
+      for (final d in [12, 13, 14]) {
+        expect(staysOnNight(stays, DateTime(2027, 3, d)), hasLength(1));
+      }
+      expect(staysOnNight(stays, DateTime(2027, 3, 15)), isEmpty);
+    });
+
+    test('取消期限提醒：期限前 24 小時（JST），過了就不排', () {
+      final plan = planReminders(const [], DateTime(2027, 3, 1), stays: stays);
+      expect(plan, hasLength(1));
+      expect(plan.single.at, DateTime(2027, 3, 9, 23, 59));
+      expect(plan.single.zone, 'Asia/Tokyo');
+      expect(plan.single.title, contains('示範飯店'));
+      expect(
+        planReminders(const [], DateTime(2027, 3, 11), stays: stays),
+        isEmpty,
+      );
+    });
+
+    test('其他區塊：3/12 的交通與航班有寫到，3/13 沒有', () {
+      final day12 = daySections(itinerary, schema, DateTime(2027, 3, 12));
+      final transport = day12.firstWhere((s) => s.heading.contains('交通'));
+      expect(transport.matched, contains('成田機場 → 京成電鐵'));
+      expect(transport.matched, isNot(contains('3/14')));
+      final day13 = daySections(itinerary, schema, DateTime(2027, 3, 13));
+      expect(day13.every((s) => s.matched == null), isTrue);
     });
   });
 

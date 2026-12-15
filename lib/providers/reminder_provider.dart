@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/services/reminders/local_notification_backend.dart';
 import 'package:vault_trip/services/reminders/reminder_backend.dart';
@@ -90,8 +91,15 @@ class ReminderController {
     await _rescheduleIfModeChanged(backend);
     final parsed = await ref.read(parsedNotesProvider.future);
     final schema = (await ref.read(schemaStatusProvider.future)).schema;
-    final todos = collectTodos(parsed.notes.whereType<ItineraryNote>(), schema);
-    await reconcileReminders(backend, planReminders(todos, DateTime.now()));
+    final notes = parsed.notes.whereType<ItineraryNote>().toList();
+    await reconcileReminders(
+      backend,
+      planReminders(
+        collectTodos(notes, schema),
+        DateTime.now(),
+        stays: collectStays(notes, schema),
+      ),
+    );
   }
 
   /// 精確／不精確模式和上次排程時不同：已排的提醒全部取消，接著由對帳用新模式重排

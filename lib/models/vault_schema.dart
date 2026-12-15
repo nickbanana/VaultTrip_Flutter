@@ -139,10 +139,15 @@ class SectionSchema {
   /// 與 [hasItems] 互斥；一種筆記最多一個。
   final bool todos;
 
+  /// 是否是住宿區塊（`stays: true`）：最上層項目是住宿，底下縮排 `入住：`、`取消期限：` 等欄位。
+  /// 與 [hasItems]、[todos] 互斥；一種筆記最多一個。
+  final bool stays;
+
   const SectionSchema({
     required this.heading,
     required this.hasItems,
     this.todos = false,
+    this.stays = false,
   });
 }
 
@@ -156,6 +161,17 @@ class NoteSchema {
   /// 待辦區塊的標題；這種筆記沒有待辦區塊為 null
   String? get todoHeading =>
       sections.where((s) => s.todos).map((s) => s.heading).firstOrNull;
+
+  /// 住宿區塊的標題：有 `stays: true` 的區塊；舊的 `schema.yml` 沒寫時，
+  /// 退回標題含「住宿」的自由文字區塊。沒有就是 null。
+  String? get stayHeading {
+    final flagged = sections.where((s) => s.stays).map((s) => s.heading);
+    if (flagged.isNotEmpty) return flagged.first;
+    return sections
+        .where((s) => !s.hasItems && !s.todos && s.heading.contains('住宿'))
+        .map((s) => s.heading)
+        .firstOrNull;
+  }
 }
 
 /// 旅途資料夾的完整 schema（對應 `schema.yml`）

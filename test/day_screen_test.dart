@@ -29,7 +29,12 @@ const _trip =
     '- 09:00-10:00 早餐\n- 11:00 午餐\n\n'
     '### 📆 2025/10/19（日）\n- 14:00-15:00 咖啡\n\n'
     '### 📆 2025/10/20（一）\n\n'
-    '## ✅ 待辦事項\n\n- [ ] 訂晚餐 📅 2025-10-18\n\n## 📎 備註\n\n手寫\n';
+    '## ✅ 待辦事項\n\n- [ ] 訂晚餐 📅 2025-10-18\n\n'
+    '## 🚇 交通安排\n\n- 10/18：機場 → 市區\n- 10/19：市區 → 機場\n\n'
+    '## 🛏️ 住宿\n\n- 示範旅店\n  - 入住：2025-10-18 15:00\n'
+    '  - 退房：2025-10-19 11:00\n  - 地址：台北市 1 號\n'
+    '  - 訂房代碼：XYZ789\n  - 取消期限：2025-10-10 18:00\n\n'
+    '## 📎 備註\n\n手寫\n';
 
 void main() {
   final schemaSource = File(
@@ -139,6 +144,26 @@ void main() {
       tester.element(find.byType(DayScreen)),
     );
     expect(container.read(timelineZoomProvider), 0);
+  });
+
+  testWidgets('今晚住宿卡片與當天的其他區塊', (tester) async {
+    await openDay(tester, 0);
+    expect(find.byKey(const Key('day-stay-box')), findsOneWidget);
+    String text(String key) =>
+        tester.widget<SelectableText>(find.byKey(Key(key))).data!;
+    expect(find.text('示範旅店'), findsOneWidget);
+    expect(text('day-stay-times-0'), '入住 10/18 15:00　退房 10/19 11:00');
+    expect(text('day-stay-address-0'), '台北市 1 號');
+    expect(text('day-stay-code-0'), '訂房代碼 XYZ789');
+    expect(text('day-stay-cancel-0'), '取消期限 10/10 18:00（已過）');
+    // 交通有寫到 10/18：只顯示那一項；其餘區塊收在「其他資訊」
+    expect(find.textContaining('機場 → 市區'), findsOneWidget);
+    expect(find.textContaining('市區 → 機場'), findsNothing);
+    expect(find.byKey(const Key('day-sections-other')), findsOneWidget);
+    // 10/19 退房：沒有今晚住宿
+    await tester.tap(find.byKey(const Key('day-next')));
+    await settle(tester);
+    expect(find.byKey(const Key('day-stay-box')), findsNothing);
   });
 
   testWidgets('標題與涵蓋當天的待辦；前一天、後一天', (tester) async {

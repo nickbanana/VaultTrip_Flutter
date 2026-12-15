@@ -1,0 +1,142 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/itinerary/note_stays.dart';
+import 'package:vault_trip/services/schema/reminder_zones.dart';
+import 'package:vault_trip/services/schema/stay_list.dart';
+
+/// 單日頁上方的「今晚住宿」卡片：名稱、入住退房、地址、訂房代碼、取消期限。
+/// 沒有住宿就不佔空間；地址與訂房代碼可以選取複製。
+class DayStayBox extends StatelessWidget {
+  final List<NoteStay> stays;
+
+  /// 現在的時間，用來判斷取消期限過了沒（測試可指定）
+  final DateTime? now;
+
+  const DayStayBox({super.key, required this.stays, this.now});
+
+  static String _two(int n) => n.toString().padLeft(2, '0');
+
+  static String _when(DateTime at, bool hasTime, {String? zone}) {
+    final date = '${at.month}/${at.day}';
+    if (!hasTime) return date;
+    final label = reminderZoneLabel(zone);
+    return '$date ${_two(at.hour)}:${_two(at.minute)}${label == null ? '' : ' $label'}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (stays.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final current = now ?? DateTime.now();
+    return Container(
+      key: const Key('day-stay-box'),
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.tertiaryContainer.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '今晚住宿',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          for (final (i, s) in stays.indexed) ...[
+            if (i > 0) const Divider(height: 16),
+            _StayRow(stay: s.stay, now: current, index: i),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _StayRow extends StatelessWidget {
+  final Stay stay;
+  final DateTime now;
+  final int index;
+  const _StayRow({required this.stay, required this.now, required this.index});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final inAt = stay.checkIn;
+    final outAt = stay.checkOut;
+    final cancel = stay.cancelBy;
+    final cancelClosed =
+        cancel != null &&
+        !DateTime(
+          cancel.year,
+          cancel.month,
+          cancel.day,
+          stay.cancelByHasTime ? cancel.hour : 23,
+          stay.cancelByHasTime ? cancel.minute : 59,
+        ).isAfter(now);
+    Widget line(IconData icon, String text, {Key? key, TextStyle? style}) =>
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 16, color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(width: 6),
+              Expanded(
+                child: SelectableText(text, key: key, style: style),
+              ),
+            ],
+          ),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          stay.name,
+          key: Key('day-stay-name-$index'),
+          style: theme.textTheme.titleMedium,
+        ),
+        if (inAt != null || outAt != null)
+          line(
+            Icons.login,
+            [
+              if (inAt != null)
+                '入住 ${DayStayBox._when(inAt, stay.checkInHasTime)}',
+              if (outAt != null)
+                '退房 ${DayStayBox._when(outAt, stay.checkOutHasTime)}',
+            ].join('　'),
+            key: Key('day-stay-times-$index'),
+          ),
+        if (stay.address != null)
+          line(
+            Icons.place_outlined,
+            stay.address!,
+            key: Key('day-stay-address-$index'),
+          ),
+        if (stay.confirmation != null)
+          line(
+            Icons.confirmation_number_outlined,
+            '訂房代碼 ${stay.confirmation}',
+            key: Key('day-stay-code-$index'),
+          ),
+        if (cancel != null)
+          line(
+            Icons.event_busy_outlined,
+            '取消期限 ${DayStayBox._when(cancel, stay.cancelByHasTime, zone: stay.cancelZone)}'
+            '${cancelClosed ? '（已過）' : ''}',
+            key: Key('day-stay-cancel-$index'),
+            style: cancelClosed
+                ? theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  )
+                : theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+          ),
+        for (final n in stay.notes) line(Icons.notes, n),
+      ],
+    );
+  }
+}

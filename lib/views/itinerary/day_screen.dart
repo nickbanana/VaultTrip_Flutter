@@ -5,11 +5,15 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/timeline_zoom_provider.dart';
+import 'package:vault_trip/services/itinerary/day_sections.dart';
+import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart'
     show collectCalendarDays;
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
+import 'package:vault_trip/widgets/itinerary/day_sections_box.dart';
+import 'package:vault_trip/widgets/itinerary/day_stay_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_todo_box.dart';
 
 /// 開某一天的單日頁
@@ -236,6 +240,10 @@ class _DayPage extends ConsumerWidget {
               DayTodoBox(
                 todos: todosCovering(collectTodos([note], schema), day.date!),
               ),
+            if (day.date != null)
+              DayStayBox(
+                stays: staysOnNight(collectStays([note], schema), day.date!),
+              ),
             if (plans != null)
               actions.buildPlans(context, body, plans, hourHeight: hourHeight)
             else if (content.isNotEmpty)
@@ -244,6 +252,11 @@ class _DayPage extends ConsumerWidget {
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
                 child: Text('這一天還沒有項目。', key: Key('day-empty')),
+              ),
+            if (day.date != null)
+              DaySectionsBox(
+                sections: daySections(note, schema, day.date!),
+                sourcePath: note.filePath,
               ),
           ],
         ),

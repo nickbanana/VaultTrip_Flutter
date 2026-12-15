@@ -1,3 +1,4 @@
+import '../itinerary/note_stays.dart';
 import '../itinerary/note_todos.dart';
 import 'reminder_time.dart';
 
@@ -53,11 +54,13 @@ int stableReminderId(String key) {
   return h & 0x7FFFFFFF;
 }
 
-/// 從待辦算出「現在起該有哪些提醒」：未完成、有提醒、時間在 [now] 之後，
+/// 從待辦與住宿算出「現在起該有哪些提醒」：待辦是未完成、有提醒；住宿是有取消期限
+/// （期限前 24 小時提醒，見 [Stay.cancelReminder]）。時間都要在 [now] 之後，
 /// 依時間取最近的 [limit] 則。同一份行程裡完全相同的待辦與時間，用出現次序區分編號。
 List<PlannedReminder> planReminders(
   Iterable<NoteTodo> todos,
   DateTime now, {
+  Iterable<NoteStay> stays = const [],
   int limit = maxScheduledReminders,
 }) {
   final seen = <String, int>{};
@@ -77,6 +80,25 @@ List<PlannedReminder> planReminders(
         zone: zone,
         title: t.todo.text.isEmpty ? '待辦提醒' : t.todo.text,
         body: t.note.title,
+        payload: path,
+      ),
+    );
+  }
+  for (final s in stays) {
+    final at = s.stay.cancelReminder;
+    if (at == null) continue;
+    final path = s.note.filePath;
+    final zone = s.stay.cancelZone;
+    final key = '$path|stay|${s.stay.name}|${at.toIso8601String()}';
+    final n = seen.update(key, (v) => v + 1, ifAbsent: () => 0);
+    if (!reminderInstant(at, zone).isAfter(now)) continue;
+    all.add(
+      PlannedReminder(
+        id: stableReminderId('$key|$n'),
+        at: at,
+        zone: zone,
+        title: '住宿取消期限：${s.stay.name}',
+        body: s.note.title,
         payload: path,
       ),
     );
