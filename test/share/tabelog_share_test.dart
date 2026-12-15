@@ -49,4 +49,28 @@ void main() {
       isNull,
     );
   });
+
+  group('tabelogAppUri', () {
+    final expected = Uri.parse('tabelog-tourists://rstdtl/22000227/top/');
+
+    test('s.、www.、無子網域與有無語系路徑都能解析', () {
+      for (final url in [
+        'https://s.tabelog.com/tw/shizuoka/A2205/A220503/22000227/',
+        'https://tabelog.com/tw/shizuoka/A2205/A220503/22000227/',
+        'https://www.tabelog.com/shizuoka/A2205/A220503/22000227',
+        'https://tabelog.com/shizuoka/A2205/A220503/22000227/dtlrvwlst/',
+      ]) {
+        expect(tabelogAppUri(Uri.parse(url)), expected, reason: url);
+      }
+    });
+
+    test('非 Tabelog、非 https、沒有 ID 回傳 null', () {
+      expect(tabelogAppUri(Uri.parse('https://example.com/22000227/')), isNull);
+      expect(
+        tabelogAppUri(Uri.parse('http://tabelog.com/a/22000227/')),
+        isNull,
+      );
+      expect(tabelogAppUri(Uri.parse('https://tabelog.com/tw/')), isNull);
+    });
+  });
 }

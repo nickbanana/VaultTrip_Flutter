@@ -26,6 +26,20 @@ TabelogShare? parseTabelogShare(String sharedText) {
   return (name: name.isEmpty ? null : name, url: url);
 }
 
+/// 食べログ app（Tabelog 旅客版）的深層連結：`tabelog-tourists://rstdtl/{ID}/top/`。
+///
+/// 店家網址 `https://s.tabelog.com/tw/shizuoka/A2205/A220503/22000227/` 的
+/// 最後一段數字就是店家 ID；`s.`／`www.`、有沒有語系路徑都可以。
+/// 不是 Tabelog 店家網址就回傳 null。
+Uri? tabelogAppUri(Uri url) {
+  if (!isTabelogHost(url)) return null;
+  final id = url.pathSegments.lastWhere(
+    (s) => RegExp(r'^\d{6,}$').hasMatch(s),
+    orElse: () => '',
+  );
+  return id.isEmpty ? null : Uri.parse('tabelog-tourists://rstdtl/$id/top/');
+}
+
 typedef TabelogCoordinates = ({String latitude, String longitude});
 
 /// 從店家頁面 HTML 的 JSON-LD（`GeoCoordinates`）取座標；找不到或超出範圍回傳 null

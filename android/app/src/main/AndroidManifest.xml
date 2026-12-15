@@ -70,6 +70,11 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- 食べログ app（Tabelog 旅客版）的深層連結 -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="tabelog-tourists"/>
+        </intent>
         <!-- 確認有時鐘 app 可以設鬧鐘 -->
         <intent>
             <action android:name="android.intent.action.SET_ALARM"/>

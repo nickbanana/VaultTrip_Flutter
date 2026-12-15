@@ -10,6 +10,7 @@ import 'package:vault_trip/services/schema/section_patcher.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
 import 'package:vault_trip/views/location/add_place_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:vault_trip/services/share/tabelog_share.dart';
 import 'package:vault_trip/views/location/location_item_detail_screen.dart';
 import 'package:vault_trip/widgets/map/location_map_widget.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
@@ -74,6 +75,16 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
       return;
     }
     final Uri? uri = Uri.tryParse(cleanUrl);
+
+    // Tabelog 店家先試著用食べログ app 開；沒裝或失敗就退回網址
+    final appUri = uri == null ? null : tabelogAppUri(uri);
+    if (appUri != null) {
+      try {
+        if (await launchUrl(appUri, mode: LaunchMode.externalApplication)) {
+          return;
+        }
+      } catch (_) {}
+    }
 
     if (uri != null && await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
