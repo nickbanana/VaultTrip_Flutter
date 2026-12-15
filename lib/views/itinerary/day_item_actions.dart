@@ -18,6 +18,7 @@ import 'package:vault_trip/views/itinerary/edit_day_screen.dart'
     show dayNotEditableMessage;
 import 'package:vault_trip/views/itinerary/edit_item_screen.dart';
 import 'package:vault_trip/views/itinerary/todo_actions.dart';
+import 'package:vault_trip/widgets/itinerary/day_plans_view.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
 
 /// 重新載入解析結果；寫入已經成功，失敗只記錄（行程頁可以下拉重整）
@@ -98,6 +99,17 @@ class DayItemActions {
     onUseAlternative: (blockIndex, unitMarkdown, offset) =>
         useAlternative(context, blockIndex, unitMarkdown, offset),
   );
+
+  /// 有兩個以上方案的一天：方案切換與採用（不畫時間軸）
+  Widget buildPlans(BuildContext context, DayBody body, DayPlans plans) =>
+      DayPlansView(
+        body: body,
+        plans: plans,
+        dayKey: '${note.filePath}|$section|$index',
+        sourcePath: note.filePath,
+        onAdopt: (blockIndex, lines, adopt) =>
+            adoptPlan(context, blockIndex, lines, adopt),
+      );
 
   /// 在最新的檔案內容裡找到這一天，連同它標題之後的內容；
   /// 找不到（檔案已被改過）時顯示說明並回傳 null
@@ -278,6 +290,40 @@ class DayItemActions {
         schema: schema,
         ref: loaded.day,
         body: body.useAlternative(blockIndex, blockIndex + offset).toText(),
+      );
+      await reloadParsedNotes(ref);
+    } catch (e) {
+      showDayEditError(messenger, e, '儲存失敗');
+    }
+  }
+
+  /// 採用或取消採用方案：確認方案那一行沒有被改過，只改那一行（同層其他方案的採用標記
+  /// 一併還原）寫回
+  Future<void> adoptPlan(
+    BuildContext context,
+    int blockIndex,
+    List<String> lines,
+    bool adopt,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final loaded = await _loadDay(messenger);
+      if (loaded == null) return;
+      final body = loaded.body;
+      if (!_sameItem(body, blockIndex, lines)) {
+        _changed(messenger);
+        return;
+      }
+      final edited = adopt
+          ? body.adoptPlan(blockIndex)
+          : body.clearAdoption(blockIndex);
+      if (edited.toText() == body.toText()) return;
+      await editDayBody(
+        storage: loaded.storage,
+        path: note.filePath,
+        schema: schema,
+        ref: loaded.day,
+        body: edited.toText(),
       );
       await reloadParsedNotes(ref);
     } catch (e) {

@@ -225,6 +225,7 @@ class _DayPage extends ConsumerWidget {
       schema: schema,
     );
     final body = DayBody.parse(content);
+    final plans = body.plansOf();
     return Stack(
       children: [
         ListView(
@@ -235,7 +236,9 @@ class _DayPage extends ConsumerWidget {
               DayTodoBox(
                 todos: todosCovering(collectTodos([note], schema), day.date!),
               ),
-            if (content.isNotEmpty)
+            if (plans != null)
+              actions.buildPlans(context, body, plans)
+            else if (content.isNotEmpty)
               actions.buildContent(context, content, hourHeight: hourHeight)
             else
               const Padding(

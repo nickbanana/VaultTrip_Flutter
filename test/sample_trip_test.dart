@@ -105,6 +105,20 @@ void main() {
       );
     });
 
+    test('整天方案：3/13 有 Plan A／Plan B 與子方案，共用項目照常', () {
+      final plans = bodies[1].plansOf()!;
+      expect(plans.plans.map((p) => p.id), ['A', 'B']);
+      expect(plans.plans.map((p) => p.condition), ['天氣好', '下雨']);
+      expect(plans.plans[1].subPlans.map((p) => p.id), ['B1', 'B2']);
+      expect(plans.plans.every((p) => !p.adopted), isTrue);
+      // 採用只改一行，取消後與原文逐字相同
+      final adopted = bodies[1].adoptPlan(plans.plans[0].index);
+      expect(adopted.toText(), contains('- [x] Plan A（天氣好）：'));
+      expect(adopted.clearAdoption(plans.plans[0].index).toText(), content(1));
+      // 其他天沒有方案
+      expect(bodies.where((b) => b.plansOf() != null), hasLength(1));
+    });
+
     test('單項目編輯頁會用到的寫法：標題加景點、兩層說明', () {
       final day1 = bodies[0];
       // 3/12 的晚餐：標題 + 結尾的景點連結，景點在景點清單裡

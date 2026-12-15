@@ -12,6 +12,17 @@ final RegExp _wholeWikilink = RegExp(r'^\[\[([^\[\]]+)\]\]$');
 /// 備案子項目的開頭：`備案 `、`備案：`。「備案班次」這種詞不算。
 final RegExp _alternativePrefix = RegExp(r'^備案(?:[:：]\s*|\s+|$)');
 
+/// 方案標頭（接在 bullet 之後的文字）：`[x] Plan A（條件）：標題`。
+/// 代號是一個字母加最多兩位數字；後面要接冒號、空白或行尾，所以 `Planning` 不算。
+final RegExp _planHead = RegExp(
+  r'^(?:\[([ xX])\][ \t]+)?'
+  r'plan[ \t]*'
+  r'([A-Za-z][0-9]{0,2})'
+  r'(?:[（(]([^）)]*)[）)])?'
+  r'(?:[:：][ \t]*|[ \t]+|$)',
+  caseSensitive: false,
+);
+
 /// 縮排寬度；tab 算 4（與 Obsidian 預設相同）
 int _width(String indent) =>
     indent.split('').fold(0, (sum, c) => sum + (c == '\t' ? 4 : 1));
@@ -29,6 +40,51 @@ class DayAlternative {
   final String title;
 
   const DayAlternative(this.index, this.time, this.title);
+}
+
+/// 方案是否已採用
+enum PlanStatus { open, adopted }
+
+/// 單日內容裡的一個方案（最上層的 `Plan A（條件）：標題`，或它底下的子方案 `Plan B1：`）
+@immutable
+class DayPlan {
+  /// 方案那一行在 [DayBody.blocks] 的 index
+  final int index;
+
+  /// 代號，轉成大寫：`A`、`B1`
+  final String id;
+
+  /// 括號裡的條件文字；沒有寫為 null
+  final String? condition;
+
+  /// 拿掉核取方塊、Plan、代號與條件之後的文字
+  final String title;
+  final PlanStatus status;
+
+  /// 子方案（只有最上層方案有，只認一層）
+  final List<DayPlan> subPlans;
+
+  const DayPlan({
+    required this.index,
+    required this.id,
+    required this.condition,
+    required this.title,
+    required this.status,
+    this.subPlans = const [],
+  });
+
+  bool get adopted => status == PlanStatus.adopted;
+}
+
+/// 一天的方案結構：最上層方案與共用項目
+@immutable
+class DayPlans {
+  final List<DayPlan> plans;
+
+  /// 共用項目（最上層、不是方案的單位）第一個 block 的 index
+  final List<int> sharedIndexes;
+
+  const DayPlans(this.plans, this.sharedIndexes);
 }
 
 /// 單日內容裡的一個 block
@@ -252,6 +308,144 @@ class DayBody {
       ...blocks.sublist(0, index),
       ...unit,
       ...blocks.sublist(end),
+    ]);
+  }
+
+  /// [index] 的 block 若是方案標頭就回傳（不含子方案）；否則 null
+  DayPlan? _planAt(int index) {
+    final block = blocks[index];
+    if (!block.isItem) return null;
+    final m = _planHead.firstMatch(block.text);
+    if (m == null) return null;
+    final mark = m.group(1);
+    return DayPlan(
+      index: index,
+      id: m.group(2)!.toUpperCase(),
+      condition: m.group(3),
+      title: block.text.substring(m.end),
+      status: mark != null && mark.toLowerCase() == 'x'
+          ? PlanStatus.adopted
+          : PlanStatus.open,
+    );
+  }
+
+  /// [from, to) 範圍內、同一層（從 [from] 起一個單位接一個單位）的子方案；
+  /// 同一層重複的代號只認第一個
+  List<DayPlan> _subPlans(int from, int to) {
+    final plans = <DayPlan>[];
+    final seen = <String>{};
+    for (var i = from; i < to; i = unitEnd(i)) {
+      final plan = _planAt(i);
+      if (plan != null && seen.add(plan.id)) plans.add(plan);
+    }
+    return plans;
+  }
+
+  /// 這一天的方案；最上層少於兩個方案時回傳 null（當一般項目）。
+  /// 只看縮排為 0 的最上層 bullet；子方案只認方案底下第一層。
+  DayPlans? plansOf() {
+    final plans = <DayPlan>[];
+    final shared = <int>[];
+    final seen = <String>{};
+    var i = 0;
+    while (i < blocks.length) {
+      final top = blocks[i].isItem && _width(blocks[i].indent) == 0;
+      final plan = top ? _planAt(i) : null;
+      if (plan != null && seen.add(plan.id)) {
+        plans.add(
+          DayPlan(
+            index: plan.index,
+            id: plan.id,
+            condition: plan.condition,
+            title: plan.title,
+            status: plan.status,
+            subPlans: _subPlans(i + 1, unitEnd(i)),
+          ),
+        );
+      } else {
+        shared.add(i);
+      }
+      i = unitEnd(i);
+    }
+    return plans.length < 2 ? null : DayPlans(plans, shared);
+  }
+
+  /// 方案範圍的結尾（不含）：方案那一行連同底下縮排更深的行
+  int planEnd(DayPlan plan) => unitEnd(plan.index);
+
+  /// 方案底下的內容（不含標頭那一行），拿掉共同的行首縮排，當 Markdown 顯示
+  String planContent(DayPlan plan) {
+    final lines = [
+      for (var i = plan.index + 1; i < planEnd(plan); i++) ...blocks[i].lines,
+    ];
+    return _dedent(lines);
+  }
+
+  /// 共用項目（[plansOf] 的 sharedIndexes 之一）連同子項目的原文
+  String unitContent(int index) => _dedent([
+    for (var i = index; i < unitEnd(index); i++) ...blocks[i].lines,
+  ]);
+
+  static String _dedent(List<String> lines) {
+    final indents = [
+      for (final l in lines)
+        if (l.trim().isNotEmpty) l.length - l.trimLeft().length,
+    ];
+    if (indents.isEmpty) return lines.join('\n');
+    final cut = indents.reduce((a, b) => a < b ? a : b);
+    return lines.map((l) => l.length >= cut ? l.substring(cut) : l).join('\n');
+  }
+
+  /// 採用 [index] 的方案：只在那一行的 bullet 後面加上 `[x] `（原本有 `[ ]` 就改成 `[x]`）；
+  /// 同一層其他方案若已採用就還原。其他行逐字不變。[index] 不是方案時回傳同一個 [DayBody]。
+  DayBody adoptPlan(int index) {
+    final siblings = _siblingsOf(index);
+    if (siblings == null) return this;
+    var result = this;
+    for (final s in siblings) {
+      if (s.index == index) {
+        result = result._markPlan(index, adopted: true);
+      } else if (s.adopted) {
+        result = result._markPlan(s.index, adopted: false);
+      }
+    }
+    return result;
+  }
+
+  /// 取消採用 [index] 的方案：把 `[x] ` 整段拿掉。沒有採用就回傳同一個 [DayBody]。
+  DayBody clearAdoption(int index) {
+    if (blocks[index].isItem && _planAt(index)?.adopted == true) {
+      return _markPlan(index, adopted: false);
+    }
+    return this;
+  }
+
+  /// 同一層的方案（含自己）；[index] 不是方案時 null
+  List<DayPlan>? _siblingsOf(int index) {
+    final plans = plansOf()?.plans;
+    if (plans == null) return null;
+    if (plans.any((p) => p.index == index)) return plans;
+    for (final p in plans) {
+      if (p.subPlans.any((s) => s.index == index)) return p.subPlans;
+    }
+    return null;
+  }
+
+  DayBody _markPlan(int index, {required bool adopted}) {
+    final block = blocks[index];
+    final text = block.text;
+    final box = RegExp(r'^\[[ xX]\]([ \t]+)').firstMatch(text);
+    final String next;
+    if (adopted) {
+      next = box == null
+          ? '[x] $text'
+          : '[x]${box.group(1)}${text.substring(box.end)}';
+    } else {
+      next = box == null ? text : text.substring(box.end);
+    }
+    return _with([
+      for (final (i, b) in blocks.indexed)
+        i == index ? b._copy(lines: ['${b.indent}${b.marker}$next']) : b,
     ]);
   }
 
