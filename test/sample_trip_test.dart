@@ -17,6 +17,8 @@ import 'package:vault_trip/services/schema/schema_migration.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
 import 'package:vault_trip/services/search/search_index.dart';
+import 'package:vault_trip/services/widget/next_item_plan.dart';
+import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
 
 // 範例旅途資料夾 docs/sample-trip 的守門測試。
 // 這份範例要展示 app 的所有功能（對照見 docs/sample-trip.md）；新增功能或調整
@@ -360,6 +362,35 @@ void main() {
         isEmpty,
       );
     });
+  });
+
+  test('桌面小工具：3/13 只算共用項目，採用 Plan A 後加上台場', () {
+    List<WidgetEntry> day13(ItineraryNote note) => [
+      for (final e in collectWidgetEntries(collectCalendarDays([note], schema)))
+        if (e.start.day == 13) e,
+    ];
+    final titles = day13(itinerary).map((e) => e.title);
+    expect(titles, containsAll(['飯店早餐', '午餐', 'teamLab 預約入場']));
+    expect(titles.any((t) => t.contains('百合海鷗號')), isFalse);
+
+    final adopted =
+        parser.parse(
+              filePath: '行程-東京春遊.md',
+              content: _read(
+                '$_dir/行程-東京春遊.md',
+              ).replaceFirst('- Plan A（天氣好）', '- [x] Plan A（天氣好）'),
+            )
+            as ItineraryNote;
+    expect(day13(adopted).any((e) => e.title.contains('百合海鷗號')), isTrue);
+
+    // 3/13 10:15：早餐還沒結束，先顯示它（進行中）
+    final frames = planWidgetFrames(
+      collectWidgetEntries(collectCalendarDays([itinerary], schema)),
+      DateTime(2027, 3, 13, 10, 15),
+      days: 1,
+    );
+    expect(frames.first.title, '飯店早餐');
+    expect(frames.first.header, endsWith('進行中'));
   });
 
   test('全域搜尋：範例的行程、景點、待辦、一般筆記都搜得到', () {
