@@ -867,7 +867,22 @@ Future<void> showItemViewDialog(
                           decorationColor: theme.colorScheme.primary,
                         ),
                       ),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            key: const Key('item-view-directions'),
+                            tooltip: '導航（大眾運輸）',
+                            icon: const Icon(Icons.directions_transit),
+                            onPressed: () => openPlaceDirections(
+                              context,
+                              parseLinktext(place),
+                              sourcePath: sourcePath,
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
                       onTap: () {
                         Navigator.of(dialogContext).pop();
                         openWikiLink(
