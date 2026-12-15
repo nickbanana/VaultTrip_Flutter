@@ -162,6 +162,7 @@ void main() {
     expect(find.byKey(const Key('item-view-time')), findsOneWidget);
     expect(find.text('10:00–11:00'), findsOneWidget);
     expect(find.text('景點：淺草寺'), findsOneWidget);
+    expect(find.byKey(const Key('item-view-directions')), findsOneWidget);
     expect(find.text('說明'), findsOneWidget);
     expect(find.byKey(const Key('item-view-details')), findsOneWidget);
     expect(find.textContaining('雷門拍照'), findsOneWidget);
