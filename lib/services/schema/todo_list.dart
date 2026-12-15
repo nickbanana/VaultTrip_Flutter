@@ -137,6 +137,19 @@ class Todo {
     this.children = 0,
   });
 
+  /// 只改完成狀態的複本（寫檔完成前，畫面先照勾選的結果顯示）
+  Todo withDone(bool value) => Todo(
+    index: index,
+    line: line,
+    done: value,
+    text: text,
+    start: start,
+    due: due,
+    reminder: reminder,
+    reminderZone: reminderZone,
+    children: children,
+  );
+
   bool get hasDates => start != null || due != null;
 
   /// 涵蓋的第一天與最後一天；沒有日期為 null。只有一個日期就是單日。

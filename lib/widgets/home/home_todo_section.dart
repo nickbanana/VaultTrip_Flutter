@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/providers/pending_todo_provider.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
 import 'package:vault_trip/views/itinerary/todo_actions.dart';
@@ -65,7 +66,11 @@ class _HomeTodoSectionState extends ConsumerState<HomeTodoSection> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final today = widget.clock();
-    final all = collectTodos(widget.notes, widget.schema);
+    final pending = ref.watch(pendingTodoDoneProvider);
+    final all = [
+      for (final e in collectTodos(widget.notes, widget.schema))
+        NoteTodo(e.note, withPendingDone(pending, e.note.filePath, e.todo)),
+    ];
     final entries = [for (final (i, e) in all.indexed) (i, e)];
     final open = entries.where((e) => !e.$2.todo.done).toList();
     final done = entries.where((e) => e.$2.todo.done).toList();
