@@ -18,7 +18,11 @@ import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 
 class LocationDetailScreen extends ConsumerStatefulWidget {
   final LocationNote note;
-  const LocationDetailScreen({super.key, required this.note});
+
+  /// 從景點連結進來時，要讓地圖對準的景點名稱
+  final String? focusName;
+
+  const LocationDetailScreen({super.key, required this.note, this.focusName});
 
   @override
   ConsumerState<LocationDetailScreen> createState() =>
@@ -152,6 +156,7 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
             items: allItems,
             regionName: note.title,
             height: 300,
+            focusName: widget.focusName,
           ),
           _FilterBar(
             filter: _filter,

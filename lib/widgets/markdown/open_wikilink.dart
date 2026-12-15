@@ -8,6 +8,13 @@ import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 import 'package:vault_trip/views/location/location_detail_screen.dart';
 import 'package:vault_trip/views/vault_browser/note_viewer_screen.dart';
 
+/// 景點連結的 subpath（`#淺草寺`）指到的景點名稱；沒有指到則為 null
+String? placeFocusName(String subpath) => subpath
+    .split('#')
+    .map((part) => part.trim())
+    .where((part) => part.isNotEmpty)
+    .lastOrNull;
+
 /// 開啟內部連結的目標筆記；找不到時提示使用者
 Future<void> openWikiLink(
   BuildContext context,
@@ -50,7 +57,11 @@ Future<void> openWikiLink(
     MaterialPageRoute(
       builder: (_) => switch (note) {
         ItineraryNote note => ItineraryDetailScreen(note: note),
-        LocationNote note => LocationDetailScreen(note: note),
+        LocationNote note => LocationDetailScreen(
+          note: note,
+          // `[[景點-東京#淺草寺]]`：地圖對準最後一段指到的景點
+          focusName: placeFocusName(target.subpath),
+        ),
         _ => NoteViewerScreen(filePath: filePath, subpath: target.subpath),
       },
     ),

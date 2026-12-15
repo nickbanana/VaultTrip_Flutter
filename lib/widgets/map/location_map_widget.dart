@@ -102,11 +102,15 @@ class LocationListMapWidget extends StatefulWidget {
   final String regionName;
   final double height;
 
+  /// 要對準的景點名稱（例如從景點連結進來）；找不到有座標的同名景點時，照常顯示全部
+  final String? focusName;
+
   const LocationListMapWidget({
     super.key,
     required this.items,
     required this.regionName,
     this.height = 300,
+    this.focusName,
   });
 
   @override
@@ -136,6 +140,14 @@ class _LocationListMapWidgetState extends State<LocationListMapWidget> {
     };
   }
 
+  /// [focusName] 對應的標記序號（對應 [_places]）；沒有則為 null
+  int? get _focusIndex {
+    final name = widget.focusName?.trim();
+    if (name == null || name.isEmpty) return null;
+    final index = _places.indexWhere((p) => p.item.name?.trim() == name);
+    return index < 0 ? null : index;
+  }
+
   LatLng _center(List<LatLng> positions) {
     final lat = positions.map((p) => p.latitude).reduce((a, b) => a + b);
     final lng = positions.map((p) => p.longitude).reduce((a, b) => a + b);
@@ -144,6 +156,14 @@ class _LocationListMapWidgetState extends State<LocationListMapWidget> {
 
   /// 自動調整視角以顯示所有標記
   void _fitAllMarkers(List<LatLng> positions) {
+    final focus = _focusIndex;
+    if (focus != null) {
+      _mapController?.animateCamera(
+        CameraUpdate.newLatLngZoom(positions[focus], 16),
+      );
+      _mapController?.showMarkerInfoWindow(MarkerId('marker_$focus'));
+      return;
+    }
     if (positions.length < 2) return;
     final lats = positions.map((p) => p.latitude);
     final lngs = positions.map((p) => p.longitude);
@@ -169,13 +189,16 @@ class _LocationListMapWidgetState extends State<LocationListMapWidget> {
       return MapPlaceholder(message: '此區域無地圖資料', height: widget.height);
     }
     final center = _center(positions);
+    final focus = _focusIndex;
 
     return SizedBox(
       height: widget.height,
       child: Stack(
         children: [
           GoogleMap(
-            initialCameraPosition: CameraPosition(target: center, zoom: 12),
+            initialCameraPosition: focus == null
+                ? CameraPosition(target: center, zoom: 12)
+                : CameraPosition(target: positions[focus], zoom: 16),
             style: isDarkMode ? darkMapStyle : null,
             markers: _markers(isDarkMode),
             onMapCreated: (controller) {
