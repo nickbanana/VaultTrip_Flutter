@@ -346,13 +346,19 @@ void main() {
       );
     });
 
-    test('其他區塊：3/12 的交通與航班有寫到，3/13 沒有', () {
+    test('其他區塊：3/12 只列寫到 3/12 的交通；區間 3/12–3/15 涵蓋中間的 3/13', () {
       final day12 = daySections(itinerary, schema, DateTime(2027, 3, 12));
       final transport = day12.firstWhere((s) => s.heading.contains('交通'));
       expect(transport.matched, contains('成田機場 → 京成電鐵'));
-      expect(transport.matched, isNot(contains('3/14')));
+      expect(transport.matched, contains('Suica'));
+      expect(transport.matched, isNot(contains('3/14：')));
       final day13 = daySections(itinerary, schema, DateTime(2027, 3, 13));
-      expect(day13.every((s) => s.matched == null), isTrue);
+      final t13 = day13.firstWhere((s) => s.heading.contains('交通'));
+      expect(t13.matched, '- 3/12–3/15：Suica 通用，進出站直接刷（日期區間：中間的 3/13 也會顯示）');
+      expect(
+        day13.where((s) => s.matched != null && !s.heading.contains('交通')),
+        isEmpty,
+      );
     });
   });
 
