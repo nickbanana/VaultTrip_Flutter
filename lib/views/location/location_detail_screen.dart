@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:vault_trip/services/share/tabelog_share.dart';
 import 'package:vault_trip/views/location/location_item_detail_screen.dart';
 import 'package:vault_trip/widgets/map/location_map_widget.dart';
+import 'package:vault_trip/widgets/map/map_parts.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 
 class LocationDetailScreen extends ConsumerStatefulWidget {
@@ -93,6 +94,13 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
         context,
       ).showSnackBar(SnackBar(content: Text('無法開啟網址: $urlString')));
     }
+  }
+
+  Future<void> _navigate(BuildContext context, Uri uri) async {
+    if (await openDirections(uri) || !context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('無法開啟 Google 地圖')));
   }
 
   @override
@@ -221,14 +229,24 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                           subtitle: details.isEmpty
                               ? null
                               : Text(details.join(' · ')),
-                          trailing: (_extractUrl(url) != null)
-                              ? IconButton(
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (item.directionsUri case final uri?)
+                                IconButton(
+                                  icon: const Icon(Icons.directions_transit),
+                                  onPressed: () => _navigate(context, uri),
+                                  tooltip: '導航（大眾運輸）',
+                                ),
+                              if (_extractUrl(url) != null)
+                                IconButton(
                                   icon: const Icon(Icons.link),
                                   selectedIcon: const Icon(Icons.link_outlined),
                                   onPressed: () => _launchUrl(context, url),
                                   tooltip: '開啟網址',
-                                )
-                              : null,
+                                ),
+                            ],
+                          ),
                           onTap: () {
                             Navigator.of(context).push(
                               MaterialPageRoute(

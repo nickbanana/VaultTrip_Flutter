@@ -54,6 +54,15 @@ class PlaceItemView {
     final url = mapsUrl;
     return url == null ? null : parseMapsUrlCoordinates(url);
   }
+
+  /// Google 地圖導航連結（預設大眾運輸）：優先用座標與地圖 ID，沒有就用名稱搜尋；
+  /// 什麼都沒有時為 null。
+  Uri? get directionsUri => googleMapsDirectionsUri(
+    coordinates: coordinates ?? coordinatesFromMapsUrl,
+    placeId: placeId,
+    name: name,
+    address: address,
+  );
 }
 
 /// 單日項目的視圖

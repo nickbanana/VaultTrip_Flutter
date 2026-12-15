@@ -26,3 +26,43 @@
   }
   return null;
 }
+
+/// Google 地圖「導航」連結（Maps URLs 的 `dir` 動作）。
+///
+/// 目的地依序用：座標、名稱（加地址更準）。有 [placeId] 時一併帶上，
+/// Google 地圖會用它對到正確的店家（這個參數必須搭配 destination）。
+/// 都沒有時回傳 null。
+///
+/// [travelMode] 預設 `transit`（大眾運輸，日本旅途最常用）；
+/// 其他可用 `driving`、`walking`、`bicycling`。
+Uri? googleMapsDirectionsUri({
+  ({double latitude, double longitude})? coordinates,
+  String? placeId,
+  String? name,
+  String? address,
+  String travelMode = 'transit',
+}) {
+  String? clean(String? text) {
+    final trimmed = text?.trim();
+    return trimmed == null || trimmed.isEmpty ? null : trimmed;
+  }
+
+  final id = clean(placeId);
+  final nameText = clean(name);
+  final addressText = clean(address);
+  final String? destination;
+  if (coordinates != null) {
+    destination = '${coordinates.latitude},${coordinates.longitude}';
+  } else if (nameText != null || addressText != null) {
+    destination = [nameText, addressText].whereType<String>().join(' ');
+  } else {
+    destination = null;
+  }
+  if (destination == null) return null;
+  return Uri.https('www.google.com', '/maps/dir/', {
+    'api': '1',
+    'destination': destination,
+    'destination_place_id': ?id,
+    'travelmode': travelMode,
+  });
+}

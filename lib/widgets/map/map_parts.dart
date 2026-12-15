@@ -24,6 +24,15 @@ Future<void> openInMapsApp({
   }
 }
 
+/// 用 Google 地圖開啟導航；失敗時回傳 false。
+Future<bool> openDirections(Uri uri) async {
+  try {
+    return await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    return false;
+  }
+}
+
 /// 沒有座標時取代地圖的提示區塊
 class MapPlaceholder extends StatelessWidget {
   final String message;

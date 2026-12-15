@@ -7,6 +7,7 @@ import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_timeline.dart';
 import 'package:vault_trip/services/schema/item_draft.dart';
 import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/services/schema/schema_change.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_migration.dart';
@@ -241,6 +242,16 @@ void main() {
       expect(items.any((i) => '${i['預算'] ?? ''}'.isEmpty), isTrue);
       expect(items.any((i) => '${i['已預約'] ?? ''}'.isNotEmpty), isTrue);
       expect(items.any((i) => '${i['已預約'] ?? ''}'.isEmpty), isTrue);
+    });
+
+    test('導航：座標、地圖 ID、只靠名稱搜尋三種都有展示', () {
+      final view = [for (final i in items) PlaceItemView(schema.placeItem, i)];
+      Map<String, String> query(String name) =>
+          view.firstWhere((v) => v.name == name).directionsUri!.queryParameters;
+      expect(query('示範飯店')['destination'], '35.712,139.793');
+      expect(query('淺草寺')['destination_place_id'], isNotEmpty);
+      expect(query('築地場外市場')['destination'], startsWith('築地場外市場 '));
+      expect(view.every((v) => v.directionsUri != null), isTrue);
     });
 
     test('涵蓋多個區塊，沒有景點的區塊也留著', () {

@@ -65,4 +65,53 @@ void main() {
     );
     expect(parseMapsUrlCoordinates(''), isNull);
   });
+
+  group('googleMapsDirectionsUri', () {
+    test('有座標：目的地用座標，預設大眾運輸', () {
+      final uri = googleMapsDirectionsUri(
+        coordinates: (latitude: 35.7148, longitude: 139.7967),
+        name: '淺草寺',
+      )!;
+      expect(uri.host, 'www.google.com');
+      expect(uri.path, '/maps/dir/');
+      expect(uri.queryParameters, {
+        'api': '1',
+        'destination': '35.7148,139.7967',
+        'travelmode': 'transit',
+      });
+    });
+
+    test('有地圖 ID：一併帶上', () {
+      final uri = googleMapsDirectionsUri(
+        coordinates: (latitude: 1.5, longitude: 2.5),
+        placeId: ' ChIJabc ',
+      )!;
+      expect(uri.queryParameters['destination_place_id'], 'ChIJabc');
+    });
+
+    test('沒有座標：用名稱加地址搜尋，也可以只有名稱', () {
+      expect(
+        googleMapsDirectionsUri(
+          name: '築地場外市場',
+          address: '築地 4 丁目',
+        )!.queryParameters['destination'],
+        '築地場外市場 築地 4 丁目',
+      );
+      expect(
+        googleMapsDirectionsUri(name: '築地場外市場')!.queryParameters['destination'],
+        '築地場外市場',
+      );
+    });
+
+    test('可改交通方式；什麼都沒有時回傳 null', () {
+      expect(
+        googleMapsDirectionsUri(
+          name: 'x',
+          travelMode: 'walking',
+        )!.queryParameters['travelmode'],
+        'walking',
+      );
+      expect(googleMapsDirectionsUri(name: '  ', address: ''), isNull);
+    });
+  });
 }

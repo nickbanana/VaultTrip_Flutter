@@ -14,6 +14,7 @@ import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/utils/number_format.dart';
 import 'package:vault_trip/widgets/map/location_map_widget.dart';
+import 'package:vault_trip/widgets/map/map_parts.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 
 class LocationItemDetailScreen extends ConsumerStatefulWidget {
@@ -139,6 +140,13 @@ class _LocationItemDetailScreenState
         Navigator.of(context).pop();
       });
 
+  Future<void> _navigate(Uri uri) async {
+    if (await openDirections(uri) || !mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('無法開啟 Google 地圖')));
+  }
+
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
@@ -153,6 +161,12 @@ class _LocationItemDetailScreenState
       appBar: AppBar(
         title: Text(name),
         actions: [
+          if (item.directionsUri case final uri?)
+            IconButton(
+              tooltip: '導航（大眾運輸）',
+              icon: const Icon(Icons.directions_transit),
+              onPressed: () => _navigate(uri),
+            ),
           if (canEdit) ...[
             IconButton(
               tooltip: '編輯',
