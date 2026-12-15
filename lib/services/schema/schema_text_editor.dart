@@ -38,6 +38,33 @@ String setEntryTimeSeparator(String text, String separator) {
   return result;
 }
 
+/// 設定 schema.yml 裡 `items.day_item.expenses.rate_to.rate`（花費換算的固定匯率）。
+///
+/// 做法同 [setEntryTimeSeparator]：只動這個值（沒有就補上），其他字元不動。
+/// 匯率必須是大於 0 的數字，或改完載入不是預期的值時丟 [SchemaPatchException]。
+String setExpenseRate(String text, double rate) {
+  if (!rate.isFinite || rate <= 0) {
+    throw const SchemaPatchException('匯率必須是大於 0 的數字');
+  }
+  final result = setSchemaScalar(text, const [
+    'items',
+    'day_item',
+    'expenses',
+    'rate_to',
+    'rate',
+  ], '$rate');
+  final VaultSchema schema;
+  try {
+    schema = SchemaLoader().parse(result);
+  } on FormatException catch (e) {
+    throw SchemaPatchException('改完的 schema.yml 無法載入：${e.message}');
+  }
+  if (schema.dayItem.expenses.rate != rate) {
+    throw const SchemaPatchException('無法自動修改：schema.yml 的寫法不是預期的樣子，請手動修改');
+  }
+  return result;
+}
+
 const String _manual = '無法自動修改：schema.yml 的寫法不是預期的樣子，請手動修改';
 
 int _indentOf(String line) => line.length - line.trimLeft().length;

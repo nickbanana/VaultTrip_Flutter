@@ -174,6 +174,10 @@ class SchemaActions {
         ),
       );
 
+  /// 設定花費換算的固定匯率。回傳備份資料夾的路徑；沒有變動回傳 null。
+  Future<String?> setExpenseRate(double rate) =>
+      editSchemaText((text) => schema_editor.setExpenseRate(text, rate));
+
   /// 設定單日項目行首時間的分隔符號。回傳備份資料夾的路徑；沒有變動回傳 null。
   Future<String?> setEntryTimeSeparator(String separator) => editSchemaText(
     (text) => schema_editor.setEntryTimeSeparator(text, separator),
