@@ -81,6 +81,7 @@ flutter:
   assets:
     - assets/schemas/
     - assets/fonts/NotoSansTC-Regular-subset.ttf
+    - assets/fonts/NotoSansJP-Regular-fallback.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

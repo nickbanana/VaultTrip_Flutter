@@ -14,6 +14,10 @@ final RegExp _url = RegExp(r'https?://[^\s，、）)]+');
 /// 內嵌字型的 asset 路徑
 const String pdfFontAsset = 'assets/fonts/NotoSansTC-Regular-subset.ttf';
 
+/// 備用字型（日文漢字等台灣字型沒有的字）的 asset 路徑
+const String pdfFallbackFontAsset =
+    'assets/fonts/NotoSansJP-Regular-fallback.ttf';
+
 /// 分享用的檔名（不含副檔名）：拿掉字型沒有的符號與檔名不能用的字元，空了用「行程」
 String pdfFileName(String title) {
   final name = pdfSafeText(title)
@@ -29,18 +33,24 @@ String pdfSafeText(String text) =>
 /// 把匯出的純文字排成 PDF：第一行是標題，沒有縮排也沒有「・」開頭的行是小標題
 /// （某一天、航班等區塊），「・」與縮排的行是項目；網址可以點。
 ///
-/// [fontBytes] 是要嵌入的 TrueType 字型（中日文字要用有字形的字型，見 `assets/fonts/`）。
+/// [fontBytes] 是要嵌入的 TrueType 字型（中日文字要用有字形的字型，見 `assets/fonts/`）；
+/// [fallbackFontBytes] 是主字型缺字時改用的字型（日文漢字）。
 Future<Uint8List> buildExportPdf({
   required String text,
   required Uint8List fontBytes,
+  Uint8List? fallbackFontBytes,
   String? title,
 }) async {
   final font = pw.Font.ttf(ByteData.sublistView(fontBytes));
+  final fallback = fallbackFontBytes == null
+      ? null
+      : pw.Font.ttf(ByteData.sublistView(fallbackFontBytes));
   final theme = pw.ThemeData.withFont(
     base: font,
     bold: font,
     italic: font,
     boldItalic: font,
+    fontFallback: fallback == null ? const [] : [fallback],
   );
   final lines = text.split('\n');
   const body = 10.5;

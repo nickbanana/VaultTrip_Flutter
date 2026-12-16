@@ -14,7 +14,7 @@ import 'package:vault_trip/services/export/export_options.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart'
-    show collectCalendarDays;
+    show CalendarDay, collectCalendarDays;
 
 /// 開「匯出這一天」
 Future<void> openExportDayScreen(
@@ -39,7 +39,7 @@ Future<void> openExportTripScreen(
 );
 
 /// 匯出一天（[index] 為 null 時是整份行程）的純文字：選要包含的欄位，即時預覽，再分享或複製（貼 LINE 給家人看）
-class ExportDayScreen extends ConsumerWidget {
+class ExportDayScreen extends ConsumerStatefulWidget {
   final ItineraryNote note;
   final String section;
 
@@ -53,10 +53,28 @@ class ExportDayScreen extends ConsumerWidget {
     required this.index,
   });
 
-  String? _preview(WidgetRef ref, DayExportOptions options) {
-    final schema = ref.watch(activeSchemaProvider);
+  @override
+  ConsumerState<ExportDayScreen> createState() => _ExportDayScreenState();
+}
+
+class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
+  ItineraryNote get note => widget.note;
+  String get section => widget.section;
+  int? get index => widget.index;
+
+  /// 整份行程匯出時，使用者取消勾選的日子（`區塊|序號`）；預設全部都選
+  final Set<String> _off = {};
+
+  String _dayKey(CalendarDay d) => '${d.section}|${d.index}';
+
+  ItineraryNote _current() {
     final latest = ref.watch(noteByPathProvider(note.filePath)).value;
-    final current = latest is ItineraryNote ? latest : note;
+    return latest is ItineraryNote ? latest : note;
+  }
+
+  String? _preview(DayExportOptions options) {
+    final schema = ref.watch(activeSchemaProvider);
+    final current = _current();
     if (schema == null) return null;
     final notes = ref.watch(parsedNotesProvider).value?.notes ?? const [];
     final linkIndex = ref.watch(wikiLinkIndexProvider).value;
@@ -65,15 +83,18 @@ class ExportDayScreen extends ConsumerWidget {
         : buildPlaceLookup(notes: notes, schema: schema, index: linkIndex);
     final at = index;
     if (at == null) {
+      final all = collectCalendarDays([current], schema);
+      if (all.isEmpty) return null;
       final days = [
-        for (final d in collectCalendarDays([current], schema))
-          (
-            day: d.view,
-            body: DayBody.parse(d.view.content ?? ''),
-            sections: daySections(current, schema, d.date),
-          ),
+        for (final d in all)
+          if (!_off.contains(_dayKey(d)))
+            (
+              day: d.view,
+              body: DayBody.parse(d.view.content ?? ''),
+              sections: daySections(current, schema, d.date),
+            ),
       ];
-      if (days.isEmpty) return null;
+      if (days.isEmpty) return '';
       return exportTripText(
         title: current.title,
         days: days,
@@ -96,22 +117,62 @@ class ExportDayScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _sharePdf(
-    BuildContext context,
-    WidgetRef ref,
-    String text,
-  ) async {
+  /// 整份行程匯出時，選哪幾天的區塊
+  Widget _dayPicker(BuildContext context) {
+    final schema = ref.watch(activeSchemaProvider);
+    if (index != null || schema == null) return const SizedBox.shrink();
+    final all = collectCalendarDays([_current()], schema);
+    final keys = [for (final d in all) _dayKey(d)];
+    final picked = keys.where((k) => !_off.contains(k)).length;
+    return ExpansionTile(
+      key: const Key('export-days'),
+      title: Text('選擇日期（$picked / ${all.length} 天）'),
+      children: [
+        Row(
+          children: [
+            TextButton(
+              key: const Key('export-days-all'),
+              onPressed: () => setState(_off.clear),
+              child: const Text('全選'),
+            ),
+            TextButton(
+              key: const Key('export-days-none'),
+              onPressed: () => setState(() => _off.addAll(keys)),
+              child: const Text('全不選'),
+            ),
+          ],
+        ),
+        for (final d in all)
+          CheckboxListTile(
+            key: Key('export-day-${_dayKey(d)}'),
+            dense: true,
+            title: Text(d.view.title.replaceFirst(RegExp(r'^#+\s*'), '')),
+            value: !_off.contains(_dayKey(d)),
+            onChanged: (v) => setState(() {
+              if (v ?? false) {
+                _off.remove(_dayKey(d));
+              } else {
+                _off.add(_dayKey(d));
+              }
+            }),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _sharePdf(BuildContext context, String text) async {
     final messenger = ScaffoldMessenger.of(context);
     final sharer = ref.read(noteSharerProvider);
     final title = text.split('\n').first.trim();
     try {
+      Uint8List load(ByteData d) =>
+          d.buffer.asUint8List(d.offsetInBytes, d.lengthInBytes);
       final font = await rootBundle.load(pdfFontAsset);
+      final fallback = await rootBundle.load(pdfFallbackFontAsset);
       final bytes = await buildExportPdf(
         text: text,
-        fontBytes: font.buffer.asUint8List(
-          font.offsetInBytes,
-          font.lengthInBytes,
-        ),
+        fontBytes: load(font),
+        fallbackFontBytes: load(fallback),
         title: title,
       );
       await sharer.shareBytes(
@@ -125,10 +186,10 @@ class ExportDayScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final options = ref.watch(dayExportOptionsProvider);
     final notifier = ref.read(dayExportOptionsProvider.notifier);
-    final text = _preview(ref, options);
+    final text = _preview(options);
 
     Widget toggle(
       String key,
@@ -160,6 +221,7 @@ class ExportDayScreen extends ConsumerWidget {
           : ListView(
               padding: const EdgeInsets.only(bottom: 96),
               children: [
+                _dayPicker(context),
                 toggle(
                   'times',
                   '時間',
@@ -215,11 +277,13 @@ class ExportDayScreen extends ConsumerWidget {
                 const Divider(),
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: SelectableText(text, key: const Key('export-preview')),
+                  child: text.isEmpty
+                      ? const Text('請至少選一天。', key: Key('export-none'))
+                      : SelectableText(text, key: const Key('export-preview')),
                 ),
               ],
             ),
-      bottomNavigationBar: text == null
+      bottomNavigationBar: text == null || text.isEmpty
           ? null
           : SafeArea(
               child: Padding(
@@ -246,7 +310,7 @@ class ExportDayScreen extends ConsumerWidget {
                         key: const Key('export-pdf'),
                         icon: const Icon(Icons.picture_as_pdf),
                         label: const Text('PDF'),
-                        onPressed: () => _sharePdf(context, ref, text),
+                        onPressed: () => _sharePdf(context, text),
                       ),
                     ),
                     const SizedBox(width: 12),
