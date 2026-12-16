@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +19,13 @@ class FakeSharer implements NoteSharer {
   @override
   Future<void> shareFile(String markdown, {required String fileName}) async =>
       calls.add('file|$fileName|$markdown');
+
+  @override
+  Future<void> shareBytes(
+    Uint8List bytes, {
+    required String fileName,
+    required String mimeType,
+  }) async => calls.add('bytes|$fileName|$mimeType');
 }
 
 const _md = '# 標題\n\n- [ ] 待辦 ⏰ 2027-01-25 10:00 JST\n- **粗體** [[景點]]\n';

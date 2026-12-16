@@ -50,6 +50,7 @@ dependencies:
   share_plus: ^13.3.1
   android_intent_plus: ^6.1.0
   home_widget: ^0.11.0
+  pdf: ^3.13.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -79,6 +80,7 @@ flutter:
   # 內建 schema（旅途資料夾沒有 schema.yml 時使用）
   assets:
     - assets/schemas/
+    - assets/fonts/NotoSansTC-Regular-subset.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:
