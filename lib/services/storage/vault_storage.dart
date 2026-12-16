@@ -4,7 +4,17 @@ class VaultEntry {
   final String path;
   final bool isDirectory;
 
-  const VaultEntry({required this.path, required this.isDirectory});
+  /// 修改時間（毫秒）與大小：只有 [VaultStorage.listFilesRecursive] 會填，
+  /// 列目錄時順便取得，不必再逐檔查詢；拿不到時是 null。不參與相等比較。
+  final int? modifiedMs;
+  final int? size;
+
+  const VaultEntry({
+    required this.path,
+    required this.isDirectory,
+    this.modifiedMs,
+    this.size,
+  });
 
   /// 最後一段名稱
   String get name =>

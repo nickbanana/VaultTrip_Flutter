@@ -43,29 +43,82 @@ Future<List<ParsedNote>> parseAllNotesInIsolate(
   return parsedNotes;
 }
 
+/// 上次讀到的檔案內容與當時的修改時間、大小
+class _CachedFile {
+  final int modifiedMs;
+  final int size;
+  final int readAtMs;
+  final String content;
+  const _CachedFile(this.modifiedMs, this.size, this.readAtMs, this.content);
+}
+
+/// 修改時間離讀檔時間這麼近（毫秒）的檔案不信任快取：有些儲存的時間解析度只到秒，
+/// 同一瞬間再改一次（例如勾選又取消勾選，大小相同）會看不出來。
+const int _cacheTrustMarginMs = 2000;
+
 class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
+  // 同一個 Notifier 實例在 invalidateSelf 後會重新 build，快取因此留著
+  final Map<String, _CachedFile> _cache = {};
+  Object? _cacheStorage;
+
   @override
   Future<ParsedNotesState> build() async {
     final diagnostics = ref.read(diagnosticsLogProvider);
     final total = Stopwatch()..start();
-    final allFiles = await ref.watch(allVaultFilesProvider.future);
+    final allFiles = await ref.watch(allVaultEntriesProvider.future);
     final schemaStatus = await ref.watch(schemaStatusProvider.future);
     final storage = await ref.watch(vaultStorageProvider.future);
 
     final listMs = total.elapsedMilliseconds;
 
-    // 在主 isolate 讀檔；掃描到讀取之間檔案被刪除（例如同步工具）就略過
+    // 換了旅途資料夾就丟掉快取
+    if (!identical(_cacheStorage, storage)) {
+      _cache.clear();
+      _cacheStorage = storage;
+    }
+
+    // 在主 isolate 讀檔；修改時間與大小都沒變的檔案沿用上次的內容，只讀有變動的。
+    // 掃描到讀取之間檔案被刪除（例如同步工具）就略過
     final contents = <String, String>{};
+    var reused = 0;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final toRead = <VaultEntry>[];
+    for (final entry in allFiles.where((f) => f.path.endsWith('.md'))) {
+      final cached = _cache[entry.path];
+      if (cached != null &&
+          entry.modifiedMs != null &&
+          entry.size != null &&
+          cached.modifiedMs == entry.modifiedMs &&
+          cached.size == entry.size &&
+          entry.modifiedMs! < cached.readAtMs - _cacheTrustMarginMs) {
+        contents[entry.path] = cached.content;
+        reused++;
+      } else {
+        toRead.add(entry);
+      }
+    }
     await Future.wait([
-      for (final path in allFiles.where((f) => f.endsWith('.md')))
+      for (final entry in toRead)
         () async {
           try {
-            contents[path] = await storage.readString(path);
+            final text = await storage.readString(entry.path);
+            contents[entry.path] = text;
+            if (entry.modifiedMs != null && entry.size != null) {
+              _cache[entry.path] = _CachedFile(
+                entry.modifiedMs!,
+                entry.size!,
+                nowMs,
+                text,
+              );
+            }
           } on VaultStorageException catch (e) {
             if (!e.isNotFound) rethrow;
+            _cache.remove(entry.path);
           }
         }(),
     ]);
+    // 已不存在的檔案不留快取
+    _cache.removeWhere((path, _) => !contents.containsKey(path));
 
     final readMs = total.elapsedMilliseconds - listMs;
 
@@ -79,7 +132,7 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
     if (diagnostics.perfActive) {
       final parseMs = total.elapsedMilliseconds - listMs - readMs;
       diagnostics.perf(
-        '重新解析 ${contents.length} 檔：取得清單與 schema ${listMs}ms、'
+        '重新解析 ${contents.length} 檔（重讀 ${toRead.length}、沿用 $reused）：取得清單與 schema ${listMs}ms、'
         '讀檔 ${readMs}ms、解析 ${parseMs}ms、合計 ${total.elapsedMilliseconds}ms',
       );
     }
@@ -89,7 +142,7 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
   Future<void> updateNotes() async {
     ref.read(diagnosticsLogProvider).log('updateNotes：重新整理旅途資料夾');
     // 重掃檔案清單（連結索引依賴它，會跟著更新），否則同步進來的新增、刪除不會反映
-    ref.invalidate(allVaultFilesProvider);
+    ref.invalidate(allVaultEntriesProvider);
     ref.invalidate(noteContentProvider);
     ref.invalidateSelf();
     await future;
