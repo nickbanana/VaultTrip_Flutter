@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
+import 'package:vault_trip/services/export/day_text_export.dart';
+import 'package:vault_trip/services/export/export_options.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
@@ -459,5 +461,47 @@ void main() {
     expect(kindsOf('谷根千'), {SearchKind.note});
     // 全形英數視為半形
     expect(kindsOf('ＣＩ１００'), {SearchKind.itinerary});
+  });
+
+  test('單日匯出：範例每一天都能匯出成沒有 markdown 語法的純文字', () {
+    final lookup = buildPlaceLookup(
+      notes: [itinerary, places],
+      schema: schema,
+      index: VaultLinkIndex(filePaths: ['行程-東京春遊.md', '景點-東京.md']),
+    );
+    final days = (itinerary.data['📋 行程概要'] as List)
+        .cast<Map<String, dynamic>>();
+    String export(int i, DayExportOptions options) {
+      final day = DayItemView(schema.dayItem, days[i]);
+      return exportDayText(
+        day: day,
+        body: DayBody.parse(day.content ?? ''),
+        options: options,
+        expenseSchema: schema.dayItem.expenses,
+        lookup: lookup,
+        sections: daySections(itinerary, schema, day.date!),
+      );
+    }
+
+    for (var i = 0; i < days.length; i++) {
+      final text = export(i, DayExportOptions.family);
+      expect(text, isNot(contains('[[')), reason: '第 $i 天');
+      expect(text, isNot(contains('](')), reason: '第 $i 天');
+    }
+    // 3/12：景點引用換成名稱＋地址與地圖連結；花費預設不輸出，打開才有
+    expect(export(0, DayExportOptions.family), contains('淺草寺（'));
+    expect(export(0, DayExportOptions.family), isNot(contains('花費')));
+    expect(
+      export(0, DayExportOptions.family.copyWith(includeExpenses: true)),
+      contains('花費：500 御守'),
+    );
+    // 3/13：兩個方案都還沒採用，全部列出
+    expect(export(1, DayExportOptions.family), contains('Plan B（下雨）'));
+    // 3/14：備案可以關掉
+    expect(export(2, DayExportOptions.family), contains('備案'));
+    expect(
+      export(2, DayExportOptions.family.copyWith(includeAlternatives: false)),
+      isNot(contains('備案')),
+    );
   });
 }

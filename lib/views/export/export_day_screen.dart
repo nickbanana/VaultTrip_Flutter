@@ -1,0 +1,199 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/models/item_views.dart';
+import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/providers/day_export_options_provider.dart';
+import 'package:vault_trip/providers/note_sharer_provider.dart';
+import 'package:vault_trip/providers/parsed_notes_provider.dart';
+import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/providers/wikilink_index_provider.dart';
+import 'package:vault_trip/services/export/day_text_export.dart';
+import 'package:vault_trip/services/export/export_options.dart';
+import 'package:vault_trip/services/itinerary/day_sections.dart';
+import 'package:vault_trip/services/schema/day_body.dart';
+
+/// 開「匯出這一天」
+Future<void> openExportDayScreen(
+  BuildContext context, {
+  required ItineraryNote note,
+  required String section,
+  required int index,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) => ExportDayScreen(note: note, section: section, index: index),
+  ),
+);
+
+/// 匯出一天的純文字：選要包含的欄位，即時預覽，再分享或複製（貼 LINE 給家人看）
+class ExportDayScreen extends ConsumerWidget {
+  final ItineraryNote note;
+  final String section;
+  final int index;
+
+  const ExportDayScreen({
+    super.key,
+    required this.note,
+    required this.section,
+    required this.index,
+  });
+
+  String? _preview(WidgetRef ref, DayExportOptions options) {
+    final schema = ref.watch(activeSchemaProvider);
+    final latest = ref.watch(noteByPathProvider(note.filePath)).value;
+    final current = latest is ItineraryNote ? latest : note;
+    final items = current.data[section];
+    if (schema == null || items is! List || index >= items.length) return null;
+    final day = DayItemView(
+      schema.dayItem,
+      items[index] as Map<String, dynamic>,
+    );
+    final notes = ref.watch(parsedNotesProvider).value?.notes ?? const [];
+    final linkIndex = ref.watch(wikiLinkIndexProvider).value;
+    final date = day.date;
+    return exportDayText(
+      day: day,
+      body: DayBody.parse(day.content ?? ''),
+      options: options,
+      expenseSchema: schema.dayItem.expenses,
+      lookup: linkIndex == null
+          ? null
+          : buildPlaceLookup(notes: notes, schema: schema, index: linkIndex),
+      sections: date == null ? const [] : daySections(current, schema, date),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final options = ref.watch(dayExportOptionsProvider);
+    final notifier = ref.read(dayExportOptionsProvider.notifier);
+    final text = _preview(ref, options);
+
+    Widget toggle(
+      String key,
+      String label,
+      bool value,
+      DayExportOptions Function(bool) change, {
+      String? subtitle,
+    }) => SwitchListTile(
+      key: Key('export-$key'),
+      title: Text(label),
+      subtitle: subtitle == null ? null : Text(subtitle),
+      value: value,
+      onChanged: (v) => notifier.update(change(v)),
+    );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('匯出這一天'),
+        actions: [
+          TextButton(
+            key: const Key('export-reset'),
+            onPressed: notifier.reset,
+            child: const Text('還原預設'),
+          ),
+        ],
+      ),
+      body: text == null
+          ? const Center(child: Text('這一天已經不存在。'))
+          : ListView(
+              padding: const EdgeInsets.only(bottom: 96),
+              children: [
+                toggle(
+                  'times',
+                  '時間',
+                  options.includeTimes,
+                  (v) => options.copyWith(includeTimes: v),
+                ),
+                toggle(
+                  'alternatives',
+                  '備案班次',
+                  options.includeAlternatives,
+                  (v) => options.copyWith(includeAlternatives: v),
+                ),
+                toggle(
+                  'sections',
+                  '其他區塊',
+                  options.includeSections,
+                  (v) => options.copyWith(includeSections: v),
+                  subtitle: '航班、交通、住宿、備註中寫到這一天的部分',
+                ),
+                toggle(
+                  'codes',
+                  '訂房代碼等確認碼',
+                  options.includeBookingCodes,
+                  (v) => options.copyWith(includeBookingCodes: v),
+                ),
+                toggle(
+                  'expenses',
+                  '花費',
+                  options.includeExpenses,
+                  (v) => options.copyWith(includeExpenses: v),
+                ),
+                toggle(
+                  'place-details',
+                  '景點附地址與地圖連結',
+                  options.placeStyle == PlaceExportStyle.withDetails,
+                  (v) => options.copyWith(
+                    placeStyle: v
+                        ? PlaceExportStyle.withDetails
+                        : PlaceExportStyle.nameOnly,
+                  ),
+                ),
+                toggle(
+                  'all-plans',
+                  '列出全部方案',
+                  options.planMode == PlanExportMode.all,
+                  (v) => options.copyWith(
+                    planMode: v
+                        ? PlanExportMode.all
+                        : PlanExportMode.adoptedOnly,
+                  ),
+                  subtitle: '關閉時，已採用方案以外的方案不輸出',
+                ),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: SelectableText(text, key: const Key('export-preview')),
+                ),
+              ],
+            ),
+      bottomNavigationBar: text == null
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        key: const Key('export-copy'),
+                        icon: const Icon(Icons.copy),
+                        label: const Text('複製'),
+                        onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          await Clipboard.setData(ClipboardData(text: text));
+                          messenger.showSnackBar(
+                            const SnackBar(content: Text('已複製')),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        key: const Key('export-share'),
+                        icon: const Icon(Icons.share),
+                        label: const Text('分享'),
+                        onPressed: () => ref
+                            .read(noteSharerProvider)
+                            .shareText(text, title: '行程'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+}
