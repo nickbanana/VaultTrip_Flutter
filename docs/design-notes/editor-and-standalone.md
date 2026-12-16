@@ -330,7 +330,7 @@ app 不自己做導航，只把目的地交給 Google Maps app（`url_launcher` 
 ### 8.7 與 Google 端的對照
 
 - 建議 app（markdown）為主要來源，Google 清單退為靈感收集箱，需要時再用 Takeout 匯入。
-- 可選：把某趟行程匯出 KML / CSV 到 Google「我的地圖」讓 Google 端也看得到（手動匯入，使用者自己的資料）。
+- 可選：把某趟行程匯出 KML / CSV 到 Google「我的地圖」讓 Google 端也看得到（手動匯入，使用者自己的資料）。設計見 [行程匯出](../superpowers/specs/2026-12-16-trip-export-design.md)。
 - 原本「Takeout → Python 呼叫 Places API → 寫成 markdown」的 script 屬被限制情境；可改成「Takeout → 開放地理編碼補座標」，不碰 Places。
 
 ## 9. 建議架構分層
