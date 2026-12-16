@@ -227,3 +227,38 @@ class _Renderer {
     return value.startsWith('http') ? value : null;
   }
 }
+
+/// 整份行程要輸出的一天
+typedef TripExportDay = ({
+  DayItemView day,
+  DayBody body,
+  List<DaySection> sections,
+});
+
+/// 整份行程的純文字：旅途標題、每一天（依傳入順序）。
+/// 其他區塊只列出「寫到這一天」的項目，整個區塊的全文不重複輸出。
+String exportTripText({
+  required String title,
+  required List<TripExportDay> days,
+  required DayExportOptions options,
+  required ExpenseSchema expenseSchema,
+  PlaceLookup? lookup,
+}) {
+  final parts = <String>[title.trim()];
+  for (final d in days) {
+    parts.add(
+      exportDayText(
+        day: d.day,
+        body: d.body,
+        options: options,
+        expenseSchema: expenseSchema,
+        lookup: lookup,
+        sections: [
+          for (final s in d.sections)
+            if (s.matched != null) s,
+        ],
+      ),
+    );
+  }
+  return parts.join('\n\n').trimRight();
+}

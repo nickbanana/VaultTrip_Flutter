@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,7 @@ import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/share/note_sharer.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
+import 'package:vault_trip/views/export/export_day_screen.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
 
 class _FakeSettings extends SettingsNotifier {
@@ -34,6 +36,15 @@ class _FakeSharer implements NoteSharer {
 
   @override
   Future<void> shareFile(String markdown, {required String fileName}) async {}
+
+  final pdfs = <Uint8List>[];
+
+  @override
+  Future<void> shareBytes(
+    Uint8List bytes, {
+    required String fileName,
+    required String mimeType,
+  }) async => pdfs.add(bytes);
 }
 
 const _trip =
@@ -111,9 +122,67 @@ void main() {
     expect(sharer.texts, hasLength(1));
     expect(sharer.texts.single, preview());
 
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('export-pdf')));
+      for (var i = 0; i < 100 && sharer.pdfs.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await tester.pump();
+      }
+    });
+    expect(sharer.pdfs, hasLength(1));
+    expect(String.fromCharCodes(sharer.pdfs.single.take(5)), '%PDF-');
+
     await tester.tap(find.byKey(const Key('export-reset')));
     await settle();
     expect(preview(), contains('08:00'));
     expect(preview(), isNot(contains('花費')));
+  });
+
+  testWidgets('整份行程匯出：標題加每一天，依日期排列', (tester) async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    const trip =
+        '# 行程\n\n## 📋 行程概要\n\n### 📆 2025/10/19（日）\n- 14:00 咖啡\n\n'
+        '### 📆 2025/10/18（六）\n- 08:00 早餐\n';
+    final vault = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('vault_trip_export_trip'),
+    ))!;
+    addTearDown(() => vault.delete(recursive: true));
+    File('${vault.path}/trip.md').writeAsStringSync(trip);
+    final note =
+        SchemaParser(
+              SchemaLoader().parse(schemaSource),
+            ).parse(filePath: 'trip.md', content: trip)
+            as ItineraryNote;
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+          noteSharerProvider.overrideWithValue(_FakeSharer()),
+        ],
+        child: MaterialApp(
+          builder: legacyMaterialBridge,
+          home: ExportDayScreen(note: note, section: '', index: null),
+        ),
+      ),
+    );
+    for (var i = 0; i < 30; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('匯出整份行程'), findsOneWidget);
+    final text = tester
+        .widget<SelectableText>(find.byKey(const Key('export-preview')))
+        .data!;
+    expect(text.split('\n').first, note.title);
+    expect(text.indexOf('2025/10/18'), lessThan(text.indexOf('2025/10/19')));
+    expect(text, contains('・08:00 早餐'));
+    expect(text, contains('・14:00 咖啡'));
   });
 }

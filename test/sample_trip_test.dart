@@ -504,4 +504,32 @@ void main() {
       isNot(contains('備案')),
     );
   });
+
+  test('整份行程匯出：四天依日期排列、標題在最前面', () {
+    final lookup = buildPlaceLookup(
+      notes: [itinerary, places],
+      schema: schema,
+      index: VaultLinkIndex(filePaths: ['行程-東京春遊.md', '景點-東京.md']),
+    );
+    final text = exportTripText(
+      title: itinerary.title,
+      days: [
+        for (final d in collectCalendarDays([itinerary], schema))
+          (
+            day: d.view,
+            body: DayBody.parse(d.view.content ?? ''),
+            sections: daySections(itinerary, schema, d.date),
+          ),
+      ],
+      options: DayExportOptions.family,
+      expenseSchema: schema.dayItem.expenses,
+      lookup: lookup,
+    );
+    expect(text.split('\n').first, itinerary.title);
+    expect(text, isNot(contains('[[')));
+    expect(text.indexOf('2027/03/12'), lessThan(text.indexOf('2027/03/13')));
+    expect(text.indexOf('2027/03/14'), lessThan(text.indexOf('2027/03/15')));
+    // 區塊全文不重複輸出：只有寫到那一天的項目
+    expect('示範飯店（含早餐，已預約）'.allMatches(text).length, lessThan(4));
+  });
 }

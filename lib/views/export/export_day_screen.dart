@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:vault_trip/services/export/pdf_export.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/item_views.dart';
@@ -12,6 +13,8 @@ import 'package:vault_trip/services/export/day_text_export.dart';
 import 'package:vault_trip/services/export/export_options.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
+import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart'
+    show collectCalendarDays;
 
 /// 開「匯出這一天」
 Future<void> openExportDayScreen(
@@ -25,11 +28,23 @@ Future<void> openExportDayScreen(
   ),
 );
 
-/// 匯出一天的純文字：選要包含的欄位，即時預覽，再分享或複製（貼 LINE 給家人看）
+/// 開「匯出整份行程」（這份行程筆記的所有有日期的天）
+Future<void> openExportTripScreen(
+  BuildContext context, {
+  required ItineraryNote note,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) => ExportDayScreen(note: note, section: '', index: null),
+  ),
+);
+
+/// 匯出一天（[index] 為 null 時是整份行程）的純文字：選要包含的欄位，即時預覽，再分享或複製（貼 LINE 給家人看）
 class ExportDayScreen extends ConsumerWidget {
   final ItineraryNote note;
   final String section;
-  final int index;
+
+  /// null：匯出整份行程筆記
+  final int? index;
 
   const ExportDayScreen({
     super.key,
@@ -42,25 +57,71 @@ class ExportDayScreen extends ConsumerWidget {
     final schema = ref.watch(activeSchemaProvider);
     final latest = ref.watch(noteByPathProvider(note.filePath)).value;
     final current = latest is ItineraryNote ? latest : note;
-    final items = current.data[section];
-    if (schema == null || items is! List || index >= items.length) return null;
-    final day = DayItemView(
-      schema.dayItem,
-      items[index] as Map<String, dynamic>,
-    );
+    if (schema == null) return null;
     final notes = ref.watch(parsedNotesProvider).value?.notes ?? const [];
     final linkIndex = ref.watch(wikiLinkIndexProvider).value;
+    final lookup = linkIndex == null
+        ? null
+        : buildPlaceLookup(notes: notes, schema: schema, index: linkIndex);
+    final at = index;
+    if (at == null) {
+      final days = [
+        for (final d in collectCalendarDays([current], schema))
+          (
+            day: d.view,
+            body: DayBody.parse(d.view.content ?? ''),
+            sections: daySections(current, schema, d.date),
+          ),
+      ];
+      if (days.isEmpty) return null;
+      return exportTripText(
+        title: current.title,
+        days: days,
+        options: options,
+        expenseSchema: schema.dayItem.expenses,
+        lookup: lookup,
+      );
+    }
+    final items = current.data[section];
+    if (items is! List || at >= items.length) return null;
+    final day = DayItemView(schema.dayItem, items[at] as Map<String, dynamic>);
     final date = day.date;
     return exportDayText(
       day: day,
       body: DayBody.parse(day.content ?? ''),
       options: options,
       expenseSchema: schema.dayItem.expenses,
-      lookup: linkIndex == null
-          ? null
-          : buildPlaceLookup(notes: notes, schema: schema, index: linkIndex),
+      lookup: lookup,
       sections: date == null ? const [] : daySections(current, schema, date),
     );
+  }
+
+  Future<void> _sharePdf(
+    BuildContext context,
+    WidgetRef ref,
+    String text,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final sharer = ref.read(noteSharerProvider);
+    final title = text.split('\n').first.trim();
+    try {
+      final font = await rootBundle.load(pdfFontAsset);
+      final bytes = await buildExportPdf(
+        text: text,
+        fontBytes: font.buffer.asUint8List(
+          font.offsetInBytes,
+          font.lengthInBytes,
+        ),
+        title: title,
+      );
+      await sharer.shareBytes(
+        bytes,
+        fileName: '${pdfFileName(title)}.pdf',
+        mimeType: 'application/pdf',
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('產生 PDF 失敗：$e')));
+    }
   }
 
   @override
@@ -85,7 +146,7 @@ class ExportDayScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('匯出這一天'),
+        title: Text(index == null ? '匯出整份行程' : '匯出這一天'),
         actions: [
           TextButton(
             key: const Key('export-reset'),
@@ -177,6 +238,15 @@ class ExportDayScreen extends ConsumerWidget {
                             const SnackBar(content: Text('已複製')),
                           );
                         },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        key: const Key('export-pdf'),
+                        icon: const Icon(Icons.picture_as_pdf),
+                        label: const Text('PDF'),
+                        onPressed: () => _sharePdf(context, ref, text),
                       ),
                     ),
                     const SizedBox(width: 12),

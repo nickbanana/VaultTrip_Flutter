@@ -18,6 +18,7 @@ import 'package:vault_trip/services/schema/todo_list.dart';
 import 'package:vault_trip/widgets/itinerary/day_todo_box.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
+import 'package:vault_trip/views/export/export_day_screen.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart' show DayContent;
 import 'package:vault_trip/providers/pending_todo_provider.dart';
@@ -63,7 +64,19 @@ class ItineraryDetailScreen extends ConsumerWidget {
     final lead = tripDays.isEmpty ? 0 : 1;
 
     return Scaffold(
-      appBar: AppBar(title: Text(current.title)),
+      appBar: AppBar(
+        title: Text(current.title),
+        actions: [
+          IconButton(
+            key: const Key('trip-export'),
+            tooltip: '匯出整份行程',
+            icon: const Icon(Icons.ios_share),
+            onPressed: schema == null
+                ? null
+                : () => openExportTripScreen(context, note: current),
+          ),
+        ],
+      ),
       body: ListView.builder(
         padding: const EdgeInsets.all(8.0),
         itemCount: topLevelKeys.length + (canEnableTodos ? 1 : 0) + lead,
