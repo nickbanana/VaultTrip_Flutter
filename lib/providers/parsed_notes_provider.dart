@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/all_vault_files_provider.dart';
+import 'package:vault_trip/providers/diagnostics_provider.dart';
 import 'package:vault_trip/providers/note_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
@@ -45,9 +46,13 @@ Future<List<ParsedNote>> parseAllNotesInIsolate(
 class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
   @override
   Future<ParsedNotesState> build() async {
+    final diagnostics = ref.read(diagnosticsLogProvider);
+    final total = Stopwatch()..start();
     final allFiles = await ref.watch(allVaultFilesProvider.future);
     final schemaStatus = await ref.watch(schemaStatusProvider.future);
     final storage = await ref.watch(vaultStorageProvider.future);
+
+    final listMs = total.elapsedMilliseconds;
 
     // 在主 isolate 讀檔；掃描到讀取之間檔案被刪除（例如同步工具）就略過
     final contents = <String, String>{};
@@ -62,6 +67,8 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
         }(),
     ]);
 
+    final readMs = total.elapsedMilliseconds - listMs;
+
     final parsedNotes = await compute(parseAllNotesInIsolate, {
       'contents': contents,
       'schema': schemaStatus.schema,
@@ -69,10 +76,18 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
         schemaStatus.schema,
       ),
     });
+    if (diagnostics.perfActive) {
+      final parseMs = total.elapsedMilliseconds - listMs - readMs;
+      diagnostics.perf(
+        '重新解析 ${contents.length} 檔：取得清單與 schema ${listMs}ms、'
+        '讀檔 ${readMs}ms、解析 ${parseMs}ms、合計 ${total.elapsedMilliseconds}ms',
+      );
+    }
     return ParsedNotesState(isLoading: false, notes: parsedNotes);
   }
 
   Future<void> updateNotes() async {
+    ref.read(diagnosticsLogProvider).log('updateNotes：重新整理旅途資料夾');
     // 重掃檔案清單（連結索引依賴它，會跟著更新），否則同步進來的新增、刪除不會反映
     ref.invalidate(allVaultFilesProvider);
     ref.invalidate(noteContentProvider);

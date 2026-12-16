@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/providers/diagnostics_provider.dart';
 import 'package:vault_trip/providers/theme_provider.dart';
 import 'package:vault_trip/providers/timeline_zoom_provider.dart';
 import 'package:vault_trip/services/share/share_channel.dart';
@@ -21,11 +22,19 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final themeMode = await loadSavedThemeMode();
   final timelineZoom = await loadSavedTimelineZoom();
+  final diagnostics = await loadDiagnosticsLog();
+  // 「Log」開著時，全部 debugPrint 也寫進紀錄
+  final originalDebugPrint = debugPrint;
+  debugPrint = (String? message, {int? wrapWidth}) {
+    originalDebugPrint(message, wrapWidth: wrapWidth);
+    if (message != null) diagnostics.log(message);
+  };
   runApp(
     ProviderScope(
       overrides: [
         initialThemeModeProvider.overrideWithValue(themeMode),
         initialTimelineZoomProvider.overrideWithValue(timelineZoom),
+        diagnosticsLogProvider.overrideWithValue(diagnostics),
       ],
       child: MyApp(),
     ),

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/providers/diagnostics_provider.dart';
+import 'package:vault_trip/providers/note_sharer_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/app_update_provider.dart';
@@ -75,6 +77,74 @@ class _ReminderTile extends ConsumerWidget {
             ),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// 進階：診斷紀錄的開關、分享與清除
+class _DiagnosticsTile extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final flags = ref.watch(diagnosticsProvider);
+    final notifier = ref.read(diagnosticsProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile(
+          key: const Key('diagnostics-log-switch'),
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Log'),
+          subtitle: const Text('記錄全部 log（含效能），出問題時用'),
+          value: flags.log,
+          onChanged: notifier.setLog,
+        ),
+        SwitchListTile(
+          key: const Key('diagnostics-perf-switch'),
+          contentPadding: EdgeInsets.zero,
+          title: const Text('效能'),
+          subtitle: const Text('只記效能相關紀錄，例如重新解析旅途資料夾花多久'),
+          value: flags.perf || flags.log,
+          onChanged: flags.log ? null : notifier.setPerf,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '紀錄存在 App 內部，不會寫進旅途資料夾；超過約 1 MB 會捨棄最舊的。',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          children: [
+            OutlinedButton.icon(
+              key: const Key('diagnostics-share-button'),
+              icon: const Icon(Icons.ios_share),
+              label: const Text('分享紀錄'),
+              onPressed: () async {
+                final text = await ref.read(diagnosticsLogProvider).read();
+                if (text.isEmpty) {
+                  messenger.showSnackBar(
+                    const SnackBar(content: Text('目前沒有紀錄')),
+                  );
+                  return;
+                }
+                await ref
+                    .read(noteSharerProvider)
+                    .shareFile(text, fileName: 'vault_trip_log.txt');
+              },
+            ),
+            OutlinedButton.icon(
+              key: const Key('diagnostics-clear-button'),
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('清除紀錄'),
+              onPressed: () async {
+                await ref.read(diagnosticsLogProvider).clear();
+                messenger.showSnackBar(const SnackBar(content: Text('已清除紀錄')));
+              },
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -253,6 +323,7 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
+                _SettingsSection(title: '進階', children: [_DiagnosticsTile()]),
               ],
             ),
           ),
