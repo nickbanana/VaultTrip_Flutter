@@ -189,7 +189,7 @@ void main() {
     expect(find.text('選擇日期（2 / 2 天）'), findsOneWidget);
     await tester.tap(find.byKey(const Key('export-days')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('export-day-📋 行程概要|0')));
+    await tester.tap(find.byKey(const Key('export-day-trip.md|📋 行程概要|0')));
     await tester.pumpAndSettle();
     expect(find.text('選擇日期（1 / 2 天）'), findsOneWidget);
     String preview() => tester
@@ -206,5 +206,82 @@ void main() {
     await tester.tap(find.byKey(const Key('export-days-all')));
     await tester.pumpAndSettle();
     expect(preview(), contains('2025/10/19'));
+  });
+
+  testWidgets('一天一個檔案：跨檔案選天，預設只勾進來的那份', (tester) async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    String day(String date, String what) =>
+        '# 行程 $date\n\n## 📋 行程概要\n\n### 📆 $date（六）\n- 09:00 $what\n';
+    final files = {
+      'a.md': day('2025/10/18', '早餐'),
+      'b.md': day('2025/10/19', '咖啡'),
+      'c.md': day('2025/10/20', '午餐'),
+    };
+    final vault = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('vault_trip_export_multi'),
+    ))!;
+    addTearDown(() => vault.delete(recursive: true));
+    files.forEach(
+      (name, text) => File('${vault.path}/$name').writeAsStringSync(text),
+    );
+    final parser = SchemaParser(SchemaLoader().parse(schemaSource));
+    ItineraryNote note(String name) =>
+        parser.parse(filePath: name, content: files[name]!) as ItineraryNote;
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+          noteSharerProvider.overrideWithValue(_FakeSharer()),
+        ],
+        child: MaterialApp(
+          builder: legacyMaterialBridge,
+          home: ExportDayScreen(note: note('a.md'), section: '', index: null),
+        ),
+      ),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 30; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    await settle();
+    String preview() => tester
+        .widget<SelectableText>(find.byKey(const Key('export-preview')))
+        .data!;
+    // 預設只有 a.md 的那一天，標題是該筆記
+    expect(find.text('選擇日期（1 / 3 天）'), findsOneWidget);
+    expect(preview().split('\n').first, '行程 2025/10/18');
+    expect(preview(), contains('早餐'));
+    expect(preview(), isNot(contains('咖啡')));
+
+    // 全選：三天依日期排列，標題用日期範圍
+    await tester.tap(find.byKey(const Key('export-days')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('export-days-all')));
+    await tester.pumpAndSettle();
+    expect(preview().split('\n').first, '行程 2025/10/18–2025/10/20');
+    expect(preview().indexOf('早餐'), lessThan(preview().indexOf('咖啡')));
+    expect(preview().indexOf('咖啡'), lessThan(preview().indexOf('午餐')));
+    // 每天標出來自哪份筆記
+    expect(find.text('行程 2025/10/19'), findsOneWidget);
+
+    // 勾掉 b.md 的那天，再按「只這份行程」回到預設
+    await tester.tap(find.byKey(const Key('export-day-b.md|📋 行程概要|0')));
+    await tester.pumpAndSettle();
+    expect(preview(), isNot(contains('咖啡')));
+    expect(preview(), contains('午餐'));
+    await tester.tap(find.byKey(const Key('export-days-this-note')));
+    await tester.pumpAndSettle();
+    expect(preview(), contains('早餐'));
+    expect(preview(), isNot(contains('午餐')));
   });
 }

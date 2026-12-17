@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/day_export_options_provider.dart';
 import 'package:vault_trip/providers/note_sharer_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
@@ -29,10 +30,11 @@ Future<void> openExportDayScreen(
   ),
 );
 
-/// 開「匯出整份行程」（這份行程筆記的所有有日期的天）
+/// 開「匯出行程」：可以跨行程筆記（一天一個檔案也行）選要匯出哪幾天。
+/// 給 [note]（從那份行程進來）時預設只勾那份的天；沒給（從行程導覽進來）預設全選。
 Future<void> openExportTripScreen(
   BuildContext context, {
-  required ItineraryNote note,
+  ItineraryNote? note,
 }) => Navigator.of(context).push(
   MaterialPageRoute<void>(
     builder: (_) => ExportDayScreen(note: note, section: '', index: null),
@@ -41,10 +43,11 @@ Future<void> openExportTripScreen(
 
 /// 匯出一天（[index] 為 null 時是整份行程）的純文字：選要包含的欄位，即時預覽，再分享或複製（貼 LINE 給家人看）
 class ExportDayScreen extends ConsumerStatefulWidget {
-  final ItineraryNote note;
+  /// 單日匯出一定有；整份匯出（[index] 為 null）時是「從哪份行程進來」，可以沒有
+  final ItineraryNote? note;
   final String section;
 
-  /// null：匯出整份行程筆記
+  /// null：匯出整份行程（可跨筆記選天）
   final int? index;
 
   const ExportDayScreen({
@@ -52,30 +55,64 @@ class ExportDayScreen extends ConsumerStatefulWidget {
     required this.note,
     required this.section,
     required this.index,
-  });
+  }) : assert(note != null || index == null);
 
   @override
   ConsumerState<ExportDayScreen> createState() => _ExportDayScreenState();
 }
 
 class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
-  ItineraryNote get note => widget.note;
   String get section => widget.section;
   int? get index => widget.index;
 
-  /// 整份行程匯出時，使用者取消勾選的日子（`區塊|序號`）；預設全部都選
-  final Set<String> _off = {};
+  /// 整份行程匯出時，使用者勾選的日子（[_dayKey]）。null 表示還沒動過，用預設：
+  /// 從某份行程進來只勾那份的天，沒有就全選。日子清單可能晚一點才載入完，所以預設不先算死。
+  Set<String>? _custom;
 
-  String _dayKey(CalendarDay d) => '${d.section}|${d.index}';
+  bool _isOn(CalendarDay d) {
+    final custom = _custom;
+    if (custom != null) return custom.contains(_dayKey(d));
+    final entry = widget.note;
+    return entry == null || d.note.filePath == entry.filePath;
+  }
+
+  /// 使用者第一次動手：把目前的預設固定成明確的勾選
+  Set<String> _materialize(List<CalendarDay> all) => _custom ??= {
+    for (final d in all)
+      if (_isOn(d)) _dayKey(d),
+  };
+
+  String _dayKey(CalendarDay d) => '${d.note.filePath}|${d.section}|${d.index}';
 
   ItineraryNote _current() {
+    final note = widget.note!;
     final latest = ref.watch(noteByPathProvider(note.filePath)).value;
     return latest is ItineraryNote ? latest : note;
   }
 
+  /// 旅途裡所有行程筆記的天（依日期）；整份匯出時用
+  List<CalendarDay> _allDays(VaultSchema schema) {
+    final fromVault = [
+      for (final n in ref.watch(parsedNotesProvider).value?.notes ?? const [])
+        if (n is ItineraryNote) n,
+    ];
+    final entry = widget.note;
+    if (entry != null && !fromVault.any((n) => n.filePath == entry.filePath)) {
+      fromVault.add(entry);
+    }
+    return collectCalendarDays(fromVault, schema);
+  }
+
+  String _tripTitle(List<CalendarDay> picked) {
+    final files = {for (final d in picked) d.note.filePath};
+    if (files.length == 1) return picked.first.note.title;
+    String ymd(DateTime d) =>
+        '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
+    return '行程 ${ymd(picked.first.date)}–${ymd(picked.last.date)}';
+  }
+
   String? _preview(DayExportOptions options) {
     final schema = ref.watch(activeSchemaProvider);
-    final current = _current();
     if (schema == null) return null;
     final notes = ref.watch(parsedNotesProvider).value?.notes ?? const [];
     final linkIndex = ref.watch(wikiLinkIndexProvider).value;
@@ -83,44 +120,50 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
         ? null
         : buildPlaceLookup(notes: notes, schema: schema, index: linkIndex);
     final at = index;
-    final shoppingHeading = schema.itinerary.shoppingHeading;
-    final shoppingBody = shoppingHeading == null
-        ? null
-        : current.data[shoppingHeading];
-    final allShopping = shoppingItemsOfSection(
-      shoppingBody is String ? shoppingBody : null,
-    );
+
+    List<ShoppingItem> shoppingOf(ItineraryNote note) {
+      final heading = schema.itinerary.shoppingHeading;
+      final body = heading == null ? null : note.data[heading];
+      return shoppingItemsOfSection(body is String ? body : null);
+    }
+
     if (at == null) {
-      final all = collectCalendarDays([current], schema);
+      final all = _allDays(schema);
       if (all.isEmpty) return null;
-      final days = [
+      final picked = [
         for (final d in all)
-          if (!_off.contains(_dayKey(d)))
-            (
-              day: d.view,
-              body: DayBody.parse(d.view.content ?? ''),
-              sections: daySections(current, schema, d.date),
-            ),
+          if (_isOn(d)) d,
       ];
-      if (days.isEmpty) return '';
-      // 取消勾選的日子，預計那天買的代購也不輸出
+      if (picked.isEmpty) return '';
+      final days = [
+        for (final d in picked)
+          (
+            day: d.view,
+            body: DayBody.parse(d.view.content ?? ''),
+            sections: daySections(d.note, schema, d.date),
+          ),
+      ];
+      // 取消勾選的日子，預計那天買的代購也不輸出；沒有勾任何一天的筆記，代購也不輸出
       final offDates = {
         for (final d in all)
-          if (_off.contains(_dayKey(d)))
-            DateTime(d.date.year, d.date.month, d.date.day),
+          if (!_isOn(d)) DateTime(d.date.year, d.date.month, d.date.day),
       };
+      final pickedNotes = {for (final d in picked) d.note};
       return exportTripText(
         shopping: [
-          for (final i in allShopping)
-            if (i.date == null || !offDates.contains(i.date)) i,
+          for (final n in pickedNotes)
+            for (final i in shoppingOf(n))
+              if (i.date == null || !offDates.contains(i.date)) i,
         ],
-        title: current.title,
+        title: _tripTitle(picked),
         days: days,
         options: options,
         expenseSchema: schema.dayItem.expenses,
         lookup: lookup,
       );
     }
+    final current = _current();
+    final allShopping = shoppingOf(current);
     final items = current.data[section];
     if (items is! List || at >= items.length) return null;
     final day = DayItemView(schema.dayItem, items[at] as Map<String, dynamic>);
@@ -141,29 +184,37 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
     );
   }
 
-  /// 整份行程匯出時，選哪幾天的區塊
+  /// 整份行程匯出時，選哪幾天（可跨行程筆記）
   Widget _dayPicker(BuildContext context) {
     final schema = ref.watch(activeSchemaProvider);
     if (index != null || schema == null) return const SizedBox.shrink();
-    final all = collectCalendarDays([_current()], schema);
+    final all = _allDays(schema);
     final keys = [for (final d in all) _dayKey(d)];
-    final picked = keys.where((k) => !_off.contains(k)).length;
+    final picked = all.where(_isOn).length;
+    final multiNotes = {for (final d in all) d.note.filePath}.length > 1;
+    final entry = widget.note;
     return ExpansionTile(
       key: const Key('export-days'),
       title: Text('選擇日期（$picked / ${all.length} 天）'),
       children: [
-        Row(
+        Wrap(
           children: [
             TextButton(
               key: const Key('export-days-all'),
-              onPressed: () => setState(_off.clear),
+              onPressed: () => setState(() => _custom = {...keys}),
               child: const Text('全選'),
             ),
             TextButton(
               key: const Key('export-days-none'),
-              onPressed: () => setState(() => _off.addAll(keys)),
+              onPressed: () => setState(() => _custom = {}),
               child: const Text('全不選'),
             ),
+            if (entry != null && multiNotes)
+              TextButton(
+                key: const Key('export-days-this-note'),
+                onPressed: () => setState(() => _custom = null),
+                child: const Text('只這份行程'),
+              ),
           ],
         ),
         for (final d in all)
@@ -171,12 +222,14 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
             key: Key('export-day-${_dayKey(d)}'),
             dense: true,
             title: Text(d.view.title.replaceFirst(RegExp(r'^#+\s*'), '')),
-            value: !_off.contains(_dayKey(d)),
+            subtitle: multiNotes ? Text(d.note.title) : null,
+            value: _isOn(d),
             onChanged: (v) => setState(() {
+              final on = _materialize(all);
               if (v ?? false) {
-                _off.remove(_dayKey(d));
+                on.add(_dayKey(d));
               } else {
-                _off.add(_dayKey(d));
+                on.remove(_dayKey(d));
               }
             }),
           ),
