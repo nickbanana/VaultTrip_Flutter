@@ -6,6 +6,7 @@ import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/views/search/search_screen.dart';
 import 'package:vault_trip/widgets/home/countdown_card.dart';
+import 'package:vault_trip/widgets/home/home_expense_card.dart';
 import 'package:vault_trip/widgets/home/home_todo_section.dart';
 import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
@@ -87,6 +88,11 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                 ],
+                HomeExpenseCard(
+                  notes: states.notes.whereType<ItineraryNote>().toList(),
+                  schema: schema,
+                  clock: clock,
+                ),
                 // 待辦事項：所有行程筆記集中在一處（出發前倒數期間也顯示）
                 if (schema.itinerary.todoHeading != null &&
                     states.notes.whereType<ItineraryNote>().isNotEmpty)

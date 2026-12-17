@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/views/search/search_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
@@ -30,6 +31,14 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
       appBar: AppBar(
         title: const Text('行程導覽'),
         actions: [
+          IconButton(
+            key: const Key('open-search'),
+            tooltip: '搜尋',
+            icon: const Icon(Icons.search),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SearchScreen()),
+            ),
+          ),
           IconButton(
             key: const Key('trips-export'),
             tooltip: '匯出行程（可跨筆記選天）',
