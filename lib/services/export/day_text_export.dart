@@ -6,6 +6,8 @@ import '../itinerary/day_places.dart';
 import '../itinerary/day_sections.dart';
 import '../itinerary/expenses.dart';
 import '../schema/day_body.dart';
+import '../../models/budget.dart' show formatAmount;
+import '../schema/shopping_list.dart';
 import '../schema/stay_list.dart' show confirmationKeys;
 import '../wikilink/wikilink_resolver.dart';
 import 'export_options.dart';
@@ -51,6 +53,7 @@ String exportDayText({
   required ExpenseSchema expenseSchema,
   PlaceLookup? lookup,
   List<DaySection> sections = const [],
+  List<ShoppingItem> shopping = const [],
 }) {
   final out = <String>[day.title.replaceFirst(RegExp(r'^#+\s*'), '').trim()];
   final renderer = _Renderer(body, options, expenseSchema, lookup);
@@ -67,6 +70,8 @@ String exportDayText({
 
   if (options.includeSections) {
     for (final s in sections) {
+      // 代購區塊不輸出原文，由 includeShopping 另外輸出
+      if (s.isShopping) continue;
       final text = _sectionText(s, options, expenseSchema, lookup);
       if (text.isEmpty) continue;
       out
@@ -75,7 +80,55 @@ String exportDayText({
         ..add(text);
     }
   }
+  if (options.includeShopping) {
+    final block = exportShoppingText(shopping, options);
+    if (block.isNotEmpty) out.addAll(['', block]);
+  }
   return out.join('\n').trimRight();
+}
+
+/// 代購清單的純文字：依委託人分組（沒有委託人的是「自己」），每筆一行，
+/// 品名、數量、地點、預計日期與已買狀態；[DayExportOptions.includeShoppingPrices] 開啟才附預算與實付；
+/// 參考網址另起一行。已收款不輸出。沒有項目回傳空字串。
+String exportShoppingText(
+  List<ShoppingItem> items,
+  DayExportOptions options, {
+  bool showDate = false,
+}) {
+  final shown = [
+    for (final i in items)
+      if (i.hasCheckbox) i,
+  ];
+  if (shown.isEmpty) return '';
+  final byClient = <String, List<ShoppingItem>>{};
+  for (final i in shown) {
+    byClient.putIfAbsent(i.client ?? '自己', () => []).add(i);
+  }
+  final keys = byClient.keys.where((k) => k != '自己').toList();
+  if (byClient.containsKey('自己')) keys.add('自己');
+  String yen(double v) => '¥${formatAmount(v)}';
+  final lines = <String>['代購清單'];
+  for (final k in keys) {
+    lines.add(k);
+    for (final i in byClient[k]!) {
+      final extras = [
+        ?i.placeName,
+        if (showDate && i.date != null) '${i.date!.month}/${i.date!.day}',
+        if (options.includeShoppingPrices && i.budget != null)
+          '預算 ${yen(i.budget!)}',
+        if (options.includeShoppingPrices && i.paid != null)
+          '實付 ${yen(i.paid!)}',
+        ?i.remark,
+      ];
+      final qty = i.quantity == 1 ? '' : ' ×${i.quantity}';
+      final tail = extras.isEmpty ? '' : '（${extras.join('，')}）';
+      lines.add('・${i.name}$qty$tail${i.done ? '［已買］' : ''}');
+      for (final u in i.urls) {
+        lines.add('  $u');
+      }
+    }
+  }
+  return lines.join('\n');
 }
 
 String _sectionText(
@@ -243,6 +296,7 @@ String exportTripText({
   required DayExportOptions options,
   required ExpenseSchema expenseSchema,
   PlaceLookup? lookup,
+  List<ShoppingItem> shopping = const [],
 }) {
   final parts = <String>[title.trim()];
   for (final d in days) {
@@ -259,6 +313,10 @@ String exportTripText({
         ],
       ),
     );
+  }
+  if (options.includeShopping) {
+    final block = exportShoppingText(shopping, options, showDate: true);
+    if (block.isNotEmpty) parts.add(block);
   }
   return parts.join('\n\n').trimRight();
 }

@@ -12,7 +12,15 @@ class DaySection {
   /// 區塊裡寫到這一天的項目（含子項目）原文；沒有項目寫到這一天為 null
   final String? matched;
 
-  const DaySection(this.heading, this.text, this.matched);
+  /// 是不是代購區塊：匯出時不輸出原文（避免帶出委託人與金額），改用選項控制的代購清單
+  final bool isShopping;
+
+  const DaySection(
+    this.heading,
+    this.text,
+    this.matched, {
+    this.isShopping = false,
+  });
 }
 
 /// [date] 在文字裡的常見寫法：`3/12`、`03/12`、`2027-03-12`、`2027/03/12`、`3月12日`。
@@ -95,5 +103,10 @@ List<DaySection> daySections(
     if (!s.hasItems && !s.todos)
       if (note.data[s.heading] case final String body
           when body.trim().isNotEmpty)
-        DaySection(s.heading, body.trim(), linesMentioning(body, date)),
+        DaySection(
+          s.heading,
+          body.trim(),
+          linesMentioning(body, date),
+          isShopping: s.heading == schema.itinerary.shoppingHeading,
+        ),
 ];

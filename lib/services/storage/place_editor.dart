@@ -6,6 +6,7 @@ import '../schema/place_inserter.dart';
 import '../schema/place_locator.dart';
 import '../schema/place_patcher.dart';
 import '../schema/section_patcher.dart';
+import '../schema/shopping_list.dart';
 import '../schema/todo_list.dart';
 import 'vault_storage.dart';
 
@@ -170,3 +171,30 @@ Future<void> editTextFile({
   required String path,
   required String Function(String content) transform,
 }) => _editFile(storage, path, transform);
+
+/// 改代購區塊的內容，見 [updateShoppingSection]
+Future<void> editShopping({
+  required VaultStorage storage,
+  required String path,
+  required VaultSchema schema,
+  required DayBody Function(DayBody body) change,
+}) => _editFile(
+  storage,
+  path,
+  (content) =>
+      updateShoppingSection(content: content, schema: schema, change: change),
+);
+
+/// 把 [name] 加進委託人名單 [path]（`委託人.md`）；檔案不存在就建立，已經在名單裡就不動
+Future<void> addClientToRoster({
+  required VaultStorage storage,
+  required String path,
+  required String name,
+}) async {
+  final existing = await storage.readStringIfExists(path);
+  if (existing == null) {
+    await storage.createIfMissing(path, rosterWithClient(null, name));
+    return;
+  }
+  await _editFile(storage, path, (content) => rosterWithClient(content, name));
+}

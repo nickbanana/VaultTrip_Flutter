@@ -96,12 +96,29 @@ class SchemaLoader {
           throw FormatException('$sectionPath.stays：住宿區塊只能有一個');
         }
       }
+      final shoppingRef = section['shopping'];
+      if (shoppingRef != null && shoppingRef is! bool) {
+        throw FormatException('$sectionPath.shopping：必須是 true 或 false');
+      }
+      final shopping = shoppingRef == true;
+      if (shopping) {
+        if (!path.endsWith('itinerary')) {
+          throw FormatException('$sectionPath.shopping：只有行程筆記可以有代購區塊');
+        }
+        if (itemsRef != null || todos || stays) {
+          throw FormatException('$sectionPath：代購區塊不能同時設定 items、todos 或 stays');
+        }
+        if (sections.any((s) => s.shopping)) {
+          throw FormatException('$sectionPath.shopping：代購區塊只能有一個');
+        }
+      }
       sections.add(
         SectionSchema(
           heading: heading,
           hasItems: itemsRef != null,
           todos: todos,
           stays: stays,
+          shopping: shopping,
         ),
       );
     }
