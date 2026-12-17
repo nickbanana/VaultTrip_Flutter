@@ -184,5 +184,27 @@ void main() {
     expect(text.indexOf('2025/10/18'), lessThan(text.indexOf('2025/10/19')));
     expect(text, contains('・08:00 早餐'));
     expect(text, contains('・14:00 咖啡'));
+
+    // 選日期：只留 10/18
+    expect(find.text('選擇日期（2 / 2 天）'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('export-days')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('export-day-📋 行程概要|0')));
+    await tester.pumpAndSettle();
+    expect(find.text('選擇日期（1 / 2 天）'), findsOneWidget);
+    String preview() => tester
+        .widget<SelectableText>(find.byKey(const Key('export-preview')))
+        .data!;
+    expect(preview(), contains('2025/10/18'));
+    expect(preview(), isNot(contains('2025/10/19')));
+
+    // 全不選：提示，不能分享；全選回來
+    await tester.tap(find.byKey(const Key('export-days-none')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('export-none')), findsOneWidget);
+    expect(find.byKey(const Key('export-share')), findsNothing);
+    await tester.tap(find.byKey(const Key('export-days-all')));
+    await tester.pumpAndSettle();
+    expect(preview(), contains('2025/10/19'));
   });
 }
