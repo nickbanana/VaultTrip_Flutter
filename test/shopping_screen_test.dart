@@ -83,6 +83,14 @@ void main() {
     await settle(tester);
   }
 
+  testWidgets('行程頁右上角的購物籃可進代購清單', (tester) async {
+    await open(tester, viaDetail: true);
+    await tester.tap(find.byKey(const Key('appbar-shopping')));
+    await settle(tester);
+    expect(find.byType(ShoppingListScreen), findsOneWidget);
+    expect(find.text('已買 1／2'), findsOneWidget);
+  });
+
   testWidgets('顯示：摘要、依委託人分組、舊寫法放在最後', (tester) async {
     await open(tester);
     expect(find.text('已買 1／2'), findsOneWidget);

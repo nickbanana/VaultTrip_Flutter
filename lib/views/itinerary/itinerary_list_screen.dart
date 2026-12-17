@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/views/search/search_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
@@ -9,6 +10,7 @@ import '../../services/schema/day_structure.dart';
 import '../../widgets/itinerary/itinerary_calendar.dart';
 import '../export/export_day_screen.dart';
 import 'itinerary_detail_screen.dart';
+import 'shopping_list_screen.dart';
 
 class ItineraryListScreen extends ConsumerStatefulWidget {
   const ItineraryListScreen({super.key});
@@ -29,6 +31,14 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
       appBar: AppBar(
         title: const Text('行程導覽'),
         actions: [
+          IconButton(
+            key: const Key('open-search'),
+            tooltip: '搜尋',
+            icon: const Icon(Icons.search),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SearchScreen()),
+            ),
+          ),
           IconButton(
             key: const Key('trips-export'),
             tooltip: '匯出行程（可跨筆記選天）',
@@ -114,7 +124,26 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         subtitle: Text('共 $dayCount 天行程'),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (ref
+                                    .watch(activeSchemaProvider)
+                                    ?.itinerary
+                                    .shoppingHeading !=
+                                null)
+                              IconButton(
+                                key: Key('list-shopping-$index'),
+                                tooltip: '代購清單',
+                                icon: const Icon(
+                                  Icons.shopping_basket_outlined,
+                                ),
+                                onPressed: () =>
+                                    openShoppingList(context, note),
+                              ),
+                            const Icon(Icons.chevron_right),
+                          ],
+                        ),
                         onTap: () {
                           // 點擊後，導航到詳細頁面，並將整個 note 物件傳過去
                           Navigator.of(context).push(

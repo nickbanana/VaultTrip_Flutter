@@ -111,6 +111,30 @@ void main() {
     expect(find.textContaining('2025/03/01（六）'), findsOneWidget);
   });
 
+  testWidgets('記帳卡片：旅途中有「記一筆」與「選日期」，倒數期間不顯示', (tester) async {
+    tester.view.physicalSize = const Size(900, 4000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await pumpHome(tester, DateTime(2025, 3, 1, 9, 30));
+    expect(find.byKey(const Key('home-expense-card')), findsOneWidget);
+    expect(find.byKey(const Key('home-expense-add')), findsOneWidget);
+    expect(find.byKey(const Key('home-expense-pick')), findsOneWidget);
+    expect(find.byKey(const Key('home-expense-today')), findsOneWidget);
+    expect(find.byKey(const Key('home-expense-trip')), findsOneWidget);
+  });
+
+  testWidgets('記帳卡片：出發前不顯示', (tester) async {
+    await pumpHome(tester, DateTime(2025, 2, 20));
+    expect(find.byKey(const Key('home-expense-card')), findsNothing);
+  });
+
+  testWidgets('記帳卡片：行程結束後只顯示合計（有花費才出現），沒有按鈕', (tester) async {
+    await pumpHome(tester, DateTime(2025, 3, 5));
+    expect(find.byKey(const Key('home-expense-add')), findsNothing);
+    expect(find.byKey(const Key('home-expense-pick')), findsNothing);
+    expect(find.byKey(const Key('home-expense-today')), findsNothing);
+  });
+
   testWidgets('還沒選資料夾：顯示歡迎畫面與選擇按鈕', (tester) async {
     await tester.pumpWidget(
       ProviderScope(

@@ -9,6 +9,13 @@ import 'package:vault_trip/services/itinerary/shopping_summary.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
 import 'package:vault_trip/views/itinerary/shopping_actions.dart';
 
+/// 開啟某份行程的代購清單
+void openShoppingList(BuildContext context, ItineraryNote note) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => ShoppingListScreen(note: note)),
+  );
+}
+
 /// 代購清單：依委託人、地點或狀態分組，勾選已買，顯示預算與應收
 class ShoppingListScreen extends ConsumerStatefulWidget {
   final ItineraryNote note;
