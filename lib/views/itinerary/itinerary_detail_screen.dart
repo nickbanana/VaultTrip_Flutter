@@ -23,6 +23,8 @@ import 'package:vault_trip/views/itinerary/day_screen.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart' show DayContent;
 import 'package:vault_trip/providers/pending_todo_provider.dart';
 import 'package:vault_trip/views/itinerary/todo_actions.dart';
+import 'package:vault_trip/views/itinerary/shopping_list_screen.dart';
+import 'package:vault_trip/services/schema/shopping_list.dart';
 import 'package:vault_trip/widgets/itinerary/todo_section.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
@@ -113,6 +115,19 @@ class ItineraryDetailScreen extends ConsumerWidget {
                               ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                       ),
+                      if (schema != null &&
+                          key == schema.itinerary.shoppingHeading)
+                        IconButton(
+                          key: const Key('open-shopping'),
+                          tooltip: '代購清單',
+                          icon: const Icon(Icons.shopping_basket_outlined),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ShoppingListScreen(note: current),
+                            ),
+                          ),
+                        ),
                       if (value is String)
                         IconButton(
                           tooltip: '編輯 $key',
@@ -136,13 +151,33 @@ class ItineraryDetailScreen extends ConsumerWidget {
                       value is String ? value : null,
                       schema!,
                     )
-                  else
+                  else ...[
+                    if (schema != null &&
+                        key == schema.itinerary.shoppingHeading &&
+                        value is String)
+                      _shoppingSummary(value),
                     _buildSectionContent(current, key, value),
+                  ],
                 ],
               ),
             ),
           );
         },
+      ),
+    );
+  }
+
+  /// 代購區塊卡片上的一行摘要（沒有核取方塊的項目不算進去）
+  Widget _shoppingSummary(String body) {
+    final items = shoppingItemsOfSection(body).where((i) => i.hasCheckbox);
+    if (items.isEmpty) return const SizedBox.shrink();
+    final bought = items.where((i) => i.done).length;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        '已買 $bought／${items.length}',
+        key: const Key('shopping-card-summary'),
+        style: const TextStyle(fontWeight: FontWeight.w600),
       ),
     );
   }

@@ -499,8 +499,8 @@ List<String> clientChoices(
   ];
 }
 
-/// 解析 `委託人.md`：一人一行（`- 小明` 或 `小明`），名字後面可接 `：備註`；
-/// 標題、空行、`---` 與 frontmatter 略過。
+/// 解析 `委託人.md`：只認項目符號開頭的行（`- 小明`，`*`、`+` 也可以），名字後面可接 `：備註`；
+/// 標題、一般說明文字、空行、`---` 與 frontmatter 都略過，所以檔案裡可以寫說明。
 List<String> parseClientRoster(String text) {
   final names = <String>[];
   var inFrontmatter = false;
@@ -515,13 +515,9 @@ List<String> parseClientRoster(String text) {
       if (line == '---') inFrontmatter = false;
       continue;
     }
-    if (line.isEmpty ||
-        line.startsWith('#') ||
-        RegExp(r'^-{3,}$').hasMatch(line)) {
-      continue;
-    }
-    var name = line.replaceFirst(RegExp(r'^[-*+]\s+'), '');
-    name = name.replaceFirst(RegExp(r'^\[[ xX]\]\s*'), '');
+    final bullet = RegExp(r'^[-*+]\s+(.*)$').firstMatch(line);
+    if (bullet == null) continue;
+    var name = bullet.group(1)!.replaceFirst(RegExp(r'^\[[ xX]\]\s*'), '');
     final colon = name.indexOf(RegExp(r'[:：]'));
     if (colon >= 0) name = name.substring(0, colon);
     name = _cleanLinks(name);

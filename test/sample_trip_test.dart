@@ -9,6 +9,8 @@ import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
+import 'package:vault_trip/services/itinerary/shopping_summary.dart';
+import 'package:vault_trip/services/schema/shopping_list.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/services/reminders/reminder_plan.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
@@ -345,6 +347,66 @@ void main() {
           reason: name,
         );
       }
+    });
+  });
+
+  group('代購清單', () {
+    final heading = schema.itinerary.shoppingHeading!;
+    final items = shoppingItemsOfSection(itinerary.data[heading] as String);
+
+    test('內建 schema 有 shopping 旗標', () {
+      expect(
+        schema.itinerary.sections.where((s) => s.shopping).single.heading,
+        heading,
+      );
+    });
+
+    test('結構化項目與舊寫法都解析得到', () {
+      final structured = items.where((i) => i.hasCheckbox).toList();
+      expect(structured.map((i) => i.name), [
+        '退熱貼',
+        '東京香蕉',
+        '抹茶巧克力',
+        '護手霜',
+        '自己想吃的零食',
+      ]);
+      expect(items.where((i) => !i.hasCheckbox), hasLength(2));
+      final first = structured.first;
+      expect(first.client, '小明');
+      expect(first.quantity, 2);
+      expect(first.budget, 1000);
+      expect(first.placeName, '阿美橫町');
+      expect(first.urls, ['https://example.com/item/123']);
+      expect(structured[1].received, isTrue);
+    });
+
+    test('摘要與分組', () {
+      final summary = ShoppingSummary.of(items.where((i) => i.hasCheckbox));
+      expect(summary.bought, 2);
+      expect(summary.total, 5);
+      expect(summary.budget, 8500);
+      expect(summary.receivable, 5120);
+      expect(summary.collected, 4140);
+      final groups = groupShopping(items, ShoppingGrouping.client);
+      expect(groups.map((g) => g.title), [
+        '小明',
+        '媽媽',
+        '阿姨',
+        ownClientLabel,
+        legacyGroupLabel,
+      ]);
+      final unreceived = groupShopping(
+        items,
+        ShoppingGrouping.client,
+        filter: ShoppingFilter.unreceived,
+      );
+      expect(unreceived.single.items.single.name, '抹茶巧克力');
+    });
+
+    test('委託人名單檔', () {
+      final roster = parseClientRoster(_read('$_dir/委託人.md'));
+      expect(roster, ['小明', '媽媽', '阿姨', '小華']);
+      expect(clientChoices(roster, items), roster);
     });
   });
 

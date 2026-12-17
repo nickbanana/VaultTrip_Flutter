@@ -168,7 +168,7 @@ void main() {
     test('解析', () {
       expect(
         parseClientRoster(
-          '---\ntags: x\n---\n# 委託人\n\n- 小明：LINE 小明\n媽媽\n- 小明\n',
+          '---\ntags: x\n---\n# 委託人\n\n一般說明文字不算名字。\n\n- 小明：LINE 小明\n- 媽媽\n- 小明\n',
         ),
         ['小明', '媽媽'],
       );
