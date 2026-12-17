@@ -80,7 +80,15 @@ class IoVaultStorage implements VaultStorage {
               relative.split('/').any((part) => part.startsWith('.'))) {
             continue;
           }
-          entries.add(VaultEntry(path: relative, isDirectory: false));
+          final stat = await entity.stat();
+          entries.add(
+            VaultEntry(
+              path: relative,
+              isDirectory: false,
+              modifiedMs: stat.modified.millisecondsSinceEpoch,
+              size: stat.size,
+            ),
+          );
         }
       }
       return entries;

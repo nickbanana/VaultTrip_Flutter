@@ -243,16 +243,16 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun listFilesRecursive(tree: Uri, path: String, includeHidden: Boolean): List<Map<String, Any>> {
+    private fun listFilesRecursive(tree: Uri, path: String, includeHidden: Boolean): List<Map<String, Any?>> {
         val dir = resolve(tree, path)
         if (dir == null || !dir.isDir) return emptyList()
-        val out = ArrayList<Map<String, Any>>()
+        val out = ArrayList<Map<String, Any?>>()
         fun walk(dirDocId: String, dirPath: String) {
             for (child in children(tree, dirDocId)) {
                 if (!includeHidden && child.name.startsWith(".")) continue
                 val childPath = join(dirPath, child.name)
                 if (child.isDir) walk(child.docId, childPath)
-                else out.add(mapOf("path" to childPath, "isDir" to false))
+                else out.add(mapOf("path" to childPath, "isDir" to false, "modified" to child.modified, "size" to child.size))
             }
         }
         walk(dir.docId, path)

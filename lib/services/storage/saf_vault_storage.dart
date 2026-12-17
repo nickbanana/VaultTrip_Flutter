@@ -63,6 +63,8 @@ class SafVaultStorage implements VaultStorage {
       VaultEntry(
         path: (item as Map)['path'] as String,
         isDirectory: item['isDir'] as bool,
+        modifiedMs: (item['modified'] as num?)?.toInt(),
+        size: (item['size'] as num?)?.toInt(),
       ),
   ];
 
