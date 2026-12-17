@@ -184,3 +184,17 @@ Future<void> editShopping({
   (content) =>
       updateShoppingSection(content: content, schema: schema, change: change),
 );
+
+/// 把 [name] 加進委託人名單 [path]（`委託人.md`）；檔案不存在就建立，已經在名單裡就不動
+Future<void> addClientToRoster({
+  required VaultStorage storage,
+  required String path,
+  required String name,
+}) async {
+  final existing = await storage.readStringIfExists(path);
+  if (existing == null) {
+    await storage.createIfMissing(path, rosterWithClient(null, name));
+    return;
+  }
+  await _editFile(storage, path, (content) => rosterWithClient(content, name));
+}

@@ -403,6 +403,55 @@ void main() {
       expect(unreceived.single.items.single.name, '抹茶巧克力');
     });
 
+    test('預計購買日：沒填的就是未定哪天', () {
+      expect(items.where((i) => i.date != null).map((i) => i.name), [
+        '退熱貼',
+        '護手霜',
+      ]);
+      final groups = groupShopping(items, ShoppingGrouping.date);
+      expect(groups.map((g) => g.title), [
+        '2027/03/13',
+        '2027/03/14',
+        noDateLabel,
+        legacyGroupLabel,
+      ]);
+    });
+
+    test('匯出：預設不帶代購（原文也不輸出）；開啟後單日只列那天、整份列全部', () {
+      final day = daySections(itinerary, schema, DateTime(2027, 3, 13));
+      final shopping = items.where((i) => i.date == DateTime(2027, 3, 13));
+      final view = DayItemView(
+        schema.dayItem,
+        (itinerary.data['📋 行程概要'] as List)
+            .cast<Map<String, dynamic>>()
+            .firstWhere((d) => d['日'].toString() == '13'),
+      );
+      String export(DayExportOptions o) => exportDayText(
+        day: view,
+        body: DayBody.parse(view.content ?? ''),
+        options: o,
+        expenseSchema: schema.dayItem.expenses,
+        sections: day,
+        shopping: shopping.toList(),
+      );
+      final off = export(DayExportOptions.family);
+      expect(off, isNot(contains('退熱貼')));
+      expect(off, isNot(contains('委託')));
+      final on = export(
+        DayExportOptions.family.copyWith(includeShopping: true),
+      );
+      expect(on, contains('代購清單\n小明\n・退熱貼 ×2（阿美橫町，藍色包裝）'));
+      expect(on, isNot(contains('¥')));
+      expect(on, contains('https://example.com/item/123'));
+      final priced = export(
+        DayExportOptions.family.copyWith(
+          includeShopping: true,
+          includeShoppingPrices: true,
+        ),
+      );
+      expect(priced, contains('預算 ¥1,000'));
+    });
+
     test('委託人名單檔', () {
       final roster = parseClientRoster(_read('$_dir/委託人.md'));
       expect(roster, ['小明', '媽媽', '阿姨', '小華']);
@@ -454,10 +503,12 @@ void main() {
       final day13 = daySections(itinerary, schema, DateTime(2027, 3, 13));
       final t13 = day13.firstWhere((s) => s.heading.contains('交通'));
       expect(t13.matched, '- 3/12–3/15：Suica 通用，進出站直接刷（日期區間：中間的 3/13 也會顯示）');
-      expect(
-        day13.where((s) => s.matched != null && !s.heading.contains('交通')),
-        isEmpty,
+      // 代購項目寫了 `日期：2027-03-13`，那天也會列出來（匯出不輸出原文，見代購清單的測試）
+      final others = day13.where(
+        (s) => s.matched != null && !s.heading.contains('交通'),
       );
+      expect(others.map((s) => s.isShopping), [true]);
+      expect(others.single.matched, contains('退熱貼'));
     });
   });
 

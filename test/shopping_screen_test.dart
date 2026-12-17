@@ -159,6 +159,33 @@ void main() {
     expect(trip.readAsStringSync(), contains('- [x] 東京香蕉'));
   });
 
+  testWidgets('新增：輸入名單以外的委託人並選存進名單，建立 委託人.md', (tester) async {
+    await open(tester);
+    await tester.tap(find.byKey(const Key('shopping-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('shopping-name')), '藥膏');
+    await tester.enterText(find.byKey(const Key('shopping-client')), '阿姨');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('shopping-save-client')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('shopping-save')));
+    await tester.pumpAndSettle();
+    await settle(tester);
+    expect(File('${vault.path}/委託人.md').readAsStringSync(), '# 委託人\n\n- 阿姨\n');
+    expect(trip.readAsStringSync(), contains('- [ ] 藥膏\n  - 委託：阿姨\n'));
+  });
+
+  testWidgets('依日期分組：沒填日期的是「未定哪天」', (tester) async {
+    trip.writeAsStringSync(
+      _trip.replaceFirst('  - 數量：2\n', '  - 數量：2\n  - 日期：2025-10-18\n'),
+    );
+    await open(tester);
+    await tester.tap(find.text('日期'));
+    await tester.pumpAndSettle();
+    expect(find.text('2025/10/18'), findsWidgets);
+    expect(find.text('未定哪天'), findsOneWidget);
+  });
+
   testWidgets('行程頁的代購區塊卡片有摘要與入口', (tester) async {
     await open(tester, viaDetail: true);
     expect(find.byKey(const Key('shopping-card-summary')), findsOneWidget);

@@ -11,6 +11,7 @@ import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/export/day_text_export.dart';
 import 'package:vault_trip/services/export/export_options.dart';
+import 'package:vault_trip/services/schema/shopping_list.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart'
@@ -82,6 +83,13 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
         ? null
         : buildPlaceLookup(notes: notes, schema: schema, index: linkIndex);
     final at = index;
+    final shoppingHeading = schema.itinerary.shoppingHeading;
+    final shoppingBody = shoppingHeading == null
+        ? null
+        : current.data[shoppingHeading];
+    final allShopping = shoppingItemsOfSection(
+      shoppingBody is String ? shoppingBody : null,
+    );
     if (at == null) {
       final all = collectCalendarDays([current], schema);
       if (all.isEmpty) return null;
@@ -95,7 +103,17 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
             ),
       ];
       if (days.isEmpty) return '';
+      // 取消勾選的日子，預計那天買的代購也不輸出
+      final offDates = {
+        for (final d in all)
+          if (_off.contains(_dayKey(d)))
+            DateTime(d.date.year, d.date.month, d.date.day),
+      };
       return exportTripText(
+        shopping: [
+          for (final i in allShopping)
+            if (i.date == null || !offDates.contains(i.date)) i,
+        ],
         title: current.title,
         days: days,
         options: options,
@@ -114,6 +132,12 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
       expenseSchema: schema.dayItem.expenses,
       lookup: lookup,
       sections: date == null ? const [] : daySections(current, schema, date),
+      shopping: date == null
+          ? const []
+          : [
+              for (final i in allShopping)
+                if (i.date == DateTime(date.year, date.month, date.day)) i,
+            ],
     );
   }
 
@@ -253,6 +277,20 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
                   options.includeExpenses,
                   (v) => options.copyWith(includeExpenses: v),
                 ),
+                toggle(
+                  'shopping',
+                  '代購清單',
+                  options.includeShopping,
+                  (v) => options.copyWith(includeShopping: v),
+                  subtitle: index == null ? '全部項目放在最後' : '預計這天買的項目',
+                ),
+                if (options.includeShopping)
+                  toggle(
+                    'shopping-prices',
+                    '代購金額（預算、實付）',
+                    options.includeShoppingPrices,
+                    (v) => options.copyWith(includeShoppingPrices: v),
+                  ),
                 toggle(
                   'place-details',
                   '景點附地址與地圖連結',

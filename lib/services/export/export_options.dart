@@ -39,6 +39,12 @@ class DayExportOptions {
   /// 花費行（`花費：1380 午餐`）
   final bool includeExpenses;
 
+  /// 代購清單（單日：預計這天買的項目；整份行程：全部項目放在最後）。預設關
+  final bool includeShopping;
+
+  /// 代購清單裡的預算與實付（日幣單價）。預設關；委託人的收款金額分享前通常要關
+  final bool includeShoppingPrices;
+
   const DayExportOptions({
     this.includeTimes = true,
     this.includeAlternatives = true,
@@ -47,6 +53,8 @@ class DayExportOptions {
     this.includeSections = true,
     this.includeBookingCodes = false,
     this.includeExpenses = false,
+    this.includeShopping = false,
+    this.includeShoppingPrices = false,
   });
 
   /// 預設就是「給家人」：看得懂的景點資訊，不含訂房代碼與花費
@@ -60,6 +68,8 @@ class DayExportOptions {
     bool? includeSections,
     bool? includeBookingCodes,
     bool? includeExpenses,
+    bool? includeShopping,
+    bool? includeShoppingPrices,
   }) => DayExportOptions(
     includeTimes: includeTimes ?? this.includeTimes,
     includeAlternatives: includeAlternatives ?? this.includeAlternatives,
@@ -68,6 +78,8 @@ class DayExportOptions {
     includeSections: includeSections ?? this.includeSections,
     includeBookingCodes: includeBookingCodes ?? this.includeBookingCodes,
     includeExpenses: includeExpenses ?? this.includeExpenses,
+    includeShopping: includeShopping ?? this.includeShopping,
+    includeShoppingPrices: includeShoppingPrices ?? this.includeShoppingPrices,
   );
 
   Map<String, Object> toJson() => {
@@ -78,6 +90,8 @@ class DayExportOptions {
     'includeSections': includeSections,
     'includeBookingCodes': includeBookingCodes,
     'includeExpenses': includeExpenses,
+    'includeShopping': includeShopping,
+    'includeShoppingPrices': includeShoppingPrices,
   };
 
   /// 讀不懂的欄位退回預設值
@@ -95,6 +109,11 @@ class DayExportOptions {
       includeSections: flag('includeSections', d.includeSections),
       includeBookingCodes: flag('includeBookingCodes', d.includeBookingCodes),
       includeExpenses: flag('includeExpenses', d.includeExpenses),
+      includeShopping: flag('includeShopping', d.includeShopping),
+      includeShoppingPrices: flag(
+        'includeShoppingPrices',
+        d.includeShoppingPrices,
+      ),
     );
   }
 

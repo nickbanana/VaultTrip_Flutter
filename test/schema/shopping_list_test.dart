@@ -164,6 +164,54 @@ void main() {
     });
   });
 
+  group('預計購買日', () {
+    test('解析、寫入、清除；沒變時原文不變', () {
+      final body = DayBody.parse('- [ ] 茶\n  - 日期：2027/3/12\n');
+      final item = shoppingItemsOf(body).single;
+      expect(item.date, DateTime(2027, 3, 12));
+      expect(
+        setShoppingItem(body, 0, ShoppingDraft.fromItem(item)).toText(),
+        '- [ ] 茶\n  - 日期：2027/3/12\n',
+      );
+      final changed = setShoppingItem(
+        body,
+        0,
+        ShoppingDraft(name: '茶', date: DateTime(2027, 3, 14)),
+      ).toText();
+      expect(changed, '- [ ] 茶\n  - 日期：2027-03-14\n');
+      expect(
+        setShoppingItem(
+          DayBody.parse(changed),
+          0,
+          const ShoppingDraft(name: '茶'),
+        ).toText(),
+        '- [ ] 茶\n',
+      );
+    });
+
+    test('不是有效日期的寫法原樣當成說明保留', () {
+      final body = DayBody.parse('- [ ] 茶\n  - 日期：下週\n');
+      final item = shoppingItemsOf(body).single;
+      expect(item.date, isNull);
+      expect(
+        setShoppingItem(body, 0, ShoppingDraft.fromItem(item)).toText(),
+        '- [ ] 茶\n  - 日期：下週\n',
+      );
+    });
+  });
+
+  group('存進委託人名單', () {
+    test('檔案不存在：建立；已有：加在最後；已在名單：不動', () {
+      expect(rosterWithClient(null, '小明'), '# 委託人\n\n- 小明\n');
+      expect(
+        rosterWithClient('# 委託人\n\n- 小明\n', '媽媽'),
+        '# 委託人\n\n- 小明\n- 媽媽\n',
+      );
+      expect(rosterWithClient('- 小明：同事\n', '小明'), '- 小明：同事\n');
+      expect(rosterWithClient('- 小明\r\n', '媽媽'), '- 小明\r\n- 媽媽\r\n');
+    });
+  });
+
   group('委託人名單', () {
     test('解析', () {
       expect(

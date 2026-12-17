@@ -1,7 +1,7 @@
 import '../schema/shopping_list.dart';
 
 /// 代購清單的分組方式
-enum ShoppingGrouping { client, place, status }
+enum ShoppingGrouping { client, place, date, status }
 
 /// 代購清單的篩選
 enum ShoppingFilter { all, todo, bought, unreceived }
@@ -58,7 +58,12 @@ class ShoppingSummary {
 /// 沒有委託人的項目（自己的）
 const String ownClientLabel = '自己';
 const String noPlaceLabel = '未指定';
+const String noDateLabel = '未定哪天';
 const String legacyGroupLabel = '其他（沒有核取方塊）';
+
+/// `2027/03/12`
+String shoppingDateLabel(DateTime d) =>
+    '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
 
 bool shoppingMatches(ShoppingItem i, ShoppingFilter f) => switch (f) {
   ShoppingFilter.all => true,
@@ -100,6 +105,21 @@ List<ShoppingGroup> groupShopping(
       ];
       if (todo.isNotEmpty) groups.add(ShoppingGroup('未買', todo));
       if (bought.isNotEmpty) groups.add(ShoppingGroup('已買', bought));
+    case ShoppingGrouping.date:
+      final byDate = <DateTime, List<ShoppingItem>>{};
+      final undated = <ShoppingItem>[];
+      for (final i in structured) {
+        final d = i.date;
+        if (d == null) {
+          undated.add(i);
+        } else {
+          byDate.putIfAbsent(DateTime(d.year, d.month, d.day), () => []).add(i);
+        }
+      }
+      for (final d in byDate.keys.toList()..sort()) {
+        groups.add(ShoppingGroup(shoppingDateLabel(d), byDate[d]!));
+      }
+      if (undated.isNotEmpty) groups.add(ShoppingGroup(noDateLabel, undated));
     case ShoppingGrouping.client || ShoppingGrouping.place:
       final byKey = <String, List<ShoppingItem>>{};
       for (final i in structured) {

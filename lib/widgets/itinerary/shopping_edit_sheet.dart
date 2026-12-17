@@ -8,32 +8,50 @@ class ShoppingEditResult {
   final ShoppingDraft draft;
   final bool done;
 
-  const ShoppingEditResult.save(this.draft, {required this.done})
-    : delete = false;
+  /// 把委託人的名字存進 `委託人.md` 名單
+  final bool saveClient;
+
+  const ShoppingEditResult.save(
+    this.draft, {
+    required this.done,
+    this.saveClient = false,
+  }) : delete = false;
 
   const ShoppingEditResult.delete()
     : delete = true,
       draft = const ShoppingDraft(name: ''),
-      done = false;
+      done = false,
+      saveClient = false;
 }
 
-/// 開代購編輯面板。[item] 為 null 是新增；[clients] 是委託人的選項。
+/// 開代購編輯面板。[item] 為 null 是新增；[clients] 是委託人的選項，
+/// [roster] 是 `委託人.md` 名單（輸入名單以外的名字時，可以選擇存進名單）。
 /// 取消回傳 null。
 Future<ShoppingEditResult?> showShoppingEditSheet(
   BuildContext context, {
   ShoppingItem? item,
   List<String> clients = const [],
+  List<String> roster = const [],
 }) => showModalBottomSheet<ShoppingEditResult>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  builder: (_) => _ShoppingEditSheet(item: item, clients: clients),
+  builder: (_) =>
+      _ShoppingEditSheet(item: item, clients: clients, roster: roster),
 );
+
+String _ymd(DateTime d) =>
+    '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
 
 class _ShoppingEditSheet extends StatefulWidget {
   final ShoppingItem? item;
   final List<String> clients;
-  const _ShoppingEditSheet({required this.item, required this.clients});
+  final List<String> roster;
+  const _ShoppingEditSheet({
+    required this.item,
+    required this.clients,
+    required this.roster,
+  });
 
   @override
   State<_ShoppingEditSheet> createState() => _ShoppingEditSheetState();
@@ -50,6 +68,8 @@ class _ShoppingEditSheetState extends State<_ShoppingEditSheet> {
   late int _quantity;
   late bool _done;
   late bool _received;
+  DateTime? _date;
+  bool _saveClient = false;
 
   @override
   void initState() {
@@ -66,7 +86,9 @@ class _ShoppingEditSheetState extends State<_ShoppingEditSheet> {
     _quantity = i?.quantity ?? 1;
     _done = i?.done ?? false;
     _received = i?.received ?? false;
+    _date = i?.date;
     _name.addListener(() => setState(() {}));
+    _client.addListener(() => setState(() {}));
   }
 
   @override
@@ -92,13 +114,32 @@ class _ShoppingEditSheetState extends State<_ShoppingEditSheet> {
           budget: parseAmount(_budget.text),
           paid: parseAmount(_paid.text),
           place: _place.text.trim(),
+          date: _date,
           urls: urls,
           received: _received,
           remark: _remark.text.trim(),
         ),
         done: _done,
+        saveClient: _saveClient && _canSaveClient,
       ),
     );
+  }
+
+  /// 輸入了名單裡沒有的委託人名字
+  bool get _canSaveClient {
+    final c = _client.text.trim();
+    return c.isNotEmpty && !widget.roster.contains(c);
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date ?? now,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _date = picked);
   }
 
   Future<void> _confirmDelete() async {
@@ -167,6 +208,15 @@ class _ShoppingEditSheetState extends State<_ShoppingEditSheet> {
                     ),
                 ],
               ),
+            if (_canSaveClient)
+              CheckboxListTile(
+                key: const Key('shopping-save-client'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text('把「${_client.text.trim()}」存進委託人名單'),
+                value: _saveClient,
+                onChanged: (v) => setState(() => _saveClient = v ?? false),
+              ),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -219,7 +269,21 @@ class _ShoppingEditSheetState extends State<_ShoppingEditSheet> {
               controller: _place,
               decoration: const InputDecoration(labelText: '地點'),
             ),
-            const SizedBox(height: 8),
+            ListTile(
+              key: const Key('shopping-date'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('預計購買日'),
+              subtitle: Text(_date == null ? '還沒定哪天' : _ymd(_date!)),
+              onTap: _pickDate,
+              trailing: _date == null
+                  ? const Icon(Icons.event_outlined)
+                  : IconButton(
+                      key: const Key('shopping-date-clear'),
+                      tooltip: '清除日期',
+                      icon: const Icon(Icons.close),
+                      onPressed: () => setState(() => _date = null),
+                    ),
+            ),
             TextField(
               key: const Key('shopping-urls'),
               controller: _urls,

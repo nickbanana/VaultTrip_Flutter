@@ -10,6 +10,9 @@ import 'package:vault_trip/views/itinerary/day_item_actions.dart'
     show reloadParsedNotes, showDayEditError;
 import 'package:vault_trip/widgets/itinerary/shopping_edit_sheet.dart';
 
+/// 旅途資料夾根目錄的委託人名單檔（先寫死，之後要改成可在 schema 指定）
+const String clientRosterPath = '委託人.md';
+
 /// 代購區塊的編輯：勾選已買、已收款、編輯、新增、刪除。
 /// 都是在最新的檔案內容裡重新找到代購區塊，確認那一行沒被改過，才只改那幾行寫回。
 class ShoppingActions {
@@ -60,27 +63,13 @@ class ShoppingActions {
     ShoppingItem item,
     bool received,
   ) {
-    final draft = ShoppingDraft.fromItem(item);
+    final draft = ShoppingDraft.fromItem(item).withReceived(received);
     return _write(
       ScaffoldMessenger.of(context),
       onShoppingItem(
         item.index,
         item.line,
-        (b, i) => setShoppingItem(
-          b,
-          i,
-          ShoppingDraft(
-            name: draft.name,
-            client: draft.client,
-            quantity: draft.quantity,
-            budget: draft.budget,
-            paid: draft.paid,
-            place: draft.place,
-            urls: draft.urls,
-            received: received,
-            remark: draft.remark,
-          ),
-        ),
+        (b, i) => setShoppingItem(b, i, draft),
       ),
     );
   }
@@ -90,12 +79,14 @@ class ShoppingActions {
     BuildContext context,
     ShoppingItem item,
     List<String> clients,
+    List<String> roster,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     final result = await showShoppingEditSheet(
       context,
       item: item,
       clients: clients,
+      roster: roster,
     );
     if (result == null) return;
     await _write(
@@ -106,11 +97,20 @@ class ShoppingActions {
         return setShoppingDone(next, i, result.done);
       }),
     );
+    await _saveClient(messenger, result);
   }
 
-  Future<void> add(BuildContext context, List<String> clients) async {
+  Future<void> add(
+    BuildContext context,
+    List<String> clients,
+    List<String> roster,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
-    final result = await showShoppingEditSheet(context, clients: clients);
+    final result = await showShoppingEditSheet(
+      context,
+      clients: clients,
+      roster: roster,
+    );
     if (result == null || result.delete) return;
     await _write(messenger, (b) {
       final added = addShoppingItem(b, result.draft);
@@ -118,5 +118,26 @@ class ShoppingActions {
           ? setShoppingDone(added.body, added.index, true)
           : added.body;
     });
+    await _saveClient(messenger, result);
+  }
+
+  /// 面板勾了「存進委託人名單」就把名字加進 `委託人.md`（檔案不存在就建立）
+  Future<void> _saveClient(
+    ScaffoldMessengerState messenger,
+    ShoppingEditResult result,
+  ) async {
+    final name = result.draft.client?.trim() ?? '';
+    if (!result.saveClient || name.isEmpty) return;
+    try {
+      final storage = await ref.read(vaultStorageProvider.future);
+      await addClientToRoster(
+        storage: storage,
+        path: clientRosterPath,
+        name: name,
+      );
+      await reloadParsedNotes(ref);
+    } catch (e) {
+      showDayEditError(messenger, e, '存進名單失敗');
+    }
   }
 }

@@ -9,9 +9,6 @@ import 'package:vault_trip/services/itinerary/shopping_summary.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
 import 'package:vault_trip/views/itinerary/shopping_actions.dart';
 
-/// 旅途資料夾根目錄的委託人名單檔名（先寫死，之後要改成可在 schema 指定）
-const String clientRosterFile = '委託人.md';
-
 /// 代購清單：依委託人、地點或狀態分組，勾選已買，顯示預算與應收
 class ShoppingListScreen extends ConsumerStatefulWidget {
   final ItineraryNote note;
@@ -37,7 +34,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
     final notes = ref.watch(parsedNotesProvider).value?.notes ?? const [];
     final roster = [
       for (final n in notes)
-        if (n is GenericNote && n.filePath == clientRosterFile)
+        if (n is GenericNote && n.filePath == clientRosterPath)
           ...parseClientRoster(n.rawContent),
     ];
     final clients = clientChoices(roster, items);
@@ -54,7 +51,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
           ? null
           : FloatingActionButton.extended(
               key: const Key('shopping-add'),
-              onPressed: () => actions.add(context, clients),
+              onPressed: () => actions.add(context, clients, roster),
               icon: const Icon(Icons.add),
               label: const Text('新增'),
             ),
@@ -65,9 +62,11 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
           const SizedBox(height: 8),
           SegmentedButton<ShoppingGrouping>(
             key: const Key('shopping-grouping'),
+            showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: ShoppingGrouping.client, label: Text('委託人')),
               ButtonSegment(value: ShoppingGrouping.place, label: Text('地點')),
+              ButtonSegment(value: ShoppingGrouping.date, label: Text('日期')),
               ButtonSegment(
                 value: ShoppingGrouping.status,
                 label: Text('未買優先'),
@@ -119,7 +118,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                     : (v) => actions.toggleReceived(context, item, v),
                 onEdit: actions == null
                     ? null
-                    : () => actions.edit(context, item, clients),
+                    : () => actions.edit(context, item, clients, roster),
               ),
           ],
         ],
@@ -231,6 +230,7 @@ class _ItemTile extends StatelessWidget {
       ?price,
       if (item.client != null) item.client!,
       if (item.placeName != null) item.placeName!,
+      if (item.date != null) shoppingDateLabel(item.date!),
       ?item.remark,
     ].join('　');
     return Card(

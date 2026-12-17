@@ -30,11 +30,22 @@ const _quantityKeys = ['數量'];
 const _budgetKeys = ['預算'];
 const _paidKeys = ['實付'];
 const _placeKeys = ['地點'];
+const _dateKeys = ['日期', '預計購買日'];
 const _urlKeys = ['網址', '參考網址'];
 const _receivedKeys = ['已收款', '收款'];
 const _remarkKeys = ['備註'];
 
-enum _Field { client, quantity, budget, paid, place, url, received, remark }
+enum _Field {
+  client,
+  quantity,
+  budget,
+  paid,
+  place,
+  date,
+  url,
+  received,
+  remark,
+}
 
 /// 欄位寫入時的標準名稱與順序
 const Map<_Field, String> _canonical = {
@@ -43,6 +54,7 @@ const Map<_Field, String> _canonical = {
   _Field.budget: '預算',
   _Field.paid: '實付',
   _Field.place: '地點',
+  _Field.date: '日期',
   _Field.url: '網址',
   _Field.received: '已收款',
   _Field.remark: '備註',
@@ -55,6 +67,7 @@ _Field? _fieldOf(String key) {
   if (_budgetKeys.contains(k)) return _Field.budget;
   if (_paidKeys.contains(k)) return _Field.paid;
   if (_placeKeys.contains(k)) return _Field.place;
+  if (_dateKeys.contains(k)) return _Field.date;
   if (_urlKeys.contains(k)) return _Field.url;
   if (_receivedKeys.contains(k)) return _Field.received;
   if (_remarkKeys.contains(k)) return _Field.remark;
@@ -82,6 +95,25 @@ double? _parseYen(String value) {
   final m = _amount.firstMatch(value.trim());
   return m == null ? null : parseAmount(m.group(1));
 }
+
+final RegExp _isoDate = RegExp(r'^(\d{4})[-/](\d{1,2})[-/](\d{1,2})');
+
+/// `2027-03-12`（也接受 `/`）；不是有效日期回傳 null
+DateTime? _parseDate(String value) {
+  final m = _isoDate.firstMatch(value.trim());
+  if (m == null) return null;
+  final y = int.parse(m.group(1)!);
+  final mo = int.parse(m.group(2)!);
+  final d = int.parse(m.group(3)!);
+  final date = DateTime(y, mo, d);
+  if (date.year != y || date.month != mo || date.day != d) return null;
+  return date;
+}
+
+String _isoOf(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-'
+    '${d.month.toString().padLeft(2, '0')}-'
+    '${d.day.toString().padLeft(2, '0')}';
 
 bool _parseYes(String value) {
   const yes = ['是', 'yes', 'true', 'y', 'x', '✓', '✔', '✅', '已收'];
@@ -130,6 +162,9 @@ class ShoppingItem {
 
   /// [place] 的顯示名稱（連結換成名稱）
   final String? placeName;
+
+  /// 預計哪一天買（`日期：2027-03-12`）；沒寫就是還沒定哪天
+  final DateTime? date;
   final List<String> urls;
   final bool received;
   final String? remark;
@@ -149,6 +184,7 @@ class ShoppingItem {
     this.paid,
     this.place,
     this.placeName,
+    this.date,
     this.urls = const [],
     this.received = false,
     this.remark,
@@ -171,6 +207,7 @@ ShoppingItem? _itemAt(DayBody body, int index) {
   final end = body.unitEnd(index);
 
   String? client, place, remark;
+  DateTime? date;
   int quantity = 1;
   double? budget, paid;
   var received = false;
@@ -200,6 +237,8 @@ ShoppingItem? _itemAt(DayBody body, int index) {
         paid = _parseYen(value) ?? paid;
       case _Field.place when value.isNotEmpty:
         place = value;
+      case _Field.date:
+        date = _parseDate(value) ?? date;
       case _Field.url:
         urls.addAll(_urlPattern.allMatches(value).map((u) => u.group(0)!));
       case _Field.received:
@@ -223,6 +262,7 @@ ShoppingItem? _itemAt(DayBody body, int index) {
     paid: paid,
     place: place,
     placeName: place == null ? null : _cleanLinks(place),
+    date: date,
     urls: urls,
     received: received,
     remark: remark,
@@ -250,6 +290,7 @@ class ShoppingDraft {
   final double? budget;
   final double? paid;
   final String? place;
+  final DateTime? date;
   final List<String> urls;
   final bool received;
   final String? remark;
@@ -261,10 +302,25 @@ class ShoppingDraft {
     this.budget,
     this.paid,
     this.place,
+    this.date,
     this.urls = const [],
     this.received = false,
     this.remark,
   });
+
+  /// 只換「已收款」，其餘照舊
+  ShoppingDraft withReceived(bool value) => ShoppingDraft(
+    name: name,
+    client: client,
+    quantity: quantity,
+    budget: budget,
+    paid: paid,
+    place: place,
+    date: date,
+    urls: urls,
+    received: value,
+    remark: remark,
+  );
 
   factory ShoppingDraft.fromItem(ShoppingItem item) => ShoppingDraft(
     name: item.name,
@@ -273,6 +329,7 @@ class ShoppingDraft {
     budget: item.budget,
     paid: item.paid,
     place: item.place,
+    date: item.date,
     urls: item.urls,
     received: item.received,
     remark: item.remark,
@@ -294,6 +351,7 @@ Map<_Field, List<String>> _wanted(ShoppingDraft d) {
     if (d.budget != null) _Field.budget: [_yen(d.budget!)],
     if (d.paid != null) _Field.paid: [_yen(d.paid!)],
     if (clean(d.place) != null) _Field.place: [clean(d.place)!],
+    if (d.date != null) _Field.date: [_isoOf(d.date!)],
     if (d.urls.isNotEmpty) _Field.url: [for (final u in d.urls) u.trim()],
     if (d.received) _Field.received: ['是'],
     if (clean(d.remark) != null) _Field.remark: [clean(d.remark)!],
@@ -307,6 +365,7 @@ bool _sameValue(_Field f, String existing, String wanted) => switch (f) {
     _quantity.firstMatch(existing)?.group(1) ==
         _quantity.firstMatch(wanted)?.group(1),
   _Field.received => _parseYes(existing) == _parseYes(wanted),
+  _Field.date => _parseDate(existing) == _parseDate(wanted),
   _ => existing.trim() == wanted.trim(),
 };
 
@@ -375,6 +434,7 @@ DayBody setShoppingItem(DayBody body, int index, ShoppingDraft draft) {
       final recognized = switch (f) {
         _Field.budget || _Field.paid => _parseYen(l.value) != null,
         _Field.quantity => _quantity.hasMatch(l.value),
+        _Field.date => _parseDate(l.value) != null,
         _ => true,
       };
       if (!recognized) out.add(l.line);
@@ -437,6 +497,7 @@ DayBody setShoppingItem(DayBody body, int index, ShoppingDraft draft) {
       budget: draft.budget,
       paid: draft.paid,
       place: draft.place,
+      date: draft.date,
       urls: draft.urls,
       received: draft.received,
       remark: draft.remark,
@@ -524,4 +585,15 @@ List<String> parseClientRoster(String text) {
     if (name.isNotEmpty && !names.contains(name)) names.add(name);
   }
   return names;
+}
+
+/// 把 [name] 加進 `委託人.md` 的內容 [content]（檔案還不存在傳 null）：
+/// 已經在名單裡就原樣回傳；否則在最後加一行 `- 名字`，沿用原本的換行字元。
+String rosterWithClient(String? content, String name) {
+  final clean = name.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
+  if (content == null) return '# 委託人\n\n- $clean\n';
+  if (parseClientRoster(content).contains(clean)) return content;
+  final nl = content.contains('\r\n') ? '\r\n' : '\n';
+  final base = content.trimRight();
+  return '$base$nl- $clean$nl';
 }
