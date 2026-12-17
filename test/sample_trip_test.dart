@@ -645,4 +645,35 @@ void main() {
     // 區塊全文不重複輸出：只有寫到那一天的項目
     expect('示範飯店（含早餐，已預約）'.allMatches(text).length, lessThan(4));
   });
+
+  test('跨檔案匯出：一天一個檔案的 3/16 可以和東京春遊的四天一起匯出', () {
+    final extra = parse('行程-0316加碼一天.md') as ItineraryNote;
+    expect(extra, isA<ItineraryNote>());
+    final lookup = buildPlaceLookup(
+      notes: [itinerary, extra, places],
+      schema: schema,
+      index: VaultLinkIndex(
+        filePaths: ['行程-東京春遊.md', '行程-0316加碼一天.md', '景點-東京.md'],
+      ),
+    );
+    final all = collectCalendarDays([itinerary, extra], schema);
+    expect(all.map((d) => d.note.filePath).toSet(), hasLength(2));
+    final text = exportTripText(
+      title: '行程',
+      days: [
+        for (final d in all)
+          (
+            day: d.view,
+            body: DayBody.parse(d.view.content ?? ''),
+            sections: daySections(d.note, schema, d.date),
+          ),
+      ],
+      options: DayExportOptions.family,
+      expenseSchema: schema.dayItem.expenses,
+      lookup: lookup,
+    );
+    expect(text.indexOf('2027/03/15'), lessThan(text.indexOf('2027/03/16')));
+    expect(text, contains('築地場外市場'));
+    expect(text, isNot(contains('[[')));
+  });
 }

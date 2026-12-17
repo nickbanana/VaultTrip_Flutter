@@ -7,6 +7,7 @@ import '../../models/parsed_notes.dart';
 import '../../providers/schema_provider.dart';
 import '../../services/schema/day_structure.dart';
 import '../../widgets/itinerary/itinerary_calendar.dart';
+import '../export/export_day_screen.dart';
 import 'itinerary_detail_screen.dart';
 
 class ItineraryListScreen extends ConsumerStatefulWidget {
@@ -28,6 +29,12 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
       appBar: AppBar(
         title: const Text('行程導覽'),
         actions: [
+          IconButton(
+            key: const Key('trips-export'),
+            tooltip: '匯出行程（可跨筆記選天）',
+            icon: const Icon(Icons.ios_share),
+            onPressed: () => openExportTripScreen(context),
+          ),
           IconButton(
             tooltip: _calendarMode ? '清單模式' : '月曆模式',
             icon: Icon(_calendarMode ? Icons.view_list : Icons.calendar_month),
