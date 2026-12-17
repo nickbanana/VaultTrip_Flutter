@@ -1,0 +1,531 @@
+import 'package:flutter/foundation.dart';
+
+import '../../models/budget.dart';
+import '../../models/vault_schema.dart';
+import 'day_body.dart';
+import 'day_patcher.dart';
+import 'section_patcher.dart';
+
+/// 要改的代購項目已經不是畫面上那一筆（檔案被改過）
+class ShoppingChangedException implements Exception {
+  const ShoppingChangedException();
+
+  @override
+  String toString() => '這個代購項目已變更：請回行程頁下拉重新整理，或到 Obsidian 修改';
+}
+
+/// 這個 schema 沒有代購區塊，或檔案裡找不到它
+class ShoppingSectionMissingException implements Exception {
+  final String? heading;
+  const ShoppingSectionMissingException(this.heading);
+
+  @override
+  String toString() =>
+      heading == null ? '這個 schema 沒有代購區塊' : '找不到代購區塊「$heading」';
+}
+
+/// 代購項目底下的欄位名稱（小寫）。第一版寫死，不放進 schema。
+const _clientKeys = ['委託', '委託人'];
+const _quantityKeys = ['數量'];
+const _budgetKeys = ['預算'];
+const _paidKeys = ['實付'];
+const _placeKeys = ['地點'];
+const _urlKeys = ['網址', '參考網址'];
+const _receivedKeys = ['已收款', '收款'];
+const _remarkKeys = ['備註'];
+
+enum _Field { client, quantity, budget, paid, place, url, received, remark }
+
+/// 欄位寫入時的標準名稱與順序
+const Map<_Field, String> _canonical = {
+  _Field.client: '委託',
+  _Field.quantity: '數量',
+  _Field.budget: '預算',
+  _Field.paid: '實付',
+  _Field.place: '地點',
+  _Field.url: '網址',
+  _Field.received: '已收款',
+  _Field.remark: '備註',
+};
+
+_Field? _fieldOf(String key) {
+  final k = key.trim().toLowerCase();
+  if (_clientKeys.contains(k)) return _Field.client;
+  if (_quantityKeys.contains(k)) return _Field.quantity;
+  if (_budgetKeys.contains(k)) return _Field.budget;
+  if (_paidKeys.contains(k)) return _Field.paid;
+  if (_placeKeys.contains(k)) return _Field.place;
+  if (_urlKeys.contains(k)) return _Field.url;
+  if (_receivedKeys.contains(k)) return _Field.received;
+  if (_remarkKeys.contains(k)) return _Field.remark;
+  return null;
+}
+
+final RegExp _checkbox = RegExp(r'^\[([ xX])\]([ \t]+|$)');
+final RegExp _field = RegExp(r'^([^:：\[\]]+)[:：]\s*(.*)$');
+final RegExp _wikilink = RegExp(r'\[\[([^\[\]|]*)(?:\|([^\[\]]*))?\]\]');
+final RegExp _urlPattern = RegExp(r'https?://[^\s)\]>]+');
+final RegExp _amount = RegExp(
+  r'^[¥￥]?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:円|日圓|日幣|JPY)?$',
+  caseSensitive: false,
+);
+final RegExp _quantity = RegExp(r'^[×xX]?\s*(\d+)\s*(?:個|件|盒|包|瓶)?$');
+
+String _cleanLinks(String text) => text.replaceAllMapped(_wikilink, (m) {
+  final alias = m.group(2);
+  if (alias != null && alias.isNotEmpty) return alias;
+  final target = m.group(1)!;
+  return target.contains('#') ? target.split('#').last : target;
+}).trim();
+
+double? _parseYen(String value) {
+  final m = _amount.firstMatch(value.trim());
+  return m == null ? null : parseAmount(m.group(1));
+}
+
+bool _parseYes(String value) {
+  const yes = ['是', 'yes', 'true', 'y', 'x', '✓', '✔', '✅', '已收'];
+  return yes.contains(value.trim().toLowerCase());
+}
+
+/// 代購區塊裡的一筆項目。寫法：最上層 `- [ ] 品名`，底下縮排 `欄位：值`。
+///
+/// ```
+/// - [ ] 小林製藥 退熱貼
+///   - 委託：小明
+///   - 數量：2
+///   - 預算：¥1,000
+///   - 地點：[[景點-東京#松本清]]
+///   - 網址：https://example.com/item
+///   - 備註：藍色包裝
+/// ```
+///
+/// 沒有核取方塊的最上層項目（舊寫法）也算一筆，[hasCheckbox] 為 false。
+/// 不認得的子行放進 [notes]。
+@immutable
+class ShoppingItem {
+  /// 項目行在 [DayBody.blocks] 的 index
+  final int index;
+
+  /// 項目行的原文（不含換行字元），給「改的是不是畫面上那一筆」比對用
+  final String line;
+  final bool hasCheckbox;
+  final bool done;
+
+  /// 品名（景點連結已換成名稱）
+  final String name;
+  final String? client;
+
+  /// 數量，沒寫為 1
+  final int quantity;
+
+  /// 預算（單價，日幣）
+  final double? budget;
+
+  /// 實際付的金額（單價，日幣），收款的基準值
+  final double? paid;
+
+  /// 地點原文（可能含 `[[景點連結]]`）
+  final String? place;
+
+  /// [place] 的顯示名稱（連結換成名稱）
+  final String? placeName;
+  final List<String> urls;
+  final bool received;
+  final String? remark;
+
+  /// 不認得的子行文字
+  final List<String> notes;
+
+  const ShoppingItem({
+    required this.index,
+    required this.line,
+    required this.hasCheckbox,
+    required this.done,
+    required this.name,
+    this.client,
+    this.quantity = 1,
+    this.budget,
+    this.paid,
+    this.place,
+    this.placeName,
+    this.urls = const [],
+    this.received = false,
+    this.remark,
+    this.notes = const [],
+  });
+
+  /// 預算總額（單價 × 數量）
+  double? get budgetTotal => budget == null ? null : budget! * quantity;
+
+  /// 應收（實付 × 數量）；沒有實付為 null
+  double? get paidTotal => paid == null ? null : paid! * quantity;
+}
+
+ShoppingItem? _itemAt(DayBody body, int index) {
+  final block = body.blocks[index];
+  if (!block.isItem || body.depthOf(index) != 0) return null;
+  final text = block.text;
+  final box = _checkbox.firstMatch(text);
+  final rawName = box == null ? text : text.substring(box.end);
+  final end = body.unitEnd(index);
+
+  String? client, place, remark;
+  int quantity = 1;
+  double? budget, paid;
+  var received = false;
+  final urls = <String>[];
+  final notes = <String>[];
+  for (var j = index + 1; j < end; j++) {
+    if (body.depthOf(j) != 1) {
+      // 更深的行屬於上一個欄位（例如多行備註），不當成獨立欄位
+      final t = body.blocks[j].text.trim();
+      if (t.isNotEmpty && body.blocks[j].isItem) notes.add(t);
+      continue;
+    }
+    final t = body.blocks[j].text.trim();
+    final m = _field.firstMatch(t);
+    final field = m == null ? null : _fieldOf(m.group(1)!);
+    final value = m?.group(2)!.trim() ?? '';
+    switch (field) {
+      case _Field.client when value.isNotEmpty:
+        client = value;
+      case _Field.quantity:
+        final q = _quantity.firstMatch(value);
+        final n = q == null ? null : int.tryParse(q.group(1)!);
+        if (n != null && n > 0) quantity = n;
+      case _Field.budget:
+        budget = _parseYen(value) ?? budget;
+      case _Field.paid:
+        paid = _parseYen(value) ?? paid;
+      case _Field.place when value.isNotEmpty:
+        place = value;
+      case _Field.url:
+        urls.addAll(_urlPattern.allMatches(value).map((u) => u.group(0)!));
+      case _Field.received:
+        received = _parseYes(value);
+      case _Field.remark when value.isNotEmpty:
+        remark = value;
+      default:
+        if (t.isNotEmpty) notes.add(t);
+    }
+  }
+  final first = block.lines.first;
+  return ShoppingItem(
+    index: index,
+    line: first.endsWith('\r') ? first.substring(0, first.length - 1) : first,
+    hasCheckbox: box != null,
+    done: box != null && box.group(1)!.toLowerCase() == 'x',
+    name: _cleanLinks(rawName),
+    client: client,
+    quantity: quantity,
+    budget: budget,
+    paid: paid,
+    place: place,
+    placeName: place == null ? null : _cleanLinks(place),
+    urls: urls,
+    received: received,
+    remark: remark,
+    notes: notes,
+  );
+}
+
+/// 代購區塊內容裡的所有項目（依原文順序）
+List<ShoppingItem> shoppingItemsOf(DayBody body) => [
+  for (var i = 0; i < body.blocks.length; i++) ?_itemAt(body, i),
+];
+
+/// 代購區塊的內容 [sectionBody]（標題之後的文字）；沒有區塊傳 null 得到空清單
+List<ShoppingItem> shoppingItemsOfSection(String? sectionBody) =>
+    sectionBody == null
+    ? const []
+    : shoppingItemsOf(DayBody.parse(sectionBody));
+
+/// 一份代購項目的草稿（新增與編輯表單用）。空字串與 null 都視為沒有。
+@immutable
+class ShoppingDraft {
+  final String name;
+  final String? client;
+  final int quantity;
+  final double? budget;
+  final double? paid;
+  final String? place;
+  final List<String> urls;
+  final bool received;
+  final String? remark;
+
+  const ShoppingDraft({
+    required this.name,
+    this.client,
+    this.quantity = 1,
+    this.budget,
+    this.paid,
+    this.place,
+    this.urls = const [],
+    this.received = false,
+    this.remark,
+  });
+
+  factory ShoppingDraft.fromItem(ShoppingItem item) => ShoppingDraft(
+    name: item.name,
+    client: item.client,
+    quantity: item.quantity,
+    budget: item.budget,
+    paid: item.paid,
+    place: item.place,
+    urls: item.urls,
+    received: item.received,
+    remark: item.remark,
+  );
+}
+
+String _yen(double v) => '¥${formatAmount(v)}';
+
+/// 草稿裡各欄位要寫的值（null 表示不寫這個欄位）
+Map<_Field, List<String>> _wanted(ShoppingDraft d) {
+  String? clean(String? s) {
+    final t = s?.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
+    return t == null || t.isEmpty ? null : t;
+  }
+
+  return {
+    if (clean(d.client) != null) _Field.client: [clean(d.client)!],
+    if (d.quantity != 1) _Field.quantity: ['${d.quantity}'],
+    if (d.budget != null) _Field.budget: [_yen(d.budget!)],
+    if (d.paid != null) _Field.paid: [_yen(d.paid!)],
+    if (clean(d.place) != null) _Field.place: [clean(d.place)!],
+    if (d.urls.isNotEmpty) _Field.url: [for (final u in d.urls) u.trim()],
+    if (d.received) _Field.received: ['是'],
+    if (clean(d.remark) != null) _Field.remark: [clean(d.remark)!],
+  };
+}
+
+/// 某個欄位現有那一行（們）的值，是否已經等於要寫的值（寫法不同也算相同）
+bool _sameValue(_Field f, String existing, String wanted) => switch (f) {
+  _Field.budget || _Field.paid => _parseYen(existing) == _parseYen(wanted),
+  _Field.quantity =>
+    _quantity.firstMatch(existing)?.group(1) ==
+        _quantity.firstMatch(wanted)?.group(1),
+  _Field.received => _parseYes(existing) == _parseYes(wanted),
+  _ => existing.trim() == wanted.trim(),
+};
+
+/// 打勾或取消打勾：只動方括號裡那一個字元；舊寫法（沒有核取方塊）會補上 `[ ] `／`[x] `。
+DayBody setShoppingDone(DayBody body, int index, bool done) {
+  final item = _itemAt(body, index);
+  assert(item != null);
+  if (item == null || item.hasCheckbox && item.done == done) return body;
+  final text = body.blocks[index].text;
+  final mark = done ? 'x' : ' ';
+  return body.setItemText(
+    index,
+    item.hasCheckbox ? '[$mark]${text.substring(3)}' : '[$mark] $text',
+  );
+}
+
+/// 用 [draft] 改 [index] 的項目：品名與欄位只動有變動的行，其餘（不認得的子行、
+/// 沒變的欄位、核取方塊）原樣保留；新欄位加在最後一個認得的欄位後面。
+DayBody setShoppingItem(DayBody body, int index, ShoppingDraft draft) {
+  final item = _itemAt(body, index);
+  assert(item != null);
+  if (item == null) return body;
+
+  var result = body;
+  if (draft.name.trim().isNotEmpty && draft.name.trim() != item.name) {
+    final text = body.blocks[index].text;
+    final box = _checkbox.firstMatch(text);
+    final head = box == null ? '' : text.substring(0, box.end);
+    final clean = draft.name.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
+    result = result.setItemText(index, '$head$clean');
+  }
+
+  final end = result.unitEnd(index);
+  final childIndent = end > index + 1
+      ? result.blocks[index + 1].indent
+      : '${result.blocks[index].indent}${result.indentUnit}';
+  final marker = end > index + 1 ? result.blocks[index + 1].marker : '- ';
+
+  // 把子行整理成「欄位行」與其他行，欄位行以標準順序處理
+  final lines = <({String line, _Field? field, String value, int depth})>[];
+  for (var j = index + 1; j < end; j++) {
+    final b = result.blocks[j];
+    final m = result.depthOf(j) == 1 ? _field.firstMatch(b.text.trim()) : null;
+    lines.add((
+      line: b.lines.first,
+      field: m == null ? null : _fieldOf(m.group(1)!),
+      value: m?.group(2)!.trim() ?? '',
+      depth: result.depthOf(j),
+    ));
+  }
+
+  final wanted = _wanted(draft);
+  final out = <String>[];
+  final written = <_Field>{};
+  var lastFieldAt = -1;
+  for (final l in lines) {
+    final f = l.field;
+    if (f == null || l.depth != 1) {
+      out.add(l.line);
+      continue;
+    }
+    final want = wanted[f];
+    if (want == null) {
+      // 沒有要寫這個欄位：數量 1 與未收款本來就是預設，現有的行也拿掉
+      // 但不認得值的行（例如 `預算：看情況`）保留
+      final recognized = switch (f) {
+        _Field.budget || _Field.paid => _parseYen(l.value) != null,
+        _Field.quantity => _quantity.hasMatch(l.value),
+        _ => true,
+      };
+      if (!recognized) out.add(l.line);
+      continue;
+    }
+    if (f == _Field.url) {
+      // 網址整組比對：現有每行保留還在清單裡的，其餘拿掉；清單裡多的加在後面
+      final urlsHere = _urlPattern
+          .allMatches(l.value)
+          .map((u) => u.group(0)!)
+          .toList();
+      if (urlsHere.isNotEmpty && urlsHere.every(want.contains)) {
+        for (final u in urlsHere) {
+          written.add(f);
+          wanted[f] = [...wanted[f]!]..remove(u);
+        }
+        out.add(l.line);
+        lastFieldAt = out.length - 1;
+      }
+      continue;
+    }
+    if (written.contains(f)) continue; // 重複的欄位行拿掉
+    written.add(f);
+    out.add(
+      _sameValue(f, l.value, want.first)
+          ? l.line
+          : '$childIndent$marker${_canonical[f]}：${want.first}',
+    );
+    lastFieldAt = out.length - 1;
+  }
+  // 還沒寫出的欄位（含網址的剩餘項目），依標準順序加在最後一個欄位行之後
+  final pending = <String>[
+    for (final f in _Field.values)
+      if (wanted[f] != null && (f == _Field.url || !written.contains(f)))
+        for (final v in (f == _Field.url ? wanted[f]! : [wanted[f]!.first]))
+          if (f != _Field.url || v.isNotEmpty)
+            '$childIndent$marker${_canonical[f]}：$v',
+  ];
+  out.insertAll(lastFieldAt + 1, pending);
+
+  final before = [for (final l in lines) l.line];
+  if (listEquals(before, out)) return result;
+  return result.replaceChildren(index, out);
+}
+
+/// 在區塊最後新增一筆（未買），回傳新的內容與新項目的 index
+({DayBody body, int index}) addShoppingItem(DayBody body, ShoppingDraft draft) {
+  final tops = shoppingItemsOf(body);
+  final after = tops.isEmpty ? null : tops.last.index;
+  final name = draft.name.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
+  var result = body.insertItemAfter(after, '[ ] $name');
+  final index = body.insertedIndex(after);
+  result = setShoppingItem(
+    result,
+    index,
+    ShoppingDraft(
+      name: name,
+      client: draft.client,
+      quantity: draft.quantity,
+      budget: draft.budget,
+      paid: draft.paid,
+      place: draft.place,
+      urls: draft.urls,
+      received: draft.received,
+      remark: draft.remark,
+    ),
+  );
+  return (body: result, index: index);
+}
+
+/// 刪除一筆（連同底下的子行）
+DayBody deleteShoppingItem(DayBody body, int index) => body.deleteUnit(index);
+
+/// 確認 [index] 的那一行還是 [line]（畫面上看到的），才套用 [edit]；否則丟 [ShoppingChangedException]
+DayBody Function(DayBody) onShoppingItem(
+  int index,
+  String line,
+  DayBody Function(DayBody body, int index) edit,
+) => (body) {
+  final item = index < body.blocks.length ? _itemAt(body, index) : null;
+  if (item == null || item.line.trim() != line.trim()) {
+    throw const ShoppingChangedException();
+  }
+  return edit(body, index);
+};
+
+/// 把代購區塊的內容換成 [change] 的結果，其餘字元不動。
+/// 沒有代購區塊或檔案裡找不到時丟 [ShoppingSectionMissingException]；同名區塊出現多次丟 [ShoppingChangedException]。
+String updateShoppingSection({
+  required String content,
+  required VaultSchema schema,
+  required DayBody Function(DayBody body) change,
+}) {
+  final heading = schema.itinerary.shoppingHeading;
+  if (heading == null) throw const ShoppingSectionMissingException(null);
+  final sections = findTextSections(
+    content,
+    schema,
+  ).where((s) => s.heading == heading).toList();
+  if (sections.length > 1) throw const ShoppingChangedException();
+  if (sections.isEmpty) throw ShoppingSectionMissingException(heading);
+  final section = sections.single;
+  final next = change(DayBody.parse(sectionBodyOf(section))).toText();
+  return replaceBodyAfterHeader(
+    content: content,
+    start: section.start,
+    end: section.end,
+    raw: section.raw,
+    body: next,
+  );
+}
+
+/// 委託人的選項：名單（`委託人.md` 的名字）在前，再加上項目裡出現過的名字，去重
+List<String> clientChoices(
+  Iterable<String> roster,
+  Iterable<ShoppingItem> items,
+) {
+  final seen = <String>{};
+  return [
+    for (final n in [...roster, for (final i in items) ?i.client])
+      if (n.trim().isNotEmpty && seen.add(n.trim())) n.trim(),
+  ];
+}
+
+/// 解析 `委託人.md`：一人一行（`- 小明` 或 `小明`），名字後面可接 `：備註`；
+/// 標題、空行、`---` 與 frontmatter 略過。
+List<String> parseClientRoster(String text) {
+  final names = <String>[];
+  var inFrontmatter = false;
+  final lines = text.split('\n');
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i].trim();
+    if (i == 0 && line == '---') {
+      inFrontmatter = true;
+      continue;
+    }
+    if (inFrontmatter) {
+      if (line == '---') inFrontmatter = false;
+      continue;
+    }
+    if (line.isEmpty ||
+        line.startsWith('#') ||
+        RegExp(r'^-{3,}$').hasMatch(line)) {
+      continue;
+    }
+    var name = line.replaceFirst(RegExp(r'^[-*+]\s+'), '');
+    name = name.replaceFirst(RegExp(r'^\[[ xX]\]\s*'), '');
+    final colon = name.indexOf(RegExp(r'[:：]'));
+    if (colon >= 0) name = name.substring(0, colon);
+    name = _cleanLinks(name);
+    if (name.isNotEmpty && !names.contains(name)) names.add(name);
+  }
+  return names;
+}

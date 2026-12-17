@@ -69,6 +69,7 @@ SchemaImpact diffSchemas(VaultSchema before, VaultSchema after) {
       if (x.hasItems == y.hasItems &&
           x.todos == y.todos &&
           x.stays == y.stays &&
+          x.shopping == y.shopping &&
           !newNames.contains(x.heading) &&
           !oldNames.contains(y.heading)) {
         renames.add(SectionRenamed(note: note, from: x.heading, to: y.heading));

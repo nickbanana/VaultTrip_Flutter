@@ -186,11 +186,16 @@ class SectionSchema {
   /// 與 [hasItems]、[todos] 互斥；一種筆記最多一個。
   final bool stays;
 
+  /// 是否是代購區塊（`shopping: true`）：`- [ ] 品名` 加縮排的 `委託：`、`數量：` 等欄位。
+  /// 與 [hasItems]、[todos]、[stays] 互斥；一種筆記最多一個。
+  final bool shopping;
+
   const SectionSchema({
     required this.heading,
     required this.hasItems,
     this.todos = false,
     this.stays = false,
+    this.shopping = false,
   });
 }
 
@@ -212,6 +217,20 @@ class NoteSchema {
     if (flagged.isNotEmpty) return flagged.first;
     return sections
         .where((s) => !s.hasItems && !s.todos && s.heading.contains('住宿'))
+        .map((s) => s.heading)
+        .firstOrNull;
+  }
+
+  /// 代購區塊的標題：有 `shopping: true` 的區塊；舊的 `schema.yml` 沒寫時，
+  /// 退回標題含「代購」的自由文字區塊。沒有就是 null。
+  String? get shoppingHeading {
+    final flagged = sections.where((s) => s.shopping).map((s) => s.heading);
+    if (flagged.isNotEmpty) return flagged.first;
+    return sections
+        .where(
+          (s) =>
+              !s.hasItems && !s.todos && !s.stays && s.heading.contains('代購'),
+        )
         .map((s) => s.heading)
         .firstOrNull;
   }
