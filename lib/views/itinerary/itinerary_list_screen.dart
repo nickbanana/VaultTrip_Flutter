@@ -9,6 +9,7 @@ import '../../services/schema/day_structure.dart';
 import '../../widgets/itinerary/itinerary_calendar.dart';
 import '../export/export_day_screen.dart';
 import 'itinerary_detail_screen.dart';
+import 'shopping_list_screen.dart';
 
 class ItineraryListScreen extends ConsumerStatefulWidget {
   const ItineraryListScreen({super.key});
@@ -114,7 +115,26 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         subtitle: Text('共 $dayCount 天行程'),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (ref
+                                    .watch(activeSchemaProvider)
+                                    ?.itinerary
+                                    .shoppingHeading !=
+                                null)
+                              IconButton(
+                                key: Key('list-shopping-$index'),
+                                tooltip: '代購清單',
+                                icon: const Icon(
+                                  Icons.shopping_basket_outlined,
+                                ),
+                                onPressed: () =>
+                                    openShoppingList(context, note),
+                              ),
+                            const Icon(Icons.chevron_right),
+                          ],
+                        ),
                         onTap: () {
                           // 點擊後，導航到詳細頁面，並將整個 note 物件傳過去
                           Navigator.of(context).push(
