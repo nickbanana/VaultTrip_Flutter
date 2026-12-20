@@ -503,6 +503,27 @@ void main() {
       );
     });
 
+    test('這天會經過的景點有要買的：範例的阿美橫町有退熱貼', () {
+      final index = VaultLinkIndex(
+        filePaths: ['景點-東京.md', '行程-東京春遊.md', '代購清單.md'],
+      );
+      final found = shoppingOnRoute(
+        all,
+        places: [(filePath: '景點-東京.md', name: '阿美橫町')],
+        index: index,
+      );
+      expect(found.map((f) => f.shopping.item.name), ['退熱貼']);
+      expect(found.single.placeName, '阿美橫町');
+      expect(
+        shoppingOnRoute(
+          all,
+          places: [(filePath: '景點-東京.md', name: '淺草寺')],
+          index: index,
+        ),
+        isEmpty,
+      );
+    });
+
     test('委託人名單檔', () {
       final roster = parseClientRoster(_read('$_dir/委託人.md'));
       expect(roster, ['小明', '媽媽', '阿姨', '小華']);
