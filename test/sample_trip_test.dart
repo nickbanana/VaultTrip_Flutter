@@ -10,6 +10,7 @@ import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
+import 'package:vault_trip/services/itinerary/shopping_migration.dart';
 import 'package:vault_trip/services/itinerary/shopping_summary.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
@@ -363,6 +364,23 @@ void main() {
       expect(shoppingNotes([itinerary, sharedNote], schema), [sharedNote]);
       expect(all.where((s) => s.standalone), hasLength(4));
       expect(all.where((s) => !s.standalone).first.item.name, '自己想吃的零食');
+    });
+
+    test('行程筆記裡的代購項目有得搬（搬移工具的示範）', () {
+      final movable = findMovableShopping(all);
+      expect(movable.map((m) => m.item.name), contains('自己想吃的零食'));
+      expect(movable.every((m) => m.path == itinerary.filePath), isTrue);
+      final plan = planShoppingMigration(
+        schema: schema,
+        moves: movable,
+        sourceContents: {
+          itinerary.filePath: _read('$_dir/${itinerary.filePath}'),
+        },
+        targetContent: _read('$_dir/${sharedNote.filePath}'),
+      );
+      expect(plan.count, movable.length);
+      expect(plan.sources[itinerary.filePath], isNot(contains('自己想吃的零食')));
+      expect(plan.target, contains('自己想吃的零食'));
     });
 
     test('內建 schema 有 shopping 旗標', () {
