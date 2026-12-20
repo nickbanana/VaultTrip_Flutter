@@ -10,6 +10,7 @@ import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
+import 'package:vault_trip/services/itinerary/shopping_migration.dart';
 import 'package:vault_trip/services/itinerary/shopping_summary.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
@@ -365,6 +366,23 @@ void main() {
       expect(all.where((s) => !s.standalone).first.item.name, '自己想吃的零食');
     });
 
+    test('行程筆記裡的代購項目有得搬（搬移工具的示範）', () {
+      final movable = findMovableShopping(all);
+      expect(movable.map((m) => m.item.name), contains('自己想吃的零食'));
+      expect(movable.every((m) => m.path == itinerary.filePath), isTrue);
+      final plan = planShoppingMigration(
+        schema: schema,
+        moves: movable,
+        sourceContents: {
+          itinerary.filePath: _read('$_dir/${itinerary.filePath}'),
+        },
+        targetContent: _read('$_dir/${sharedNote.filePath}'),
+      );
+      expect(plan.count, movable.length);
+      expect(plan.sources[itinerary.filePath], isNot(contains('自己想吃的零食')));
+      expect(plan.target, contains('自己想吃的零食'));
+    });
+
     test('內建 schema 有 shopping 旗標', () {
       expect(
         schema.itinerary.sections.where((s) => s.shopping).single.heading,
@@ -479,6 +497,27 @@ void main() {
           all,
           filePath: '景點-東京.md',
           placeName: '淺草寺',
+          index: index,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('這天會經過的景點有要買的：範例的阿美橫町有退熱貼', () {
+      final index = VaultLinkIndex(
+        filePaths: ['景點-東京.md', '行程-東京春遊.md', '代購清單.md'],
+      );
+      final found = shoppingOnRoute(
+        all,
+        places: [(filePath: '景點-東京.md', name: '阿美橫町')],
+        index: index,
+      );
+      expect(found.map((f) => f.shopping.item.name), ['退熱貼']);
+      expect(found.single.placeName, '阿美橫町');
+      expect(
+        shoppingOnRoute(
+          all,
+          places: [(filePath: '景點-東京.md', name: '淺草寺')],
           index: index,
         ),
         isEmpty,

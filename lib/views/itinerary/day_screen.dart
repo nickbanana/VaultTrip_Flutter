@@ -17,6 +17,7 @@ import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/views/export/export_day_screen.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/widgets/itinerary/day_map_box.dart';
+import 'package:vault_trip/widgets/itinerary/day_shopping_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_sections_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_stay_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_todo_box.dart';
@@ -273,6 +274,7 @@ class _DayPage extends ConsumerWidget {
                 stays: staysOnNight(collectStays([note], schema), day.date!),
               ),
             DayMapBox(body: _mapBody(body, plans)),
+            DayShoppingBox(body: _mapBody(body, plans)),
             if (plans != null)
               actions.buildPlans(context, body, plans, hourHeight: hourHeight)
             else if (content.isNotEmpty)

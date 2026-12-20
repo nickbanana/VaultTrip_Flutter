@@ -6,6 +6,7 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
+import 'package:vault_trip/services/itinerary/shopping_migration.dart';
 import 'package:vault_trip/services/itinerary/shopping_summary.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
 import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
@@ -61,7 +62,22 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
     final groups = groupShopping(items, _grouping, filter: _filter);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('代購清單')),
+      appBar: AppBar(
+        title: const Text('代購清單'),
+        actions: [
+          if (actions != null && findMovableShopping(all).isNotEmpty)
+            IconButton(
+              key: const Key('shopping-migrate'),
+              tooltip: '把行程筆記裡的代購搬進代購清單筆記',
+              icon: const Icon(Icons.drive_file_move_outlined),
+              onPressed: () => actions.migrate(
+                context,
+                findMovableShopping(all),
+                standalonePath: standalone.firstOrNull?.filePath,
+              ),
+            ),
+        ],
+      ),
       floatingActionButton: actions == null || heading == null
           ? null
           : FloatingActionButton.extended(

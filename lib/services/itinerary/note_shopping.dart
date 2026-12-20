@@ -97,6 +97,21 @@ List<NoteShopping> shoppingAtPlace(
     if (_pointsAt(s.item.place, filePath, placeName, index)) s,
 ];
 
+/// 當天經過的景點 [places] 裡有要買的：地點連到其中一個景點、還沒買的項目（依景點出現順序）。
+/// 沒有核取方塊的舊寫法不算。
+List<({String placeName, NoteShopping shopping})> shoppingOnRoute(
+  Iterable<NoteShopping> all, {
+  required List<({String filePath, String name})> places,
+  required VaultLinkIndex index,
+}) => [
+  for (final p in places)
+    for (final s in all)
+      if (s.item.hasCheckbox &&
+          !s.item.done &&
+          _pointsAt(s.item.place, p.filePath, p.name, index))
+        (placeName: p.name, shopping: s),
+];
+
 final RegExp _wikilink = RegExp(r'\[\[([^\[\]]+)\]\]');
 
 bool _pointsAt(

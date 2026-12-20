@@ -2,12 +2,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
+import 'package:vault_trip/services/itinerary/note_shopping.dart';
+import 'package:vault_trip/services/itinerary/shopping_migration.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
+import 'package:vault_trip/services/storage/migration_backup.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart'
     show reloadParsedNotes, showDayEditError;
 import 'package:vault_trip/widgets/itinerary/shopping_edit_sheet.dart';
+import 'package:vault_trip/widgets/itinerary/shopping_migration_sheet.dart';
 
 /// 旅途資料夾根目錄的委託人名單檔（先寫死，之後要改成可在 schema 指定）
 const String clientRosterPath = '委託人.md';
@@ -136,6 +140,99 @@ class ShoppingActions {
           : added.body;
     });
     await _saveClient(messenger, result);
+  }
+
+  /// 把行程筆記裡的代購項目搬進獨立的代購清單筆記（[standalonePath]；還沒有就建立）：
+  /// 開預覽面板逐項勾選，按「搬入」後先在記憶體算一遍（對不上就什麼都不改、不留備份），
+  /// 再把來源與目標檔備份到隱藏資料夾，最後寫入。
+  Future<void> migrate(
+    BuildContext context,
+    List<ShoppingMoveCandidate> candidates, {
+    required String? standalonePath,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (candidates.isEmpty) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('行程筆記裡沒有可以搬的代購項目')));
+      return;
+    }
+    final picked = await showShoppingMigrationSheet(
+      context,
+      candidates: candidates,
+      targetLabel: standalonePath ?? defaultShoppingNotePath,
+    );
+    if (picked == null || picked.isEmpty) return;
+    try {
+      final storage = await ref.read(vaultStorageProvider.future);
+      final sourcePaths = {for (final m in picked) m.path}.toList();
+      final sources = {
+        for (final p in sourcePaths) p: await storage.readString(p),
+      };
+      final targetContent = standalonePath == null
+          ? newShoppingNoteContent(schema)
+          : await storage.readString(standalonePath);
+      // 先試算：會失敗（例如那一行被改過）就不留備份
+      final plan = planShoppingMigration(
+        schema: schema,
+        moves: picked,
+        sourceContents: sources,
+        targetContent: targetContent,
+      );
+      final backup = await backupFiles(storage, [
+        ...sourcePaths,
+        ?standalonePath,
+      ]);
+      // 先寫目標、再從來源移除：中途失敗時項目重複，不會遺失
+      final lines = [
+        for (final entry in sources.entries)
+          ...takeShoppingItems(
+            content: entry.value,
+            schema: schema,
+            items: [
+              for (final m in picked)
+                if (m.path == entry.key) m.item,
+            ],
+          ).lines,
+      ];
+      final target =
+          standalonePath ??
+          await createShoppingNote(storage: storage, schema: schema);
+      await editTextFile(
+        storage: storage,
+        path: target,
+        transform: (c) =>
+            appendShoppingLines(content: c, schema: schema, lines: lines),
+      );
+      for (final entry in plan.sources.entries) {
+        await editTextFile(
+          storage: storage,
+          path: entry.key,
+          transform: (c) => takeShoppingItems(
+            content: c,
+            schema: schema,
+            items: [
+              for (final m in picked)
+                if (m.path == entry.key) m.item,
+            ],
+          ).content,
+        );
+      }
+      await reloadParsedNotes(ref);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('已搬 ${picked.length} 項到 $target，原檔備份在 $backup'),
+          ),
+        );
+    } on ShoppingChangedException catch (e) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.toString())));
+    } catch (e) {
+      showDayEditError(messenger, e, '搬移失敗');
+    }
   }
 
   /// 面板勾了「存進委託人名單」就把名字加進 `委託人.md`（檔案不存在就建立）

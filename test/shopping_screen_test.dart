@@ -187,6 +187,39 @@ void main() {
     );
   });
 
+  testWidgets('搬移：行程筆記裡的代購項目搬進獨立筆記，先備份原檔', (tester) async {
+    await open(tester);
+    await tester.tap(find.byKey(const Key('shopping-migrate')));
+    await tester.pumpAndSettle();
+    // 有核取方塊的預設勾選：退熱貼、東京香蕉；舊寫法不勾
+    expect(find.text('搬入（2）'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('shopping-migrate-confirm')));
+    await tester.pumpAndSettle();
+    await settle(tester, 150); // 備份、寫目標、改來源，檔案操作一個接一個
+    final moved = File('${vault.path}/代購清單.md').readAsStringSync();
+    expect(
+      moved,
+      '# 代購清單\n\n## 🛍️ 購物/代購事項\n\n'
+      '- [ ] 退熱貼\n  - 委託：小明\n  - 數量：2\n  - 預算：¥1,000\n'
+      '- [x] 東京香蕉\n  - 委託：媽媽\n  - 實付：¥1,380\n'
+      '  - 網址：https://example.com/banana\n',
+    );
+    final left = trip.readAsStringSync();
+    expect(left, isNot(contains('退熱貼')));
+    expect(left, contains('- 淺草傳統和菓子'));
+    // 原檔備份在隱藏資料夾
+    final backups = Directory('${vault.path}/.vault_trip/backups');
+    final saved = backups
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('trip.md'))
+        .single;
+    expect(saved.readAsStringSync(), _trip);
+    // 沒勾的舊寫法項目還在行程筆記裡，入口仍在；清單仍顯示全部項目
+    expect(find.byKey(const Key('shopping-migrate')), findsOneWidget);
+    expect(find.text('東京香蕉'), findsOneWidget);
+  });
+
   testWidgets('首頁卡片：沒有代購項目不顯示', (tester) async {
     // 只驗證卡片元件：見 home_screen_test；這裡確認入口頁沒有項目時畫面不當掉
     trip.writeAsStringSync(
