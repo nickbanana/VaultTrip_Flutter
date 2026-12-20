@@ -12,6 +12,7 @@ import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/export/day_text_export.dart';
 import 'package:vault_trip/services/export/export_options.dart';
+import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
@@ -121,11 +122,13 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
         : buildPlaceLookup(notes: notes, schema: schema, index: linkIndex);
     final at = index;
 
-    List<ShoppingItem> shoppingOf(ItineraryNote note) {
-      final heading = schema.itinerary.shoppingHeading;
-      final body = heading == null ? null : note.data[heading];
-      return shoppingItemsOfSection(body is String ? body : null);
-    }
+    // 獨立的代購清單筆記整個旅途共用；行程筆記裡舊寫法的代購區塊跟著該行程
+    List<ShoppingItem> shoppingOf(Iterable<ItineraryNote> itineraries) => [
+      for (final n in shoppingNotes(notes, schema))
+        ...shoppingItemsOfSection(shoppingBodyOf(n, schema)),
+      for (final n in itineraries)
+        ...shoppingItemsOfSection(shoppingBodyOf(n, schema)),
+    ];
 
     if (at == null) {
       final all = _allDays(schema);
@@ -151,9 +154,8 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
       final pickedNotes = {for (final d in picked) d.note};
       return exportTripText(
         shopping: [
-          for (final n in pickedNotes)
-            for (final i in shoppingOf(n))
-              if (i.date == null || !offDates.contains(i.date)) i,
+          for (final i in shoppingOf(pickedNotes))
+            if (i.date == null || !offDates.contains(i.date)) i,
         ],
         title: _tripTitle(picked),
         days: days,
@@ -163,7 +165,7 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
       );
     }
     final current = _current();
-    final allShopping = shoppingOf(current);
+    final allShopping = shoppingOf([current]);
     final items = current.data[section];
     if (items is! List || at >= items.length) return null;
     final day = DayItemView(schema.dayItem, items[at] as Map<String, dynamic>);

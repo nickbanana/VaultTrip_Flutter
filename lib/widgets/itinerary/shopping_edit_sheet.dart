@@ -1,4 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/providers/parsed_notes_provider.dart';
+import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/providers/wikilink_index_provider.dart';
+import 'package:vault_trip/services/itinerary/place_reference.dart';
+import 'package:vault_trip/views/location/add_place_screen.dart';
+import 'package:vault_trip/widgets/itinerary/place_picker_sheet.dart';
 import 'package:vault_trip/models/budget.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
 
@@ -43,7 +51,7 @@ Future<ShoppingEditResult?> showShoppingEditSheet(
 String _ymd(DateTime d) =>
     '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
 
-class _ShoppingEditSheet extends StatefulWidget {
+class _ShoppingEditSheet extends ConsumerStatefulWidget {
   final ShoppingItem? item;
   final List<String> clients;
   final List<String> roster;
@@ -54,10 +62,10 @@ class _ShoppingEditSheet extends StatefulWidget {
   });
 
   @override
-  State<_ShoppingEditSheet> createState() => _ShoppingEditSheetState();
+  ConsumerState<_ShoppingEditSheet> createState() => _ShoppingEditSheetState();
 }
 
-class _ShoppingEditSheetState extends State<_ShoppingEditSheet> {
+class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
   late final TextEditingController _name;
   late final TextEditingController _client;
   late final TextEditingController _budget;
@@ -129,6 +137,68 @@ class _ShoppingEditSheetState extends State<_ShoppingEditSheet> {
   bool get _canSaveClient {
     final c = _client.text.trim();
     return c.isNotEmpty && !widget.roster.contains(c);
+  }
+
+  /// 從旅途的景點清單挑一個景點，地點寫成 `[[景點清單#景點|景點]]`
+  Future<void> _pickPlace() async {
+    final link = await showPlacePicker(context);
+    if (link != null && mounted) setState(() => _place.text = link);
+  }
+
+  /// 開新增景點畫面；存好回來，把新景點的連結帶進地點。
+  /// 有多份景點清單時先問要加進哪一份。
+  Future<void> _addPlace() async {
+    final lists = (ref.read(parsedNotesProvider).value?.notes ?? const [])
+        .whereType<LocationNote>()
+        .toList();
+    if (lists.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('旅途裡還沒有景點清單，沒辦法新增景點')));
+      return;
+    }
+    final target = lists.length == 1
+        ? lists.first
+        : await showDialog<LocationNote>(
+            context: context,
+            builder: (ctx) => SimpleDialog(
+              title: const Text('加進哪一份景點清單？'),
+              children: [
+                for (final n in lists)
+                  SimpleDialogOption(
+                    onPressed: () => Navigator.pop(ctx, n),
+                    child: Text(n.title),
+                  ),
+              ],
+            ),
+          );
+    if (target == null || !mounted) return;
+    Future<Set<String>> links() async {
+      final schema = ref.read(activeSchemaProvider);
+      final index = await ref.read(wikiLinkIndexProvider.future);
+      final notes = ref.read(parsedNotesProvider).value?.notes ?? const [];
+      if (schema == null) return {};
+      return {
+        for (final c in collectPlaceCandidates(
+          notes: notes,
+          schema: schema,
+          index: index,
+        ))
+          c.wikilink,
+      };
+    }
+
+    final before = await links();
+    if (!mounted) return;
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => AddPlaceScreen(note: target)),
+    );
+    if (saved != true || !mounted) return;
+    await ref.read(parsedNotesProvider.notifier).updateNotes();
+    final added = (await links()).difference(before);
+    if (added.isNotEmpty && mounted) {
+      setState(() => _place.text = added.first);
+    }
   }
 
   Future<void> _pickDate() async {
@@ -267,7 +337,24 @@ class _ShoppingEditSheetState extends State<_ShoppingEditSheet> {
             TextField(
               key: const Key('shopping-place'),
               controller: _place,
-              decoration: const InputDecoration(labelText: '地點'),
+              decoration: const InputDecoration(labelText: '地點（可連到景點）'),
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                ActionChip(
+                  key: const Key('shopping-pick-place'),
+                  avatar: const Icon(Icons.place_outlined, size: 18),
+                  label: const Text('選景點'),
+                  onPressed: _pickPlace,
+                ),
+                ActionChip(
+                  key: const Key('shopping-add-place'),
+                  avatar: const Icon(Icons.add_location_alt_outlined, size: 18),
+                  label: const Text('新增景點'),
+                  onPressed: _addPlace,
+                ),
+              ],
             ),
             ListTile(
               key: const Key('shopping-date'),

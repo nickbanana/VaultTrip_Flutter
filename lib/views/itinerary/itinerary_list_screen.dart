@@ -39,6 +39,14 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
               MaterialPageRoute<void>(builder: (_) => const SearchScreen()),
             ),
           ),
+          if (ref.watch(activeSchemaProvider)?.itinerary.shoppingHeading !=
+              null)
+            IconButton(
+              key: const Key('list-shopping'),
+              tooltip: '代購清單',
+              icon: const Icon(Icons.shopping_basket_outlined),
+              onPressed: () => openShoppingList(context),
+            ),
           IconButton(
             key: const Key('trips-export'),
             tooltip: '匯出行程（可跨筆記選天）',
@@ -124,26 +132,7 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         subtitle: Text('共 $dayCount 天行程'),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (ref
-                                    .watch(activeSchemaProvider)
-                                    ?.itinerary
-                                    .shoppingHeading !=
-                                null)
-                              IconButton(
-                                key: Key('list-shopping-$index'),
-                                tooltip: '代購清單',
-                                icon: const Icon(
-                                  Icons.shopping_basket_outlined,
-                                ),
-                                onPressed: () =>
-                                    openShoppingList(context, note),
-                              ),
-                            const Icon(Icons.chevron_right),
-                          ],
-                        ),
+                        trailing: const Icon(Icons.chevron_right),
                         onTap: () {
                           // 點擊後，導航到詳細頁面，並將整個 note 物件傳過去
                           Navigator.of(context).push(

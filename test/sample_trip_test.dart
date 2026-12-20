@@ -9,6 +9,7 @@ import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
+import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/services/itinerary/shopping_summary.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
@@ -352,7 +353,17 @@ void main() {
 
   group('代購清單', () {
     final heading = schema.itinerary.shoppingHeading!;
-    final items = shoppingItemsOfSection(itinerary.data[heading] as String);
+    final sharedNote = parse('代購清單.md');
+    // 獨立的代購清單筆記（整個旅途共用）加行程筆記裡舊寫法的代購區塊
+    final all = collectShopping([itinerary, sharedNote], schema);
+    final items = [for (final s in all) s.item];
+
+    test('代購清單.md 是一般筆記，靠內容辨識成獨立的代購清單筆記', () {
+      expect(sharedNote, isA<GenericNote>());
+      expect(shoppingNotes([itinerary, sharedNote], schema), [sharedNote]);
+      expect(all.where((s) => s.standalone), hasLength(4));
+      expect(all.where((s) => !s.standalone).first.item.name, '自己想吃的零食');
+    });
 
     test('內建 schema 有 shopping 旗標', () {
       expect(
@@ -452,6 +463,28 @@ void main() {
       expect(priced, contains('預算 ¥1,000'));
     });
 
+    test('地點連到景點：景點詳情的「要買的代購」', () {
+      final index = VaultLinkIndex(
+        filePaths: ['景點-東京.md', '行程-東京春遊.md', '代購清單.md'],
+      );
+      final at = shoppingAtPlace(
+        all,
+        filePath: '景點-東京.md',
+        placeName: '阿美橫町',
+        index: index,
+      );
+      expect(at.map((s) => s.item.name), ['退熱貼']);
+      expect(
+        shoppingAtPlace(
+          all,
+          filePath: '景點-東京.md',
+          placeName: '淺草寺',
+          index: index,
+        ),
+        isEmpty,
+      );
+    });
+
     test('委託人名單檔', () {
       final roster = parseClientRoster(_read('$_dir/委託人.md'));
       expect(roster, ['小明', '媽媽', '阿姨', '小華']);
@@ -503,12 +536,22 @@ void main() {
       final day13 = daySections(itinerary, schema, DateTime(2027, 3, 13));
       final t13 = day13.firstWhere((s) => s.heading.contains('交通'));
       expect(t13.matched, '- 3/12–3/15：Suica 通用，進出站直接刷（日期區間：中間的 3/13 也會顯示）');
-      // 代購項目寫了 `日期：2027-03-13`，那天也會列出來（匯出不輸出原文，見代購清單的測試）
-      final others = day13.where(
-        (s) => s.matched != null && !s.heading.contains('交通'),
+      expect(
+        day13.where((s) => s.matched != null && !s.heading.contains('交通')),
+        isEmpty,
       );
-      expect(others.map((s) => s.isShopping), [true]);
-      expect(others.single.matched, contains('退熱貼'));
+      // 獨立代購清單筆記裡寫了 `日期：2027-03-13` 的項目，那天也會列在其他資訊
+      final shared = shoppingNoteSections(
+        [itinerary, parse('代購清單.md')],
+        schema,
+        DateTime(2027, 3, 13),
+      );
+      expect(shared.map((s) => s.isShopping), [true]);
+      expect(shared.single.matched, contains('退熱貼'));
+      expect(
+        shoppingNoteSections([parse('代購清單.md')], schema, DateTime(2027, 3, 12)),
+        isEmpty,
+      );
     });
   });
 

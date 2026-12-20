@@ -5,21 +5,23 @@ import 'package:vault_trip/models/budget.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/services/itinerary/shopping_summary.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
+import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
 import 'package:vault_trip/views/itinerary/shopping_actions.dart';
+import 'package:vault_trip/widgets/markdown/open_wikilink.dart';
 
-/// 開啟某份行程的代購清單
-void openShoppingList(BuildContext context, ItineraryNote note) {
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => ShoppingListScreen(note: note)),
-  );
+/// 開啟代購清單。整個旅途共用一份：獨立的代購清單筆記，加上行程筆記裡舊寫法的代購區塊
+void openShoppingList(BuildContext context) {
+  Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => const ShoppingListScreen()));
 }
 
-/// 代購清單：依委託人、地點或狀態分組，勾選已買，顯示預算與應收
+/// 代購清單：依委託人、地點、日期或狀態分組，勾選已買，顯示預算與應收
 class ShoppingListScreen extends ConsumerStatefulWidget {
-  final ItineraryNote note;
-  const ShoppingListScreen({super.key, required this.note});
+  const ShoppingListScreen({super.key});
 
   @override
   ConsumerState<ShoppingListScreen> createState() => _ShoppingListScreenState();
@@ -31,14 +33,20 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final latest = ref.watch(noteByPathProvider(widget.note.filePath)).value;
-    final note = latest is ItineraryNote ? latest : widget.note;
     final schema = ref.watch(activeSchemaProvider);
     final heading = schema?.itinerary.shoppingHeading;
-    final body = heading == null ? null : note.data[heading];
-    final items = shoppingItemsOfSection(body is String ? body : null);
-
     final notes = ref.watch(parsedNotesProvider).value?.notes ?? const [];
+    final all = schema == null
+        ? const <NoteShopping>[]
+        : collectShopping(notes, schema);
+    final items = [for (final s in all) s.item];
+    // 畫面上的項目對回它所在的筆記（項目沒有自訂相等，用同一個物件對應）
+    final sourceOf = Map<ShoppingItem, NoteShopping>.identity()
+      ..addEntries([for (final s in all) MapEntry(s.item, s)]);
+    final standalone = schema == null
+        ? const <GenericNote>[]
+        : shoppingNotes(notes, schema);
+
     final roster = [
       for (final n in notes)
         if (n is GenericNote && n.filePath == clientRosterPath)
@@ -47,7 +55,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
     final clients = clientChoices(roster, items);
     final actions = schema == null
         ? null
-        : ShoppingActions(ref: ref, note: note, schema: schema);
+        : ShoppingActions(ref: ref, schema: schema);
 
     final summary = ShoppingSummary.of(items.where((i) => i.hasCheckbox));
     final groups = groupShopping(items, _grouping, filter: _filter);
@@ -58,7 +66,12 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
           ? null
           : FloatingActionButton.extended(
               key: const Key('shopping-add'),
-              onPressed: () => actions.add(context, clients, roster),
+              onPressed: () => actions.add(
+                context,
+                clients,
+                roster,
+                standalonePath: standalone.firstOrNull?.filePath,
+              ),
               icon: const Icon(Icons.add),
               label: const Text('新增'),
             ),
@@ -119,13 +132,36 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                 item: item,
                 onToggle: actions == null
                     ? null
-                    : (v) => actions.toggleDone(context, item, v),
+                    : (v) => actions.toggleDone(
+                        context,
+                        sourceOf[item]!.note.filePath,
+                        item,
+                        v,
+                      ),
                 onToggleReceived: actions == null
                     ? null
-                    : (v) => actions.toggleReceived(context, item, v),
+                    : (v) => actions.toggleReceived(
+                        context,
+                        sourceOf[item]!.note.filePath,
+                        item,
+                        v,
+                      ),
+                onOpenPlace: _placeLink(item) == null
+                    ? null
+                    : () => openWikiLink(
+                        context,
+                        parseLinktext(_placeLink(item)!),
+                        sourcePath: sourceOf[item]!.note.filePath,
+                      ),
                 onEdit: actions == null
                     ? null
-                    : () => actions.edit(context, item, clients, roster),
+                    : () => actions.edit(
+                        context,
+                        sourceOf[item]!.note.filePath,
+                        item,
+                        clients,
+                        roster,
+                      ),
               ),
           ],
         ],
@@ -133,6 +169,12 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
     );
   }
 }
+
+final RegExp _linkInPlace = RegExp(r'\[\[([^\[\]]+)\]\]');
+
+/// 地點寫成 `[[…]]` 連結時，連結文字；純文字地點為 null
+String? _placeLink(ShoppingItem item) =>
+    _linkInPlace.firstMatch(item.place ?? '')?.group(1);
 
 String _yen(double v) => '¥${formatAmount(v)}';
 
@@ -208,11 +250,13 @@ class _ItemTile extends StatelessWidget {
   final ValueChanged<bool>? onToggle;
   final ValueChanged<bool>? onToggleReceived;
   final VoidCallback? onEdit;
+  final VoidCallback? onOpenPlace;
   const _ItemTile({
     required this.item,
     required this.onToggle,
     required this.onToggleReceived,
     required this.onEdit,
+    required this.onOpenPlace,
   });
 
   Future<void> _open(String url) async {
@@ -267,6 +311,13 @@ class _ItemTile extends StatelessWidget {
                 onPressed: onToggleReceived == null
                     ? null
                     : () => onToggleReceived!(!item.received),
+              ),
+            if (onOpenPlace != null)
+              IconButton(
+                key: Key('shopping-place-${item.index}'),
+                tooltip: '開啟景點：${item.placeName}',
+                icon: const Icon(Icons.place_outlined),
+                onPressed: onOpenPlace,
               ),
             if (item.urls.isNotEmpty)
               IconButton(

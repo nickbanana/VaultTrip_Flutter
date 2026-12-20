@@ -198,3 +198,24 @@ Future<void> addClientToRoster({
   }
   await _editFile(storage, path, (content) => rosterWithClient(content, name));
 }
+
+/// 建立獨立的代購清單筆記（只有標題與代購區塊標題），回傳它的路徑。
+/// 預設檔名已被別的筆記用掉時，依序試 `代購清單2.md`、`代購清單3.md`…
+Future<String> createShoppingNote({
+  required VaultStorage storage,
+  required VaultSchema schema,
+  String basePath = '代購清單.md',
+}) async {
+  final heading = schema.itinerary.shoppingHeading;
+  if (heading == null) throw const ShoppingSectionMissingException(null);
+  final stem = basePath.endsWith('.md')
+      ? basePath.substring(0, basePath.length - 3)
+      : basePath;
+  for (var n = 1; n < 100; n++) {
+    final path = n == 1 ? basePath : '$stem$n.md';
+    if (await storage.createIfMissing(path, '# $stem\n\n## $heading\n')) {
+      return path;
+    }
+  }
+  throw StateError('無法建立代購清單筆記');
+}

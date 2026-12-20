@@ -1,3 +1,4 @@
+import 'package:vault_trip/widgets/location/place_shopping_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
@@ -189,65 +190,70 @@ class _LocationItemDetailScreenState
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(16.0),
-              children: keys.map((key) {
-                final value = itemData[key];
-                if (value == null || value.toString().trim().isEmpty) {
-                  return const SizedBox.shrink();
-                }
-                // 核取方塊欄位：方框內的 x 是資料，顯示成勾選圖示
-                final isCheckbox = item.schema.fields.any(
-                  (f) => f.type == FieldType.checkbox && f.keys.contains(key),
-                );
-                if (isCheckbox) {
+              children: [
+                if (sourcePath != null)
+                  PlaceShoppingBox(filePath: sourcePath, placeName: name),
+                ...keys.map((key) {
+                  final value = itemData[key];
+                  if (value == null || value.toString().trim().isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  // 核取方塊欄位：方框內的 x 是資料，顯示成勾選圖示
+                  final isCheckbox = item.schema.fields.any(
+                    (f) => f.type == FieldType.checkbox && f.keys.contains(key),
+                  );
+                  if (isCheckbox) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8.0),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.check_box,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            key,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  // 數字欄位：附上 schema 設定的單位（單位不寫入檔案）
+                  final unit = item.schema.fields
+                      .where(
+                        (f) =>
+                            f.type == FieldType.number && f.keys.contains(key),
+                      )
+                      .map((f) => f.unit)
+                      .firstOrNull;
+                  final isNumber = item.schema.fields.any(
+                    (f) => f.type == FieldType.number && f.keys.contains(key),
+                  );
+                  final shown = isNumber
+                      ? formatThousands(value.toString())
+                      : value.toString();
+                  final text = unit == null ? shown : '$shown $unit';
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8.0),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Icons.check_box,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        const SizedBox(width: 8),
                         Text(
                           key,
                           style: Theme.of(context).textTheme.titleMedium
                               ?.copyWith(fontWeight: FontWeight.bold),
                         ),
+                        const SizedBox(height: 4),
+                        // 這裡我們也用 MarkdownBody 來渲染，以便未來支援連結等
+                        VaultMarkdownBlock(data: text, sourcePath: sourcePath),
                       ],
                     ),
                   );
-                }
-                // 數字欄位：附上 schema 設定的單位（單位不寫入檔案）
-                final unit = item.schema.fields
-                    .where(
-                      (f) => f.type == FieldType.number && f.keys.contains(key),
-                    )
-                    .map((f) => f.unit)
-                    .firstOrNull;
-                final isNumber = item.schema.fields.any(
-                  (f) => f.type == FieldType.number && f.keys.contains(key),
-                );
-                final shown = isNumber
-                    ? formatThousands(value.toString())
-                    : value.toString();
-                final text = unit == null ? shown : '$shown $unit';
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        key,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 4),
-                      // 這裡我們也用 MarkdownBody 來渲染，以便未來支援連結等
-                      VaultMarkdownBlock(data: text, sourcePath: sourcePath),
-                    ],
-                  ),
-                );
-              }).toList(),
+                }),
+              ],
             ),
           ),
         ],
