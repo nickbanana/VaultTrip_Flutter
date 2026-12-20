@@ -74,7 +74,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
               key: const Key('appbar-shopping'),
               tooltip: '代購清單',
               icon: const Icon(Icons.shopping_basket_outlined),
-              onPressed: () => openShoppingList(context, current),
+              onPressed: () => openShoppingList(context),
             ),
           IconButton(
             key: const Key('trip-export'),
@@ -128,7 +128,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
                           key: const Key('open-shopping'),
                           tooltip: '代購清單',
                           icon: const Icon(Icons.shopping_basket_outlined),
-                          onPressed: () => openShoppingList(context, current),
+                          onPressed: () => openShoppingList(context),
                         ),
                       if (value is String)
                         IconButton(

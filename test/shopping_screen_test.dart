@@ -76,7 +76,7 @@ void main() {
           builder: legacyMaterialBridge,
           home: viaDetail
               ? ItineraryDetailScreen(note: note)
-              : ShoppingListScreen(note: note),
+              : const ShoppingListScreen(),
         ),
       ),
     );
@@ -140,10 +140,60 @@ void main() {
     await tester.tap(find.byKey(const Key('shopping-save')));
     await tester.pumpAndSettle();
     await settle(tester);
+    // 還沒有獨立的代購清單筆記：新增時建立，行程筆記不動
+    expect(trip.readAsStringSync(), _trip);
+    expect(
+      File('${vault.path}/代購清單.md').readAsStringSync(),
+      '# 代購清單\n\n## 🛍️ 購物/代購事項\n\n- [ ] 藥膏\n  - 委託：阿姨\n',
+    );
+  });
+
+  testWidgets('已有獨立的代購清單筆記：新增寫進去，兩邊的項目都顯示', (tester) async {
+    final shared = File('${vault.path}/代購清單.md')
+      ..writeAsStringSync('# 代購清單\n\n## 🛍️ 購物/代購事項\n\n- [ ] 護手霜\n  - 委託：阿姨\n');
+    await open(tester);
+    expect(find.text('護手霜'), findsOneWidget);
+    expect(find.text('退熱貼'), findsOneWidget);
+    expect(find.text('已買 1／3'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('shopping-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('shopping-name')), '藥膏');
+    await tester.ensureVisible(find.byKey(const Key('shopping-save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('shopping-save')));
+    await tester.pumpAndSettle();
+    await settle(tester);
+    expect(trip.readAsStringSync(), _trip);
+    expect(
+      shared.readAsStringSync(),
+      '# 代購清單\n\n## 🛍️ 購物/代購事項\n\n- [ ] 護手霜\n  - 委託：阿姨\n- [ ] 藥膏\n',
+    );
+  });
+
+  testWidgets('行程筆記裡舊寫法的項目照樣能勾選（寫回行程筆記）', (tester) async {
+    File(
+      '${vault.path}/代購清單.md',
+    ).writeAsStringSync('# 代購清單\n\n## 🛍️ 購物/代購事項\n\n- [ ] 護手霜\n');
+    await open(tester);
+    await tester.tap(find.text('退熱貼'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('shopping-done')));
+    await tester.tap(find.byKey(const Key('shopping-save')));
+    await tester.pumpAndSettle();
+    await settle(tester);
     expect(
       trip.readAsStringSync(),
-      _trip.replaceFirst('- 淺草傳統和菓子\n', '- 淺草傳統和菓子\n- [ ] 藥膏\n  - 委託：阿姨\n'),
+      _trip.replaceFirst('- [ ] 退熱貼', '- [x] 退熱貼'),
     );
+  });
+
+  testWidgets('首頁卡片：沒有代購項目不顯示', (tester) async {
+    // 只驗證卡片元件：見 home_screen_test；這裡確認入口頁沒有項目時畫面不當掉
+    trip.writeAsStringSync(
+      _trip.replaceAll(RegExp(r'- \[.\] [\s\S]*?(?=\n## 📎)'), ''),
+    );
+    await open(tester);
+    expect(find.text('沒有符合的代購項目。'), findsOneWidget);
   });
 
   testWidgets('編輯：改委託人只動那一行；刪除要確認', (tester) async {
@@ -180,7 +230,10 @@ void main() {
     await tester.pumpAndSettle();
     await settle(tester);
     expect(File('${vault.path}/委託人.md').readAsStringSync(), '# 委託人\n\n- 阿姨\n');
-    expect(trip.readAsStringSync(), contains('- [ ] 藥膏\n  - 委託：阿姨\n'));
+    expect(
+      File('${vault.path}/代購清單.md').readAsStringSync(),
+      contains('- [ ] 藥膏\n  - 委託：阿姨\n'),
+    );
   });
 
   testWidgets('依日期分組：沒填日期的是「未定哪天」', (tester) async {

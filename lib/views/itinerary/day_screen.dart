@@ -8,6 +8,7 @@ import 'package:vault_trip/providers/timeline_zoom_provider.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
 import 'package:vault_trip/widgets/itinerary/day_expense_box.dart';
+import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart'
@@ -283,7 +284,14 @@ class _DayPage extends ConsumerWidget {
               ),
             if (day.date != null)
               DaySectionsBox(
-                sections: daySections(note, schema, day.date!),
+                sections: [
+                  ...daySections(note, schema, day.date!),
+                  ...shoppingNoteSections(
+                    ref.watch(parsedNotesProvider).value?.notes ?? const [],
+                    schema,
+                    day.date!,
+                  ),
+                ],
                 sourcePath: note.filePath,
               ),
             DayExpenseBox(
