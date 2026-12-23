@@ -141,7 +141,7 @@ void main() {
       final dinnerDraft = draftFromItem(day1, dinner);
       expect(dinnerDraft.title, '晚餐');
       expect(dinnerDraft.place, '景點-東京#阿美橫町');
-      expect(dinnerDraft.details, '河童橋道具街附近的拉麵\n花費：1,380 拉麵');
+      expect(dinnerDraft.details, '河童橋道具街附近的拉麵\n花費：1,380 拉麵 #餐飲');
       // 淺草寺底下的說明有第二層
       final temple = day1.blocks.indexWhere(
         (b) => b.wholeWikilink?.endsWith('淺草寺') ?? false,
@@ -152,9 +152,9 @@ void main() {
         '雷門拍照',
         '仲見世通買人形燒',
         '  人形燒要排隊（第二層說明）',
-        '花費：500 御守',
+        '花費：500 御守 #購物',
         '花費：300 抽籤',
-        '花費：400 人形燒',
+        '花費：400 人形燒 #餐飲',
       ]);
       // 沒有修改就存回去：原文逐字不變
       expect(
@@ -630,13 +630,28 @@ void main() {
     expect(first.groups.map((g) => g.title), ['淺草寺', '晚餐']);
     expect(first.groups.first.entries.map((e) => e.label), ['御守', '抽籤', '人形燒']);
     expect(first.total, 2580);
-    expect(days[1].expenses.total, 1800 + 3800);
+    expect(days[1].expenses.total, 800 + 1800 + 3800);
     expect(days[2].expenses.groups.single.title, isNull);
     expect(days[2].expenses.total, 3200);
     final expenses = schema.dayItem.expenses;
     expect(expenses.unit, '円');
     expect(expenses.rate, 0.21);
     expect(formatConverted(expenses, first.total), '約 542 台幣');
+    // 分類：#標籤；沒標的歸「未分類」，順序照 schema 的 categories
+    expect(expenses.categories, ['餐飲', '交通', '購物', '住宿', '門票', '其他']);
+    expect(first.groups.first.entries.map((e) => e.category), [
+      '購物',
+      null,
+      '餐飲',
+    ]);
+    final totals = categoryTotals(days.map((d) => d.expenses), expenses);
+    expect(totals.map((t) => (t.name, t.amount)), [
+      ('餐飲', 400 + 1380 + 1800),
+      ('交通', 800),
+      ('購物', 500 + 3200),
+      ('門票', 3800),
+      ('未分類', 300),
+    ]);
   });
 
   test('全域搜尋：範例的行程、景點、待辦、一般筆記都搜得到', () {
@@ -688,7 +703,7 @@ void main() {
     expect(export(0, DayExportOptions.family), isNot(contains('花費')));
     expect(
       export(0, DayExportOptions.family.copyWith(includeExpenses: true)),
-      contains('花費：500 御守'),
+      contains('花費：500 御守 #購物'),
     );
     // 3/13：兩個方案都還沒採用，全部列出
     expect(export(1, DayExportOptions.family), contains('Plan B（下雨）'));

@@ -76,7 +76,10 @@ class DayExpenseBox extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        e.label.isEmpty ? '（未填品項）' : e.label,
+                        [
+                          e.label.isEmpty ? '（未填品項）' : e.label,
+                          if (e.category != null) '· ${e.category}',
+                        ].join(' '),
                         style: theme.textTheme.bodyMedium,
                       ),
                     ),

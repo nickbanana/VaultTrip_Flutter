@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/services/currency/exchange_rate.dart';
 import 'package:vault_trip/services/schema/schema_change.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_text_editor.dart'
@@ -96,6 +97,7 @@ class SchemaEditorScreen extends ConsumerWidget {
         unit: schema.dayItem.expenses.unit,
         rateUnit: schema.dayItem.expenses.rateUnit,
         initial: current,
+        fetcher: ref.read(exchangeRateFetcherProvider),
       ),
     );
     if (value == null || value == current || !context.mounted) return;
@@ -334,10 +336,12 @@ class _RateDialog extends StatefulWidget {
   final String unit;
   final String rateUnit;
   final double? initial;
+  final ExchangeRateFetcher fetcher;
   const _RateDialog({
     required this.unit,
     required this.rateUnit,
     required this.initial,
+    required this.fetcher,
   });
 
   @override
@@ -348,10 +352,23 @@ class _RateDialogState extends State<_RateDialog> {
   late final TextEditingController _controller = TextEditingController(
     text: widget.initial?.toString() ?? '',
   );
+  late final TextEditingController _from = TextEditingController(
+    text: currencyCodeOf(widget.unit) ?? '',
+  );
+  late final TextEditingController _to = TextEditingController(
+    text: currencyCodeOf(widget.rateUnit) ?? '',
+  );
+  bool _loading = false;
+
+  /// 更新後的提示（成功或失敗原因）
+  String? _note;
+  bool _noteIsError = false;
 
   @override
   void dispose() {
     _controller.dispose();
+    _from.dispose();
+    _to.dispose();
     super.dispose();
   }
 
@@ -360,22 +377,141 @@ class _RateDialogState extends State<_RateDialog> {
     return v != null && v.isFinite && v > 0 ? v : null;
   }
 
+  static final _code = RegExp(r'^[A-Za-z]{3}$');
+
+  bool get _canFetch =>
+      !_loading &&
+      _code.hasMatch(_from.text.trim()) &&
+      _code.hasMatch(_to.text.trim());
+
+  /// 抓最新匯率填進輸入框；不會直接存，使用者看過按「儲存」才寫入
+  Future<void> _fetch() async {
+    final from = _from.text.trim().toUpperCase();
+    final to = _to.text.trim().toUpperCase();
+    setState(() {
+      _loading = true;
+      _note = null;
+    });
+    try {
+      final fetched = await widget.fetcher(from, to);
+      if (!mounted) return;
+      setState(() {
+        _controller.text = fetched.rate.toString();
+        _note =
+            '已填入 ${fetched.date ?? '最新'} 的匯率（$from → $to），'
+            '確認後按「儲存」才會寫入';
+        _noteIsError = false;
+      });
+    } on ExchangeRateException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _note = e.message;
+        _noteIsError = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _note = '更新失敗，沿用原本的匯率';
+        _noteIsError = true;
+      });
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return AlertDialog(
       title: const Text('花費的匯率'),
-      content: TextField(
-        key: const Key('expense-rate-input'),
-        controller: _controller,
-        autofocus: true,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: InputDecoration(
-          labelText: '1 ${widget.unit} = 幾 ${widget.rateUnit}',
-          errorText: _controller.text.trim().isNotEmpty && _value == null
-              ? '請輸入大於 0 的數字'
-              : null,
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              key: const Key('expense-rate-input'),
+              controller: _controller,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: '1 ${widget.unit} = 幾 ${widget.rateUnit}',
+                errorText: _controller.text.trim().isNotEmpty && _value == null
+                    ? '請輸入大於 0 的數字'
+                    : null,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 16),
+            Text('從網路更新', style: theme.textTheme.labelMedium),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('expense-rate-from'),
+                    controller: _from,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: const InputDecoration(
+                      labelText: '幣別代碼',
+                      hintText: 'JPY',
+                      isDense: true,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: Icon(Icons.arrow_forward, size: 18),
+                ),
+                Expanded(
+                  child: TextField(
+                    key: const Key('expense-rate-to'),
+                    controller: _to,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: const InputDecoration(
+                      labelText: '換算成',
+                      hintText: 'TWD',
+                      isDense: true,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                key: const Key('expense-rate-fetch'),
+                onPressed: _canFetch ? _fetch : null,
+                icon: _loading
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.sync, size: 18),
+                label: const Text('更新匯率'),
+              ),
+            ),
+            if (_note != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _note!,
+                  key: const Key('expense-rate-note'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: _noteIsError
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+          ],
         ),
-        onChanged: (_) => setState(() {}),
       ),
       actions: [
         TextButton(

@@ -402,7 +402,12 @@ class DayItemActions {
       final body = loaded.body;
       final edited = body.insertItemAfter(
         body.lastUnitStart,
-        expenseLineText(expenses, entered.amount, entered.label),
+        expenseLineText(
+          expenses,
+          entered.amount,
+          entered.label,
+          category: entered.category,
+        ),
       );
       await editDayBody(
         storage: loaded.storage,

@@ -56,16 +56,23 @@ void main() {
       expect(parseExpenseText('花費：1,380 午餐', schema), (
         amount: 1380.0,
         label: '午餐',
+        category: null,
       ));
       expect(parseExpenseText('花費:¥300 抽籤', schema), (
         amount: 300.0,
         label: '抽籤',
+        category: null,
       ));
       expect(parseExpenseText('花費：1380円 拉麵', schema), (
         amount: 1380.0,
         label: '拉麵',
+        category: null,
       ));
-      expect(parseExpenseText('花費：12.5', schema), (amount: 12.5, label: ''));
+      expect(parseExpenseText('花費：12.5', schema), (
+        amount: 12.5,
+        label: '',
+        category: null,
+      ));
     });
 
     test('不是花費行：沒有金額、關鍵字不在開頭、金額後面黏著文字', () {
@@ -80,8 +87,109 @@ void main() {
       expect(parseExpenseText('支出：25 USD 咖啡', custom), (
         amount: 25.0,
         label: '咖啡',
+        category: null,
       ));
       expect(parseExpenseText('花費：25', custom), isNull);
+    });
+
+    test('分類：品項最後的 #標籤；沒有品項也行；中間的 # 不算', () {
+      expect(parseExpenseText('花費：1380 拉麵 #餐飲', schema), (
+        amount: 1380.0,
+        label: '拉麵',
+        category: '餐飲',
+      ));
+      expect(parseExpenseText('花費：300 #交通', schema), (
+        amount: 300.0,
+        label: '',
+        category: '交通',
+      ));
+      expect(parseExpenseText('花費：100 #3 號出口 買水', schema), (
+        amount: 100.0,
+        label: '#3 號出口 買水',
+        category: null,
+      ));
+      expect(parseExpenseText('花費：100 C#', schema), (
+        amount: 100.0,
+        label: 'C#',
+        category: null,
+      ));
+    });
+
+    test('寫入分類：接在品項後面', () {
+      expect(
+        expenseLineText(schema, 1380, '午餐', category: '餐飲'),
+        '花費：1380 午餐 #餐飲',
+      );
+      expect(expenseLineText(schema, 300, '', category: '交通'), '花費：300 #交通');
+      expect(expenseLineText(schema, 300, '', category: ' '), '花費：300');
+      expect(
+        parseExpenseText(
+          expenseLineText(schema, 99, '兩 行', category: '其 他'),
+          schema,
+        ),
+        (amount: 99.0, label: '兩 行', category: '其他'),
+      );
+    });
+
+    test('依分類加總：照 schema 順序、清單外的在後面、未分類最後', () {
+      final body = DayBody.parse(
+        '- 10:00 景點\n'
+        '  - 花費：100 a #購物\n'
+        '  - 花費：200 b #餐飲\n'
+        '  - 花費：50 c\n'
+        '- 花費：700 d #按摩\n'
+        '- 花費：30 e #餐飲\n',
+      );
+      final day = expensesOfBody(body, schema);
+      final totals = categoryTotals([day], schema);
+      expect(totals.map((t) => (t.name, t.amount, t.count)), [
+        ('餐飲', 230.0, 2),
+        ('購物', 100.0, 1),
+        ('按摩', 700.0, 1),
+        ('未分類', 50.0, 1),
+      ]);
+      expect(totals.last.isUncategorized, isTrue);
+      expect(categoryTotals(const [], schema), isEmpty);
+    });
+
+    test('schema 的 categories：預設清單、可改、可清空、不可重複或含空白', () {
+      expect(
+        ExpenseSchema.defaults.categories,
+        ExpenseSchema.defaultCategories,
+      );
+      String withCategories(String line) => schemaSource.replaceFirst(
+        RegExp(r'      categories: \[[^\]]*\]\n'),
+        line,
+      );
+      expect(
+        SchemaLoader()
+            .parse(withCategories('      categories: [吃, 玩]\n'))
+            .dayItem
+            .expenses
+            .categories,
+        ['吃', '玩'],
+      );
+      expect(
+        SchemaLoader()
+            .parse(withCategories('      categories: []\n'))
+            .dayItem
+            .expenses
+            .categories,
+        isEmpty,
+      );
+      expect(
+        SchemaLoader().parse(withCategories('')).dayItem.expenses.categories,
+        ExpenseSchema.defaultCategories,
+      );
+      expect(
+        () =>
+            SchemaLoader().parse(withCategories('      categories: [吃, 吃]\n')),
+        throwsFormatException,
+      );
+      expect(
+        () => SchemaLoader().parse(withCategories('      categories: [a b]\n')),
+        throwsFormatException,
+      );
     });
 
     test('寫入：整數不帶小數、不加千分位、品項選填', () {
@@ -152,7 +260,9 @@ void main() {
     test('沒寫 expenses 就用預設', () {
       final loaded = SchemaLoader().parse(
         schemaSource.replaceFirst(
-          RegExp(r'    expenses:[\s\S]*?rate: 0\.21\n'),
+          RegExp(
+            r'    expenses:[\s\S]*?rate: 0\.21\n(?: *categories:[^\n]*\n)?',
+          ),
           '',
         ),
       );
@@ -191,7 +301,7 @@ void main() {
       final changed = setExpenseRate(schemaSource, 0.22);
       expect(changed, schemaSource.replaceFirst('rate: 0.21', 'rate: 0.22'));
       final bare = schemaSource.replaceFirst(
-        RegExp(r'    expenses:[\s\S]*?rate: 0\.21\n'),
+        RegExp(r'    expenses:[\s\S]*?rate: 0\.21\n(?: *categories:[^\n]*\n)?'),
         '',
       );
       final added = SchemaLoader().parse(setExpenseRate(bare, 0.25));
@@ -288,6 +398,46 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(trip.readAsStringSync(), contains('- 14:00 咖啡\n- 花費：1200 伴手禮'));
+    });
+
+    testWidgets('記一筆：點分類會寫成品項後面的 #分類', (tester) async {
+      await pump(
+        tester,
+        DayScreen(note: noteOf(), section: '📋 行程概要', index: 1),
+      );
+      await tester.tap(find.byKey(const Key('day-expense-add')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('expense-amount')), '800');
+      await tester.enterText(find.byKey(const Key('expense-label')), '地鐵');
+      await tester.tap(find.byKey(const Key('expense-category-交通')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('expense-confirm')));
+      for (var i = 0; i < 500; i++) {
+        if (trip.readAsStringSync().contains('花費：800 地鐵 #交通')) break;
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(trip.readAsStringSync(), contains('- 花費：800 地鐵 #交通'));
+    });
+
+    testWidgets('行程頁的花費卡片依分類列出金額與比例', (tester) async {
+      trip.writeAsStringSync(
+        _trip.replaceFirst('花費：400', '花費：300 #餐飲\n  - 花費：100 #交通\n  - 花費：0'),
+      );
+      await pump(tester, ItineraryDetailScreen(note: noteOf()));
+      await tester.tap(find.byKey(const Key('trip-expense-card')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('trip-expense-categories')), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('category-total-餐飲'))).data,
+        '300 円（75%）',
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const Key('category-total-交通'))).data,
+        '100 円（25%）',
+      );
     });
 
     testWidgets('行程頁最上面是整趟合計，展開看每天', (tester) async {

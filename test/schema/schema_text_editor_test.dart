@@ -56,7 +56,10 @@ void main() {
 
     test('連 entry_time 都沒有：加在 day_item 區塊最後，註解與空行保留', () {
       final text = builtIn.replaceFirst(
-        RegExp(r'    # 項目行首時間.*?rate: 0\.21\n', dotAll: true),
+        RegExp(
+          r'    # 項目行首時間.*?rate: 0\.21\n(?: *categories:[^\n]*\n)?',
+          dotAll: true,
+        ),
         '',
       );
       expect(text, isNot(contains('entry_time')));

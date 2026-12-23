@@ -161,7 +161,12 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
         ExpenseSchema.defaults;
     final entered = await showExpenseDialog(context, expenses);
     if (!mounted || entered == null) return;
-    final line = expenseLineText(expenses, entered.amount, entered.label);
+    final line = expenseLineText(
+      expenses,
+      entered.amount,
+      entered.label,
+      category: entered.category,
+    );
     final current = _detailsCtl.text.trimRight();
     final text = current.isEmpty ? line : '$current\n$line';
     _detailsCtl.value = TextEditingValue(
