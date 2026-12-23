@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:vault_trip/views/search/search_screen.dart';
+import 'package:vault_trip/widgets/common/search_fab.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:vault_trip/models/parsed_notes.dart';
@@ -32,19 +32,8 @@ class _LocationListScreenState extends ConsumerState<LocationListScreen> {
     // 補完最後一個後，篩選還停在「沒座標」就退回全部
     final showMissing = _onlyMissing && missing.isNotEmpty;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('景點導覽'),
-        actions: [
-          IconButton(
-            key: const Key('open-search'),
-            tooltip: '搜尋',
-            icon: const Icon(Icons.search),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SearchScreen()),
-            ),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('景點導覽')),
+      floatingActionButton: const SearchFab(),
       body: Builder(
         builder: (context) {
           return parsedNotesAsync.when(
@@ -144,6 +133,7 @@ class _LocationListScreenState extends ConsumerState<LocationListScreen> {
   ) {
     return ListView(
       key: const Key('missing-places-list'),
+      padding: const EdgeInsets.only(bottom: 88),
       children: [
         for (final place in missing)
           ListTile(
@@ -169,6 +159,7 @@ class _LocationListScreenState extends ConsumerState<LocationListScreen> {
 
   Widget _noteList(BuildContext context, List<LocationNote> locationNotes) {
     return ListView.builder(
+      padding: const EdgeInsets.only(bottom: 88),
       itemCount: locationNotes.length,
       itemBuilder: (context, index) {
         final LocationNote note = locationNotes[index];

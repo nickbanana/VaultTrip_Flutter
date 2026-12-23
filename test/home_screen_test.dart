@@ -13,6 +13,7 @@ import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/views/home/home_screen.dart';
+import 'package:vault_trip/views/itinerary/shopping_list_screen.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 
 class _FakeNotes extends ParsedNotesNotifier {
@@ -153,5 +154,15 @@ void main() {
     expect(find.text('歡迎使用 Vault Trip'), findsOneWidget);
     expect(find.text('選擇旅途資料夾'), findsOneWidget);
     expect(find.text('今天'), findsNothing);
+  });
+
+  testWidgets('搜尋 FAB：長按展開代購清單，點了進代購清單頁', (tester) async {
+    await pumpHome(tester, DateTime(2025, 3, 1, 9, 30));
+    expect(find.byKey(const Key('open-search')), findsOneWidget);
+    await tester.longPress(find.byKey(const Key('open-search')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('fab-shopping')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ShoppingListScreen), findsOneWidget);
   });
 }

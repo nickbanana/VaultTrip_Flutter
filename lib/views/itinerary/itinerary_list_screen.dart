@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:vault_trip/views/search/search_screen.dart';
+import 'package:vault_trip/widgets/common/search_fab.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
@@ -32,31 +32,27 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
         title: const Text('行程導覽'),
         actions: [
           IconButton(
-            key: const Key('open-search'),
-            tooltip: '搜尋',
-            icon: const Icon(Icons.search),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SearchScreen()),
-            ),
-          ),
-          if (ref.watch(activeSchemaProvider)?.itinerary.shoppingHeading !=
-              null)
-            IconButton(
-              key: const Key('list-shopping'),
-              tooltip: '代購清單',
-              icon: const Icon(Icons.shopping_basket_outlined),
-              onPressed: () => openShoppingList(context),
-            ),
-          IconButton(
-            key: const Key('trips-export'),
-            tooltip: '匯出行程（可跨筆記選天）',
-            icon: const Icon(Icons.ios_share),
-            onPressed: () => openExportTripScreen(context),
-          ),
-          IconButton(
             tooltip: _calendarMode ? '清單模式' : '月曆模式',
             icon: Icon(_calendarMode ? Icons.view_list : Icons.calendar_month),
             onPressed: () => setState(() => _calendarMode = !_calendarMode),
+          ),
+        ],
+      ),
+      floatingActionButton: SearchFab(
+        actions: [
+          if (ref.watch(activeSchemaProvider)?.itinerary.shoppingHeading !=
+              null)
+            SearchFabAction(
+              key: const Key('list-shopping'),
+              icon: Icons.shopping_basket_outlined,
+              label: '代購清單',
+              onPressed: () => openShoppingList(context),
+            ),
+          SearchFabAction(
+            key: const Key('trips-export'),
+            icon: Icons.ios_share,
+            label: '匯出行程',
+            onPressed: () => openExportTripScreen(context),
           ),
         ],
       ),
@@ -105,6 +101,7 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
                 onRefresh: () =>
                     ref.read(parsedNotesProvider.notifier).updateNotes(),
                 child: ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 88),
                   itemCount: itineraryNotes.length,
                   itemBuilder: (context, index) {
                     final ItineraryNote note = itineraryNotes[index];
