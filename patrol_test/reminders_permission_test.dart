@@ -12,9 +12,10 @@ void main() {
     await $('設定').tap();
 
     await $(const Key('reminders-switch')).scrollTo().tap();
-    if (await $.platform.mobile.isPermissionDialogVisible(
+    final dialogVisible = await $.platform.mobile.isPermissionDialogVisible(
       timeout: const Duration(seconds: 10),
-    )) {
+    );
+    if (dialogVisible) {
       await $.platform.mobile.grantPermissionWhenInUse();
     }
     await $.pumpAndSettle();
@@ -22,6 +23,12 @@ void main() {
     final tile = $.tester.widget<SwitchListTile>(
       find.byKey(const Key('reminders-switch')),
     );
-    expect(tile.value, isTrue);
+    expect(
+      tile.value,
+      isTrue,
+      reason:
+          '權限對話框${dialogVisible ? '有' : '沒有'}出現\n'
+          '${await dumpNativeTree($)}',
+    );
   });
 }
