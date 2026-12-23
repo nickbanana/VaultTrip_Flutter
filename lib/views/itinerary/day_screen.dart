@@ -16,6 +16,7 @@ import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart'
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/views/export/export_day_screen.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
+import 'package:vault_trip/views/itinerary/show_mode_screen.dart';
 import 'package:vault_trip/widgets/itinerary/day_map_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_shopping_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_sections_box.dart';
@@ -165,6 +166,17 @@ class _DayScreenState extends ConsumerState<DayScreen> {
             tooltip: '後一天',
             icon: const Icon(Icons.chevron_right),
             onPressed: page < slots.length - 1 ? () => _go(page + 1) : null,
+          ),
+          IconButton(
+            key: const Key('day-show-mode'),
+            tooltip: '出示模式',
+            icon: const Icon(Icons.badge_outlined),
+            onPressed: () => openShowModeScreen(
+              context,
+              note: slots[page].note,
+              schema: schema,
+              dayItem: slots[page].items[slots[page].index],
+            ),
           ),
           IconButton(
             key: const Key('day-export'),

@@ -10,6 +10,7 @@ import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
+import 'package:vault_trip/services/itinerary/show_cards.dart';
 import 'package:vault_trip/services/itinerary/shopping_migration.dart';
 import 'package:vault_trip/services/itinerary/shopping_summary.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
@@ -713,6 +714,39 @@ void main() {
       export(2, DayExportOptions.family.copyWith(includeAlternatives: false)),
       isNot(contains('備案')),
     );
+  });
+
+  test('出示模式：3/12 有住宿代碼、引用的景點地址與去程航班；3/15 退房日也列住宿', () {
+    final index = VaultLinkIndex(filePaths: ['行程-東京春遊.md', '景點-東京.md']);
+    final days = (itinerary.data['📋 行程概要'] as List)
+        .cast<Map<String, dynamic>>();
+    List<ShowCard> cards(int i) {
+      final day = DayItemView(schema.dayItem, days[i]);
+      return buildShowCards(
+        date: day.date!,
+        stays: [
+          for (final s in collectStays([itinerary], schema)) s.stay,
+        ],
+        places: placesOnDay(
+          body: DayBody.parse(day.content ?? ''),
+          notes: [itinerary, places],
+          schema: schema,
+          index: index,
+        ),
+        sections: daySections(itinerary, schema, day.date!),
+      );
+    }
+
+    final first = cards(0);
+    final stay = first.firstWhere((c) => c.kind == '住宿');
+    expect(stay.title, startsWith('示範飯店'));
+    expect(stay.entries.where((e) => e.isCode).map((e) => e.value), [
+      'DEMO-12345',
+    ]);
+    expect(first.any((c) => c.kind == '景點' && c.title == '淺草寺'), isTrue);
+    final flight = first.firstWhere((c) => c.kind == '航班');
+    expect(flight.entries.single.value, contains('CI100'));
+    expect(cards(3).any((c) => c.kind == '住宿'), isTrue);
   });
 
   test('整份行程匯出：四天依日期排列、標題在最前面', () {
