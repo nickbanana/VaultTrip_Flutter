@@ -166,6 +166,32 @@ void main() {
     expect(find.byKey(const Key('day-stay-box')), findsNothing);
   });
 
+  testWidgets('出示模式：住宿名稱、地址、訂房代碼用大字列出，點一行全螢幕放大', (tester) async {
+    await openDay(tester, 0);
+    await tester.tap(find.byKey(const Key('day-show-mode')));
+    await settle(tester);
+    expect(find.byKey(const Key('show-mode-title')), findsOneWidget);
+    expect(find.text('示範旅店'), findsOneWidget);
+    expect(find.text('台北市 1 號'), findsOneWidget);
+    expect(find.text('XYZ789'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('show-entry-0-1')));
+    await settle(tester);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('show-full-text'))).data,
+      'XYZ789',
+    );
+    await tester.tap(find.byKey(const Key('show-full')));
+    await settle(tester);
+    expect(find.byKey(const Key('show-full-text')), findsNothing);
+  });
+
+  testWidgets('出示模式：當天沒有可出示的資料時顯示說明', (tester) async {
+    await openDay(tester, 2);
+    await tester.tap(find.byKey(const Key('day-show-mode')));
+    await settle(tester);
+    expect(find.byKey(const Key('show-mode-empty')), findsOneWidget);
+  });
+
   testWidgets('標題與涵蓋當天的待辦；前一天、後一天', (tester) async {
     await openDay(tester, 0);
     expect(find.text('📆 2025/10/18（六）'), findsOneWidget);

@@ -1,0 +1,184 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/models/item_views.dart';
+import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/providers/parsed_notes_provider.dart';
+import 'package:vault_trip/providers/wikilink_index_provider.dart';
+import 'package:vault_trip/services/itinerary/day_places.dart';
+import 'package:vault_trip/services/itinerary/day_sections.dart';
+import 'package:vault_trip/services/itinerary/note_stays.dart';
+import 'package:vault_trip/services/itinerary/show_cards.dart';
+import 'package:vault_trip/services/schema/day_body.dart';
+
+/// 開某一天的出示模式
+Future<void> openShowModeScreen(
+  BuildContext context, {
+  required ItineraryNote note,
+  required VaultSchema schema,
+  required Map<String, dynamic> dayItem,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) =>
+        ShowModeScreen(note: note, schema: schema, dayItem: dayItem),
+  ),
+);
+
+/// 出示模式：把當天的訂房代碼、地址、航班用大字列出來，給櫃台或司機看。
+/// 點一行會全螢幕放大那段文字（可橫放手機）。只讀現有欄位，離線可用。
+class ShowModeScreen extends ConsumerWidget {
+  final ItineraryNote note;
+  final VaultSchema schema;
+  final Map<String, dynamic> dayItem;
+
+  const ShowModeScreen({
+    super.key,
+    required this.note,
+    required this.schema,
+    required this.dayItem,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final day = DayItemView(schema.dayItem, dayItem);
+    final date = day.date;
+    final notes = ref.watch(parsedNotesProvider).value?.notes ?? const [];
+    final index = ref.watch(wikiLinkIndexProvider).value;
+    final cards = date == null
+        ? const <ShowCard>[]
+        : buildShowCards(
+            date: date,
+            stays: [
+              for (final s in collectStays([note], schema)) s.stay,
+            ],
+            places: index == null
+                ? const []
+                : placesOnDay(
+                    body: DayBody.parse(day.content ?? ''),
+                    notes: notes,
+                    schema: schema,
+                    index: index,
+                  ),
+            sections: daySections(note, schema, date),
+          );
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('出示模式', key: Key('show-mode-title'))),
+      body: cards.isEmpty
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  '這一天沒有可出示的資料。\n住宿、引用的景點與航班會出現在這裡。',
+                  key: Key('show-mode-empty'),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.all(12),
+              children: [
+                for (final (i, card) in cards.indexed)
+                  Card(
+                    key: Key('show-card-$i'),
+                    margin: const EdgeInsets.only(bottom: 12),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            card.kind,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          if (card.kind != '航班')
+                            Text(
+                              card.title,
+                              style: theme.textTheme.headlineSmall,
+                            ),
+                          for (final (j, e) in card.entries.indexed)
+                            InkWell(
+                              key: Key('show-entry-$i-$j'),
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => _FullScreenText(entry: e),
+                                ),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 12),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (card.kind != '航班')
+                                      Text(
+                                        e.label,
+                                        style: theme.textTheme.labelMedium,
+                                      ),
+                                    Text(
+                                      e.value,
+                                      style: e.isCode
+                                          ? theme.textTheme.displaySmall
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.bold,
+                                                  letterSpacing: 2,
+                                                )
+                                          : theme.textTheme.headlineMedium,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                Center(
+                  child: Text('點一行可全螢幕放大', style: theme.textTheme.bodySmall),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+/// 全螢幕顯示一段文字，盡量放大
+class _FullScreenText extends StatelessWidget {
+  final ShowEntry entry;
+  const _FullScreenText({required this.entry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(entry.label)),
+      body: GestureDetector(
+        key: const Key('show-full'),
+        onTap: () => Navigator.of(context).pop(),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width - 32,
+                ),
+                child: Text(
+                  entry.value,
+                  key: const Key('show-full-text'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 96,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: entry.isCode ? 4 : 0,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
