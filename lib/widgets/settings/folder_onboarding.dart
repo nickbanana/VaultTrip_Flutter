@@ -72,6 +72,8 @@ Future<void> pickFolderWithOnboarding(
       );
     case FolderKind.hasSchema:
       await _reload(ref);
+      // 重新載入期間畫面可能已被換掉，這時不能再用 ref（e2e 測試遇過）
+      if (!context.mounted) return;
       messenger.showSnackBar(
         SnackBar(content: Text(await _recognizedSummary(ref))),
       );
