@@ -45,7 +45,9 @@ android {
 
         // Patrol（e2e 測試）用的 instrumentation runner；每個測試前清空 App 資料。
         testInstrumentationRunner = "pl.leancode.patrol.PatrolJUnitRunner"
-        testInstrumentationRunnerArguments["clearPackageData"] = "true"
+        // 實機上不想每個測試都重選資料夾時，設環境變數 E2E_KEEP_DATA=1 保留 App 資料
+        testInstrumentationRunnerArguments["clearPackageData"] =
+            if (System.getenv("E2E_KEEP_DATA") == "1") "false" else "true"
     }
 
     testOptions {

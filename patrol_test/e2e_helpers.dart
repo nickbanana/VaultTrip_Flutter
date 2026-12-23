@@ -65,22 +65,43 @@ Future<void> tapNativeAny(
 
 /// 在設定頁按「選擇旅途資料夾」，並用 Android 的系統選擇器（SAF）選
 /// 內部儲存空間最上層的 [e2eFolderName]。
+///
+/// 手機的系統選擇器可能是別的語言、別的畫面：文字候選含多種語言，並盡量用
+/// resource id（與語言無關）。真的對不上時，錯誤訊息會附上原生 UI 階層；
+/// 手機上也可以先在 `.e2e` App 手動選好資料夾，再用保留資料的方式跑（見 docs/e2e.md），
+/// 這時已選好就直接略過。
 Future<void> pickE2eFolder(PatrolIntegrationTester $) async {
   await $('設定').tap();
+  if (await _alreadyPicked($)) return;
   await $('選擇旅途資料夾').tap();
 
   // 系統的資料夾選擇器：進資料夾 → 使用此資料夾 → 允許
-  // （選擇器預設就開在內部儲存空間最上層）
+  // （模擬器的選擇器預設就開在內部儲存空間最上層）
   await tapNativeAny($, '旅途資料夾', [AndroidSelector(text: e2eFolderName)]);
+  // ignore: avoid_print
+  print('--- 選擇器：進入資料夾後的原生 UI ---\n${await dumpNativeTree($)}');
   await tapNativeAny($, '使用此資料夾', [
-    AndroidSelector(text: 'USE THIS FOLDER'),
-    AndroidSelector(text: 'Use this folder'),
-    AndroidSelector(text: '使用這個資料夾'),
+    AndroidSelector(
+      resourceName: 'com.google.android.documentsui:id/button_pick',
+    ),
+    AndroidSelector(resourceName: 'com.android.documentsui:id/button_pick'),
+    AndroidSelector(textContains: 'USE THIS'),
+    AndroidSelector(textContains: 'Use this'),
+    AndroidSelector(textContains: '使用這個'),
+    AndroidSelector(textContains: '使用此'),
+    AndroidSelector(textContains: '使用本'),
   ]);
   await tapNativeAny($, '允許存取', [
+    AndroidSelector(resourceName: 'android:id/button1'),
     AndroidSelector(text: 'ALLOW'),
     AndroidSelector(text: 'Allow'),
     AndroidSelector(text: '允許'),
+    AndroidSelector(text: '允许'),
   ]);
   await $.pumpAndSettle();
+}
+
+/// 設定頁已經顯示 e2e 資料夾（手機上手動選過、且保留了 App 資料）。
+Future<bool> _alreadyPicked(PatrolIntegrationTester $) async {
+  return $(RegExp(e2eFolderName)).exists;
 }
