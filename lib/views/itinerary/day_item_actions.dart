@@ -389,6 +389,29 @@ class DayItemActions {
     }
   }
 
+  /// 把景點（[wikilink]，`[[檔名#景點|景點]]`）加進這一天：加在最後一個最上層項目後面，
+  /// 沒有時間。有方案的天也加在最上層（各方案共用）。
+  /// 「這附近還有」用；待選行程之後排進某一天也可以共用。
+  Future<void> addPlaceToDay(BuildContext context, String wikilink) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final loaded = await _loadDay(messenger);
+      if (loaded == null) return;
+      final body = loaded.body;
+      final edited = body.insertItemAfter(body.lastUnitStart, wikilink);
+      await editDayBody(
+        storage: loaded.storage,
+        path: note.filePath,
+        schema: schema,
+        ref: loaded.day,
+        body: edited.toText(),
+      );
+      await reloadParsedNotes(ref);
+    } catch (e) {
+      showDayEditError(messenger, e, '加入失敗');
+    }
+  }
+
   /// 記一筆當天的花費：問金額與品項，加在這一天最後一個最上層項目後面
   /// （`花費：金額 品項`，沒有時間）
   Future<void> addExpense(BuildContext context) async {
