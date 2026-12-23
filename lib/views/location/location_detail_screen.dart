@@ -6,7 +6,9 @@ import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/schema/section_patcher.dart';
+import 'package:vault_trip/views/location/missing_coordinates_screen.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
 import 'package:vault_trip/views/location/add_place_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -29,11 +31,12 @@ class LocationDetailScreen extends ConsumerStatefulWidget {
       _LocationDetailScreenState();
 }
 
-/// 預約狀態篩選
+/// 預約狀態與座標篩選
 enum _ReservedFilter {
   all('全部'),
   reserved('已預約'),
-  unreserved('未預約');
+  unreserved('未預約'),
+  noCoordinates('沒座標');
 
   final String label;
   const _ReservedFilter(this.label);
@@ -42,6 +45,7 @@ enum _ReservedFilter {
     _ReservedFilter.all => true,
     _ReservedFilter.reserved => item.reserved,
     _ReservedFilter.unreserved => !item.reserved,
+    _ReservedFilter.noCoordinates => isMissingCoordinates(item),
   };
 }
 
@@ -135,7 +139,15 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
     }
 
     final unit = budgetUnit(schema.placeItem);
-    final visibleItems = allItems.where(_filter.matches).toList();
+    // 沒有座標欄位的 schema 補不了座標，不提供這個篩選
+    final missingCount = canWriteCoordinates(schema)
+        ? allItems.where(isMissingCoordinates).length
+        : 0;
+    // 補完最後一個後，篩選還停在「沒座標」就退回全部
+    final filter = _filter == _ReservedFilter.noCoordinates && missingCount == 0
+        ? _ReservedFilter.all
+        : _filter;
+    final visibleItems = allItems.where(filter.matches).toList();
     final hasBudget = !summarizeBudget(allItems).isEmpty;
 
     return Scaffold(
@@ -159,7 +171,8 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
             focusName: widget.focusName,
           ),
           _FilterBar(
-            filter: _filter,
+            filter: filter,
+            missingCount: missingCount,
             onChanged: (value) => setState(() => _filter = value),
             summary: hasBudget ? summarizeBudget(visibleItems) : null,
             unit: unit,
@@ -181,7 +194,7 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                   final items = categoryValue
                       .cast<Map<String, dynamic>>()
                       .map(viewOf)
-                      .where(_filter.matches)
+                      .where(filter.matches)
                       .toList();
 
                   // 沒有項目（或被篩選掉了）就不顯示這個區塊
@@ -347,6 +360,7 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
 /// 預約狀態篩選與預算合計
 class _FilterBar extends StatelessWidget {
   final _ReservedFilter filter;
+  final int missingCount;
   final ValueChanged<_ReservedFilter> onChanged;
 
   /// 目前篩選結果的預算合計；整份清單都沒填預算時為 null（不顯示）
@@ -355,6 +369,7 @@ class _FilterBar extends StatelessWidget {
 
   const _FilterBar({
     required this.filter,
+    required this.missingCount,
     required this.onChanged,
     required this.summary,
     required this.unit,
@@ -374,13 +389,30 @@ class _FilterBar extends StatelessWidget {
             spacing: 8,
             children: [
               for (final option in _ReservedFilter.values)
-                ChoiceChip(
-                  label: Text(option.label),
-                  selected: filter == option,
-                  onSelected: (_) => onChanged(option),
-                ),
+                if (option != _ReservedFilter.noCoordinates || missingCount > 0)
+                  ChoiceChip(
+                    key: Key('filter-${option.name}'),
+                    label: Text(
+                      option == _ReservedFilter.noCoordinates
+                          ? '${option.label} ($missingCount)'
+                          : option.label,
+                    ),
+                    selected: filter == option,
+                    onSelected: (_) => onChanged(option),
+                  ),
             ],
           ),
+          if (filter == _ReservedFilter.noCoordinates)
+            TextButton.icon(
+              key: const Key('open-missing-coordinates'),
+              icon: const Icon(Icons.add_location_alt_outlined),
+              label: const Text('逐個補座標'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const MissingCoordinatesScreen(),
+                ),
+              ),
+            ),
           if (summary != null && !summary.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
