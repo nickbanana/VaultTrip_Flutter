@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/services/currency/exchange_rate.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/settings/schema_editor_screen.dart';
@@ -52,13 +53,19 @@ void main() {
     }
   }
 
-  Future<void> open(WidgetTester tester, {String? schema}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    String? schema,
+    ExchangeRateFetcher? fetcher,
+  }) async {
     if (schema != null) schemaFile.writeAsStringSync(schema);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith((ref) async => builtIn),
+          if (fetcher != null)
+            exchangeRateFetcherProvider.overrideWithValue(fetcher),
         ],
         child: MaterialApp(
           builder: legacyMaterialBridge,
@@ -266,5 +273,101 @@ void main() {
       tester.widget<FilledButton>(find.byKey(const Key('name-save'))).onPressed,
       isNull,
     );
+  });
+
+  group('匯率更新', () {
+    Future<void> openRateDialog(WidgetTester tester) async {
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('schema-expense-rate')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(const Key('schema-expense-rate')));
+      await tester.pumpAndSettle();
+    }
+
+    String rateText(WidgetTester tester) => tester
+        .widget<TextField>(find.byKey(const Key('expense-rate-input')))
+        .controller!
+        .text;
+
+    testWidgets('更新只填進輸入框，按儲存才寫入 schema.yml', (tester) async {
+      final calls = <String>[];
+      await open(
+        tester,
+        schema: builtIn,
+        fetcher: (from, to) async {
+          calls.add('$from>$to');
+          return FetchedRate(
+            from: from,
+            to: to,
+            rate: 0.2134,
+            date: '2027-03-01',
+          );
+        },
+      );
+      await openRateDialog(tester);
+      // 幣別代碼從 schema 的單位（円、台幣）自動帶入
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('expense-rate-from')))
+            .controller!
+            .text,
+        'JPY',
+      );
+      await tester.tap(find.byKey(const Key('expense-rate-fetch')));
+      await tester.pumpAndSettle();
+      expect(calls, ['JPY>TWD']);
+      expect(rateText(tester), '0.2134');
+      expect(find.textContaining('2027-03-01'), findsOneWidget);
+      // 還沒按儲存：檔案不變
+      expect(schemaFile.readAsStringSync(), builtIn);
+
+      await tester.tap(find.byKey(const Key('expense-rate-confirm')));
+      await tester.pumpAndSettle();
+      await waitForFile(tester, schemaFile, (c) => c != builtIn);
+      expect(
+        schemaFile.readAsStringSync(),
+        builtIn.replaceFirst('rate: 0.21', 'rate: 0.2134'),
+      );
+    });
+
+    testWidgets('更新失敗（離線）：顯示原因、沿用原本的匯率', (tester) async {
+      await open(
+        tester,
+        schema: builtIn,
+        fetcher: (from, to) async =>
+            throw const ExchangeRateException('連不上匯率服務（可能沒有網路），沿用原本的匯率'),
+      );
+      await openRateDialog(tester);
+      await tester.tap(find.byKey(const Key('expense-rate-fetch')));
+      await tester.pumpAndSettle();
+      expect(rateText(tester), '0.21');
+      expect(find.textContaining('沒有網路'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('expense-rate-confirm')));
+      await tester.pumpAndSettle();
+      // 值沒變就不寫檔
+      expect(schemaFile.readAsStringSync(), builtIn);
+    });
+
+    testWidgets('認不得的單位：代碼欄是空的，填了代碼才能更新', (tester) async {
+      await open(
+        tester,
+        schema: builtIn.replaceFirst('unit: 円', 'unit: 蚊'),
+        fetcher: (from, to) async => FetchedRate(from: from, to: to, rate: 0.5),
+      );
+      await openRateDialog(tester);
+      expect(
+        tester
+            .widget<OutlinedButton>(find.byKey(const Key('expense-rate-fetch')))
+            .onPressed,
+        isNull,
+      );
+      await tester.enterText(find.byKey(const Key('expense-rate-from')), 'hkd');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('expense-rate-fetch')));
+      await tester.pumpAndSettle();
+      expect(rateText(tester), '0.5');
+    });
   });
 }

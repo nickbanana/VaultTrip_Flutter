@@ -15,6 +15,7 @@ class TripExpenseCard extends StatelessWidget {
     final theme = Theme.of(context);
     final total = days.fold(0.0, (sum, d) => sum + d.expenses.total);
     final converted = formatConverted(schema, total);
+    final categories = categoryTotals(days.map((d) => d.expenses), schema);
     return Card(
       key: const Key('trip-expense-card'),
       margin: const EdgeInsets.symmetric(vertical: 8),
@@ -32,6 +33,12 @@ class TripExpenseCard extends StatelessWidget {
           key: const Key('trip-expense-total'),
         ),
         children: [
+          if (categories.isNotEmpty && !_onlyUncategorized(categories))
+            _CategoryBars(
+              key: const Key('trip-expense-categories'),
+              totals: categories,
+              schema: schema,
+            ),
           for (final d in days)
             ListTile(
               dense: true,
@@ -43,6 +50,70 @@ class TripExpenseCard extends StatelessWidget {
     );
   }
 
+  static bool _onlyUncategorized(List<CategoryTotal> t) =>
+      t.length == 1 && t.first.isUncategorized;
+
   static String _plain(String title) =>
       title.replaceFirst(RegExp(r'^#+\s*'), '');
+}
+
+/// 依分類的橫條圖：條的長度是佔整趟合計的比例，右邊是金額與百分比
+class _CategoryBars extends StatelessWidget {
+  final List<CategoryTotal> totals;
+  final ExpenseSchema schema;
+
+  const _CategoryBars({super.key, required this.totals, required this.schema});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final sum = totals.fold(0.0, (s, t) => s + t.amount);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '依分類',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          for (final t in totals)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text(t.name)),
+                      Text(
+                        '${formatMoney(schema, t.amount)}'
+                        '（${(t.amount / sum * 100).round()}%）',
+                        key: Key('category-total-${t.name}'),
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: sum <= 0 ? 0 : t.amount / sum,
+                      minHeight: 8,
+                      color: t.isUncategorized
+                          ? theme.colorScheme.outline
+                          : theme.colorScheme.primary,
+                      backgroundColor:
+                          theme.colorScheme.surfaceContainerHighest,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

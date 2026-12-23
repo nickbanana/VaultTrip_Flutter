@@ -20,8 +20,11 @@ class ExpenseEntry {
   final bool isDayLevel;
   final double amount;
 
-  /// 品項；沒寫為空字串
+  /// 品項（不含分類）；沒寫為空字串
   final String label;
+
+  /// 分類（品項後面的 `#餐飲`）；沒寫為 null
+  final String? category;
 
   const ExpenseEntry({
     required this.blockIndex,
@@ -29,6 +32,7 @@ class ExpenseEntry {
     required this.isDayLevel,
     required this.amount,
     required this.label,
+    this.category,
   });
 }
 
@@ -67,8 +71,19 @@ RegExp _expensePattern(ExpenseSchema schema) => RegExp(
   r'(?:\s+(.*))?$',
 );
 
-/// [text]（項目 bullet 之後的文字）是花費行就回傳（金額、品項）；否則 null
-({double amount, String label})? parseExpenseText(
+/// 品項最後的 `#分類`（前面要有空白，或整個品項就是它）
+final RegExp _categoryTail = RegExp(r'(?:^|\s+)#([^\s#]+)$');
+
+/// 把品項文字拆成（品項, 分類）；沒有 `#分類` 時分類為 null
+({String label, String? category}) splitExpenseLabel(String text) {
+  final trimmed = text.trim();
+  final m = _categoryTail.firstMatch(trimmed);
+  if (m == null) return (label: trimmed, category: null);
+  return (label: trimmed.substring(0, m.start).trim(), category: m.group(1));
+}
+
+/// [text]（項目 bullet 之後的文字）是花費行就回傳（金額、品項、分類）；否則 null
+({double amount, String label, String? category})? parseExpenseText(
   String text,
   ExpenseSchema schema,
 ) {
@@ -76,15 +91,28 @@ RegExp _expensePattern(ExpenseSchema schema) => RegExp(
   if (m == null) return null;
   final amount = parseAmount(m.group(1));
   if (amount == null) return null;
-  return (amount: amount, label: (m.group(2) ?? '').trim());
+  final split = splitExpenseLabel(m.group(2) ?? '');
+  return (amount: amount, label: split.label, category: split.category);
 }
 
-/// 新寫入的花費行內容（bullet 之後的文字）：`花費：1380 午餐`；金額不加千分位
-String expenseLineText(ExpenseSchema schema, double amount, String label) {
+/// 新寫入的花費行內容（bullet 之後的文字）：`花費：1380 午餐 #餐飲`；金額不加千分位。
+/// [category] 沒填就不寫 `#分類`。
+String expenseLineText(
+  ExpenseSchema schema,
+  double amount,
+  String label, {
+  String? category,
+}) {
   final number = amount == amount.roundToDouble()
       ? amount.round().toString()
       : amount.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
-  final item = label.trim().replaceAll(RegExp(r'[\r\n]+'), ' ');
+  final tag = category == null || category.trim().isEmpty
+      ? ''
+      : '#${category.trim().replaceAll(RegExp(r'[\s#]+'), '')}';
+  final item = [
+    label.trim().replaceAll(RegExp(r'[\r\n]+'), ' '),
+    tag,
+  ].where((e) => e.isNotEmpty).join(' ');
   return item.isEmpty
       ? '${schema.keyword}：$number'
       : '${schema.keyword}：$number $item';
@@ -146,6 +174,7 @@ DayExpenses expensesOfBody(DayBody body, ExpenseSchema schema) {
           isDayLevel: k == i,
           amount: parsed.amount,
           label: parsed.label,
+          category: parsed.category,
         ),
       );
     }
@@ -233,6 +262,58 @@ List<TripDayExpenses> tripExpenses(
     return da.compareTo(db);
   });
   return days;
+}
+
+/// 一個分類的合計
+@immutable
+class CategoryTotal {
+  /// 分類名稱；沒標分類是 [uncategorized]
+  final String name;
+  final double amount;
+  final int count;
+
+  const CategoryTotal(this.name, this.amount, this.count);
+
+  bool get isUncategorized => name == uncategorized;
+}
+
+/// 沒有標分類的花費歸在這裡
+const String uncategorized = '未分類';
+
+/// 依分類加總：先照 schema 清單的順序，清單外的分類接在後面（金額大的在前），
+/// 「未分類」放最後。金額為 0 的分類不列出。
+List<CategoryTotal> categoryTotals(
+  Iterable<DayExpenses> days,
+  ExpenseSchema schema,
+) {
+  final sums = <String, double>{};
+  final counts = <String, int>{};
+  for (final day in days) {
+    for (final group in day.groups) {
+      for (final e in group.entries) {
+        final key = e.category ?? uncategorized;
+        sums[key] = (sums[key] ?? 0) + e.amount;
+        counts[key] = (counts[key] ?? 0) + 1;
+      }
+    }
+  }
+  final known = [
+    for (final c in schema.categories)
+      if (sums.containsKey(c)) c,
+  ];
+  final extra =
+      sums.keys
+          .where((k) => k != uncategorized && !schema.categories.contains(k))
+          .toList()
+        ..sort((a, b) => sums[b]!.compareTo(sums[a]!));
+  return [
+    for (final k in [
+      ...known,
+      ...extra,
+      if (sums.containsKey(uncategorized)) uncategorized,
+    ])
+      CategoryTotal(k, sums[k]!, counts[k]!),
+  ];
 }
 
 /// 金額顯示：`1,380 円`

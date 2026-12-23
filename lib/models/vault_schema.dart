@@ -70,14 +70,27 @@ class ExpenseSchema {
   /// 1 [unit] 等於多少 [rateUnit]；null 表示不換算
   final double? rate;
 
+  /// 花費的分類（寫在品項後面的 `#餐飲`）。用來在記一筆時挑選與統計排序；
+  /// 檔案裡寫了清單以外的分類也照樣統計。
+  final List<String> categories;
+
   const ExpenseSchema({
     this.keyword = '花費',
     this.unit = '円',
     this.rateUnit = '台幣',
     this.rate = defaultRate,
+    this.categories = defaultCategories,
   });
 
   static const double defaultRate = 0.21;
+  static const List<String> defaultCategories = [
+    '餐飲',
+    '交通',
+    '購物',
+    '住宿',
+    '門票',
+    '其他',
+  ];
   static const ExpenseSchema defaults = ExpenseSchema();
 
   @override
@@ -86,10 +99,12 @@ class ExpenseSchema {
       other.keyword == keyword &&
       other.unit == unit &&
       other.rateUnit == rateUnit &&
-      other.rate == rate;
+      other.rate == rate &&
+      listEquals(other.categories, categories);
 
   @override
-  int get hashCode => Object.hash(keyword, unit, rateUnit, rate);
+  int get hashCode =>
+      Object.hash(keyword, unit, rateUnit, rate, Object.hashAll(categories));
 }
 
 /// 單日項目裡「項目行首時間」的寫入格式（`entry_time`）。

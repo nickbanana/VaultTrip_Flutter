@@ -262,12 +262,39 @@ class SchemaLoader {
         }
       }
     }
+    var categories = ExpenseSchema.defaultCategories;
+    if (map.containsKey('categories')) {
+      final raw = map['categories'];
+      if (raw == null) {
+        categories = const [];
+      } else if (raw is List) {
+        categories = [
+          for (final (i, c) in raw.indexed)
+            _categoryName(c, '$path.categories[$i]'),
+        ];
+        if (categories.toSet().length != categories.length) {
+          throw FormatException('$path.categories：分類名稱不可以重複');
+        }
+      } else {
+        throw FormatException('$path.categories：必須是清單');
+      }
+    }
     return ExpenseSchema(
       keyword: keyword,
       unit: unit,
       rateUnit: rateUnit,
       rate: rate,
+      categories: categories,
     );
+  }
+
+  /// 分類名稱：單行、不含空白與 `#`（它會寫成 `#分類` 接在品項後面）
+  String _categoryName(Object? raw, String path) {
+    final name = _singleLine(raw, path);
+    if (RegExp(r'[\s#]').hasMatch(name)) {
+      throw FormatException('$path：分類名稱不可以包含空白或 #');
+    }
+    return name;
   }
 
   // --- 單日的角色與時間 ---
