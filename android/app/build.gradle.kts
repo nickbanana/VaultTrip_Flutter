@@ -42,6 +42,14 @@ android {
             localPropertiesFile.inputStream().use { localProperties.load(it) }
         }
         manifestPlaceholders["GOOGLE_MAPS_API_KEY"] = localProperties.getProperty("GOOGLE_MAPS_API_KEY", "")
+
+        // Patrol（e2e 測試）用的 instrumentation runner；每個測試前清空 App 資料。
+        testInstrumentationRunner = "pl.leancode.patrol.PatrolJUnitRunner"
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
+    }
+
+    testOptions {
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
     }
 
     signingConfigs {
@@ -56,6 +64,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // debug／e2e 版與 Play 安裝的正式版並存（各有各的設定與資料夾授權），
+            // 測試不會動到手機上正式版的資料。release 的 applicationId 不變。
+            applicationIdSuffix = ".e2e"
+        }
         release {
             // Use the upload key when key.properties exists; otherwise fall back to debug
             // so `flutter run --release` still works on machines without the keystore.
@@ -76,6 +89,7 @@ kotlin {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    androidTestUtil("androidx.test:orchestrator:1.5.1")
 }
 
 flutter {
