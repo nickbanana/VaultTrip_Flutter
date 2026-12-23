@@ -22,6 +22,32 @@
 
 `.github/workflows/e2e.yml`：每晚（台灣時間 02:00）跑一次，也能手動觸發（打 tag 前建議手動跑一次）。API 34 的 x86_64 模擬器，標準 Linux runner 開 KVM。這個觸發方式是暫定的。
 
+## 在實機跑（Windows、PowerShell）
+
+> **沒有在實機或 Windows 上試過**，下面是照模擬器的結果寫的，第一次跑可能要調整。
+
+前置：
+
+1. 手機開「開發人員選項」→「USB 偵錯」（有些廠牌，例如小米，還要開「USB 安裝」），接上電腦，手機上按允許這台電腦偵錯。
+2. 電腦有 Flutter、Android SDK（`adb` 在 PATH 上），並安裝 `patrol_cli`：`dart pub global activate patrol_cli`。
+3. `adb devices` 看得到手機。
+
+執行（在 repo 根目錄）：
+
+```powershell
+powershell -File scripts\e2e\run.ps1
+```
+
+它會放入範例資料夾（`/sdcard/AAA_VaultTripE2E`）、建置並安裝 `.e2e` 測試版、跑三條流程，最後檢查檔案。有多支裝置時加 `-Device <adb 序號>`。測試版是另一個 App，不會動到 Play 安裝的正式版，也不會動到你平常的旅途資料夾。
+
+**系統的資料夾選擇器**：手機的語言、廠牌、選擇器開在哪裡都可能和模擬器不同，自動操作可能對不上（錯誤訊息會印出原生 UI 階層）。這時改成：先在桌面的「蕉遊」（`.e2e` 版）→ 設定 → 手動選好 `AAA_VaultTripE2E` 資料夾，再加 `-KeepData` 跑：
+
+```powershell
+powershell -File scripts\e2e\run.ps1 -KeepData
+```
+
+`-KeepData` 會保留 `.e2e` App 的資料，測試偵測到資料夾已選好就不再操作選擇器。（`patrol test` 重新安裝時會不會清掉資料，也還沒在實機確認。）
+
 ## 在本機模擬器跑
 
 ```bash
