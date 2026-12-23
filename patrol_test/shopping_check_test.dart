@@ -10,8 +10,10 @@ void main() {
     await launchApp($);
     await pickE2eFolder($);
 
-    await $('行程導覽').tap();
-    await $(const Key('list-shopping')).tap();
+    // 首頁的搜尋 FAB 長按會展開「代購清單」
+    await $('首頁').tap();
+    await $(const Key('open-search')).longPress();
+    await $(const Key('fab-shopping')).tap();
     await $('退熱貼').waitUntilVisible();
     await $(ListTile).containing('退熱貼').$(Checkbox).tap();
     await $.pumpAndSettle();

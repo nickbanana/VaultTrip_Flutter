@@ -473,4 +473,6 @@
 > 只在 CI 的 Android 模擬器驗證過（見 [e2e.md](e2e.md)）；沒有在實機跑過。debug 建置多了 `.e2e` applicationId 後綴。
 
 - [ ] 手機接上電腦（USB 偵錯）安裝 debug／e2e 版：桌面多一個獨立的「蕉遊」，Play 裝的正式版不受影響，設定與旅途資料夾授權各自獨立。
-- [ ] 在 Windows 電腦執行 `scripts/e2e/seed.sh` 與 `patrol test`（目前 seed 是 bash 腳本，要用 Git Bash 或 WSL；選擇器的文字針對模擬器，實機的系統選擇器可能要調）：三條流程能跑完，`AAA_VaultTripE2E` 以外的資料夾與正式版資料都沒被動到。
+- [ ] 在 Windows 電腦用 PowerShell 執行 `scripts\e2e\run.ps1`（步驟見 [e2e.md](e2e.md)；沒有在 Windows 或實機試過）：三條流程能跑完，`AAA_VaultTripE2E` 以外的資料夾與正式版資料都沒被動到。
+- [ ] 實機的系統資料夾選擇器對不上時，先手動選好資料夾，改用 `-KeepData` 跑，三條流程能跑完。
+- [ ] `scripts\e2e\verify_shopping.ps1` 在 Windows PowerShell 5.1 與 PowerShell 7 都能正確判斷（含中文檔名）。

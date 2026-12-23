@@ -15,8 +15,14 @@ dump_ui() {
 
 scripts/e2e/seed.sh || exit 1
 
-if ! patrol test --verbose 2>&1 | tee e2e-artifacts/patrol.log; then
-  dump_ui
-  exit 1
+# CI 的模擬器偶爾慢到卡住（系統「沒有回應」對話框），失敗時整批重跑一次
+run_patrol() { patrol test --verbose 2>&1 | tee -a e2e-artifacts/patrol.log; return "${PIPESTATUS[0]}"; }
+if ! run_patrol; then
+  echo "第一次失敗，重跑一次"
+  scripts/e2e/seed.sh || exit 1
+  if ! run_patrol; then
+    dump_ui
+    exit 1
+  fi
 fi
 scripts/e2e/verify_shopping.sh || { dump_ui; exit 1; }
