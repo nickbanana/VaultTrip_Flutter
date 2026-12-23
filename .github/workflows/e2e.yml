@@ -6,9 +6,6 @@ on:
   schedule:
     - cron: '0 18 * * *'
   workflow_dispatch:
-  # TODO(e2e-bringup)：調通前暫時在開發分支推送時也跑，調通後移除
-  push:
-    branches: [claude/project-thread-1negah]
 
 permissions:
   contents: read
