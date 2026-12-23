@@ -64,12 +64,14 @@ Future<void> tapNativeAny(
   Duration timeout = const Duration(seconds: 8),
 }) async {
   Object? lastError;
+  await dismissSystemNotResponding($);
   for (final selector in candidates) {
     try {
       await $.platform.android.tap(selector, timeout: timeout);
       return;
     } catch (e) {
       lastError = e;
+      await dismissSystemNotResponding($);
     }
   }
   throw StateError(
