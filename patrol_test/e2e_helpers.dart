@@ -2,7 +2,8 @@ import 'package:patrol/patrol.dart';
 import 'package:vault_trip/main.dart' as app;
 
 /// e2e 用的旅途資料夾：由 `scripts/e2e/seed.sh` 放在手機／模擬器內部儲存空間的最上層。
-const e2eFolderName = 'VaultTripE2E';
+// 名字用 AAA_ 開頭，排在系統選擇器清單最前面，不用捲動就找得到。
+const e2eFolderName = 'AAA_VaultTripE2E';
 
 /// 啟動 App（等同 main()）。
 Future<void> launchApp(PatrolIntegrationTester $) async {
@@ -68,17 +69,8 @@ Future<void> pickE2eFolder(PatrolIntegrationTester $) async {
   await $('設定').tap();
   await $('選擇旅途資料夾').tap();
 
-  // 系統的資料夾選擇器：開側邊欄 → 選內部儲存空間 → 進資料夾 → 使用此資料夾 → 允許
-  await tapNativeAny($, '開啟側邊欄', [
-    AndroidSelector(contentDescription: 'Show roots'),
-    AndroidSelector(contentDescription: '顯示根目錄'),
-  ]);
-  await tapNativeAny($, '內部儲存空間', [
-    AndroidSelector(textContains: 'sdk_gphone'),
-    AndroidSelector(textContains: 'Android SDK'),
-    AndroidSelector(text: 'Internal storage'),
-    AndroidSelector(text: '內部儲存空間'),
-  ]);
+  // 系統的資料夾選擇器：進資料夾 → 使用此資料夾 → 允許
+  // （選擇器預設就開在內部儲存空間最上層）
   await tapNativeAny($, '旅途資料夾', [AndroidSelector(text: e2eFolderName)]);
   await tapNativeAny($, '使用此資料夾', [
     AndroidSelector(text: 'USE THIS FOLDER'),

@@ -3,7 +3,7 @@
 # 檢查手機上的 代購清單.md 與 repo 原檔相比，只有「退熱貼」的 [ ] 變成 [x]。
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-DEST=/sdcard/VaultTripE2E
+DEST=/sdcard/AAA_VaultTripE2E
 TMP="$(mktemp -d)"
 
 adb exec-out cat "$DEST/代購清單.md" >"$TMP/after.md"
