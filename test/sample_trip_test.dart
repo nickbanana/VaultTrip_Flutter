@@ -8,6 +8,7 @@ import 'package:vault_trip/services/export/export_options.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
+import 'package:vault_trip/services/itinerary/nearby_places.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/services/itinerary/show_cards.dart';
@@ -267,6 +268,25 @@ void main() {
       expect(onDay(2).map((p) => p.point == null), [true, false]);
       expect(onDay(3), isEmpty);
     });
+  });
+
+  test('這附近還有：3/12 阿美橫町旁有還沒排進任何一天的上野公園（細節見 day_nearby_test）', () {
+    final index = VaultLinkIndex(filePaths: ['景點-東京.md', '行程-東京春遊.md']);
+    final days = (itinerary.data['📋 行程概要'] as List)
+        .cast<Map<String, dynamic>>();
+    final notes = [itinerary, places];
+    final found = nearbyPlaces(
+      dayPlaces: placesOnDay(
+        body: DayBody.parse(days[0][SchemaParser.itemContentKey] as String),
+        notes: notes,
+        schema: schema,
+        index: index,
+      ),
+      notes: notes,
+      schema: schema,
+      index: index,
+    );
+    expect(found.map((n) => n.place.name), ['上野公園']);
   });
 
   group('景點清單', () {
