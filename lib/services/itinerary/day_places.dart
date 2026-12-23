@@ -75,6 +75,11 @@ List<ListedPlace> listedPlacesOf(LocationNote note, VaultSchema schema) {
 bool canWriteCoordinates(VaultSchema schema) =>
     (schema.placeItem.roles[ItemRole.coordinates]?.length ?? 0) >= 2;
 
+/// 這個景點有名稱、但座標欄位和連結都取不到座標
+bool isMissingCoordinates(PlaceItemView view) =>
+    (view.name ?? '').trim().isNotEmpty &&
+    (view.coordinates ?? view.coordinatesFromMapsUrl) == null;
+
 /// 所有景點清單裡沒有座標（座標欄位空白、連結也取不到）的景點，
 /// 依筆記檔名、區塊與檔案內的順序
 List<ListedPlace> placesMissingCoordinates(
