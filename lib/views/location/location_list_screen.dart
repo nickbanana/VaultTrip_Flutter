@@ -9,39 +9,30 @@ import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/views/location/missing_coordinates_screen.dart';
 import 'package:vault_trip/views/location/location_detail_screen.dart';
 
-class LocationListScreen extends ConsumerWidget {
+class LocationListScreen extends ConsumerStatefulWidget {
   const LocationListScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LocationListScreen> createState() => _LocationListScreenState();
+}
+
+class _LocationListScreenState extends ConsumerState<LocationListScreen> {
+  bool _onlyMissing = false;
+
+  @override
+  Widget build(BuildContext context) {
     final parsedNotesAsync = ref.watch(parsedNotesProvider);
     final schema = ref.watch(activeSchemaProvider);
     final notes = parsedNotesAsync.value?.notes;
-    final missingCount = schema == null || notes == null
-        ? 0
+    final missing = schema == null || notes == null
+        ? const <ListedPlace>[]
         : canWriteCoordinates(schema)
-        ? placesMissingCoordinates(notes, schema).length
-        : 0;
+        ? placesMissingCoordinates(notes, schema)
+        : const <ListedPlace>[];
+    // 補完最後一個後，篩選還停在「沒座標」就退回全部
+    final showMissing = _onlyMissing && missing.isNotEmpty;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('景點導覽'),
-        actions: [
-          if (missingCount > 0)
-            IconButton(
-              key: const Key('missing-coordinates-button'),
-              tooltip: '$missingCount 個景點沒有座標',
-              icon: Badge(
-                label: Text('$missingCount'),
-                child: const Icon(Icons.location_off_outlined),
-              ),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const MissingCoordinatesScreen(),
-                ),
-              ),
-            ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('景點導覽')),
       floatingActionButton: const SearchFab(),
       body: Builder(
         builder: (context) {
@@ -66,43 +57,61 @@ class LocationListScreen extends ConsumerWidget {
                 (a, b) =>
                     p.basename(a.filePath).compareTo(p.basename(b.filePath)),
               );
-              return RefreshIndicator(
-                onRefresh: () =>
-                    ref.read(parsedNotesProvider.notifier).updateNotes(),
-                child: ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 88),
-                  itemCount: locationNotes.length,
-                  itemBuilder: (context, index) {
-                    final LocationNote note = locationNotes[index];
-                    final totalItemCount = note.data.values
-                        .whereType<List>()
-                        .map((l) => l.length)
-                        .fold(0, (a, b) => a + b);
-                    return Card(
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      child: ListTile(
-                        leading: const Icon(Icons.map, size: 32),
-                        title: Text(
-                          note.title,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Text('共 $totalItemCount 個景點'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () {
-                          // 點擊後，導航到詳細頁面，並將整個 note 物件傳過去
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => LocationDetailScreen(note: note),
+              return Column(
+                children: [
+                  if (missing.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Wrap(
+                          spacing: 8,
+                          children: [
+                            ChoiceChip(
+                              key: const Key('filter-all'),
+                              label: const Text('全部'),
+                              selected: !showMissing,
+                              onSelected: (_) =>
+                                  setState(() => _onlyMissing = false),
                             ),
-                          );
-                        },
+                            ChoiceChip(
+                              key: const Key('filter-noCoordinates'),
+                              label: Text('沒座標 (${missing.length})'),
+                              selected: showMissing,
+                              onSelected: (_) =>
+                                  setState(() => _onlyMissing = true),
+                            ),
+                          ],
+                        ),
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  if (showMissing)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: TextButton.icon(
+                          key: const Key('open-missing-coordinates'),
+                          icon: const Icon(Icons.add_location_alt_outlined),
+                          label: const Text('逐個補座標'),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const MissingCoordinatesScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  Expanded(
+                    child: RefreshIndicator(
+                      onRefresh: () =>
+                          ref.read(parsedNotesProvider.notifier).updateNotes(),
+                      child: showMissing
+                          ? _missingList(context, missing, locationNotes)
+                          : _noteList(context, locationNotes),
+                    ),
+                  ),
+                ],
               );
             },
             error: (e, s) => Center(
@@ -114,6 +123,71 @@ class LocationListScreen extends ConsumerWidget {
           );
         },
       ),
+    );
+  }
+
+  Widget _missingList(
+    BuildContext context,
+    List<ListedPlace> missing,
+    List<LocationNote> locationNotes,
+  ) {
+    return ListView(
+      key: const Key('missing-places-list'),
+      padding: const EdgeInsets.only(bottom: 88),
+      children: [
+        for (final place in missing)
+          ListTile(
+            key: Key('missing-place-${place.identity}'),
+            leading: const Icon(Icons.location_off_outlined),
+            title: Text(place.name),
+            subtitle: Text('${place.noteTitle} · ${place.section}'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => LocationDetailScreen(
+                  note: locationNotes.firstWhere(
+                    (n) => n.filePath == place.filePath,
+                  ),
+                  focusName: place.name,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _noteList(BuildContext context, List<LocationNote> locationNotes) {
+    return ListView.builder(
+      padding: const EdgeInsets.only(bottom: 88),
+      itemCount: locationNotes.length,
+      itemBuilder: (context, index) {
+        final LocationNote note = locationNotes[index];
+        final totalItemCount = note.data.values
+            .whereType<List>()
+            .map((l) => l.length)
+            .fold(0, (a, b) => a + b);
+        return Card(
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: ListTile(
+            leading: const Icon(Icons.map, size: 32),
+            title: Text(
+              note.title,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            subtitle: Text('共 $totalItemCount 個景點'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              // 點擊後，導航到詳細頁面，並將整個 note 物件傳過去
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => LocationDetailScreen(note: note),
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }

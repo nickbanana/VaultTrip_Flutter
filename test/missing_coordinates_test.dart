@@ -19,6 +19,8 @@ import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
+import 'package:vault_trip/views/location/location_detail_screen.dart';
+import 'package:vault_trip/views/location/location_list_screen.dart';
 import 'package:vault_trip/views/location/missing_coordinates_screen.dart';
 import 'package:vault_trip/views/location/place_coordinates_actions.dart';
 
@@ -221,6 +223,36 @@ void main() {
         find.byKey(const Key('missing-coordinates-empty')),
         findsOneWidget,
       );
+    });
+
+    testWidgets('景點導覽：「沒座標」標籤只列缺座標的景點，有逐個補座標連結', (tester) async {
+      await pump(tester, const LocationListScreen());
+      // 右上角不再有徽章
+      expect(find.byKey(const Key('missing-coordinates-button')), findsNothing);
+      expect(find.text('沒座標 (1)'), findsOneWidget);
+      expect(find.byKey(const Key('open-missing-coordinates')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('filter-noCoordinates')));
+      await tester.pump();
+      expect(find.byKey(const Key('missing-places-list')), findsOneWidget);
+      expect(find.text('築地場外市場'), findsOneWidget);
+      expect(find.text('淺草寺'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('open-missing-coordinates')));
+      await settle(tester, 5);
+      expect(find.text('補上缺的座標'), findsOneWidget);
+    });
+
+    testWidgets('景點清單頁：「沒座標」標籤過濾景點', (tester) async {
+      await pump(tester, LocationDetailScreen(note: places));
+      expect(find.text('沒座標 (1)'), findsOneWidget);
+      expect(find.text('淺草寺'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('filter-noCoordinates')));
+      await tester.pump();
+      expect(find.text('築地場外市場'), findsOneWidget);
+      expect(find.text('淺草寺'), findsNothing);
+      expect(find.byKey(const Key('open-missing-coordinates')), findsOneWidget);
     });
 
     testWidgets('單日頁有當天地圖：數量與缺座標的提示，展開看到「選點」', (tester) async {
