@@ -65,6 +65,8 @@ dev_dependencies:
   markdown: ^7.3.0
   visibility_detector: ^0.4.0+2
   shared_preferences_platform_interface: ^2.4.2
+  # e2e 測試（patrol_test/，說明見 docs/e2e.md）
+  patrol: ^4.12.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -113,3 +115,10 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Patrol（e2e）：測試版是 debug 建置，applicationId 帶 .e2e 後綴
+patrol:
+  app_name: 蕉遊
+  test_directory: patrol_test
+  android:
+    package_name: io.github.nickbanana.vaulttrip.e2e
