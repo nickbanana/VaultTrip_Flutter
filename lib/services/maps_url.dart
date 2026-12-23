@@ -33,9 +33,12 @@
 /// Google 地圖會用它對到正確的店家（這個參數必須搭配 destination）。
 /// 都沒有時回傳 null。
 ///
+/// 有 [origin] 時從該座標出發（沒有就是目前位置）。
+///
 /// [travelMode] 預設 `transit`（大眾運輸，日本旅途最常用）；
 /// 其他可用 `driving`、`walking`、`bicycling`。
 Uri? googleMapsDirectionsUri({
+  ({double latitude, double longitude})? origin,
   ({double latitude, double longitude})? coordinates,
   String? placeId,
   String? name,
@@ -61,8 +64,53 @@ Uri? googleMapsDirectionsUri({
   if (destination == null) return null;
   return Uri.https('www.google.com', '/maps/dir/', {
     'api': '1',
+    if (origin != null) 'origin': '${origin.latitude},${origin.longitude}',
     'destination': destination,
     'destination_place_id': ?id,
+    'travelmode': travelMode,
+  });
+}
+
+/// Google 地圖網址一次最多帶幾站：起點、終點加最多 9 個中途點
+/// （Maps URLs 文件：waypoints 最多 9 個；文件寫行動瀏覽器只支援 3 個，
+/// 實際用 App 開啟時能不能帶滿 9 個要在手機上確認）。
+const int maxRouteStops = 11;
+
+/// 把 [count] 站依序切成每段最多 [maxStops] 站的區間（含頭尾，前後段共用一站）。
+/// 回傳每段的 (起, 迄) 序號，從 0 起、迄含；不到 2 站沒有路線，回傳空。
+List<({int from, int to})> routeSegments(
+  int count, {
+  int maxStops = maxRouteStops,
+}) {
+  final segments = <({int from, int to})>[];
+  var start = 0;
+  while (start < count - 1) {
+    final end = start + maxStops - 1 < count - 1
+        ? start + maxStops - 1
+        : count - 1;
+    segments.add((from: start, to: end));
+    start = end;
+  }
+  return segments;
+}
+
+/// 依序經過 [points] 的 Google 地圖路線連結（Maps URLs 的 `dir`，免金鑰）：
+/// 第一站是起點、最後一站是終點、其餘是中途點。
+/// 大眾運輸不支援中途點，所以預設走路（[travelMode]）。
+/// 站數超過 [maxRouteStops] 時要先用 [routeSegments] 切段；不到 2 站回傳 null。
+Uri? googleMapsRouteUri(
+  List<({double latitude, double longitude})> points, {
+  String travelMode = 'walking',
+}) {
+  if (points.length < 2 || points.length > maxRouteStops) return null;
+  String text(({double latitude, double longitude}) p) =>
+      '${p.latitude},${p.longitude}';
+  final waypoints = points.sublist(1, points.length - 1).map(text);
+  return Uri.https('www.google.com', '/maps/dir/', {
+    'api': '1',
+    'origin': text(points.first),
+    'destination': text(points.last),
+    if (waypoints.isNotEmpty) 'waypoints': waypoints.join('|'),
     'travelmode': travelMode,
   });
 }

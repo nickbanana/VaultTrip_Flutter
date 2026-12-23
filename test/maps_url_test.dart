@@ -114,4 +114,61 @@ void main() {
       expect(googleMapsDirectionsUri(name: '  ', address: ''), isNull);
     });
   });
+
+  group('整天路線', () {
+    ({double latitude, double longitude}) pt(int i) =>
+        (latitude: 35.0 + i / 100, longitude: 139.0 + i / 100);
+
+    test('起點、終點與中途點用 | 分隔，預設走路', () {
+      final uri = googleMapsRouteUri([pt(0), pt(1), pt(2), pt(3)])!;
+      expect(uri.host, 'www.google.com');
+      expect(uri.path, '/maps/dir/');
+      expect(uri.queryParameters['api'], '1');
+      expect(uri.queryParameters['origin'], '35.0,139.0');
+      expect(uri.queryParameters['destination'], '35.03,139.03');
+      expect(uri.queryParameters['waypoints'], '35.01,139.01|35.02,139.02');
+      expect(uri.queryParameters['travelmode'], 'walking');
+      expect(uri.toString(), contains('%7C'));
+    });
+
+    test('兩站沒有中途點；不到兩站或超過上限回傳 null', () {
+      final two = googleMapsRouteUri([pt(0), pt(1)], travelMode: 'driving')!;
+      expect(two.queryParameters.containsKey('waypoints'), isFalse);
+      expect(two.queryParameters['travelmode'], 'driving');
+      expect(googleMapsRouteUri([pt(0)]), isNull);
+      expect(googleMapsRouteUri([for (var i = 0; i < 12; i++) pt(i)]), isNull);
+      expect(
+        googleMapsRouteUri([
+          for (var i = 0; i < 11; i++) pt(i),
+        ]).toString().length,
+        lessThan(2048),
+      );
+    });
+
+    test('切段：前後段共用一站，每段最多 11 站', () {
+      expect(routeSegments(0), isEmpty);
+      expect(routeSegments(1), isEmpty);
+      expect(routeSegments(2), [(from: 0, to: 1)]);
+      expect(routeSegments(11), [(from: 0, to: 10)]);
+      expect(routeSegments(12), [(from: 0, to: 10), (from: 10, to: 11)]);
+      expect(routeSegments(21), [(from: 0, to: 10), (from: 10, to: 20)]);
+      expect(routeSegments(5, maxStops: 3), [
+        (from: 0, to: 2),
+        (from: 2, to: 4),
+      ]);
+    });
+
+    test('導航連結可指定出發座標（兩站之間的大眾運輸）', () {
+      final uri = googleMapsDirectionsUri(origin: pt(0), coordinates: pt(1))!;
+      expect(uri.queryParameters['origin'], '35.0,139.0');
+      expect(uri.queryParameters['destination'], '35.01,139.01');
+      expect(uri.queryParameters['travelmode'], 'transit');
+      expect(
+        googleMapsDirectionsUri(
+          coordinates: pt(1),
+        )!.queryParameters.containsKey('origin'),
+        isFalse,
+      );
+    });
+  });
 }

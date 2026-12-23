@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/providers/day_nearby_on_map_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
@@ -17,10 +18,18 @@ class DayNearbyBox extends ConsumerWidget {
   /// 按「加入」：參數是要寫進這一天的 wikilink
   final void Function(String wikilink) onAdd;
 
+  /// 這一天的 key（和 [DayMapBox] 同一個）；展開時當天地圖會標出這些景點
+  final String dayKey;
+
   /// 最多列幾個
   static const maxShown = 8;
 
-  const DayNearbyBox({super.key, required this.body, required this.onAdd});
+  const DayNearbyBox({
+    super.key,
+    required this.body,
+    required this.onAdd,
+    this.dayKey = '',
+  });
 
   String _distance(double meters) => meters < 100
       ? '不到 100 公尺'
@@ -56,9 +65,12 @@ class DayNearbyBox extends ConsumerWidget {
       clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
         key: const Key('day-nearby-tile'),
+        initiallyExpanded: ref.watch(dayNearbyOnMapProvider).contains(dayKey),
+        onExpansionChanged: (open) =>
+            ref.read(dayNearbyOnMapProvider.notifier).set(dayKey, open),
         leading: const Icon(Icons.near_me_outlined),
         title: Text('這附近還有（${nearby.length}）'),
-        subtitle: const Text('還沒排進任何一天的景點'),
+        subtitle: const Text('還沒排進任何一天的景點，展開後也標在當天地圖上'),
         shape: const Border(),
         collapsedShape: const Border(),
         children: [
