@@ -272,6 +272,7 @@ class _DayPage extends ConsumerWidget {
     );
     final body = DayBody.parse(content);
     final plans = body.plansOf();
+    final dayKey = '${note.filePath}|$section|$index';
     return Stack(
       children: [
         ListView(
@@ -286,9 +287,14 @@ class _DayPage extends ConsumerWidget {
               DayStayBox(
                 stays: staysOnNight(collectStays([note], schema), day.date!),
               ),
-            DayMapBox(body: _mapBody(body, plans)),
+            DayMapBox(
+              body: _mapBody(body, plans),
+              dayKey: dayKey,
+              onAdd: (link) => actions.addPlaceToDay(context, link),
+            ),
             DayNearbyBox(
               body: _mapBody(body, plans),
+              dayKey: dayKey,
               onAdd: (link) => actions.addPlaceToDay(context, link),
             ),
             DayShoppingBox(body: _mapBody(body, plans)),
