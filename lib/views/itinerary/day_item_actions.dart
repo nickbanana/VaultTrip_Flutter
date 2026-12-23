@@ -22,6 +22,7 @@ import 'package:vault_trip/views/itinerary/todo_actions.dart';
 import 'package:vault_trip/widgets/itinerary/day_plans_view.dart';
 import 'package:vault_trip/widgets/itinerary/expense_dialog.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
+import 'package:vault_trip/widgets/itinerary/departure_lead_sheet.dart';
 
 /// 重新載入解析結果；寫入已經成功，失敗只記錄（行程頁可以下拉重整）
 Future<void> reloadParsedNotes(WidgetRef ref) async {
@@ -85,6 +86,8 @@ class DayItemActions {
     onEditItem: (blockIndex, lines) => editItem(context, blockIndex, lines),
     onAddTodo: (blockIndex, lines) =>
         addTodoFromItem(context, blockIndex, lines),
+    onAddDeparture: (blockIndex, lines) =>
+        addDepartureFromItem(context, blockIndex, lines),
     onMoveItem: (blockIndex, lines, startMinutes) => retimeItem(
       context,
       blockIndex,
@@ -134,6 +137,7 @@ class DayItemActions {
       hourHeight: hourHeight,
       onEditItem: (i, _) => editItem(context, at(i), lines(i)),
       onAddTodo: (i, _) => addTodoFromItem(context, at(i), lines(i)),
+      onAddDeparture: (i, _) => addDepartureFromItem(context, at(i), lines(i)),
       onMoveItem: (i, _, start) => retimeItem(
         context,
         at(i),
@@ -271,6 +275,54 @@ class DayItemActions {
       await addTodoForDraft(context, draftFromItem(loaded.body, blockIndex));
     } catch (e) {
       showDayEditError(messenger, e, '新增待辦失敗');
+    }
+  }
+
+  /// 檢視 modal 上的「出門提醒」：問提前多久，加一筆「出門：項目 #出門」待辦，
+  /// 提醒設在項目開始時間往前推，截止日是這一天。項目要有開始時間、這一天要有日期。
+  Future<void> addDepartureFromItem(
+    BuildContext context,
+    int blockIndex,
+    List<String> lines,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final loaded = await _loadDay(messenger);
+      if (loaded == null) return;
+      if (!_sameItem(loaded.body, blockIndex, lines)) {
+        _changed(messenger);
+        return;
+      }
+      final time = loaded.body.blocks[blockIndex].time;
+      final date = DayItemView(schema.dayItem, items[index]).date;
+      if (time == null || date == null) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text('出門提醒需要項目有開始時間，這一天也要有日期')),
+          );
+        return;
+      }
+      if (!context.mounted) return;
+      final lead = await showDepartureLeadSheet(context);
+      if (lead == null) return;
+      final start = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time.start.minutes ~/ 60,
+        time.start.minutes % 60,
+      );
+      final title = draftFromItem(loaded.body, blockIndex).bodyText;
+      if (!context.mounted) return;
+      await TodoActions(ref: ref, note: note, schema: schema).addDeparture(
+        context,
+        title: title,
+        due: date,
+        reminder: start.subtract(Duration(minutes: lead)),
+      );
+    } catch (e) {
+      showDayEditError(messenger, e, '新增出門提醒失敗');
     }
   }
 

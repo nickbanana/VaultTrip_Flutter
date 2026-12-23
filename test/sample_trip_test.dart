@@ -221,6 +221,13 @@ void main() {
       );
     });
 
+    test('出門提醒：標 #出門、有提醒，提醒在當天的項目之前', () {
+      final todo = todos.singleWhere((t) => t.text.contains('#出門'));
+      expect(todo.text, startsWith('出門：'));
+      expect(todo.due, DateTime(2027, 3, 12));
+      expect(todo.reminder, DateTime(2027, 3, 12, 14, 30));
+    });
+
     test('提醒標明日本時間', () {
       expect(
         todos.where((t) => t.reminderZone == 'Asia/Tokyo').map((t) => t.text),

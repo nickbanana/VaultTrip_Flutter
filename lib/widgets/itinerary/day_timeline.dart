@@ -44,6 +44,9 @@ class DayContent extends StatefulWidget {
   /// 檢視 modal 上按「新增待辦」時呼叫（block index 與當時該項目的原文行）；沒有就不顯示按鈕
   final EditItemCallback? onAddTodo;
 
+  /// 檢視 modal 上按「出門提醒」時呼叫（參數同 [onAddTodo]）；沒有就不顯示按鈕。只有有時間的項目才有
+  final EditItemCallback? onAddDeparture;
+
   /// 點時間軸空白處要新增項目時呼叫；沒有就不能從時間軸新增
   final AddItemCallback? onAddItem;
 
@@ -73,6 +76,7 @@ class DayContent extends StatefulWidget {
     required this.sourcePath,
     this.onEditItem,
     this.onAddTodo,
+    this.onAddDeparture,
     this.onAddItem,
     this.onMoveItem,
     this.onResizeItem,
@@ -120,6 +124,7 @@ class _DayContentState extends State<DayContent> {
             sourcePath: widget.sourcePath,
             onEditItem: widget.onEditItem,
             onAddTodo: widget.onAddTodo,
+            onAddDeparture: widget.onAddDeparture,
             onAddItem: widget.onAddItem,
             onMoveItem: widget.onMoveItem,
             onResizeItem: widget.onResizeItem,
@@ -191,6 +196,7 @@ class DayTimeline extends StatelessWidget {
   final String? sourcePath;
   final EditItemCallback? onEditItem;
   final EditItemCallback? onAddTodo;
+  final EditItemCallback? onAddDeparture;
   final AddItemCallback? onAddItem;
   final MoveItemCallback? onMoveItem;
   final ResizeItemCallback? onResizeItem;
@@ -206,6 +212,7 @@ class DayTimeline extends StatelessWidget {
     required this.sourcePath,
     this.onEditItem,
     this.onAddTodo,
+    this.onAddDeparture,
     this.onAddItem,
     this.onMoveItem,
     this.onResizeItem,
@@ -238,6 +245,7 @@ class DayTimeline extends StatelessWidget {
             sourcePath: sourcePath,
             onEditItem: onEditItem,
             onAddTodo: onAddTodo,
+            onAddDeparture: onAddDeparture,
             onAddItem: onAddItem,
             onMoveItem: onMoveItem,
             onResizeItem: onResizeItem,
@@ -348,6 +356,7 @@ class _Grid extends StatelessWidget {
   final String? sourcePath;
   final EditItemCallback? onEditItem;
   final EditItemCallback? onAddTodo;
+  final EditItemCallback? onAddDeparture;
   final AddItemCallback? onAddItem;
   final MoveItemCallback? onMoveItem;
   final ResizeItemCallback? onResizeItem;
@@ -361,6 +370,7 @@ class _Grid extends StatelessWidget {
     required this.sourcePath,
     required this.onEditItem,
     required this.onAddTodo,
+    required this.onAddDeparture,
     required this.onAddItem,
     required this.onMoveItem,
     required this.onResizeItem,
@@ -505,6 +515,12 @@ class _Grid extends StatelessWidget {
                                 slot.event.index,
                                 body.blocks[slot.event.index].lines,
                               ),
+                        onAddDeparture: onAddDeparture == null
+                            ? null
+                            : () => onAddDeparture!(
+                                slot.event.index,
+                                body.blocks[slot.event.index].lines,
+                              ),
                         onOpen: onEditItem == null ? onOpenDay : null,
                       ),
                     ),
@@ -535,6 +551,7 @@ class _EventBox extends StatelessWidget {
   final String? sourcePath;
   final VoidCallback? onEdit;
   final VoidCallback? onAddTodo;
+  final VoidCallback? onAddDeparture;
 
   /// 備案數；有備案時在標題後面標示
   final int alternatives;
@@ -552,6 +569,7 @@ class _EventBox extends StatelessWidget {
     this.alternatives = 0,
     this.onUseAlternative,
     this.onAddTodo,
+    this.onAddDeparture,
     this.onOpen,
   });
 
@@ -577,6 +595,7 @@ class _EventBox extends StatelessWidget {
                 sourcePath: sourcePath,
                 onEdit: onEdit,
                 onAddTodo: onAddTodo,
+                onAddDeparture: onAddDeparture,
                 onUseAlternative: onUseAlternative,
               ),
         child: Padding(
@@ -788,6 +807,7 @@ Future<void> showItemViewDialog(
   required String? sourcePath,
   VoidCallback? onEdit,
   VoidCallback? onAddTodo,
+  VoidCallback? onAddDeparture,
   void Function(int offset)? onUseAlternative,
 }) {
   final body = DayBody.parse(markdown);
@@ -932,6 +952,16 @@ Future<void> showItemViewDialog(
           ),
         ),
         actions: [
+          if (onAddDeparture != null)
+            TextButton.icon(
+              key: const Key('item-view-add-departure'),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                onAddDeparture();
+              },
+              icon: const Icon(Icons.directions_walk),
+              label: const Text('出門提醒'),
+            ),
           if (onAddTodo != null)
             TextButton.icon(
               key: const Key('item-view-add-todo'),
