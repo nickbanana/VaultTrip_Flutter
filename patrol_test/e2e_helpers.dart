@@ -7,8 +7,22 @@ const e2eFolderName = 'AAA_VaultTripE2E';
 
 /// 啟動 App（等同 main()）。
 Future<void> launchApp(PatrolIntegrationTester $) async {
+  await dismissSystemNotResponding($);
   await app.main();
   await $.pumpAndSettle();
+}
+
+/// CI 的模擬器偶爾慢到系統跳出「某某 App 沒有回應」（例如桌面），
+/// 有的話按「等待」，避免擋住後面的原生操作。
+Future<void> dismissSystemNotResponding(PatrolIntegrationTester $) async {
+  try {
+    await $.platform.android.tap(
+      AndroidSelector(resourceName: 'android:id/aerr_wait'),
+      timeout: const Duration(seconds: 2),
+    );
+  } catch (_) {
+    // 沒有跳出，正常
+  }
 }
 
 /// 目前畫面的原生 UI 階層（文字、描述、resource id），出錯時附在訊息裡，
@@ -74,6 +88,7 @@ Future<void> pickE2eFolder(PatrolIntegrationTester $) async {
   await $('設定').tap();
   if (await _alreadyPicked($)) return;
   await $('選擇旅途資料夾').tap();
+  await dismissSystemNotResponding($);
 
   // 系統的資料夾選擇器：進資料夾 → 使用此資料夾 → 允許
   // （模擬器的選擇器預設就開在內部儲存空間最上層）
