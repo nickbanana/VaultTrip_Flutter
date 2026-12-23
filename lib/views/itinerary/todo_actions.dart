@@ -15,6 +15,10 @@ import 'package:vault_trip/views/itinerary/day_item_actions.dart'
 import 'package:vault_trip/widgets/itinerary/todo_edit_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/todo_migration_sheet.dart';
 
+/// 出門提醒待辦的內容前綴與標籤
+const String departureTodoPrefix = '出門：';
+const String departureTag = '#出門';
+
 /// 行程筆記裡待辦區塊的編輯：勾選、編輯（內容、日期、刪除）、新增。
 /// 都是在最新的檔案內容裡重新找到待辦區塊，確認那一行沒被改過，才只改那一行寫回。
 class TodoActions {
@@ -201,5 +205,34 @@ class TodoActions {
       ).body,
       create: true,
     );
+  }
+
+  /// 出門提醒：直接加一筆「出門：[title] #出門」待辦，不開面板。[reminder] 已過就不加。
+  Future<void> addDeparture(
+    BuildContext context, {
+    required String title,
+    required DateTime due,
+    required DateTime reminder,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (!reminder.isAfter(DateTime.now())) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('這個出門時間已經過了，沒有加提醒')));
+      return;
+    }
+    await _write(
+      messenger,
+      (b) => addTodo(
+        b,
+        '$departureTodoPrefix$title $departureTag',
+        due: due,
+        reminder: reminder,
+      ).body,
+      create: true,
+    );
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('已加入出門提醒待辦')));
   }
 }

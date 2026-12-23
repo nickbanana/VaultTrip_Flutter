@@ -463,6 +463,39 @@ void main() {
       expect(text, contains('- 09:00-10:00 早餐\n  - 子項目\n- 備註\n- 11:00 午餐'));
     });
 
+    testWidgets('檢視 modal 的「出門提醒」：選提前多久，加一筆帶 #出門 與提醒的待辦', (tester) async {
+      await openDayPage(
+        tester,
+        content: '## 📋 行程概要\n\n### 📆 2099/10/18（六）\n- 09:00-10:00 早餐\n- 備註\n',
+      );
+      await tester.tap(first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('item-view-add-departure')));
+      await waitFor(tester, find.byKey(const Key('departure-lead-30')));
+      await tester.tap(find.byKey(const Key('departure-lead-30')));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      final text = trip.readAsStringSync();
+      expect(
+        text,
+        contains('- [ ] 出門：早餐 #出門 📅 2099-10-18 ⏰ 2099-10-18 08:30'),
+      );
+      // 行程本身不動
+      expect(text, contains('- 09:00-10:00 早餐\n- 備註\n'));
+    });
+
+    testWidgets('出門提醒：時間已過就不加', (tester) async {
+      await openDayPage(tester, content: content);
+      await tester.tap(first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('item-view-add-departure')));
+      await waitFor(tester, find.byKey(const Key('departure-lead-30')));
+      await tester.tap(find.byKey(const Key('departure-lead-30')));
+      await tester.pumpAndSettle();
+      expect(find.text('這個出門時間已經過了，沒有加提醒'), findsOneWidget);
+      expect(trip.readAsStringSync(), isNot(contains('出門')));
+    });
+
     testWidgets('單項目編輯頁的「新增待辦」：用畫面上目前的內容，不用先儲存', (tester) async {
       await openPanel(tester);
       await tester.enterText(find.byKey(const Key('item-edit-title')), '早餐吃飯糰');
