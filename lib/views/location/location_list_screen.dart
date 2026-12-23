@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:vault_trip/views/search/search_screen.dart';
+import 'package:vault_trip/widgets/common/search_fab.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:vault_trip/models/parsed_notes.dart';
@@ -26,14 +26,6 @@ class LocationListScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('景點導覽'),
         actions: [
-          IconButton(
-            key: const Key('open-search'),
-            tooltip: '搜尋',
-            icon: const Icon(Icons.search),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SearchScreen()),
-            ),
-          ),
           if (missingCount > 0)
             IconButton(
               key: const Key('missing-coordinates-button'),
@@ -50,6 +42,7 @@ class LocationListScreen extends ConsumerWidget {
             ),
         ],
       ),
+      floatingActionButton: const SearchFab(),
       body: Builder(
         builder: (context) {
           return parsedNotesAsync.when(
@@ -77,6 +70,7 @@ class LocationListScreen extends ConsumerWidget {
                 onRefresh: () =>
                     ref.read(parsedNotesProvider.notifier).updateNotes(),
                 child: ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 88),
                   itemCount: locationNotes.length,
                   itemBuilder: (context, index) {
                     final LocationNote note = locationNotes[index];

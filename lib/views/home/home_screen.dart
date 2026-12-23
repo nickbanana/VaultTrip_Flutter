@@ -4,7 +4,8 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
-import 'package:vault_trip/views/search/search_screen.dart';
+import 'package:vault_trip/views/itinerary/shopping_list_screen.dart';
+import 'package:vault_trip/widgets/common/search_fab.dart';
 import 'package:vault_trip/widgets/home/countdown_card.dart';
 import 'package:vault_trip/widgets/home/home_expense_card.dart';
 import 'package:vault_trip/widgets/home/home_shopping_card.dart';
@@ -30,16 +31,16 @@ class HomeScreen extends ConsumerWidget {
     final schema = ref.watch(activeSchemaProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('首頁'),
+      appBar: AppBar(title: const Text('首頁')),
+      floatingActionButton: SearchFab(
         actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            tooltip: '搜尋',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SearchScreen()),
+          if (schema?.itinerary.shoppingHeading != null)
+            SearchFabAction(
+              key: const Key('fab-shopping'),
+              icon: Icons.shopping_basket_outlined,
+              label: '代購清單',
+              onPressed: () => openShoppingList(context),
             ),
-          ),
         ],
       ),
       body: notesAsync.when(
@@ -63,7 +64,7 @@ class HomeScreen extends ConsumerWidget {
             onRefresh: () =>
                 ref.read(parsedNotesProvider.notifier).updateNotes(),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
               children: [
                 if (daysLeft >= 2)
                   CountdownCard(

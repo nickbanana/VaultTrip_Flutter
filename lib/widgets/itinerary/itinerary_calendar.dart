@@ -355,7 +355,7 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
       return const Center(child: Text('這天沒有行程'));
     }
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
       children: [
         // 涵蓋這天的待辦（可能來自不同行程筆記）
         DayTodoBox(todos: todos, showSource: true),
