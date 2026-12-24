@@ -410,7 +410,7 @@ void main() {
     test('代購清單.md 是一般筆記，靠內容辨識成獨立的代購清單筆記', () {
       expect(sharedNote, isA<GenericNote>());
       expect(shoppingNotes([itinerary, sharedNote], schema), [sharedNote]);
-      expect(all.where((s) => s.standalone), hasLength(4));
+      expect(all.where((s) => s.standalone), hasLength(5));
       expect(all.where((s) => !s.standalone).first.item.name, '自己想吃的零食');
     });
 
@@ -445,6 +445,7 @@ void main() {
         '東京香蕉',
         '抹茶巧克力',
         '護手霜',
+        '自動鉛筆',
         '自己想吃的零食',
       ]);
       expect(items.where((i) => !i.hasCheckbox), hasLength(2));
@@ -460,8 +461,8 @@ void main() {
     test('摘要與分組', () {
       final summary = ShoppingSummary.of(items.where((i) => i.hasCheckbox));
       expect(summary.bought, 2);
-      expect(summary.total, 5);
-      expect(summary.budget, 8500);
+      expect(summary.total, 6);
+      expect(summary.budget, 9700);
       expect(summary.receivable, 5120);
       expect(summary.collected, 4140);
       final groups = groupShopping(items, ShoppingGrouping.client);
@@ -478,6 +479,30 @@ void main() {
         filter: ShoppingFilter.unreceived,
       );
       expect(unreceived.single.items.single.name, '抹茶巧克力');
+    });
+
+    test('多個候選景點：地點有兩個連結，依地點分組歸在「多個候選」', () {
+      final pencil = items.firstWhere((i) => i.name == '自動鉛筆');
+      expect(pencil.placeLinks, ['景點-東京#上野公園|上野公園', '景點-東京#東京晴空塔|東京晴空塔']);
+      final groups = groupShopping(items, ShoppingGrouping.place);
+      expect(
+        groups.firstWhere((g) => g.title == multiPlaceLabel).items.single.name,
+        '自動鉛筆',
+      );
+      final index = VaultLinkIndex(
+        filePaths: ['景點-東京.md', '行程-東京春遊.md', '代購清單.md'],
+      );
+      for (final place in ['上野公園', '東京晴空塔']) {
+        expect(
+          shoppingAtPlace(
+            all,
+            filePath: '景點-東京.md',
+            placeName: place,
+            index: index,
+          ).map((s) => s.item.name),
+          ['自動鉛筆'],
+        );
+      }
     });
 
     test('預計購買日：沒填的就是未定哪天', () {
