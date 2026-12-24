@@ -162,12 +162,12 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                         item,
                         v,
                       ),
-                onOpenPlace: _placeLink(item) == null
+                onOpenPlace: item.placeLinks.isEmpty
                     ? null
-                    : () => openWikiLink(
+                    : () => _openPlace(
                         context,
-                        parseLinktext(_placeLink(item)!),
-                        sourcePath: sourceOf[item]!.note.filePath,
+                        item,
+                        sourceOf[item]!.note.filePath,
                       ),
                 onEdit: actions == null
                     ? null
@@ -186,11 +186,38 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
   }
 }
 
-final RegExp _linkInPlace = RegExp(r'\[\[([^\[\]]+)\]\]');
-
-/// 地點寫成 `[[…]]` 連結時，連結文字；純文字地點為 null
-String? _placeLink(ShoppingItem item) =>
-    _linkInPlace.firstMatch(item.place ?? '')?.group(1);
+/// 開啟代購的景點：只有一個景點直接開；有多個候選時先跳出清單讓使用者選
+Future<void> _openPlace(
+  BuildContext context,
+  ShoppingItem item,
+  String sourcePath,
+) async {
+  final links = item.placeLinks;
+  var link = links.first;
+  if (links.length > 1) {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final l in links)
+              ListTile(
+                key: Key('shopping-place-option-${placeLinkLabel(l)}'),
+                leading: const Icon(Icons.place_outlined),
+                title: Text(placeLinkLabel(l)),
+                onTap: () => Navigator.pop(ctx, l),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !context.mounted) return;
+    link = picked;
+  }
+  openWikiLink(context, parseLinktext(link), sourcePath: sourcePath);
+}
 
 String _yen(double v) => '¥${formatAmount(v)}';
 
@@ -331,7 +358,9 @@ class _ItemTile extends StatelessWidget {
             if (onOpenPlace != null)
               IconButton(
                 key: Key('shopping-place-${item.index}'),
-                tooltip: '開啟景點：${item.placeName}',
+                tooltip: item.placeLinks.length > 1
+                    ? '選一個候選景點開啟'
+                    : '開啟景點：${item.placeName}',
                 icon: const Icon(Icons.place_outlined),
                 onPressed: onOpenPlace,
               ),

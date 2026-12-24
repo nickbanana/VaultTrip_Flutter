@@ -58,6 +58,9 @@ class ShoppingSummary {
 /// 沒有委託人的項目（自己的）
 const String ownClientLabel = '自己';
 const String noPlaceLabel = '未指定';
+
+/// 地點有兩個以上候選景點的代購，依地點分組時歸在這一組
+const String multiPlaceLabel = '多個候選';
 const String noDateLabel = '未定哪天';
 const String legacyGroupLabel = '其他（沒有核取方塊）';
 
@@ -125,7 +128,9 @@ List<ShoppingGroup> groupShopping(
       for (final i in structured) {
         final key = grouping == ShoppingGrouping.client
             ? (i.client ?? ownClientLabel)
-            : (i.placeName ?? noPlaceLabel);
+            : (i.placeLinks.length > 1
+                  ? multiPlaceLabel
+                  : (i.placeName ?? noPlaceLabel));
         byKey.putIfAbsent(key, () => []).add(i);
       }
       // 依第一次出現的順序；「自己」「未指定」排在最後

@@ -84,6 +84,33 @@ final RegExp _amount = RegExp(
 );
 final RegExp _quantity = RegExp(r'^[×xX]?\s*(\d+)\s*(?:個|件|盒|包|瓶)?$');
 
+/// 地點原文裡的景點連結（`[[…]]` 的內文，含別名）
+List<String> placeLinksOf(String? place) => [
+  for (final m in _wikilink.allMatches(place ?? ''))
+    m.group(0)!.substring(2, m.group(0)!.length - 2),
+];
+
+/// 地點原文拿掉景點連結之後剩下的純文字（頓號、逗號分隔也一併清掉）
+String placePlainTextOf(String? place) => (place ?? '')
+    .replaceAll(_wikilink, ' ')
+    .split(RegExp(r'[、，,\s]+'))
+    .where((t) => t.isNotEmpty)
+    .join('、');
+
+/// 連結文字（`路徑#景點|別名`）顯示用的名稱
+String placeLinkLabel(String link) {
+  final bar = link.indexOf('|');
+  if (bar >= 0 && bar < link.length - 1) return link.substring(bar + 1).trim();
+  final target = bar >= 0 ? link.substring(0, bar) : link;
+  return target.contains('#') ? target.split('#').last : target;
+}
+
+/// 把連結與純文字組回地點原文，連結之間用「、」
+String composePlace(List<String> links, String plain) => [
+  for (final l in links) '[[$l]]',
+  if (plain.trim().isNotEmpty) plain.trim(),
+].join('、');
+
 String _cleanLinks(String text) => text.replaceAllMapped(_wikilink, (m) {
   final alias = m.group(2);
   if (alias != null && alias.isNotEmpty) return alias;
@@ -190,6 +217,9 @@ class ShoppingItem {
     this.remark,
     this.notes = const [],
   });
+
+  /// [place] 裡的景點連結（`[[…]]` 的內文），依出現順序。多個候選景點就有多個。
+  List<String> get placeLinks => placeLinksOf(place);
 
   /// 預算總額（單價 × 數量）
   double? get budgetTotal => budget == null ? null : budget! * quantity;
