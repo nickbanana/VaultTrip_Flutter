@@ -11,6 +11,7 @@ import '../../widgets/itinerary/itinerary_calendar.dart';
 import '../export/export_day_screen.dart';
 import 'itinerary_detail_screen.dart';
 import 'shopping_list_screen.dart';
+import 'wishlist_screen.dart';
 
 class ItineraryListScreen extends ConsumerStatefulWidget {
   const ItineraryListScreen({super.key});
@@ -48,6 +49,12 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
               label: '代購清單',
               onPressed: () => openShoppingList(context),
             ),
+          SearchFabAction(
+            key: const Key('list-wishlist'),
+            icon: Icons.bookmark_border,
+            label: '待選行程',
+            onPressed: () => openWishlist(context),
+          ),
           SearchFabAction(
             key: const Key('trips-export'),
             icon: Icons.ios_share,

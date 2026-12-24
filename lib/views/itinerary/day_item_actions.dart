@@ -7,6 +7,7 @@ import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
+import 'package:vault_trip/services/itinerary/wishlist.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/item_draft.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
@@ -443,14 +444,23 @@ class DayItemActions {
 
   /// 把景點（[wikilink]，`[[檔名#景點|景點]]`）加進這一天：加在最後一個最上層項目後面，
   /// 沒有時間。有方案的天也加在最上層（各方案共用）。
-  /// 「這附近還有」用；待選行程之後排進某一天也可以共用。
-  Future<void> addPlaceToDay(BuildContext context, String wikilink) async {
+  /// 「這附近還有」用。
+  Future<void> addPlaceToDay(BuildContext context, String wikilink) =>
+      addLinkToDay(context, wikilink);
+
+  /// 把一行連結 [link] 加進這一天（規則同 [addPlaceToDay]），[children] 縮排在它底下。
+  /// 待選行程排進某天用：[link] 連回待選檔案，[children] 是勾選要帶的景點。
+  /// 成功回傳 true。
+  Future<bool> addLinkToDay(
+    BuildContext context,
+    String link, {
+    List<String> children = const [],
+  }) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final loaded = await _loadDay(messenger);
-      if (loaded == null) return;
-      final body = loaded.body;
-      final edited = body.insertItemAfter(body.lastUnitStart, wikilink);
+      if (loaded == null) return false;
+      final edited = addWishlistToDayBody(loaded.body, link, children);
       await editDayBody(
         storage: loaded.storage,
         path: note.filePath,
@@ -459,8 +469,10 @@ class DayItemActions {
         body: edited.toText(),
       );
       await reloadParsedNotes(ref);
+      return true;
     } catch (e) {
       showDayEditError(messenger, e, '加入失敗');
+      return false;
     }
   }
 
