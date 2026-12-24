@@ -13,6 +13,7 @@ import 'package:vault_trip/services/maps_url.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/services/itinerary/show_cards.dart';
+import 'package:vault_trip/services/itinerary/wishlist.dart';
 import 'package:vault_trip/services/itinerary/shopping_migration.dart';
 import 'package:vault_trip/services/itinerary/shopping_summary.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
@@ -49,6 +50,22 @@ void main() {
   final itinerary = parse('行程-東京春遊.md') as ItineraryNote;
   final places = parse('景點-東京.md') as LocationNote;
 
+  test('待選行程：範例資料夾裡兩個檔案，一個有景點連結、一個在未分區', () {
+    final trips = collectWishlist(
+      notes: [itinerary, places, parse('待選行程/谷根千散步.md'), parse('待選行程/川越一日.md')],
+      schema: schema,
+      index: VaultLinkIndex(
+        filePaths: ['行程-東京春遊.md', '景點-東京.md', '待選行程/谷根千散步.md', '待選行程/川越一日.md'],
+      ),
+      folder: '待選行程',
+    );
+    expect(trips.map((t) => (t.title, t.region)), [
+      ('谷根千散步', '景點-東京'),
+      ('川越一日', wishlistNoRegion),
+    ]);
+    expect(trips.every((t) => !t.scheduled), isTrue);
+  });
+
   test('範例的 schema.yml 和內建 schema 一字不差', () {
     expect(_read('$_dir/schema.yml'), _read(_builtIn));
   });
@@ -56,8 +73,6 @@ void main() {
   test('一整套：行程、景點清單、候選行程', () {
     expect(itinerary, isA<ItineraryNote>());
     expect(places, isA<LocationNote>());
-    // 候選行程目前沒有專屬的筆記種類（roadmap 的「待選行程」還沒做）。
-    // 做了之後這裡會失敗，改成對應的筆記種類並更新範例與 docs/sample-trip.md。
     expect(parse('候選行程-東京.md'), isA<GenericNote>());
   });
 
@@ -410,7 +425,7 @@ void main() {
     test('代購清單.md 是一般筆記，靠內容辨識成獨立的代購清單筆記', () {
       expect(sharedNote, isA<GenericNote>());
       expect(shoppingNotes([itinerary, sharedNote], schema), [sharedNote]);
-      expect(all.where((s) => s.standalone), hasLength(4));
+      expect(all.where((s) => s.standalone), hasLength(5));
       expect(all.where((s) => !s.standalone).first.item.name, '自己想吃的零食');
     });
 
@@ -445,6 +460,7 @@ void main() {
         '東京香蕉',
         '抹茶巧克力',
         '護手霜',
+        '自動鉛筆',
         '自己想吃的零食',
       ]);
       expect(items.where((i) => !i.hasCheckbox), hasLength(2));
@@ -460,8 +476,8 @@ void main() {
     test('摘要與分組', () {
       final summary = ShoppingSummary.of(items.where((i) => i.hasCheckbox));
       expect(summary.bought, 2);
-      expect(summary.total, 5);
-      expect(summary.budget, 8500);
+      expect(summary.total, 6);
+      expect(summary.budget, 9700);
       expect(summary.receivable, 5120);
       expect(summary.collected, 4140);
       final groups = groupShopping(items, ShoppingGrouping.client);
@@ -478,6 +494,30 @@ void main() {
         filter: ShoppingFilter.unreceived,
       );
       expect(unreceived.single.items.single.name, '抹茶巧克力');
+    });
+
+    test('多個候選景點：地點有兩個連結，依地點分組歸在「多個候選」', () {
+      final pencil = items.firstWhere((i) => i.name == '自動鉛筆');
+      expect(pencil.placeLinks, ['景點-東京#上野公園|上野公園', '景點-東京#東京晴空塔|東京晴空塔']);
+      final groups = groupShopping(items, ShoppingGrouping.place);
+      expect(
+        groups.firstWhere((g) => g.title == multiPlaceLabel).items.single.name,
+        '自動鉛筆',
+      );
+      final index = VaultLinkIndex(
+        filePaths: ['景點-東京.md', '行程-東京春遊.md', '代購清單.md'],
+      );
+      for (final place in ['上野公園', '東京晴空塔']) {
+        expect(
+          shoppingAtPlace(
+            all,
+            filePath: '景點-東京.md',
+            placeName: place,
+            index: index,
+          ).map((s) => s.item.name),
+          ['自動鉛筆'],
+        );
+      }
     });
 
     test('預計購買日：沒填的就是未定哪天', () {
