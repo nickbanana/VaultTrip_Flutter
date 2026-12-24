@@ -81,6 +81,59 @@ void main() {
     expect(find.byTooltip('開啟景點：淺草寺'), findsOneWidget);
   });
 
+  testWidgets('多個候選景點：編輯面板顯示名稱標籤、按鈕先跳出候選清單', (tester) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith((ref) async => builtIn),
+        ],
+        child: MaterialApp(
+          builder: legacyMaterialBridge,
+          home: const ShoppingListScreen(),
+        ),
+      ),
+    );
+    await settle(tester);
+    // 單一景點的項目照舊：tooltip 直接是景點名稱
+    expect(find.byTooltip('開啟景點：阿美橫町'), findsOneWidget);
+    // 兩個候選的項目：按鈕先跳出候選清單
+    await tester.ensureVisible(find.byTooltip('選一個候選景點開啟'));
+    await tester.tap(find.byTooltip('選一個候選景點開啟'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('shopping-place-option-上野公園')), findsOneWidget);
+    expect(
+      find.byKey(const Key('shopping-place-option-東京晴空塔')),
+      findsOneWidget,
+    );
+    await tester.tapAt(const Offset(10, 10)); // 點外面關掉
+    await tester.pumpAndSettle();
+
+    // 編輯：地點是名稱標籤，不是 [[…]] 原文；移除一個、存檔後檔案只剩一個連結
+    await tester.tap(find.text('自動鉛筆'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('shopping-place-chip-上野公園')), findsOneWidget);
+    expect(find.textContaining('[['), findsNothing);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('shopping-place-chip-上野公園')),
+        matching: find.byIcon(Icons.clear),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('shopping-save')));
+    await tester.tap(find.byKey(const Key('shopping-save')));
+    await tester.pumpAndSettle();
+    await settle(tester);
+    expect(
+      File('${vault.path}/代購清單.md').readAsStringSync(),
+      contains('地點：[[景點-東京#東京晴空塔|東京晴空塔]]\n'),
+    );
+  });
+
   testWidgets('首頁卡片：還剩幾項沒買；沒有代購項目不顯示', (tester) async {
     final schema = SchemaLoader().parse(builtIn);
     final note = GenericNote(

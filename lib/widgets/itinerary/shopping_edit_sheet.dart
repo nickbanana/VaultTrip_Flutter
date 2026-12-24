@@ -71,6 +71,7 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
   late final TextEditingController _budget;
   late final TextEditingController _paid;
   late final TextEditingController _place;
+  late List<String> _placeLinks;
   late final TextEditingController _urls;
   late final TextEditingController _remark;
   late int _quantity;
@@ -88,7 +89,8 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
     _client = TextEditingController(text: i?.client ?? '');
     _budget = TextEditingController(text: amount(i?.budget));
     _paid = TextEditingController(text: amount(i?.paid));
-    _place = TextEditingController(text: i?.place ?? '');
+    _placeLinks = [...?i?.placeLinks];
+    _place = TextEditingController(text: placePlainTextOf(i?.place));
     _urls = TextEditingController(text: (i?.urls ?? const []).join('\n'));
     _remark = TextEditingController(text: i?.remark ?? '');
     _quantity = i?.quantity ?? 1;
@@ -121,7 +123,7 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
           quantity: _quantity,
           budget: parseAmount(_budget.text),
           paid: parseAmount(_paid.text),
-          place: _place.text.trim(),
+          place: composePlace(_placeLinks, _place.text),
           date: _date,
           urls: urls,
           received: _received,
@@ -142,7 +144,16 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
   /// 從旅途的景點清單挑一個景點，地點寫成 `[[景點清單#景點|景點]]`
   Future<void> _pickPlace() async {
     final link = await showPlacePicker(context);
-    if (link != null && mounted) setState(() => _place.text = link);
+    if (link != null && mounted) _addLink(link);
+  }
+
+  /// 加一個候選景點；已經有的不重複加
+  void _addLink(String wikilink) {
+    final link = wikilink.startsWith('[[') && wikilink.endsWith(']]')
+        ? wikilink.substring(2, wikilink.length - 2)
+        : wikilink;
+    if (_placeLinks.contains(link)) return;
+    setState(() => _placeLinks = [..._placeLinks, link]);
   }
 
   /// 開新增景點畫面；存好回來，把新景點的連結帶進地點。
@@ -197,7 +208,7 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
     await ref.read(parsedNotesProvider.notifier).updateNotes();
     final added = (await links()).difference(before);
     if (added.isNotEmpty && mounted) {
-      setState(() => _place.text = added.first);
+      _addLink(added.first);
     }
   }
 
@@ -337,8 +348,26 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
             TextField(
               key: const Key('shopping-place'),
               controller: _place,
-              decoration: const InputDecoration(labelText: '地點（可連到景點）'),
+              decoration: const InputDecoration(labelText: '地點（可加多個候選景點）'),
             ),
+            if (_placeLinks.isNotEmpty)
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final l in _placeLinks)
+                    InputChip(
+                      key: Key('shopping-place-chip-${placeLinkLabel(l)}'),
+                      avatar: const Icon(Icons.place_outlined, size: 18),
+                      label: Text(placeLinkLabel(l)),
+                      onDeleted: () => setState(
+                        () => _placeLinks = [
+                          for (final x in _placeLinks)
+                            if (x != l) x,
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             Wrap(
               spacing: 8,
               children: [
