@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/providers/note_provider.dart';
@@ -8,6 +7,7 @@ import 'package:vault_trip/providers/note_sharer_provider.dart';
 import 'package:vault_trip/services/share/note_sharer.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/vault_browser/note_viewer_screen.dart';
+import 'package:vault_trip/widgets/common/view_source_menu.dart';
 
 class FakeSharer implements NoteSharer {
   final calls = <String>[];
@@ -74,5 +74,58 @@ void main() {
     await tester.tap(find.text('分享 .md 檔'));
     await tester.pumpAndSettle();
     expect(sharer.calls, ['file|D09.md|$_md']);
+  });
+
+  testWidgets('複製 Markdown：原文進剪貼簿，不經過分享面板', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final sharer = await _open(tester);
+    await tester.tap(find.byKey(const Key('note-share')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('複製 Markdown'));
+    await tester.pumpAndSettle();
+    expect(copied, _md);
+    expect(sharer.calls, isEmpty);
+    expect(find.text('已複製 Markdown'), findsOneWidget);
+  });
+
+  testWidgets('詳情頁的「⋮」→查看原始檔：開筆記檢視頁', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [noteContentProvider.overrideWith((ref, path) async => _md)],
+        child: MaterialApp(
+          builder: legacyMaterialBridge,
+          home: Scaffold(
+            appBar: AppBar(
+              actions: const [ViewSourceMenu(filePath: '/vault/行程/D09.md')],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('view-source-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('view-source')));
+    await tester.pumpAndSettle();
+    expect(find.byType(NoteViewerScreen), findsOneWidget);
+    expect(find.text('D09.md'), findsOneWidget);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    });
   });
 }

@@ -14,6 +14,7 @@ import 'package:vault_trip/views/location/add_place_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vault_trip/services/share/tabelog_share.dart';
 import 'package:vault_trip/views/location/location_item_detail_screen.dart';
+import 'package:vault_trip/widgets/common/view_source_menu.dart';
 import 'package:vault_trip/widgets/map/location_map_widget.dart';
 import 'package:vault_trip/widgets/map/map_parts.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
@@ -151,7 +152,10 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
     final hasBudget = !summarizeBudget(allItems).isEmpty;
 
     return Scaffold(
-      appBar: AppBar(title: Text(note.title)),
+      appBar: AppBar(
+        title: Text(note.title),
+        actions: [ViewSourceMenu(filePath: note.filePath)],
+      ),
       floatingActionButton: placeSectionsOf(note, schema).isEmpty
           ? null
           : FloatingActionButton(

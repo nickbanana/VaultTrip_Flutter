@@ -6,7 +6,7 @@ import 'package:vault_trip/providers/timeline_zoom_provider.dart';
 import 'package:vault_trip/services/share/share_channel.dart';
 import 'package:vault_trip/views/share/share_import_screen.dart';
 import 'package:vault_trip/theme/app_theme.dart';
-import 'package:vault_trip/views/vault_browser/vault_browser_screen.dart';
+import 'package:vault_trip/views/itinerary/shopping_list_screen.dart';
 import 'package:vault_trip/views/home/home_screen.dart';
 import 'package:vault_trip/views/itinerary/itinerary_list_screen.dart';
 import 'package:vault_trip/views/location/location_list_screen.dart';
@@ -93,7 +93,7 @@ class MainPageState extends State<MainPage> {
     HomeScreen(),
     ItineraryListScreen(),
     LocationListScreen(),
-    VaultBrowserScreen(),
+    ShoppingListScreen(),
     SettingsScreen(),
   ];
 
@@ -119,9 +119,9 @@ class MainPageState extends State<MainPage> {
             label: '景點導覽',
           ),
           NavigationDestination(
-            icon: Icon(Icons.notes_outlined),
-            selectedIcon: Icon(Icons.notes),
-            label: '筆記瀏覽',
+            icon: Icon(Icons.shopping_basket_outlined),
+            selectedIcon: Icon(Icons.shopping_basket),
+            label: '代購清單',
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),

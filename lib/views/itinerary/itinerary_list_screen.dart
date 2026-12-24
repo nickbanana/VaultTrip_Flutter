@@ -10,7 +10,6 @@ import '../../services/schema/day_structure.dart';
 import '../../widgets/itinerary/itinerary_calendar.dart';
 import '../export/export_day_screen.dart';
 import 'itinerary_detail_screen.dart';
-import 'shopping_list_screen.dart';
 import 'wishlist_screen.dart';
 
 class ItineraryListScreen extends ConsumerStatefulWidget {
@@ -33,36 +32,25 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
         title: const Text('行程導覽'),
         actions: [
           IconButton(
+            key: const Key('list-wishlist'),
+            tooltip: '待選行程',
+            icon: const Icon(Icons.bookmark_border),
+            onPressed: () => openWishlist(context),
+          ),
+          IconButton(
+            key: const Key('trips-export'),
+            tooltip: '匯出行程',
+            icon: const Icon(Icons.ios_share),
+            onPressed: () => openExportTripScreen(context),
+          ),
+          IconButton(
             tooltip: _calendarMode ? '清單模式' : '月曆模式',
             icon: Icon(_calendarMode ? Icons.view_list : Icons.calendar_month),
             onPressed: () => setState(() => _calendarMode = !_calendarMode),
           ),
         ],
       ),
-      floatingActionButton: SearchFab(
-        actions: [
-          if (ref.watch(activeSchemaProvider)?.itinerary.shoppingHeading !=
-              null)
-            SearchFabAction(
-              key: const Key('list-shopping'),
-              icon: Icons.shopping_basket_outlined,
-              label: '代購清單',
-              onPressed: () => openShoppingList(context),
-            ),
-          SearchFabAction(
-            key: const Key('list-wishlist'),
-            icon: Icons.bookmark_border,
-            label: '待選行程',
-            onPressed: () => openWishlist(context),
-          ),
-          SearchFabAction(
-            key: const Key('trips-export'),
-            icon: Icons.ios_share,
-            label: '匯出行程',
-            onPressed: () => openExportTripScreen(context),
-          ),
-        ],
-      ),
+      floatingActionButton: const SearchFab(),
       body: Builder(
         builder: (context) {
           return parsedNotesAsync.when(

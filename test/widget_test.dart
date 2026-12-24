@@ -10,7 +10,7 @@ void main() {
     expect(find.text('首頁'), findsWidgets);
     expect(find.text('行程導覽'), findsOneWidget);
     expect(find.text('景點導覽'), findsOneWidget);
-    expect(find.text('筆記瀏覽'), findsOneWidget);
+    expect(find.text('代購清單'), findsOneWidget);
     expect(find.text('設定'), findsOneWidget);
   });
 }

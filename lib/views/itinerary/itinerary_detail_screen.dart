@@ -20,6 +20,7 @@ import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/views/export/export_day_screen.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
+import 'package:vault_trip/widgets/common/view_source_menu.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart' show DayContent;
 import 'package:vault_trip/providers/pending_todo_provider.dart';
 import 'package:vault_trip/views/itinerary/todo_actions.dart';
@@ -84,6 +85,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
                 ? null
                 : () => openExportTripScreen(context, note: current),
           ),
+          ViewSourceMenu(filePath: current.filePath),
         ],
       ),
       body: ListView.builder(
