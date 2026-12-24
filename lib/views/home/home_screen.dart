@@ -4,7 +4,6 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
-import 'package:vault_trip/views/itinerary/shopping_list_screen.dart';
 import 'package:vault_trip/widgets/common/search_fab.dart';
 import 'package:vault_trip/widgets/home/countdown_card.dart';
 import 'package:vault_trip/widgets/home/home_expense_card.dart';
@@ -32,17 +31,7 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('首頁')),
-      floatingActionButton: SearchFab(
-        actions: [
-          if (schema?.itinerary.shoppingHeading != null)
-            SearchFabAction(
-              key: const Key('fab-shopping'),
-              icon: Icons.shopping_basket_outlined,
-              label: '代購清單',
-              onPressed: () => openShoppingList(context),
-            ),
-        ],
-      ),
+      floatingActionButton: const SearchFab(),
       body: notesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, s) => Center(child: Text('發生錯誤：$e')),
