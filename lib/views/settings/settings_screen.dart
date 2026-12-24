@@ -13,6 +13,7 @@ import 'package:vault_trip/services/storage/vault_location.dart';
 import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
 import 'package:vault_trip/widgets/settings/path_container.dart';
 import 'package:vault_trip/views/settings/schema_editor_screen.dart';
+import 'package:vault_trip/views/vault_browser/vault_browser_screen.dart';
 import 'package:vault_trip/widgets/settings/schema_status_card.dart';
 import 'package:vault_trip/widgets/update/update_prompt.dart';
 
@@ -323,7 +324,25 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                _SettingsSection(title: '進階', children: [_DiagnosticsTile()]),
+                _SettingsSection(
+                  title: '進階',
+                  children: [
+                    ListTile(
+                      key: const Key('open-vault-browser'),
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.notes_outlined),
+                      title: const Text('筆記瀏覽'),
+                      subtitle: const Text('瀏覽旅途資料夾裡的檔案，查看或複製原始 Markdown'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const VaultBrowserScreen(),
+                        ),
+                      ),
+                    ),
+                    _DiagnosticsTile(),
+                  ],
+                ),
               ],
             ),
           ),

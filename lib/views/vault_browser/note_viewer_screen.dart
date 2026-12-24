@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/providers/note_provider.dart';
@@ -5,7 +6,7 @@ import 'package:vault_trip/providers/note_sharer_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 
-enum _ShareMode { text, file }
+enum _ShareMode { copy, text, file }
 
 class NoteViewerScreen extends ConsumerWidget {
   final String filePath;
@@ -39,6 +40,11 @@ class NoteViewerScreen extends ConsumerWidget {
     final name = p.basename(filePath);
     try {
       switch (mode) {
+        case _ShareMode.copy:
+          await Clipboard.setData(ClipboardData(text: content));
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(const SnackBar(content: Text('已複製 Markdown')));
         case _ShareMode.text:
           await sharer.shareText(
             content,
@@ -67,6 +73,10 @@ class NoteViewerScreen extends ConsumerWidget {
               onSelected: (mode) =>
                   _share(context, ref, asyncContent.requireValue, mode),
               itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: _ShareMode.copy,
+                  child: Text('複製 Markdown'),
+                ),
                 PopupMenuItem(
                   value: _ShareMode.text,
                   child: Text('分享 Markdown 文字'),
