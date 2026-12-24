@@ -11,7 +11,7 @@ class ViewSourceMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     return PopupMenuButton<void>(
       key: const Key('view-source-menu'),
-      tooltip: '更多',
+      tooltip: '更多動作',
       itemBuilder: (_) => [
         PopupMenuItem<void>(
           key: const Key('view-source'),
