@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vault_trip/providers/search_provider.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/search/search_screen.dart';
 import 'package:vault_trip/widgets/common/search_fab.dart';
@@ -9,6 +10,7 @@ void main() {
   Future<void> pump(WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [searchIndexProvider.overrideWith((ref) async => [])],
         child: MaterialApp(
           builder: legacyMaterialBridge,
           home: const Scaffold(
