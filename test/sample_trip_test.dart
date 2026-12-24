@@ -13,6 +13,7 @@ import 'package:vault_trip/services/maps_url.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/services/itinerary/show_cards.dart';
+import 'package:vault_trip/services/itinerary/wishlist.dart';
 import 'package:vault_trip/services/itinerary/shopping_migration.dart';
 import 'package:vault_trip/services/itinerary/shopping_summary.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
@@ -49,6 +50,22 @@ void main() {
   final itinerary = parse('行程-東京春遊.md') as ItineraryNote;
   final places = parse('景點-東京.md') as LocationNote;
 
+  test('待選行程：範例資料夾裡兩個檔案，一個有景點連結、一個在未分區', () {
+    final trips = collectWishlist(
+      notes: [itinerary, places, parse('待選行程/谷根千散步.md'), parse('待選行程/川越一日.md')],
+      schema: schema,
+      index: VaultLinkIndex(
+        filePaths: ['行程-東京春遊.md', '景點-東京.md', '待選行程/谷根千散步.md', '待選行程/川越一日.md'],
+      ),
+      folder: '待選行程',
+    );
+    expect(trips.map((t) => (t.title, t.region)), [
+      ('谷根千散步', '景點-東京'),
+      ('川越一日', wishlistNoRegion),
+    ]);
+    expect(trips.every((t) => !t.scheduled), isTrue);
+  });
+
   test('範例的 schema.yml 和內建 schema 一字不差', () {
     expect(_read('$_dir/schema.yml'), _read(_builtIn));
   });
@@ -56,8 +73,6 @@ void main() {
   test('一整套：行程、景點清單、候選行程', () {
     expect(itinerary, isA<ItineraryNote>());
     expect(places, isA<LocationNote>());
-    // 候選行程目前沒有專屬的筆記種類（roadmap 的「待選行程」還沒做）。
-    // 做了之後這裡會失敗，改成對應的筆記種類並更新範例與 docs/sample-trip.md。
     expect(parse('候選行程-東京.md'), isA<GenericNote>());
   });
 

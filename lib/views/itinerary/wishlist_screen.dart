@@ -1,0 +1,275 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/providers/all_vault_files_provider.dart';
+import 'package:vault_trip/providers/parsed_notes_provider.dart';
+import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/providers/wikilink_index_provider.dart';
+import 'package:vault_trip/providers/wishlist_provider.dart';
+import 'package:vault_trip/services/itinerary/wishlist.dart';
+import 'package:vault_trip/views/itinerary/day_item_actions.dart';
+import 'package:vault_trip/views/vault_browser/note_viewer_screen.dart';
+import 'package:vault_trip/widgets/itinerary/wishlist_schedule_sheet.dart';
+
+void openWishlist(BuildContext context) {
+  Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => const WishlistScreen()));
+}
+
+/// 待選行程：待選資料夾裡還沒排的行程，依區域（景點清單）分組，可以排進某天
+class WishlistScreen extends ConsumerStatefulWidget {
+  const WishlistScreen({super.key});
+
+  @override
+  ConsumerState<WishlistScreen> createState() => _WishlistScreenState();
+}
+
+class _WishlistScreenState extends ConsumerState<WishlistScreen> {
+  bool _onlyUnscheduled = true;
+
+  Future<void> _pickFolder() async {
+    final dirs = ref.read(vaultDirectoriesProvider).value ?? const <String>[];
+    final current = ref.read(effectiveWishlistFolderProvider);
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              const ListTile(
+                title: Text('選待選行程的資料夾'),
+                subtitle: Text('一個檔案就是一個待選行程'),
+              ),
+              if (dirs.isEmpty)
+                const ListTile(
+                  key: Key('wishlist-no-folders'),
+                  title: Text('旅途裡沒有資料夾'),
+                ),
+              for (final d in dirs)
+                ListTile(
+                  key: Key('wishlist-folder-$d'),
+                  leading: Icon(
+                    d == current ? Icons.folder : Icons.folder_outlined,
+                  ),
+                  title: Text(d),
+                  onTap: () => Navigator.of(context).pop(d),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (chosen == null) return;
+    await ref.read(wishlistFolderProvider.notifier).set(chosen);
+  }
+
+  Future<void> _schedule(WishlistTrip trip) async {
+    final pick = await showWishlistScheduleSheet(context, trip);
+    if (pick == null || !mounted) return;
+    final schema = ref.read(activeSchemaProvider);
+    final index = ref.read(wikiLinkIndexProvider).value;
+    if (schema == null || index == null) return;
+    final day = pick.day;
+    final actions = DayItemActions(
+      ref: ref,
+      note: day.note,
+      section: day.section!,
+      items: day.items!,
+      index: day.index!,
+      schema: schema,
+    );
+    final ok = await actions.addLinkToDay(
+      context,
+      wishlistTripWikilink(trip, index),
+      children: [for (final p in pick.points) p.text],
+    );
+    if (!ok || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            '已把「${trip.title}」排進 ${day.date.month}/${day.date.day}',
+          ),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final folder = ref.watch(effectiveWishlistFolderProvider);
+    final trips = ref.watch(wishlistProvider);
+    final loading =
+        ref.watch(parsedNotesProvider).isLoading ||
+        ref.watch(allVaultEntriesProvider).isLoading;
+    final groups = groupWishlistByRegion(
+      trips,
+      onlyUnscheduled: _onlyUnscheduled,
+    );
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('待選行程'),
+        actions: [
+          IconButton(
+            key: const Key('wishlist-pick-folder'),
+            tooltip: '選資料夾',
+            icon: const Icon(Icons.folder_open),
+            onPressed: _pickFolder,
+          ),
+        ],
+      ),
+      body: Builder(
+        builder: (context) {
+          if (loading && trips.isEmpty) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (folder == null) {
+            return _Empty(
+              message: '還沒選待選行程的資料夾。\n一個檔案就是一個待選行程，選一次就好。',
+              onPick: _pickFolder,
+            );
+          }
+          if (trips.isEmpty) {
+            return _Empty(
+              message: '「$folder」裡沒有待選行程。\n把筆記放進這個資料夾，或換一個資料夾。',
+              onPick: _pickFolder,
+            );
+          }
+          return RefreshIndicator(
+            onRefresh: () =>
+                ref.read(parsedNotesProvider.notifier).updateNotes(),
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilterChip(
+                      key: const Key('wishlist-only-unscheduled'),
+                      label: const Text('只看還沒排的'),
+                      selected: _onlyUnscheduled,
+                      onSelected: (v) => setState(() => _onlyUnscheduled = v),
+                    ),
+                  ),
+                ),
+                if (groups.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      '待選行程都排進日子了。',
+                      key: Key('wishlist-all-scheduled'),
+                    ),
+                  ),
+                for (final entry in groups.entries) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    child: Text(
+                      '${entry.key}（${entry.value.length}）',
+                      key: Key('wishlist-region-${entry.key}'),
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                  ),
+                  for (final trip in entry.value)
+                    _TripCard(
+                      trip: trip,
+                      onOpen: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              NoteViewerScreen(filePath: trip.note.filePath),
+                        ),
+                      ),
+                      onSchedule: () => _schedule(trip),
+                    ),
+                ],
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  final String message;
+  final VoidCallback onPick;
+  const _Empty({required this.message, required this.onPick});
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            message,
+            key: const Key('wishlist-empty'),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            key: const Key('wishlist-empty-pick'),
+            icon: const Icon(Icons.folder_open),
+            label: const Text('選資料夾'),
+            onPressed: onPick,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _TripCard extends StatelessWidget {
+  final WishlistTrip trip;
+  final VoidCallback onOpen;
+  final VoidCallback onSchedule;
+  const _TripCard({
+    required this.trip,
+    required this.onOpen,
+    required this.onSchedule,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dates = trip.scheduledDates
+        .map((d) => '${d.month}/${d.day}')
+        .join('、');
+    final parts = [
+      if (trip.points.isNotEmpty) '${trip.points.length} 個點',
+      if (trip.scheduled) '已排 $dates',
+    ];
+    return Card(
+      key: Key('wishlist-trip-${trip.title}'),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: ListTile(
+        onTap: onOpen,
+        title: Text(trip.title),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (parts.isNotEmpty) Text(parts.join('・')),
+            if (trip.points.isNotEmpty)
+              Text(
+                trip.points.map((p) => p.name).join('、'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+          ],
+        ),
+        trailing: TextButton(
+          key: Key('wishlist-schedule-${trip.title}'),
+          onPressed: onSchedule,
+          child: const Text('排進某天'),
+        ),
+      ),
+    );
+  }
+}
