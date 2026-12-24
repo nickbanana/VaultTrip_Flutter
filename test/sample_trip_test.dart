@@ -50,7 +50,7 @@ void main() {
   final itinerary = parse('行程-東京春遊.md') as ItineraryNote;
   final places = parse('景點-東京.md') as LocationNote;
 
-  test('待選行程：範例資料夾裡兩個檔案，一個有景點連結、一個在未分區', () {
+  test('待選行程：範例資料夾裡兩個檔案，一個有景點連結、一個用「區域：」分區', () {
     final trips = collectWishlist(
       notes: [itinerary, places, parse('待選行程/谷根千散步.md'), parse('待選行程/川越一日.md')],
       schema: schema,
@@ -60,8 +60,8 @@ void main() {
       folder: '待選行程',
     );
     expect(trips.map((t) => (t.title, t.region)), [
+      ('川越一日', '川越'),
       ('谷根千散步', '景點-東京'),
-      ('川越一日', wishlistNoRegion),
     ]);
     expect(trips.every((t) => !t.scheduled), isTrue);
   });

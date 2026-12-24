@@ -10,7 +10,7 @@ import '../wikilink/wikilink_resolver.dart';
 import 'day_places.dart';
 import 'place_reference.dart';
 
-/// 沒有景點連結、判斷不出區域的待選行程歸在這個區域
+/// 沒有景點連結、也沒寫「區域：」的待選行程歸在這個區域
 const String wishlistNoRegion = '未分區';
 
 /// 沒有設定時，自動認得的待選行程資料夾名稱（依序找第一個存在的）
@@ -57,7 +57,8 @@ class WishlistTrip {
   /// 檔案裡的點：景點連結與粗體的第一層項目，依出現順序
   final List<WishlistPoint> points;
 
-  /// 區域：有景點連結時是景點最多的景點清單筆記標題，否則 [wishlistNoRegion]
+  /// 區域：有景點連結時是景點最多的景點清單筆記標題；沒有就用檔案裡
+  /// 「區域：」那行，也沒寫是 [wishlistNoRegion]
   final String region;
 
   /// 已經排進哪幾天（有日期的才列，由早到晚）
@@ -76,6 +77,12 @@ class WishlistTrip {
 
 /// 預設不勾的點名稱（不是點的粗體項目）
 const Set<String> _notPointNames = {'交通', '適合', '來源', '備註', '說明'};
+
+/// 最上層的 `區域：小田原`（可以是清單項目）；還沒建景點的待選行程用它分區
+final RegExp _regionLine = RegExp(
+  r'^(?:[-*+][ \t]+)?區域[：:][ \t]*(\S.*?)\s*$',
+  multiLine: true,
+);
 
 final RegExp _boldItem = RegExp(r'^[-*+][ \t]+\*\*(.+?)\*\*');
 
@@ -171,7 +178,8 @@ List<WishlistTrip> collectWishlist({
         note: note,
         points: points,
         region: linked.isEmpty
-            ? wishlistNoRegion
+            ? _regionLine.firstMatch(note.rawContent)?.group(1) ??
+                  wishlistNoRegion
             : _regionOf(linked.values.toList()),
         scheduledDates: (scheduled[note.filePath]?.toList() ?? [])..sort(),
       ),
