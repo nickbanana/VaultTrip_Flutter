@@ -80,7 +80,13 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze --no-pub
-      - run: flutter test --no-pub
+      - name: flutter test
+        run: flutter test --no-pub --reporter github --file-reporter json:test-results.json
+
+      # 失敗時也要產生摘要（if: always()），job 本身仍依測試結果成敗
+      - name: 測試摘要
+        if: always()
+        run: dart run tool/test_summary.dart test-results.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Restore signing key and local config
         env:
