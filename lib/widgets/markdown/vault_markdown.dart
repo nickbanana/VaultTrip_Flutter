@@ -5,6 +5,7 @@ import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/wikilink/wikilink_preprocessor.dart';
 import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
 import 'package:vault_trip/widgets/markdown/open_wikilink.dart';
+import 'package:vault_trip/widgets/markdown/safe_content.dart';
 import 'package:vault_trip/widgets/markdown/scrollable_table.dart';
 
 /// 支援 `[[ ]]` 內部連結的 [MarkdownBlock]
@@ -27,11 +28,13 @@ class VaultMarkdownBlock extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return MarkdownBlock(
-      data: preprocessWikiLinks(data),
-      selectable: selectable,
-      config: _buildConfig(context),
-      generator: _buildGenerator(context, ref, sourcePath),
+    return LegacyMaterial(
+      child: MarkdownBlock(
+        data: preprocessWikiLinks(data),
+        selectable: selectable,
+        config: _buildConfig(context),
+        generator: _buildGenerator(context, ref, sourcePath),
+      ),
     );
   }
 }
@@ -94,18 +97,20 @@ class _VaultMarkdownWidgetState extends ConsumerState<VaultMarkdownWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return MarkdownWidget(
-      data: preprocessWikiLinks(widget.data),
-      padding: widget.padding,
-      physics: widget.physics,
-      tocController: _tocController,
-      config: _buildConfig(context),
-      markdownGenerator: _buildGenerator(context, ref, widget.sourcePath),
+    return LegacyMaterial(
+      child: MarkdownWidget(
+        data: preprocessWikiLinks(widget.data),
+        padding: widget.padding,
+        physics: widget.physics,
+        tocController: _tocController,
+        config: _buildConfig(context),
+        markdownGenerator: _buildGenerator(context, ref, widget.sourcePath),
+      ),
     );
   }
 }
 
-/// 寬表格可左右捲動；深色主題改用深色樣式，
+/// 遠端圖片與連結見 [safeContentConfigs]；寬表格可左右捲動；深色主題改用深色樣式，
 /// 否則行內程式碼、引用區塊等會是淺色底配淺色字
 MarkdownConfig _buildConfig(BuildContext context) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -114,6 +119,7 @@ MarkdownConfig _buildConfig(BuildContext context) {
       : MarkdownConfig.defaultConfig;
   return base.copy(
     configs: [
+      ...safeContentConfigs(context, base),
       TableConfig(
         defaultColumnWidth: const LimitedColumnWidth(),
         wrapper: (table) => ScrollableTable(child: table),

@@ -33,6 +33,7 @@ import 'package:vault_trip/views/itinerary/shopping_list_screen.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
 import 'package:vault_trip/widgets/itinerary/todo_section.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
+import 'package:vault_trip/widgets/markdown/safe_content.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 import '../../models/parsed_notes.dart';
 
@@ -358,6 +359,10 @@ class ItineraryDetailScreen extends ConsumerWidget {
                   data: day.title,
                   config: MarkdownConfig(
                     configs: [
+                      ...safeContentConfigs(
+                        context,
+                        MarkdownConfig.defaultConfig,
+                      ),
                       H3Config(
                         style: TextStyle(
                           fontSize: 18,
