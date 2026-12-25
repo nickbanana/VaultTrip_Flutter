@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/timeline_zoom_provider.dart';
@@ -69,11 +70,18 @@ class _Slot {
 
   bool isSame(String path, String sec, int i) =>
       note.filePath == path && section == sec && index == i;
+
+  /// 認得「同一天」用：重新載入後序號可能變了，檔案、區塊與標題不變
+  String dayKey(ItemSchema schema) =>
+      '${note.filePath}|$section|${DayItemView(schema, items[index]).title}';
 }
 
 class _DayScreenState extends ConsumerState<DayScreen> {
   PageController? _pages;
   late int _page;
+
+  /// 目前顯示的那一天（[_Slot.dayKey]）
+  String? _shown;
 
   @override
   void dispose() {
@@ -147,7 +155,21 @@ class _DayScreenState extends ConsumerState<DayScreen> {
         ),
       );
     }
+    // 同步進來較早的一天、或少了一天時，頁碼會變：跟著原本那天走
+    final shown = _shown;
+    if (shown != null &&
+        (_page >= slots.length ||
+            slots[_page].dayKey(schema.dayItem) != shown)) {
+      final moved = slots.indexWhere((s) => s.dayKey(schema.dayItem) == shown);
+      if (moved >= 0) {
+        _page = moved;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && pages.hasClients) pages.jumpToPage(moved);
+        });
+      }
+    }
     final page = _page.clamp(0, slots.length - 1);
+    _shown = slots[page].dayKey(schema.dayItem);
     final title = _plain(
       DayItemView(schema.dayItem, slots[page].items[slots[page].index]).title,
     );
@@ -211,7 +233,10 @@ class _DayScreenState extends ConsumerState<DayScreen> {
       body: PageView.builder(
         controller: pages,
         itemCount: slots.length,
-        onPageChanged: (p) => setState(() => _page = p),
+        onPageChanged: (p) => setState(() {
+          _page = p;
+          _shown = slots[p].dayKey(schema.dayItem);
+        }),
         itemBuilder: (context, i) => _DayPage(
           note: slots[i].note,
           section: slots[i].section,

@@ -74,9 +74,10 @@ const int maxWidgetFrames = 40;
 const int widgetHorizonDays = 5;
 
 final RegExp _wikilink = RegExp(r'\[\[([^\[\]]+)\]\]');
-final RegExp _mdLink = RegExp(r'\[([^\[\]]*)\]\([^()]*\)');
+final RegExp _mdLink = RegExp(r'\[([^\[\]]*)\]\((?:[^()]|\([^()]*\))*\)');
 
-/// 項目文字拿掉 Markdown 記號：`[[檔案#景點|別名]]` 留別名（沒有別名就留 `#` 後面的景點名），
+/// 項目文字拿掉 Markdown 記號：`[[檔案#景點|別名]]` 留別名（沒有別名就留 `#` 後面的景點名，
+/// 連到整份筆記的留檔名），
 /// `[文字](網址)` 留文字，粗體、斜體、刪除線、行內程式碼的記號去掉
 String plainItemTitle(String markdown) {
   var text = markdown.replaceAllMapped(_wikilink, (m) {
@@ -86,10 +87,10 @@ String plainItemTitle(String markdown) {
     final hash = inner.indexOf('#');
     return hash >= 0 && hash < inner.length - 1
         ? inner.substring(hash + 1)
-        : inner;
+        : inner.split('/').last;
   });
   text = text.replaceAllMapped(_mdLink, (m) => m.group(1)!);
-  text = text.replaceAll(RegExp(r'\*\*|__|~~|`'), '');
+  text = text.replaceAll(RegExp(r'[*`]+|__|~~'), '');
   return text.replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
@@ -145,6 +146,9 @@ List<WidgetEntry> collectWidgetEntries(Iterable<CalendarDay> days) {
 String _dayLabel(DateTime d) =>
     '今天 ${d.month}/${d.day}（${'一二三四五六日'[d.weekday - 1]}）';
 
+WidgetFrame _expiredFrame(DateTime from) =>
+    WidgetFrame(from: from, header: '行程已過期', title: '開啟 app 更新行程');
+
 /// 算出從 [now] 起小工具該依序顯示的畫面。
 ///
 /// 每一天從 0 點起，顯示「結束時間還沒到的第一個項目」：開始前是「下一個」，
@@ -190,7 +194,7 @@ List<WidgetFrame> planWidgetFrames(
     }
   }
   final horizon = DateTime(today.year, today.month, today.day + days);
-  frames.add(WidgetFrame(from: horizon, header: '行程已過期', title: '開啟 app 更新行程'));
+  frames.add(_expiredFrame(horizon));
 
   // 連續相同的畫面合併；已經過去的畫面只留最後一個（現在在用的）
   final merged = <WidgetFrame>[];
@@ -203,7 +207,10 @@ List<WidgetFrame> planWidgetFrames(
     if (!merged[i].from.isAfter(now)) current = i;
   }
   final result = merged.sublist(current);
-  return result.length > maxWidgetFrames
-      ? result.sublist(0, maxWidgetFrames)
-      : result;
+  if (result.length <= maxWidgetFrames) return result;
+  // 排不下時最後一個仍要是「已過期」，否則會一直停在舊的項目
+  return [
+    ...result.take(maxWidgetFrames - 1),
+    _expiredFrame(result[maxWidgetFrames - 1].from),
+  ];
 }

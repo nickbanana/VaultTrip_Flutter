@@ -166,7 +166,12 @@ extension on _DayContentState {
         onPressed: widget.onOpenDay,
       ),
     );
-    final PlanView? view = adopted == null ? null : body.planView(adopted);
+    final PlanView? view = adopted == null
+        ? null
+        : body.planView(
+            adopted,
+            sub: adopted.subPlans.where((p) => p.adopted).firstOrNull,
+          );
     final shared = [for (final i in plans.sharedIndexes) body.unitContent(i)];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

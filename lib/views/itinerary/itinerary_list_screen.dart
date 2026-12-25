@@ -56,7 +56,10 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
           return parsedNotesAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             data: (states) {
-              if (states.notes.isEmpty) {
+              final itineraryNotes = states.notes
+                  .whereType<ItineraryNote>()
+                  .toList();
+              if (itineraryNotes.isEmpty) {
                 return const Center(
                   child: Padding(
                     padding: EdgeInsets.all(16.0),
@@ -67,9 +70,6 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
                   ),
                 );
               }
-              final itineraryNotes = states.notes
-                  .whereType<ItineraryNote>()
-                  .toList();
               itineraryNotes.sort(
                 (a, b) =>
                     p.basename(a.filePath).compareTo(p.basename(b.filePath)),
@@ -100,12 +100,10 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
                   itemCount: itineraryNotes.length,
                   itemBuilder: (context, index) {
                     final ItineraryNote note = itineraryNotes[index];
-                    // 嘗試從 data Map 中獲取行程概要（唯一其data.values 是一個 List）
-                    final summaryList = note.data.values.firstWhere(
-                      (value) => value is List,
-                      orElse: () => [], // 如果沒找到，回傳一個空列表以避免錯誤
-                    );
-                    final dayCount = (summaryList as List).length;
+                    // 放單日項目的區塊解析成 List；自訂 schema 可以有好幾個
+                    final dayCount = note.data.values
+                        .whereType<List<dynamic>>()
+                        .fold(0, (sum, days) => sum + days.length);
 
                     return Card(
                       margin: const EdgeInsets.symmetric(

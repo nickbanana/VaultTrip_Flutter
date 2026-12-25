@@ -11,6 +11,9 @@ class VaultState {
   /// 瀏覽過的資料夾（相對於旅途資料夾；根目錄是空字串）
   final List<String> navigationStack;
   final List<VaultEntry> currentFiles;
+
+  /// 讀不到目前資料夾的原因；正常為 null
+  final String? error;
   String? get currentPath =>
       navigationStack.isNotEmpty ? navigationStack.last : null;
   bool get canNavigateBack => navigationStack.length > 1;
@@ -18,6 +21,7 @@ class VaultState {
     required this.isLoading,
     required this.navigationStack,
     required this.currentFiles,
+    this.error,
   });
 
   factory VaultState.initial() {
@@ -32,11 +36,13 @@ class VaultState {
     bool? isLoading,
     List<String>? navigationStack,
     List<VaultEntry>? currentFiles,
+    String? error,
   }) {
     return VaultState(
       isLoading: isLoading ?? this.isLoading,
       navigationStack: navigationStack ?? this.navigationStack,
       currentFiles: currentFiles ?? this.currentFiles,
+      error: error,
     );
   }
 }
@@ -82,10 +88,11 @@ class VaultNotifier extends Notifier<VaultState> {
   }
 
   Future<void> _updateFileList() async {
-    if (state.currentPath == null) return;
+    if (!ref.mounted || state.currentPath == null) return;
 
     state = state.copyWith(isLoading: true);
     List<VaultEntry> files = [];
+    String? error;
     try {
       final storage = await ref.read(vaultStorageProvider.future);
       final entries = await storage.list(state.currentPath!);
@@ -100,12 +107,14 @@ class VaultNotifier extends Notifier<VaultState> {
             });
     } catch (e) {
       debugPrint('Error updating file list: $e');
-      // 可以考慮在這裡設定一個錯誤狀態
+      error = '$e';
     }
-    state = state.copyWith(isLoading: false, currentFiles: files);
+    if (!ref.mounted) return; // 讀取途中離開了畫面
+    state = state.copyWith(isLoading: false, currentFiles: files, error: error);
   }
 }
 
-final vaultProvider = NotifierProvider<VaultNotifier, VaultState>(
+/// 離開筆記瀏覽就釋放，重新打開時會重新列出
+final vaultProvider = NotifierProvider.autoDispose<VaultNotifier, VaultState>(
   VaultNotifier.new,
 );

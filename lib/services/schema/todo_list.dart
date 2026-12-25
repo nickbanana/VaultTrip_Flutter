@@ -187,7 +187,8 @@ class Todo {
 }
 
 /// 內容在 `rest`（核取方塊之後）裡的範圍：
-/// 日期放在內容之後（Tasks 的慣例）就是日期之前；日期在最前面就是最後一個日期之後。
+/// 日期放在內容之後（Tasks 的慣例）就是日期之前；日期在最前面就是最後一個日期之後，
+/// 那裡沒有內容（日期寫在前面，之後又在行尾加了提醒）就是兩個日期之間。
 (int, int) _descriptionSpan(String rest, List<RegExpMatch> tokens) {
   if (tokens.isEmpty) {
     final lead = rest.length - rest.trimLeft().length;
@@ -202,10 +203,20 @@ class Todo {
     final lead = head.length - head.trimLeft().length;
     return (lead, head.trimRight().length);
   }
+  (int, int) between(int from, int to) {
+    final part = rest.substring(from, to);
+    final lead = part.length - part.trimLeft().length;
+    return (from + lead, from + part.trimRight().length);
+  }
+
   final after = tokens.last.end;
-  final tail = rest.substring(after);
-  final lead = tail.length - tail.trimLeft().length;
-  return (after + lead, after + tail.trimRight().length);
+  if (rest.substring(after).trim().isEmpty) {
+    for (var i = 0; i + 1 < tokens.length; i++) {
+      final (s, e) = between(tokens[i].end, tokens[i + 1].start);
+      if (s < e) return (s, e);
+    }
+  }
+  return between(after, rest.length);
 }
 
 Todo? _todoAt(DayBody body, int index) {
@@ -284,6 +295,12 @@ DayBody setTodoText(DayBody body, int index, String text) {
   } else if (rest.substring(0, tokens.first.start).trim().isNotEmpty) {
     final suffix = rest.substring(tokens.first.start);
     next = clean.isEmpty ? '$head$gap$suffix' : '$head$gap$clean $suffix';
+  } else if (_descriptionSpan(rest, tokens) case (
+    final s,
+    final e,
+  ) when s < tokens.last.start) {
+    // 內容夾在日期之間：只換那一段
+    next = old.replaceRange(box.end + s, box.end + e, clean);
   } else {
     final prefix = rest.substring(0, tokens.last.end);
     next = clean.isEmpty

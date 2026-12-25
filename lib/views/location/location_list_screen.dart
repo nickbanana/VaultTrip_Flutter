@@ -39,7 +39,10 @@ class _LocationListScreenState extends ConsumerState<LocationListScreen> {
           return parsedNotesAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             data: (states) {
-              if (states.notes.isEmpty) {
+              final locationNotes = states.notes
+                  .whereType<LocationNote>()
+                  .toList();
+              if (locationNotes.isEmpty) {
                 return const Center(
                   child: Padding(
                     padding: EdgeInsets.all(16.0),
@@ -50,9 +53,6 @@ class _LocationListScreenState extends ConsumerState<LocationListScreen> {
                   ),
                 );
               }
-              final locationNotes = states.notes
-                  .whereType<LocationNote>()
-                  .toList();
               locationNotes.sort(
                 (a, b) =>
                     p.basename(a.filePath).compareTo(p.basename(b.filePath)),

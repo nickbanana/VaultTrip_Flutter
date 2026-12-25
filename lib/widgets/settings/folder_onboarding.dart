@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
-import 'package:vault_trip/providers/all_vault_files_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/onboarding/trip_onboarding.dart';
+import 'package:vault_trip/services/storage/vault_storage.dart';
 
 /// 選旅途資料夾，並依資料夾的狀況引導：
 /// - 空資料夾：詢問是否建立 schema.yml 與範例筆記
@@ -40,11 +40,17 @@ Future<void> pickFolderWithOnboarding(
       );
       if (create != true) return;
       final schemaSource = await ref.read(builtInSchemaSourceProvider.future);
-      final created = await createTripScaffold(
-        storage,
-        schemaSource: schemaSource,
-        now: DateTime.now(),
-      );
+      final List<String> created;
+      try {
+        created = await createTripScaffold(
+          storage,
+          schemaSource: schemaSource,
+          now: DateTime.now(),
+        );
+      } on VaultStorageException catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text('無法建立檔案：$e')));
+        return;
+      }
       await _reload(ref);
       messenger.showSnackBar(
         SnackBar(content: Text('已建立 ${created.length} 個檔案')),
@@ -61,9 +67,13 @@ Future<void> pickFolderWithOnboarding(
         confirmLabel: '建立 schema.yml',
       );
       if (create != true) return;
-      final created = await ref
-          .read(schemaActionsProvider)
-          .createFolderSchema();
+      final bool created;
+      try {
+        created = await ref.read(schemaActionsProvider).createFolderSchema();
+      } on VaultStorageException catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text('無法建立檔案：$e')));
+        return;
+      }
       await _reload(ref);
       messenger.showSnackBar(
         SnackBar(
@@ -80,11 +90,8 @@ Future<void> pickFolderWithOnboarding(
   }
 }
 
-Future<void> _reload(WidgetRef ref) async {
-  ref.invalidate(allVaultFilesProvider);
-  ref.invalidate(schemaStatusProvider);
-  await ref.read(parsedNotesProvider.notifier).updateNotes();
-}
+Future<void> _reload(WidgetRef ref) =>
+    ref.read(parsedNotesProvider.notifier).updateNotes();
 
 /// 例如「辨識到：行程 11 份、景點清單 5 份、其他 8 份。」
 Future<String> _recognizedSummary(WidgetRef ref) async {

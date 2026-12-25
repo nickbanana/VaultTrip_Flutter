@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
+import 'package:vault_trip/services/reminders/reminder_time.dart';
 import 'package:vault_trip/services/schema/reminder_zones.dart';
 import 'package:vault_trip/services/schema/stay_list.dart';
 
@@ -69,12 +70,15 @@ class _StayRow extends StatelessWidget {
     final cancel = stay.cancelBy;
     final cancelClosed =
         cancel != null &&
-        !DateTime(
-          cancel.year,
-          cancel.month,
-          cancel.day,
-          stay.cancelByHasTime ? cancel.hour : 23,
-          stay.cancelByHasTime ? cancel.minute : 59,
+        !reminderInstant(
+          DateTime(
+            cancel.year,
+            cancel.month,
+            cancel.day,
+            stay.cancelByHasTime ? cancel.hour : 23,
+            stay.cancelByHasTime ? cancel.minute : 59,
+          ),
+          stay.cancelZone,
         ).isAfter(now);
     Widget line(IconData icon, String text, {Key? key, TextStyle? style}) =>
         Padding(

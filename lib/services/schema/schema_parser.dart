@@ -55,9 +55,22 @@ class SchemaParser {
     return GenericNote(filePath: filePath, title: title, rawContent: content);
   }
 
+  /// 第一個 H1；沒有就用 [fallback]。開頭的 frontmatter 與程式碼區塊裡的 `#` 不算。
   static String parseTitle(String content, String fallback) {
-    final h1Match = RegExp(r'^#\s+(.*)').firstMatch(content.trim());
-    return h1Match?.group(1)?.trim() ?? fallback;
+    final lines = content.trim().split('\n').map((l) => l.trim()).toList();
+    var start = 0;
+    if (lines.first == '---') {
+      final end = lines.indexOf('---', 1);
+      if (end > 0) start = end + 1;
+    }
+    var inCode = false;
+    for (final line in lines.skip(start)) {
+      if (line.startsWith('```') || line.startsWith('~~~')) inCode = !inCode;
+      if (inCode) continue;
+      final h1 = RegExp(r'^#\s+(.*)').firstMatch(line);
+      if (h1 != null) return h1.group(1)!.trim();
+    }
+    return fallback;
   }
 
   /// 景點清單的辨識：整個 H2 標題相同才算（與區塊解析用同一套規則）。
@@ -219,7 +232,7 @@ class SchemaParser {
       } else if (key == itemContentKey &&
           value is String &&
           value.isNotEmpty &&
-          !current.toString().split('\n\n').contains(value)) {
+          !'\n\n$current\n\n'.contains('\n\n$value\n\n')) {
         base[key] = '$current\n\n$value';
       }
     });

@@ -178,6 +178,8 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
   Future<void> _write(String body) async {
     final schema = ref.read(activeSchemaProvider);
     if (schema == null) return;
+    // 儲存途中可能按返回離開，之後就不能再用 ref
+    final notes = ref.read(parsedNotesProvider.notifier);
     final storage = await ref.read(vaultStorageProvider.future);
     await editDayBody(
       storage: storage,
@@ -188,7 +190,7 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
     );
     // 已經寫入成功；重新載入失敗不算儲存失敗（行程頁可以下拉重整）
     try {
-      await ref.read(parsedNotesProvider.notifier).updateNotes();
+      await notes.updateNotes();
     } catch (e) {
       debugPrint('重新載入筆記失敗: $e');
     }

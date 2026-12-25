@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -56,11 +57,12 @@ class DiagnosticsLog {
   /// 留下最新的約 3/4：不要每寫一行就裁一次
   Future<void> _trim(File file) async {
     final lines = (await file.readAsString()).split('\n');
-    var total = lines.fold<int>(0, (sum, l) => sum + l.length + 1);
+    int sizeOf(String line) => utf8.encode(line).length + 1;
+    var total = lines.fold<int>(0, (sum, l) => sum + sizeOf(l));
     final target = maxBytes * 3 ~/ 4;
     var drop = 0;
     while (drop < lines.length - 1 && total > target) {
-      total -= lines[drop].length + 1;
+      total -= sizeOf(lines[drop]);
       drop++;
     }
     await file.writeAsString(lines.sublist(drop).join('\n'));

@@ -22,11 +22,12 @@ class SchemaMigrationActions {
     required VaultSchema before,
     required VaultSchema after,
   }) async {
-    final impact = diffSchemas(before, after);
+    var impact = diffSchemas(before, after);
     if (impact.isEmpty) return false;
     final messenger = ScaffoldMessenger.of(context);
 
     var files = const <SchemaMigrationFile>[];
+    final unreadable = <String>[];
     late final VaultStorage storage;
     try {
       storage = await ref.read(vaultStorageProvider.future);
@@ -40,10 +41,19 @@ class SchemaMigrationActions {
           ],
           oldSchema: before,
           renames: impact.renames,
+          onUnreadable: unreadable.add,
         );
       }
-    } catch (_) {
-      return false; // 掃描失敗不影響剛存好的 schema
+    } catch (e) {
+      // 剛存好的 schema 不受影響，但要讓使用者知道筆記還是舊寫法
+      showDayEditError(messenger, e, 'schema 已更新，但無法檢查既有筆記');
+      return false;
+    }
+    if (unreadable.isNotEmpty) {
+      impact = SchemaImpact(
+        renames: impact.renames,
+        warnings: [...impact.warnings, '這些筆記讀不出來，沒有檢查：${unreadable.join('、')}'],
+      );
     }
     if ((files.isEmpty && impact.warnings.isEmpty) || !context.mounted) {
       return false;

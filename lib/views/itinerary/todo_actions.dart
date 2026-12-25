@@ -44,7 +44,8 @@ class TodoActions {
     };
   }
 
-  Future<void> _write(
+  /// 寫入待辦並重新載入；失敗時顯示原因並回傳 false
+  Future<bool> _write(
     ScaffoldMessengerState messenger,
     DayBody Function(DayBody) change, {
     bool create = false,
@@ -59,6 +60,7 @@ class TodoActions {
         create: create,
       );
       await reloadParsedNotes(ref);
+      return true;
     } on TodoChangedException catch (e) {
       messenger
         ..hideCurrentSnackBar()
@@ -66,6 +68,7 @@ class TodoActions {
     } catch (e) {
       showDayEditError(messenger, e, '儲存失敗');
     }
+    return false;
   }
 
   /// 勾選或取消勾選
@@ -218,7 +221,7 @@ class TodoActions {
         ..showSnackBar(const SnackBar(content: Text('這個出門時間已經過了，沒有加提醒')));
       return;
     }
-    await _write(
+    final saved = await _write(
       messenger,
       (b) => addTodo(
         b,
@@ -228,6 +231,7 @@ class TodoActions {
       ).body,
       create: true,
     );
+    if (!saved) return;
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(content: Text('已加入出門提醒待辦')));

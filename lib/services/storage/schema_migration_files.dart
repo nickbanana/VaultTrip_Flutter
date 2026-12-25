@@ -46,12 +46,13 @@ class SchemaMigrationOutcome {
 }
 
 /// 掃描 [paths] 裡需要跟著改的筆記；沒有要改的不列。
-/// 檔案掃描到讀取之間被刪除（例如同步工具）就略過。
+/// 檔案掃描到讀取之間被刪除（例如同步工具）就略過；讀不出來的交給 [onUnreadable]。
 Future<List<SchemaMigrationFile>> scanSchemaMigration({
   required VaultStorage storage,
   required List<String> paths,
   required VaultSchema oldSchema,
   required List<SchemaRename> renames,
+  required void Function(String path) onUnreadable,
 }) async {
   final files = <SchemaMigrationFile>[];
   for (final path in paths) {
@@ -59,8 +60,8 @@ Future<List<SchemaMigrationFile>> scanSchemaMigration({
     try {
       content = await storage.readString(path);
     } on VaultStorageException catch (e) {
-      if (e.isNotFound) continue;
-      rethrow;
+      if (!e.isNotFound) onUnreadable(path);
+      continue;
     }
     final result = migrateNoteText(
       content,

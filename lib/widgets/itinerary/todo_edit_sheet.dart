@@ -146,6 +146,11 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
     });
   }
 
+  void _setZone(String? zone) => setState(() {
+    _alarmMessage = null; // 加過的鬧鐘是照舊時區算的
+    _reminderZone = zone;
+  });
+
   Widget _reminderRow() {
     final value = _reminder;
     return Column(
@@ -162,14 +167,14 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
                 key: const Key('todo-reminder-zone-local'),
                 label: const Text('手機時區'),
                 selected: _reminderZone == null,
-                onSelected: (_) => setState(() => _reminderZone = null),
+                onSelected: (_) => _setZone(null),
               ),
               for (final z in reminderZones)
                 ChoiceChip(
                   key: Key('todo-reminder-zone-${z.label}'),
                   label: Text(z.label),
                   selected: _reminderZone == z.id,
-                  onSelected: (_) => setState(() => _reminderZone = z.id),
+                  onSelected: (_) => _setZone(z.id),
                 ),
             ],
           ),

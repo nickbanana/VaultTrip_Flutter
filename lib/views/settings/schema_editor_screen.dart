@@ -55,6 +55,8 @@ class SchemaEditorScreen extends ConsumerWidget {
         ref,
       ).offerAfterSchemaChange(context, before: before, after: after);
     } on SchemaPatchException catch (e) {
+      // 可能是檔案在 App 外改過：重新載入，畫面換成最新的內容
+      ref.invalidate(schemaStatusProvider);
       messenger.showSnackBar(SnackBar(content: Text('$e')));
     } on VaultEditConflict {
       messenger.showSnackBar(
@@ -145,7 +147,12 @@ class SchemaEditorScreen extends ConsumerWidget {
       ref,
       () => ref
           .read(schemaActionsProvider)
-          .renameSection(note: note, index: index, heading: value),
+          .renameSection(
+            note: note,
+            index: index,
+            from: current,
+            heading: value,
+          ),
       before: schema,
     );
   }
@@ -180,7 +187,9 @@ class SchemaEditorScreen extends ConsumerWidget {
     await _save(
       context,
       ref,
-      () => ref.read(schemaActionsProvider).renamePlaceFieldLabel(index, value),
+      () => ref
+          .read(schemaActionsProvider)
+          .renamePlaceFieldLabel(index, current, value),
       before: schema,
     );
   }

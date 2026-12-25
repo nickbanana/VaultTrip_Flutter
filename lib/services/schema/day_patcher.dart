@@ -69,7 +69,7 @@ List<DayBlock> findDayBlocks(String content, VaultSchema schema) {
     start = null;
     final raw = content.substring(from, end);
     final note =
-        parser.parse(filePath: '', content: '## $section\n$raw')
+        parser.parse(filePath: '', content: '## $section\n${raw.trimLeft()}')
             as ItineraryNote;
     blocks.add(
       DayBlock(

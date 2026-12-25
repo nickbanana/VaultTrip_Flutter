@@ -15,7 +15,7 @@ String formatAmount(double value) {
   if (value == value.roundToDouble()) {
     return formatThousands(value.round().toString());
   }
-  final text = value.toStringAsFixed(2).replaceFirst(RegExp(r'0+$'), '');
+  final text = value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
   return formatThousands(text);
 }
 

@@ -33,16 +33,14 @@ class _MigrationSheetState extends State<_MigrationSheet> {
       if (c.item.hasCheckbox) i,
   };
 
-  List<String> get _titles => [
-    for (final c in widget.candidates)
-      if (widget.candidates.indexWhere((o) => o.path == c.path) ==
-          widget.candidates.indexOf(c))
-        c.noteTitle,
-  ];
+  /// 來源筆記：路徑 → 標題（標題可能相同，所以依路徑分組）
+  Map<String, String> get _sources => {
+    for (final c in widget.candidates) c.path: c.noteTitle,
+  };
 
-  Iterable<int> _indexesOf(String title) => [
+  Iterable<int> _indexesOf(String path) => [
     for (final (i, c) in widget.candidates.indexed)
-      if (c.noteTitle == title) i,
+      if (c.path == path) i,
   ];
 
   @override
@@ -80,7 +78,8 @@ class _MigrationSheetState extends State<_MigrationSheet> {
             child: ListView(
               shrinkWrap: true,
               children: [
-                for (final (g, title) in _titles.indexed) ...[
+                for (final (g, MapEntry(key: path, value: title))
+                    in _sources.entries.indexed) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
                     child: Row(
@@ -96,7 +95,7 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                         TextButton(
                           key: Key('shopping-migrate-all-$g'),
                           onPressed: () => setState(() {
-                            final ids = _indexesOf(title).toList();
+                            final ids = _indexesOf(path).toList();
                             if (ids.every(_selected.contains)) {
                               _selected.removeAll(ids);
                             } else {
@@ -108,7 +107,7 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                       ],
                     ),
                   ),
-                  for (final i in _indexesOf(title))
+                  for (final i in _indexesOf(path))
                     CheckboxListTile(
                       key: Key('shopping-migrate-item-$i'),
                       dense: true,

@@ -383,9 +383,9 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
       expands: true,
       textAlignVertical: TextAlignVertical.top,
       keyboardType: TextInputType.multiline,
-      decoration: const InputDecoration(
-        hintText: '這一天的行程（Markdown）',
-        border: OutlineInputBorder(),
+      decoration: InputDecoration(
+        hintText: _dayMode ? '這一天的行程（Markdown）' : '這個區塊的內容（Markdown）',
+        border: const OutlineInputBorder(),
       ),
     ),
   );
@@ -393,11 +393,11 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
   Widget _buildBlocks() {
     final blocks = _body.blocks;
     if (blocks.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(24),
+          padding: const EdgeInsets.all(24),
           child: Text(
-            '這一天還沒有內容。\n按「新增項目」或「引用景點」開始。',
+            '${_dayMode ? '這一天' : '這個區塊'}還沒有內容。\n按「新增項目」或「引用景點」開始。',
             textAlign: TextAlign.center,
           ),
         ),

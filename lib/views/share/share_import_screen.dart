@@ -221,25 +221,28 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
   );
 
   Future<void> _createList(VaultSchema schema) async {
-    final storage = await ref.read(vaultStorageProvider.future);
-    final defaultExists = await storage.isDirectory(placeListDirectory);
-    if (!mounted) return;
-    final suggested = directoryForNewPlaceList(
-      ref
-              .read(parsedNotesProvider)
-              .value
-              ?.notes
-              .whereType<LocationNote>()
-              .map((note) => note.filePath) ??
-          const [],
-      defaultDirectoryExists: defaultExists,
-    );
-    final directories = await candidateDirectories(storage, extra: [suggested]);
-    if (!mounted) return;
-    final answer = await _askNewList(directories, suggested);
-    if (answer == null || !mounted) return;
-    setState(() => _creating = true);
     try {
+      final storage = await ref.read(vaultStorageProvider.future);
+      final defaultExists = await storage.isDirectory(placeListDirectory);
+      if (!mounted) return;
+      final suggested = directoryForNewPlaceList(
+        ref
+                .read(parsedNotesProvider)
+                .value
+                ?.notes
+                .whereType<LocationNote>()
+                .map((note) => note.filePath) ??
+            const [],
+        defaultDirectoryExists: defaultExists,
+      );
+      final directories = await candidateDirectories(
+        storage,
+        extra: [suggested],
+      );
+      if (!mounted) return;
+      final answer = await _askNewList(directories, suggested);
+      if (answer == null || !mounted) return;
+      setState(() => _creating = true);
       final path = await createPlaceList(
         storage: storage,
         schema: schema,

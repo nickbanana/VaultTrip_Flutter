@@ -90,10 +90,11 @@ List<String> placeLinksOf(String? place) => [
     m.group(0)!.substring(2, m.group(0)!.length - 2),
 ];
 
-/// 地點原文拿掉景點連結之後剩下的純文字（頓號、逗號分隔也一併清掉）
+/// 地點原文拿掉景點連結之後剩下的純文字（用頓號、逗號分隔；名稱裡的空白保留）
 String placePlainTextOf(String? place) => (place ?? '')
-    .replaceAll(_wikilink, ' ')
-    .split(RegExp(r'[、，,\s]+'))
+    .replaceAll(_wikilink, '、')
+    .split(RegExp(r'[、，,]'))
+    .map((t) => t.trim())
     .where((t) => t.isNotEmpty)
     .join('、');
 
@@ -142,6 +143,20 @@ String _isoOf(DateTime d) =>
     '${d.month.toString().padLeft(2, '0')}-'
     '${d.day.toString().padLeft(2, '0')}';
 
+/// 明確寫「還沒收款」的值；「是」與這些以外的（例如 `部分`）不認得
+bool _isNo(String value) {
+  const no = ['', '否', 'no', 'false', 'n', '未', '未收', '✗', '❌'];
+  return no.contains(value.trim().toLowerCase());
+}
+
+/// 沒打 `https://` 的網址（`example.com/tea`）補上，存進檔案後才認得出來
+String _withScheme(String url) {
+  final u = url.trim();
+  return RegExp(r'^[\w-]+(\.[\w-]+)+([/?#]\S*)?$').hasMatch(u)
+      ? 'https://$u'
+      : u;
+}
+
 bool _parseYes(String value) {
   const yes = ['是', 'yes', 'true', 'y', 'x', '✓', '✔', '✅', '已收'];
   return yes.contains(value.trim().toLowerCase());
@@ -160,7 +175,7 @@ bool _parseYes(String value) {
 /// ```
 ///
 /// 沒有核取方塊的最上層項目（舊寫法）也算一筆，[hasCheckbox] 為 false。
-/// 不認得的子行放進 [notes]。
+/// 不認得的子行、重複的委託／地點／備註放進 [notes]，改寫時原樣保留。
 @immutable
 class ShoppingItem {
   /// 項目行在 [DayBody.blocks] 的 index
@@ -255,7 +270,7 @@ ShoppingItem? _itemAt(DayBody body, int index) {
     final field = m == null ? null : _fieldOf(m.group(1)!);
     final value = m?.group(2)!.trim() ?? '';
     switch (field) {
-      case _Field.client when value.isNotEmpty:
+      case _Field.client when value.isNotEmpty && client == null:
         client = value;
       case _Field.quantity:
         final q = _quantity.firstMatch(value);
@@ -265,7 +280,7 @@ ShoppingItem? _itemAt(DayBody body, int index) {
         budget = _parseYen(value) ?? budget;
       case _Field.paid:
         paid = _parseYen(value) ?? paid;
-      case _Field.place when value.isNotEmpty:
+      case _Field.place when value.isNotEmpty && place == null:
         place = value;
       case _Field.date:
         date = _parseDate(value) ?? date;
@@ -273,7 +288,7 @@ ShoppingItem? _itemAt(DayBody body, int index) {
         urls.addAll(_urlPattern.allMatches(value).map((u) => u.group(0)!));
       case _Field.received:
         received = _parseYes(value);
-      case _Field.remark when value.isNotEmpty:
+      case _Field.remark when value.isNotEmpty && remark == null:
         remark = value;
       default:
         if (t.isNotEmpty) notes.add(t);
@@ -382,7 +397,7 @@ Map<_Field, List<String>> _wanted(ShoppingDraft d) {
     if (d.paid != null) _Field.paid: [_yen(d.paid!)],
     if (clean(d.place) != null) _Field.place: [clean(d.place)!],
     if (d.date != null) _Field.date: [_isoOf(d.date!)],
-    if (d.urls.isNotEmpty) _Field.url: [for (final u in d.urls) u.trim()],
+    if (d.urls.isNotEmpty) _Field.url: [for (final u in d.urls) _withScheme(u)],
     if (d.received) _Field.received: ['是'],
     if (clean(d.remark) != null) _Field.remark: [clean(d.remark)!],
   };
@@ -450,10 +465,26 @@ DayBody setShoppingItem(DayBody body, int index, ShoppingDraft draft) {
   final wanted = _wanted(draft);
   final out = <String>[];
   final written = <_Field>{};
+  final seenText = <_Field>{};
   var lastFieldAt = -1;
   for (final l in lines) {
     final f = l.field;
     if (f == null || l.depth != 1) {
+      out.add(l.line);
+      continue;
+    }
+    // 文字欄位沒寫值（例如 `備註：` 底下接多行），或已經有一行了：當成說明，原樣保留
+    final isText = switch (f) {
+      _Field.client || _Field.place || _Field.remark => true,
+      _ => false,
+    };
+    if (isText && (l.value.isEmpty || seenText.contains(f))) {
+      out.add(l.line);
+      continue;
+    }
+    if (isText) seenText.add(f);
+    // 沒有網址的「網址」行（例如 `網址：店員會傳`）也不動
+    if (f == _Field.url && !_urlPattern.hasMatch(l.value)) {
       out.add(l.line);
       continue;
     }
@@ -465,6 +496,7 @@ DayBody setShoppingItem(DayBody body, int index, ShoppingDraft draft) {
         _Field.budget || _Field.paid => _parseYen(l.value) != null,
         _Field.quantity => _quantity.hasMatch(l.value),
         _Field.date => _parseDate(l.value) != null,
+        _Field.received => _parseYes(l.value) || _isNo(l.value),
         _ => true,
       };
       if (!recognized) out.add(l.line);

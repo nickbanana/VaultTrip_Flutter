@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:vault_trip/models/item_views.dart';
+import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
 import 'package:vault_trip/widgets/map/map_parts.dart';
 import 'package:vault_trip/widgets/map/map_style.dart';
 
@@ -77,7 +78,7 @@ class _LocationItemMapWidgetState extends State<LocationItemMapWidget> {
             top: 10,
             right: 10,
             child: OpenMapButton(
-              onTap: () => openInMapsApp(
+              onOpen: () => openInMapsApp(
                 latitude: coordinates.latitude,
                 longitude: coordinates.longitude,
                 label: widget.item.name,
@@ -144,7 +145,10 @@ class _LocationListMapWidgetState extends State<LocationListMapWidget> {
   int? get _focusIndex {
     final name = widget.focusName?.trim();
     if (name == null || name.isEmpty) return null;
-    final index = _places.indexWhere((p) => p.item.name?.trim() == name);
+    // 連結裡的名稱少了 `:`、`#` 這些符號，所以用標題的比對方式
+    final index = _places.indexWhere(
+      (p) => headingMatches(p.item.name ?? '', name),
+    );
     return index < 0 ? null : index;
   }
 
@@ -238,7 +242,7 @@ class _LocationListMapWidgetState extends State<LocationListMapWidget> {
                 ),
                 const SizedBox(height: 8),
                 OpenMapButton(
-                  onTap: () => openInMapsApp(
+                  onOpen: () => openInMapsApp(
                     latitude: center.latitude,
                     longitude: center.longitude,
                     label: widget.regionName,

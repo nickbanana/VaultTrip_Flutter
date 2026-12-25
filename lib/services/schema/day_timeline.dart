@@ -150,7 +150,7 @@ String unitMarkdownOf(DayBody body, int index) => [
 ].join('\n');
 
 final RegExp _wikilink = RegExp(r'\[\[([^\[\]|]+)(?:\|([^\[\]]*))?\]\]');
-final RegExp _mdLink = RegExp(r'!?\[([^\[\]]*)\]\([^)]*\)');
+final RegExp _mdLink = RegExp(r'!?\[([^\[\]]*)\]\((?:[^()]|\([^()]*\))*\)');
 
 /// 項目內容顯示在時間軸方塊上的純文字：wikilink 只留名稱（有別名用別名，否則取
 /// `#` 或 `/` 之後最後一段）、Markdown 連結只留文字，去掉粗體、斜體（`*`）、刪除線、行內程式碼的符號。
