@@ -133,7 +133,8 @@ Uri buildAiLink(List<AiRequest> requests) =>
 
 final RegExp _date = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})$');
 
-DateTime? _parseDate(String text) {
+/// `2027-02-20`；不是合法日期為 null
+DateTime? parseAiDate(String text) {
   final m = _date.firstMatch(text);
   if (m == null) return null;
   final month = int.parse(m.group(2)!), day = int.parse(m.group(3)!);
@@ -145,7 +146,7 @@ DateTime? _parseDate(String text) {
 AiRequest? _parseDays(String value) {
   final parts = value.split('..');
   if (parts.length > 2) return null;
-  final a = _parseDate(parts.first), b = _parseDate(parts.last);
+  final a = parseAiDate(parts.first), b = parseAiDate(parts.last);
   if (a == null || b == null) return null;
   final (from, to) = b.isBefore(a) ? (b, a) : (a, b);
   // 用 UTC 算天數，不受日光節約時間影響

@@ -14,6 +14,7 @@ import 'package:vault_trip/services/ai/ai_guide.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
 import 'package:vault_trip/services/ai/ai_segment.dart';
 import 'package:vault_trip/services/storage/vault_location.dart';
+import 'package:vault_trip/views/ai/ai_apply_screen.dart';
 import 'package:vault_trip/views/ai/ai_provide_screen.dart';
 import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
 import 'package:vault_trip/widgets/settings/path_container.dart';
@@ -478,6 +479,15 @@ class _AiTiles extends ConsumerWidget {
           subtitle: const Text('有哪些天、清單與待選行程，附上連結讓 AI 自己選'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => AiProvideScreen.open(context, const [AiIndex()]),
+        ),
+        ListTile(
+          key: const Key('ai-paste'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.content_paste_go),
+          title: const Text('貼上 AI 的修改'),
+          subtitle: const Text('先在 AI 的對話裡複製回覆，看過差異再套用。用分享的也可以'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => AiApplyScreen.openFromClipboard(context),
         ),
       ],
     );

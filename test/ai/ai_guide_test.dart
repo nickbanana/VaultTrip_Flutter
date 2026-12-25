@@ -1,9 +1,14 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vault_trip/providers/wikilink_index_provider.dart';
+import 'package:vault_trip/services/ai/ai_apply.dart';
+import 'package:vault_trip/services/ai/ai_export.dart';
 import 'package:vault_trip/services/ai/ai_guide.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
+import 'package:vault_trip/services/ai/ai_reply.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
+import 'package:vault_trip/services/schema/schema_parser.dart';
 
 final _source = File(
   'assets/schemas/trip_schema_v1.yml',
@@ -63,6 +68,41 @@ void main() {
     expect(urls, isNotEmpty);
     for (final url in urls) {
       expect(parseAiLink(Uri.parse(url))!.unknown, isEmpty, reason: url);
+    }
+  });
+
+  test('新增景點與待選行程的範例，app 真的收', () {
+    final guide = _guide();
+    final segments = [
+      for (final s in parseAiReply(guide))
+        if (s.isNew) s,
+    ];
+    expect(
+      segments.map((s) => s.target.runtimeType),
+      containsAll([AiPlaceTarget, AiWishTarget]),
+    );
+    const list = '景點-東京.md';
+    final content = File('docs/sample-trip/$list').readAsStringSync();
+    final schema = SchemaLoader().parse(_source);
+    final changes = reviewAiReply(
+      AiVaultData(
+        notes: [SchemaParser(schema).parse(filePath: list, content: content)],
+        contents: {list: content},
+        schema: schema,
+        index: VaultLinkIndex(filePaths: const [list]),
+      ),
+      segments,
+    );
+    for (final c in changes) {
+      expect((c.state, c.problem), (AiChangeState.ready, null));
+      expect(c.warnings, isEmpty, reason: c.title);
+      expect(c.notes, isEmpty);
+    }
+  });
+
+  test('說明不能改的東西', () {
+    for (final text in ['景點名稱', '座標', '地圖 ID', '不能放進網址', '別的段落']) {
+      expect(_guide(), contains(text));
     }
   });
 

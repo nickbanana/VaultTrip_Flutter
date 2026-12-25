@@ -8,6 +8,7 @@ import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/services/ai/ai_export.dart';
 import 'package:vault_trip/services/ai/ai_guide.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
+import 'package:vault_trip/views/ai/ai_apply_screen.dart';
 import 'package:vault_trip/widgets/common/centered_message.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 
@@ -84,12 +85,23 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
     final text = [?guide, ?export?.text].join('\n\n');
     return _scaffold(
       _content(export, text),
-      bottom: _buttons(text, guide: guide),
+      // 重新讀取時手上可能是舊內容，先不能送出
+      bottom: _buttons(text, guide: guide, ready: !data.isLoading),
     );
   }
 
   Widget _scaffold(Widget body, {Widget? bottom}) => Scaffold(
-    appBar: AppBar(title: const Text('提供給 AI')),
+    appBar: AppBar(
+      title: const Text('提供給 AI'),
+      actions: [
+        IconButton(
+          key: const Key('ai-paste'),
+          tooltip: '貼上 AI 的修改',
+          icon: const Icon(Icons.content_paste_go),
+          onPressed: () => AiApplyScreen.openFromClipboard(context),
+        ),
+      ],
+    ),
     body: body,
     bottomNavigationBar: bottom,
   );
@@ -164,42 +176,47 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
     );
   }
 
-  Widget _buttons(String text, {String? guide}) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        children: [
-          Expanded(
-            child: FilledButton.icon(
-              key: const Key('ai-copy'),
-              icon: const Icon(Icons.copy),
-              label: const Text('複製'),
-              onPressed: () async {
-                final messenger = ScaffoldMessenger.of(context);
-                await Clipboard.setData(ClipboardData(text: text));
-                messenger.showMessage('已複製，回到 AI 貼上');
-                await _markGuide(guide);
-              },
-            ),
+  Widget _buttons(String text, {String? guide, required bool ready}) =>
+      SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  key: const Key('ai-copy'),
+                  icon: const Icon(Icons.copy),
+                  label: const Text('複製'),
+                  onPressed: !ready
+                      ? null
+                      : () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          await Clipboard.setData(ClipboardData(text: text));
+                          messenger.showMessage('已複製，回到 AI 貼上');
+                          await _markGuide(guide);
+                        },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  key: const Key('ai-share'),
+                  icon: const Icon(Icons.share),
+                  label: const Text('分享'),
+                  onPressed: !ready
+                      ? null
+                      : () async {
+                          await ref
+                              .read(noteSharerProvider)
+                              .shareText(text, title: '旅途資料');
+                          await _markGuide(guide);
+                        },
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: FilledButton.tonalIcon(
-              key: const Key('ai-share'),
-              icon: const Icon(Icons.share),
-              label: const Text('分享'),
-              onPressed: () async {
-                await ref
-                    .read(noteSharerProvider)
-                    .shareText(text, title: '旅途資料');
-                await _markGuide(guide);
-              },
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 
   Future<void> _markGuide(String? guide) async {
     if (guide == null || !mounted) return;

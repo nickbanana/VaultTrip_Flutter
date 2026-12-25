@@ -3,9 +3,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
+import 'package:vault_trip/services/ai/ai_apply.dart';
+import 'package:vault_trip/services/ai/ai_diff.dart';
 import 'package:vault_trip/services/ai/ai_export.dart';
 import 'package:vault_trip/services/ai/ai_guide.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
+import 'package:vault_trip/services/ai/ai_reply.dart';
 import 'package:vault_trip/services/export/day_text_export.dart';
 import 'package:vault_trip/services/export/export_options.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
@@ -1027,6 +1030,29 @@ void main() {
       expect(result.text, contains('〔已隱藏1〕'));
       expect(result.text, isNot(contains('DEMO-12345')));
       expect(result.text, isNot(contains('小明')));
+    });
+
+    test('改一行再套用：只有那幾行不同，隱藏的代碼還在', () {
+      final reply =
+          export([
+                AiDays(DateTime(2027, 3, 12), DateTime(2027, 3, 12)),
+                const AiTodos(),
+                const AiStays(),
+              ]).text
+              .replaceFirst('- 15:30-17:30 [[', '- 16:00-18:00 [[')
+              .replaceFirst('⏰ 2027-03-12 14:30', '⏰ 2027-03-12 15:00')
+              .replaceFirst('取消期限：2027-03-10', '取消期限：2027-03-09');
+      final segments = parseAiReply(reply);
+      final changes = reviewAiReply(data, segments);
+      expect(changes, hasLength(3));
+      expect(changes.every((c) => c.selectedByDefault), isTrue);
+      final updated = buildAiFiles(data, segments, selected: {0, 1, 2}).updated;
+      final diff = diffLines(
+        data.contents['行程-東京春遊.md']!,
+        updated['行程-東京春遊.md']!,
+      ).where((d) => d.kind != AiDiffKind.same);
+      expect(diff, hasLength(6));
+      expect(updated.values.single, contains('訂房代碼：DEMO-12345'));
     });
   });
 }

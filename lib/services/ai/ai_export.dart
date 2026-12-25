@@ -25,7 +25,8 @@ import 'ai_segment.dart';
 class AiVaultData {
   final List<ParsedNote> notes;
 
-  /// 路徑 → 原文；一般筆記可以不放（[GenericNote] 自己有原文）
+  /// 路徑 → 檔案原文。一般筆記沒放時用 [GenericNote.rawContent]，
+  /// 但它的換行已經統一成 `\n`，要寫回的話一定要放
   final Map<String, String> contents;
   final VaultSchema schema;
   final VaultLinkIndex index;
@@ -43,7 +44,29 @@ class AiVaultData {
 
   /// [note] 的原文；讀不到為 null
   String? contentOf(ParsedNote note) =>
-      note is GenericNote ? note.rawContent : contents[note.filePath];
+      contents[note.filePath] ?? (note is GenericNote ? note.rawContent : null);
+
+  /// [note] 的所有文字區塊
+  List<TextSection> sectionsOf(ParsedNote note) {
+    final content = contentOf(note);
+    return content == null
+        ? const []
+        : findTextSections(
+            content,
+            schema,
+            note: note is LocationNote
+                ? SchemaNoteKind.placeList
+                : SchemaNoteKind.itinerary,
+          );
+  }
+
+  /// 可以和 AI 來回的區塊。一般筆記只有獨立代購清單的代購區塊，
+  /// 委託人名單、日記這類不給也不收。
+  List<TextSection> sharableSectionsOf(ParsedNote note) => [
+    for (final s in sectionsOf(note))
+      if (note is! GenericNote || s.heading == schema.itinerary.shoppingHeading)
+        s,
+  ];
 }
 
 /// 送出前可以選的項目。沒有「不含某些內容」：寫回是整段取代，少給的會被當成刪掉。
@@ -120,7 +143,8 @@ const String _weekdays = '一二三四五六日';
 String _shortDate(DateTime d) => '${d.month}/${d.day}';
 
 /// `3/12（五）`
-String _dayTitle(DateTime d) => '${_shortDate(d)}（${_weekdays[d.weekday - 1]}）';
+String aiDayTitle(DateTime d) =>
+    '${_shortDate(d)}（${_weekdays[d.weekday - 1]}）';
 
 class _Day {
   final DateTime date;
@@ -300,7 +324,7 @@ class _Builder {
 
   void _addDays(DateTime from, DateTime to) {
     _titles.add(
-      from == to ? _dayTitle(from) : '${_dayTitle(from)}–${_dayTitle(to)}',
+      from == to ? aiDayTitle(from) : '${aiDayTitle(from)}–${aiDayTitle(to)}',
     );
     for (
       var date = from;
@@ -383,35 +407,12 @@ class _Builder {
 
   // ---- 文字區塊 ----
 
-  List<TextSection> _sectionsOf(ParsedNote note) {
-    final content = data.contentOf(note);
-    return content == null
-        ? const []
-        : findTextSections(
-            content,
-            _schema,
-            note: note is LocationNote
-                ? SchemaNoteKind.placeList
-                : SchemaNoteKind.itinerary,
-          );
-  }
-
-  /// 可以給的區塊。一般筆記只給獨立代購清單的代購區塊，
-  /// 委託人名單、日記這類不給。
-  List<TextSection> _sharableSections(ParsedNote note) =>
-      note is GenericNote && !_shoppingNotes.contains(note)
-      ? const []
-      : [
-          for (final s in _sectionsOf(note))
-            if (note is! GenericNote ||
-                s.heading == _schema.itinerary.shoppingHeading)
-              s,
-        ];
+  List<TextSection> _sectionsOf(ParsedNote note) => data.sectionsOf(note);
 
   void _addSection(String noteName, String heading) {
     final note = _find<ParsedNote>(noteName);
     if (note == null) return _notFound('$noteName#$heading');
-    final sections = _sharableSections(note);
+    final sections = data.sharableSectionsOf(note);
     for (final wanted in {heading, heading.replaceFirst(aiLinkTail, '')}) {
       final found = sections.where((s) => s.heading == wanted).toList();
       if (found.isEmpty) continue;

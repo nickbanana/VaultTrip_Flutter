@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
+import 'package:vault_trip/services/ai/ai_reply.dart';
+import 'package:vault_trip/views/ai/ai_apply_screen.dart';
 import 'package:vault_trip/views/ai/ai_provide_screen.dart';
 import 'package:vault_trip/providers/diagnostics_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
@@ -99,20 +101,31 @@ class MainPageState extends ConsumerState<MainPage> {
     // 每次分享各開一個匯入流程，疊在目前畫面上，不動到填到一半的表單
     ShareChannel().listen((text) {
       if (!mounted) return;
+      if (hasAiReply(text)) {
+        _openAi(AiApplyScreen.route(text));
+        return;
+      }
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => ShareImportScreen(sharedText: text)),
       );
     }, onLink: _openAiLink);
   }
 
-  /// 點了 AI 給的連結：開「提供給 AI」。和 AI 來回好幾次時換成最新的，不疊起來。
+  /// 點了 AI 給的連結：開「提供給 AI」
   void _openAiLink(Uri uri) {
     final link = parseAiLink(uri);
-    if (!mounted || link == null) return;
-    Navigator.of(context)
-      ..popUntil((route) => route.settings.name != AiProvideScreen.routeName)
-      ..push(AiProvideScreen.route(link));
+    if (mounted && link != null) _openAi(AiProvideScreen.route(link));
   }
+
+  /// 和 AI 來回好幾次時換成最新的一頁，不疊起來
+  void _openAi(Route<void> route) => Navigator.of(context)
+    ..popUntil(
+      (r) => !const {
+        AiProvideScreen.routeName,
+        AiApplyScreen.routeName,
+      }.contains(r.settings.name),
+    )
+    ..push(route);
 
   // 不用 const：切回分頁時第一頁要重建，見 [_Tab.shown]
   final List<_Tab> _tabs = [

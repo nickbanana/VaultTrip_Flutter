@@ -84,7 +84,7 @@ void main() {
 
   test('委託人不隱藏時，同一行的代碼仍要隱藏', () {
     final masked = _mask('- 委託：小明，訂單編號：Z9', clients: false);
-    expect(masked.text, '- 委託：小明，訂單編號：〔已隱藏1〕');
+    expect(masked.text, '- 委託：小明，訂單編號：〔已隱藏2〕');
     expect((masked.bookingCodes, masked.clients), (1, 1));
   });
 
@@ -97,7 +97,17 @@ void main() {
     final none = _mask(raw, codes: false, clients: false);
     expect(none.text, raw);
     expect((none.bookingCodes, none.clients), (1, 1));
-    // 編號只算有隱藏的
-    expect(_mask(raw, codes: false).text, '- 訂房代碼：A1\n- 委託：〔已隱藏1〕');
+    // 編號不受開關影響，套用時才對得上
+    expect(_mask(raw, codes: false).text, '- 訂房代碼：A1\n- 委託：〔已隱藏2〕');
+  });
+
+  test('委託人那行裡有代碼：開關不同，後面的編號也一樣', () {
+    const raw = '- 委託：小明，訂單編號：Z9\n- 訂房代碼：A1';
+    for (final clients in [true, false]) {
+      expect(
+        _mask(raw, clients: clients).text.split('\n').last,
+        '- 訂房代碼：〔已隱藏3〕',
+      );
+    }
   });
 }

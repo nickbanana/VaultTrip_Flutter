@@ -1,0 +1,519 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/providers/ai_provider.dart';
+import 'package:vault_trip/providers/parsed_notes_provider.dart';
+import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/providers/vault_storage_provider.dart';
+import 'package:vault_trip/services/ai/ai_apply.dart';
+import 'package:vault_trip/services/ai/ai_diff.dart';
+import 'package:vault_trip/services/ai/ai_export.dart';
+import 'package:vault_trip/services/ai/ai_reply.dart';
+import 'package:vault_trip/services/ai/ai_segment.dart';
+import 'package:vault_trip/services/storage/ai_apply_files.dart';
+import 'package:vault_trip/widgets/common/centered_message.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
+
+/// 看過 AI 改了什麼，勾選後才寫進筆記
+class AiApplyScreen extends ConsumerStatefulWidget {
+  static const routeName = 'ai-apply';
+
+  /// AI 的回覆，可以是整則聊天內容
+  final String reply;
+  const AiApplyScreen({super.key, required this.reply});
+
+  static Route<void> route(String reply) => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: routeName),
+    builder: (_) => AiApplyScreen(reply: reply),
+  );
+
+  /// 讀剪貼簿再開啟；使用者按了才呼叫
+  static Future<void> openFromClipboard(BuildContext context) async {
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!navigator.mounted) return;
+    await navigator.push(route(data?.text ?? ''));
+  }
+
+  @override
+  ConsumerState<AiApplyScreen> createState() => _AiApplyScreenState();
+}
+
+class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
+  late final List<AiReplySegment> _all = parseAiReplyParts(widget.reply);
+
+  /// 各段的代號，用來記住移除過哪些（[aiRemovedProvider]）
+  late final List<String> _keys = aiSegmentKeys(_all);
+
+  /// 使用者自己改過的勾選，與當時看到的警告；警告變了就不算數
+  final _chosen = <int, (bool, String)>{};
+  final _placements = <int, AiPlacement>{};
+  final _fileNames = <int, TextEditingController>{};
+
+  /// 展開的「沒有變動」（段落、第幾處）
+  final _expanded = <(int, int)>{};
+
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    for (final c in _fileNames.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  /// 勾選的段落（在 [changes] 的位置）
+  Set<int> _selectedOf(List<int> ids, List<AiChange> changes) => {
+    for (var i = 0; i < changes.length; i++)
+      if (changes[i].state == AiChangeState.ready &&
+          (_choiceOf(ids[i], changes[i]) ?? changes[i].selectedByDefault))
+        i,
+  };
+
+  bool? _choiceOf(int index, AiChange change) {
+    final chosen = _chosen[index];
+    return chosen != null && chosen.$2 == change.warnings.join('\n')
+        ? chosen.$1
+        : null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_all.isEmpty) {
+      return _scaffold(
+        CenteredMessage(
+          widget.reply.trim().isEmpty
+              ? '剪貼簿是空的。先在 AI 的對話裡複製回覆，再回來貼上。'
+              : '找不到 AI 的修改。\n請複製「$aiSegmentMark」開頭到「$aiSegmentMark end」的內容，複製整則回覆也可以。',
+        ),
+      );
+    }
+    final removedAsync = ref.watch(aiRemovedProvider);
+    if (!removedAsync.hasValue && !removedAsync.hasError) {
+      return _scaffold(const Center(child: CircularProgressIndicator()));
+    }
+    final removed = removedAsync.value ?? const <String>{};
+    // 還在清單上的段落在 [_all] 的位置。以段落為 key 的狀態都用這個位置，
+    // 移除別段時不會跟錯。
+    final ids = [
+      for (var i = 0; i < _all.length; i++)
+        if (!removed.contains(_keys[i])) i,
+    ];
+    if (ids.isEmpty) {
+      return _scaffold(
+        Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const CenteredMessage('都移除了，沒有要套用的。'),
+            _removedRow(_all.length),
+          ],
+        ),
+      );
+    }
+    final settings = ref.watch(settingsProvider).value;
+    if (settings != null && (settings.vaultPath ?? '').isEmpty) {
+      return _scaffold(const CenteredMessage('請先選擇旅途資料夾'));
+    }
+    final async = ref.watch(aiVaultDataProvider);
+    final data = async.value;
+    if (data == null) {
+      final error = async.error ?? ref.watch(parsedNotesProvider).error;
+      return _scaffold(
+        error != null
+            ? CenteredMessage('無法讀取筆記：$error')
+            : const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final segments = markDuplicates([for (final id in ids) _all[id]]);
+    final placements = {for (final (i, id) in ids.indexed) i: ?_placements[id]};
+    final defaults = reviewAiReply(data, segments, placements: placements);
+    final selected = _selectedOf(ids, defaults);
+    final changes = reviewAiReply(
+      data,
+      segments,
+      placements: placements,
+      selected: selected,
+    );
+    // 筆記正在重新讀取時，畫面上可能是舊內容，先不能套用
+    final busy = _saving || async.isLoading;
+    return PopScope(
+      canPop: !_saving,
+      child: _scaffold(
+        ListView(
+          padding: const EdgeInsets.all(12),
+          children: [
+            if (_error case final error?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  error,
+                  key: const Key('ai-apply-error'),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            for (var i = 0; i < changes.length; i++)
+              _card(ids[i], changes[i], selected.contains(i)),
+            if (ids.length < _all.length) _removedRow(_all.length - ids.length),
+          ],
+        ),
+        bottom: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: FilledButton(
+              key: const Key('ai-apply'),
+              onPressed: busy || selected.isEmpty
+                  ? null
+                  : () => _apply(data, segments, placements, selected),
+              child: Text(
+                _saving
+                    ? '寫入中…'
+                    : selected.isEmpty
+                    ? '沒有勾選要套用的'
+                    : '套用 ${selected.length} 段',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _scaffold(Widget body, {Widget? bottom}) => Scaffold(
+    appBar: AppBar(title: const Text('套用 AI 的修改')),
+    body: body,
+    bottomNavigationBar: bottom,
+  );
+
+  /// [index] 是段落在 [_all] 的位置
+  Widget _card(int index, AiChange change, bool selected) {
+    final theme = Theme.of(context);
+    final ready = change.state == AiChangeState.ready;
+    int count(AiDiffKind kind) =>
+        change.diff.where((d) => d.kind == kind).length;
+    final path = change.notePath;
+    final placement = change.placement;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Checkbox(
+                  key: Key('ai-change-$index'),
+                  value: selected,
+                  semanticLabel: '套用 ${change.title}',
+                  onChanged: ready && !_saving
+                      ? (v) => setState(
+                          () => _chosen[index] = (
+                            v ?? false,
+                            change.warnings.join('\n'),
+                          ),
+                        )
+                      : null,
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(change.title, style: theme.textTheme.titleMedium),
+                      if (path != null)
+                        Text(
+                          '${aiNoteName(path)}'
+                          '${ready ? '　+${count(AiDiffKind.added)} −${count(AiDiffKind.removed)}' : ''}',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  key: Key('ai-remove-$index'),
+                  tooltip: '從清單移除（不會刪筆記）',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: _saving
+                      ? null
+                      : () => _remove(index, change.title),
+                ),
+              ],
+            ),
+            if (change.problem case final problem?)
+              _message(Icons.block, problem, theme.colorScheme.error),
+            if (change.state == AiChangeState.unchanged)
+              _message(Icons.check, '沒有變動', theme.colorScheme.onSurfaceVariant),
+            for (final w in change.warnings)
+              _message(Icons.warning_amber_rounded, w, theme.colorScheme.error),
+            for (final n in change.notes)
+              _message(
+                Icons.info_outline,
+                n,
+                theme.colorScheme.onSurfaceVariant,
+              ),
+            if (placement != null) _placementPicker(index, change, placement),
+            if (change.state != AiChangeState.unchanged) ...[
+              const SizedBox(height: 8),
+              ..._diff(index, change.diff),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _message(IconData icon, String text, Color color) => Padding(
+    padding: const EdgeInsets.only(top: 4),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(text, style: TextStyle(color: color)),
+        ),
+      ],
+    ),
+  );
+
+  /// 新的一天放哪份筆記、新景點放哪個類別
+  Widget _placementPicker(int index, AiChange change, AiPlacement placement) {
+    void set(AiPlacement value) => setState(() => _placements[index] = value);
+    if (change.sectionOptions.isNotEmpty) {
+      return _dropdown(
+        index,
+        label: '類別',
+        value: placement.placeSection!,
+        options: {for (final s in change.sectionOptions) s: s},
+        onChanged: (v) => set(AiPlacement(placeSection: v)),
+      );
+    }
+    const createNew = '';
+    final date = (change.segment.target! as AiDayTarget).date;
+    final stem =
+        '行程-${date.month.toString().padLeft(2, '0')}'
+        '${date.day.toString().padLeft(2, '0')}';
+    final isNew = placement.newFileStem != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _dropdown(
+          index,
+          label: '放進',
+          value: isNew ? createNew : placement.notePath!,
+          options: {
+            for (final path in change.noteOptions) path: aiNoteName(path),
+            createNew: '建立新筆記',
+          },
+          onChanged: (v) => set(
+            v == createNew
+                ? AiPlacement(newFileStem: _fileNames[index]?.text ?? stem)
+                : AiPlacement(notePath: v),
+          ),
+        ),
+        if (isNew)
+          TextField(
+            key: Key('ai-file-$index'),
+            controller: _fileNames[index] ??= TextEditingController(
+              text: placement.newFileStem,
+            ),
+            enabled: !_saving,
+            decoration: const InputDecoration(
+              labelText: '新筆記的檔名',
+              suffixText: '.md',
+            ),
+            onChanged: (v) => set(AiPlacement(newFileStem: v)),
+          ),
+      ],
+    );
+  }
+
+  Widget _dropdown(
+    int index, {
+    required String label,
+    required String value,
+    required Map<String, String> options,
+    required ValueChanged<String> onChanged,
+  }) => Row(
+    children: [
+      Text('$label：'),
+      Expanded(
+        child: DropdownButton<String>(
+          key: Key('ai-place-$index'),
+          isExpanded: true,
+          value: value,
+          items: [
+            for (final MapEntry(:key, value: text) in options.entries)
+              DropdownMenuItem(value: key, child: Text(text)),
+          ],
+          onChanged: _saving
+              ? null
+              : (v) {
+                  if (v != null) onChanged(v);
+                },
+        ),
+      ),
+    ],
+  );
+
+  /// 連續沒改的行超過這麼多就收合，前後各留一行
+  static const int _foldFrom = 4;
+
+  List<Widget> _diff(int index, List<AiDiffLine> diff) {
+    final rows = <Widget>[];
+    var fold = 0;
+    for (var i = 0; i < diff.length;) {
+      if (diff[i].kind != AiDiffKind.same) {
+        rows.add(_line(diff[i++]));
+        continue;
+      }
+      var end = i;
+      while (end < diff.length && diff[end].kind == AiDiffKind.same) {
+        end++;
+      }
+      final id = (index, fold++);
+      if (end - i < _foldFrom || _expanded.contains(id)) {
+        rows.addAll(diff.sublist(i, end).map(_line));
+      } else {
+        // 開頭留標題那一行；修改的前後留一行看得出位置
+        final from = i + 1;
+        final to = end == diff.length ? end : end - 1;
+        rows
+          ..add(_line(diff[i]))
+          ..add(
+            InkWell(
+              key: Key('ai-fold-$index-${id.$2}'),
+              onTap: () => setState(() => _expanded.add(id)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(
+                  '…${to - from} 行沒有變動',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            ),
+          )
+          ..addAll(diff.sublist(to, end).map(_line));
+      }
+      i = end;
+    }
+    return rows;
+  }
+
+  Widget _line(AiDiffLine line) {
+    final colors = Theme.of(context).colorScheme;
+    final (sign, background, foreground) = switch (line.kind) {
+      AiDiffKind.same => ('  ', null, colors.onSurface),
+      AiDiffKind.removed => (
+        '− ',
+        colors.errorContainer,
+        colors.onErrorContainer,
+      ),
+      AiDiffKind.added => (
+        '+ ',
+        colors.primaryContainer,
+        colors.onPrimaryContainer,
+      ),
+    };
+    return Container(
+      width: double.infinity,
+      color: background,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+      child: Text('$sign${line.text}', style: TextStyle(color: foreground)),
+    );
+  }
+
+  /// 移除過的不會再出現，所以留一個找回來的地方
+  Widget _removedRow(int count) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Text('已移除 $count 段'),
+      TextButton(
+        onPressed: _saving
+            ? null
+            : () {
+                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                ref.read(aiRemovedProvider.notifier).restore(_keys);
+              },
+        child: const Text('全部復原'),
+      ),
+    ],
+  );
+
+  /// 從清單移除一段；不動筆記，可以復原
+  void _remove(int id, String title) {
+    final removed = ref.read(aiRemovedProvider.notifier);
+    removed.remove(_keys[id]);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('已從清單移除「$title」'),
+          action: SnackBarAction(
+            label: '復原',
+            onPressed: () => removed.restore([_keys[id]]),
+          ),
+        ),
+      );
+  }
+
+  Future<void> _apply(
+    AiVaultData data,
+    List<AiReplySegment> segments,
+    Map<int, AiPlacement> placements,
+    Set<int> selected,
+  ) async {
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final notes = ref.read(parsedNotesProvider.notifier);
+    String? error;
+    try {
+      final files = buildAiFiles(
+        data,
+        segments,
+        selected: selected,
+        placements: placements,
+      );
+      await writeAiFiles(
+        storage: await ref.read(vaultStorageProvider.future),
+        before: {
+          for (final n in data.notes)
+            if (files.updated.containsKey(n.filePath))
+              n.filePath: data.contentOf(n)!,
+        },
+        files: files,
+      );
+    } on AiApplyOutdated {
+      error = '筆記剛被修改，什麼都還沒寫入。下面是最新的差異，請重新看一次。';
+      _chosen.clear();
+    } on AiApplyInterrupted catch (e) {
+      String names(List<String> paths) =>
+          paths.isEmpty ? '沒有' : paths.map(aiNoteName).join('、');
+      error =
+          '寫到一半失敗：${e.cause}\n'
+          '已寫入：${names(e.written)}\n'
+          '還沒寫入：${names(e.remaining)}'
+          '${e.backupFolder == null ? '' : '\n原檔備份在 ${e.backupFolder}'}';
+    } catch (e) {
+      error = '沒有寫入：$e';
+    }
+    await notes.updateAfterWrite();
+    if (!mounted) return;
+    if (error != null) {
+      setState(() {
+        _saving = false;
+        _error = error;
+      });
+      return;
+    }
+    setState(() => _saving = false);
+    navigator.pop();
+    messenger.showMessage('已套用 ${selected.length} 段');
+  }
+}
