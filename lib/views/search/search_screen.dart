@@ -58,8 +58,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final composing = _controller.value.composing;
     if (composing.isValid && !composing.isCollapsed) return;
     final text = _controller.text;
+    _timer?.cancel(); // 改回和目前一樣時，還沒執行的搜尋也要取消
     if (text == _query) return;
-    _timer?.cancel();
     _timer = Timer(widget.debounce, () {
       if (mounted) setState(() => _query = text);
     });

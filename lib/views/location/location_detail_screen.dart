@@ -59,7 +59,7 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
       return null;
     }
     // 正規表示式，用於匹配 [Link Text](URL) 格式並捕獲 URL
-    final regex = RegExp(r'\[.*\]\((.*?)\)');
+    final regex = RegExp(r'\[.*\]\(((?:[^()]|\([^()]*\))*)\)');
     final match = regex.firstMatch(rawString);
 
     if (match != null && match.groupCount >= 1) {

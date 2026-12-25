@@ -1,4 +1,4 @@
-# 在接著手機的 Windows 電腦上跑 e2e：放範例資料夾 → patrol test → 檢查檔案。
+﻿# 在接著手機的 Windows 電腦上跑 e2e：放範例資料夾 → patrol test → 檢查檔案。
 # 手機要開「開發人員選項」的 USB 偵錯；有些廠牌還要另開「USB 安裝」。
 # 測試版是 debug 的 .e2e App，與 Play 安裝的正式版並存，不會動到正式版的資料。
 # 用法：powershell -File scripts\e2e\run.ps1 [-Device <adb 序號>]

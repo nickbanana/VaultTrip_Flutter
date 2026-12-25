@@ -50,11 +50,15 @@ final RegExp _range = RegExp(
   r'(?:(?:(\d{4})[-/])?(\d{1,2})[/-])?(\d{1,2})(?![0-9/])',
 );
 
+final RegExp _blockNumber = RegExp(r'^\d+-\d+-\d+$');
+
 /// [text] 裡有沒有哪個日期區間涵蓋 [date]（含頭尾）。沒寫年就用 [date] 的年；
-/// 結束比開始早（`12/30–1/2`）當作跨年。
+/// 結束比開始早、而且兩邊都寫了月份（`12/30–1/2`）才當作跨年。
+/// 三個數字全用 `-` 連起來的（`2-3-1`）是日本地址的番地，不是區間。
 bool rangeCovers(String text, DateTime date) {
   final day = DateTime(date.year, date.month, date.day);
   for (final m in _range.allMatches(text)) {
+    if (_blockNumber.hasMatch(m.group(0)!)) continue;
     final sm = int.parse(m.group(2)!);
     final sd = int.parse(m.group(3)!);
     final em = m.group(5) == null ? sm : int.parse(m.group(5)!);
@@ -68,7 +72,7 @@ bool rangeCovers(String text, DateTime date) {
       var ey = m.group(4) != null ? int.parse(m.group(4)!) : sy;
       var end = DateTime(ey, em, ed);
       if (end.month != em || end.day != ed) continue;
-      if (m.group(4) == null && end.isBefore(start)) {
+      if (m.group(4) == null && m.group(5) != null && end.isBefore(start)) {
         end = DateTime(ey + 1, em, ed);
       }
       if (!day.isBefore(start) && !day.isAfter(end)) return true;

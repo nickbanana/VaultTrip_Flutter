@@ -297,6 +297,7 @@ List<CategoryTotal> categoryTotals(
       }
     }
   }
+  sums.removeWhere((_, amount) => amount == 0);
   final known = [
     for (final c in schema.categories)
       if (sums.containsKey(c)) c,

@@ -88,8 +88,13 @@ Future<void> _download(
   }
 }
 
+/// 正在顯示（或排隊中）的「已下載完成」提示：每次回到 app 都會檢查，不要重複排
+final _restartOffered = Expando<bool>();
+
 void _offerRestart(AppUpdateBackend backend, ScaffoldMessengerState messenger) {
-  messenger.showSnackBar(
+  if (_restartOffered[messenger] ?? false) return;
+  _restartOffered[messenger] = true;
+  final offer = messenger.showSnackBar(
     SnackBar(
       key: const Key('update-downloaded-snackbar'),
       content: const Text('新版本已下載完成'),
@@ -108,6 +113,7 @@ void _offerRestart(AppUpdateBackend backend, ScaffoldMessengerState messenger) {
       ),
     ),
   );
+  offer.closed.whenComplete(() => _restartOffered[messenger] = null);
 }
 
 void _say(ScaffoldMessengerState messenger, String text) {

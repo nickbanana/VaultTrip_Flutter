@@ -137,6 +137,7 @@ List<WishlistTrip> collectWishlist({
     final points = <WishlistPoint>[];
     final seenNames = <String>{};
     for (final line in note.rawContent.split('\n')) {
+      final placeLinks = <String>[];
       for (final match in _wikilink.allMatches(line)) {
         final target = parseLinktext(match.group(1)!);
         if (!target.subpath.startsWith('#')) continue;
@@ -145,22 +146,32 @@ List<WishlistTrip> collectWishlist({
         final place = placesByFile[file]
             ?.where((t) => headingMatches(t.name, target.subpath.substring(1)))
             .firstOrNull;
-        if (place == null || linked.containsKey(place.identity)) continue;
+        if (place == null) continue;
+        placeLinks.add(match.group(0)!);
+        if (linked.containsKey(place.identity)) continue;
         linked[place.identity] = place;
-        seenNames.add(place.name);
-        points.add(
-          WishlistPoint(
-            place.name,
-            wikilink: buildPlaceWikilink(
-              filePath: place.filePath,
-              name: place.name,
-              index: index,
-            ),
+        final point = WishlistPoint(
+          place.name,
+          wikilink: buildPlaceWikilink(
+            filePath: place.filePath,
+            name: place.name,
+            index: index,
           ),
         );
+        // 前面已經用粗體寫過同一個名稱：換成有連結的
+        final plain = points.indexWhere(
+          (p) => p.wikilink == null && p.name == place.name,
+        );
+        if (plain >= 0) {
+          points[plain] = point;
+        } else {
+          points.add(point);
+        }
+        seenNames.add(place.name);
       }
       final bold = _boldItem.firstMatch(line);
-      if (bold != null) {
+      // 粗體包著景點連結的，上面已經算過
+      if (bold != null && !placeLinks.any(bold.group(1)!.contains)) {
         final name = bold
             .group(1)!
             .trim()

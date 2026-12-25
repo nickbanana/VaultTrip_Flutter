@@ -78,13 +78,18 @@ void main(List<String> args) {
         )
         ..writeln()
         ..writeln('```')
-        ..writeln(_clip(entry.value))
+        ..writeln(_clip(_detail(entry.value, printed[entry.key])))
         ..writeln('```')
         ..writeln('</details>');
     }
   }
   stdout.write(b);
 }
+
+/// widget 測試的錯誤只有一句「See exception logs above」，真正的內容在 print 事件裡
+String _detail(String error, StringBuffer? output) => output == null
+    ? error
+    : '$error\n\n${'$output'.trim()}';
 
 String _esc(String s) =>
     s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');

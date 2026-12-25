@@ -55,6 +55,8 @@ class HomeScreen extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
               children: [
+                if (states.unreadable.isNotEmpty)
+                  _UnreadableNotes(paths: states.unreadable),
                 if (daysLeft >= 2)
                   CountdownCard(
                     daysLeft: daysLeft,
@@ -101,6 +103,25 @@ class HomeScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// 有筆記讀不出來（例如不是 UTF-8）時的提示：其他筆記照常顯示
+class _UnreadableNotes extends StatelessWidget {
+  final List<String> paths;
+  const _UnreadableNotes({required this.paths});
+
+  @override
+  Widget build(BuildContext context) => Card(
+    key: const Key('home-unreadable'),
+    child: ListTile(
+      leading: Icon(
+        Icons.warning_amber,
+        color: Theme.of(context).colorScheme.error,
+      ),
+      title: Text('${paths.length} 份筆記讀不出來，沒有顯示'),
+      subtitle: Text('${paths.join('、')}\n請確認檔案是 UTF-8 編碼。'),
+    ),
+  );
 }
 
 /// 這天沒有行程時顯示的說明；行程尚未開始或已結束時，說明整趟旅程的狀態

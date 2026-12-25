@@ -50,6 +50,13 @@ class VaultBrowserScreen extends ConsumerWidget {
         ),
         body: vaultState.isLoading
             ? const Center(child: CircularProgressIndicator())
+            : vaultState.error != null
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text('無法讀取資料夾：${vaultState.error}'),
+                ),
+              )
             : ListView.builder(
                 itemCount: vaultState.currentFiles.length,
                 itemBuilder: (context, index) {

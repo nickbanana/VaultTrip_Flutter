@@ -10,7 +10,10 @@
   const number = r'(-?\d+(?:\.\d+)?)';
   final patterns = [
     RegExp('!3d$number!4d$number'),
-    RegExp('[?&](?:q|query)=$number(?:,|%2C)$number', caseSensitive: false),
+    RegExp(
+      '[?&](?:q|query)=$number(?:,|%2C)(?:\\+|%20)*$number',
+      caseSensitive: false,
+    ),
     // 長按圖釘分享的網址
     RegExp('/maps/search/$number,(?:\\+|%20)*$number'),
     RegExp('/@$number,$number'),

@@ -1,4 +1,4 @@
-# 把 docs\sample-trip\ 放到連線中的手機／模擬器內部儲存空間最上層的 AAA_VaultTripE2E。
+﻿# 把 docs\sample-trip\ 放到連線中的手機／模擬器內部儲存空間最上層的 AAA_VaultTripE2E。
 # e2e 測試用系統的資料夾選擇器選這個資料夾；它不是你平常的旅途資料夾，每次執行都會整個覆蓋。
 # 用法：powershell -File scripts\e2e\seed.ps1 [-Device <adb 序號>]
 param([string]$Device = '')

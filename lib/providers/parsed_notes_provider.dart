@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
@@ -14,12 +15,20 @@ import 'package:vault_trip/services/schema/template_file_detector.dart';
 class ParsedNotesState {
   final bool isLoading;
   final List<ParsedNote> notes;
-  const ParsedNotesState({this.isLoading = true, this.notes = const []});
+
+  /// 讀不出來而略過的筆記（路徑），例如不是 UTF-8 的檔案；首頁會列出來
+  final List<String> unreadable;
+  const ParsedNotesState({
+    this.isLoading = true,
+    this.notes = const [],
+    this.unreadable = const [],
+  });
 
   ParsedNotesState copyWith({bool? isLoading, List<ParsedNote>? notes}) {
     return ParsedNotesState(
       isLoading: isLoading ?? this.isLoading,
       notes: notes ?? this.notes,
+      unreadable: unreadable,
     );
   }
 }
@@ -78,8 +87,10 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
     }
 
     // 在主 isolate 讀檔；修改時間與大小都沒變的檔案沿用上次的內容，只讀有變動的。
-    // 掃描到讀取之間檔案被刪除（例如同步工具）就略過
+    // 掃描到讀取之間檔案被刪除（例如同步工具）就略過；個別檔案讀不出來（例如不是
+    // UTF-8）也略過並記下來，全部都讀不出來才當成錯誤
     final contents = <String, String>{};
+    final unreadable = <String, VaultStorageException>{};
     var reused = 0;
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final toRead = <VaultEntry>[];
@@ -112,11 +123,17 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
               );
             }
           } on VaultStorageException catch (e) {
-            if (!e.isNotFound) rethrow;
             _cache.remove(entry.path);
+            if (!e.isNotFound) unreadable[entry.path] = e;
           }
         }(),
     ]);
+    if (contents.isEmpty && unreadable.isNotEmpty) {
+      throw unreadable.values.first;
+    }
+    for (final e in unreadable.values) {
+      debugPrint('略過讀不出來的筆記：$e');
+    }
     // 已不存在的檔案不留快取
     _cache.removeWhere((path, _) => !contents.containsKey(path));
 
@@ -136,13 +153,19 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
         '讀檔 ${readMs}ms、解析 ${parseMs}ms、合計 ${total.elapsedMilliseconds}ms',
       );
     }
-    return ParsedNotesState(isLoading: false, notes: parsedNotes);
+    return ParsedNotesState(
+      isLoading: false,
+      notes: parsedNotes,
+      unreadable: unreadable.keys.toList()..sort(),
+    );
   }
 
   Future<void> updateNotes() async {
     ref.read(diagnosticsLogProvider).log('updateNotes：重新整理旅途資料夾');
     // 重掃檔案清單（連結索引依賴它，會跟著更新），否則同步進來的新增、刪除不會反映
     ref.invalidate(allVaultEntriesProvider);
+    // schema.yml 也可能在 App 外改過
+    ref.invalidate(schemaStatusProvider);
     ref.invalidate(noteContentProvider);
     ref.invalidateSelf();
     await future;

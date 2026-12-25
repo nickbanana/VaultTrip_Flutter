@@ -200,6 +200,7 @@ class _Renderer {
 
   /// 輸出 block [from, to)；[from] 的縮排對到輸出的 [base] 層，其餘依縮排差距
   void range(int from, int to, int base) {
+    if (from >= to) return; // 只有標題、沒有內容的一天
     final origin = body.blocks[from].isItem ? body.depthOf(from) : 0;
     var k = from;
     while (k < to) {

@@ -10,7 +10,7 @@ typedef SchemaMigrationCount = ({int sections, int fields});
 /// 把 [content] 依 [renames] 改成新的寫法；沒有要改的就回傳原字串。
 ///
 /// 筆記是哪一種（行程、景點清單）用**舊的** [oldSchema] 判斷，因為這時筆記
-/// 還是舊寫法。只改標題文字或欄位標籤那一段，其餘字元（縮排、行尾空白、CRLF）不動。
+/// 還是舊寫法；獨立的代購清單筆記只改代購區塊的標題。只改標題文字或欄位標籤那一段，其餘字元（縮排、行尾空白、CRLF）不動。
 /// 欄位只改景點清單裡「放景點的區塊」之中的行。
 ({String text, SchemaMigrationCount count}) migrateNoteText(
   String content, {
@@ -23,18 +23,17 @@ typedef SchemaMigrationCount = ({int sections, int fields});
   final note = SchemaParser(
     oldSchema,
   ).parse(filePath: 'x.md', content: content);
-  final SchemaNoteKind kind;
-  if (note is ItineraryNote) {
-    kind = SchemaNoteKind.itinerary;
-  } else if (note is LocationNote) {
-    kind = SchemaNoteKind.placeList;
-  } else {
-    return (text: content, count: none);
-  }
+  final kind = note is LocationNote
+      ? SchemaNoteKind.placeList
+      : SchemaNoteKind.itinerary;
 
   final sectionRenames = {
     for (final r in renames.whereType<SectionRenamed>())
-      if (r.note == kind) r.from: r.to,
+      if (r.note == kind &&
+          // 一般筆記只認代購區塊（獨立的代購清單筆記）
+          (note is! GenericNote ||
+              r.from == oldSchema.itinerary.shoppingHeading))
+        r.from: r.to,
   };
   final fieldRenames = kind == SchemaNoteKind.placeList
       ? renames.whereType<FieldRenamed>().toList()
@@ -66,13 +65,16 @@ typedef SchemaMigrationCount = ({int sections, int fields});
         sections++;
       }
     } else if (inItems) {
-      for (final r in fieldRenames) {
-        final next = _renameFieldLine(line, r);
-        if (next != null) {
-          line = next;
-          fields++;
-          break;
-        }
+      // 和解析時一樣，由第一個符合的欄位決定這一行是什麼（標籤可能開頭相同）
+      final label = oldSchema.placeItem.fields
+          .where((f) => fieldLinePattern(f).hasMatch(trimmed))
+          .firstOrNull
+          ?.label;
+      final rename = fieldRenames.where((r) => r.from == label).firstOrNull;
+      final next = rename == null ? null : _renameFieldLine(line, rename);
+      if (next != null) {
+        line = next;
+        fields++;
       }
     }
     out.add(cr ? '$line\r' : line);

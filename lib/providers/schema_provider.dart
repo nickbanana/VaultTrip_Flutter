@@ -147,13 +147,22 @@ class SchemaActions {
       (await editSchemaText(enableTodoSectionInSchemaText))!;
 
   /// 改行程筆記或景點清單第 [index] 個區塊的標題。回傳備份資料夾的路徑；沒有變動回傳 null。
+  /// [from] 是畫面上的舊標題：檔案裡那個位置已經不是它（被其他程式改過）就不改。
   /// 只改 schema.yml；既有筆記裡的標題要另外遷移（見 `SchemaMigrationActions`）。
   Future<String?> renameSection({
     required SchemaNoteKind note,
     required int index,
+    required String from,
     required String heading,
-  }) => editSchemaText(
-    (text) => schema_editor.renameSectionHeading(
+  }) => editSchemaText((text) {
+    _expectAt(text, index, from, (schema) {
+      final sections = switch (note) {
+        SchemaNoteKind.itinerary => schema.itinerary.sections,
+        SchemaNoteKind.placeList => schema.placeList.sections,
+      };
+      return [for (final s in sections) s.heading];
+    });
+    return schema_editor.renameSectionHeading(
       text,
       note: switch (note) {
         SchemaNoteKind.itinerary => 'itinerary',
@@ -161,18 +170,42 @@ class SchemaActions {
       },
       index: index,
       heading: heading,
-    ),
-  );
+    );
+  });
 
-  /// 改景點項目第 [index] 個欄位的標籤。回傳備份資料夾的路徑；沒有變動回傳 null。
-  Future<String?> renamePlaceFieldLabel(int index, String label) =>
-      editSchemaText(
-        (text) => schema_editor.renamePlaceFieldLabel(
+  /// 檔案裡第 [index] 個名稱要是 [expected]，否則丟 [SchemaPatchException]
+  void _expectAt(
+    String text,
+    int index,
+    String expected,
+    List<String> Function(VaultSchema schema) namesOf,
+  ) {
+    final List<String> names;
+    try {
+      names = namesOf(SchemaLoader().parse(text));
+    } on FormatException catch (e) {
+      throw SchemaPatchException('schema.yml 無法載入：${e.message}');
+    }
+    if (index >= names.length || names[index] != expected) {
+      throw const SchemaPatchException('schema.yml 已經被其他程式改過，請確認後再改一次');
+    }
+  }
+
+  /// 改景點項目第 [index] 個欄位的標籤（畫面上原本是 [from]）。回傳備份資料夾的路徑；沒有變動回傳 null。
+  Future<String?> renamePlaceFieldLabel(int index, String from, String label) =>
+      editSchemaText((text) {
+        _expectAt(
+          text,
+          index,
+          from,
+          (schema) => [for (final f in schema.placeItem.fields) f.label],
+        );
+        return schema_editor.renamePlaceFieldLabel(
           text,
           index: index,
           label: label,
-        ),
-      );
+        );
+      });
 
   /// 設定花費換算的固定匯率。回傳備份資料夾的路徑；沒有變動回傳 null。
   Future<String?> setExpenseRate(double rate) =>

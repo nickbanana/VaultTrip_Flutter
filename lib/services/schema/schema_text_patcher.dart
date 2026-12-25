@@ -24,6 +24,9 @@ bool _blankOrComment(String line) {
 
 String _unquote(String s) {
   var t = s.trim();
+  // 引號後面的行尾註解
+  final quoted = RegExp(r'''^("[^"]*"|'[^']*')\s+#''').firstMatch(t);
+  if (quoted != null) t = quoted.group(1)!;
   final hash = t.indexOf(RegExp(r'\s#'));
   if (!t.startsWith('"') && !t.startsWith("'") && hash != -1) {
     t = t.substring(0, hash).trim();

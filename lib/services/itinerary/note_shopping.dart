@@ -103,14 +103,23 @@ List<({String placeName, NoteShopping shopping})> shoppingOnRoute(
   Iterable<NoteShopping> all, {
   required List<({String filePath, String name})> places,
   required VaultLinkIndex index,
-}) => [
-  for (final p in places)
-    for (final s in all)
+}) {
+  final names = <NoteShopping, List<String>>{};
+  final items = all.toList();
+  for (final p in places) {
+    for (final s in items) {
       if (s.item.hasCheckbox &&
           !s.item.done &&
-          _pointsAt(s.item.place, p.filePath, p.name, index))
-        (placeName: p.name, shopping: s),
-];
+          _pointsAt(s.item.place, p.filePath, p.name, index)) {
+        (names[s] ??= []).add(p.name);
+      }
+    }
+  }
+  return [
+    for (final MapEntry(key: s, value: at) in names.entries)
+      (placeName: at.join('、'), shopping: s),
+  ];
+}
 
 final RegExp _wikilink = RegExp(r'\[\[([^\[\]]+)\]\]');
 

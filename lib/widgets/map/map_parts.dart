@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// 在地圖 App 開啟指定座標；沒有地圖 App 時改開網頁版。
-Future<void> openInMapsApp({
+/// 在地圖 App 開啟指定座標；沒有地圖 App 時改開網頁版，都打不開時回傳 false。
+///
+/// 直接試著開，不先問 `canLaunchUrl`：Android 11 起沒在 manifest 宣告的一律回答不行。
+Future<bool> openInMapsApp({
   required double latitude,
   required double longitude,
   String? label,
@@ -12,19 +14,13 @@ Future<void> openInMapsApp({
       ? ''
       : '(${Uri.encodeComponent(label)})';
   final geoUri = Uri.parse('geo:$coords?q=$coords$geoLabel');
-  if (await canLaunchUrl(geoUri)) {
-    await launchUrl(geoUri, mode: LaunchMode.externalApplication);
-    return;
-  }
-  final webUri = Uri.parse(
-    'https://www.google.com/maps/search/?api=1&query=$coords',
+  if (await openDirections(geoUri)) return true;
+  return openDirections(
+    Uri.parse('https://www.google.com/maps/search/?api=1&query=$coords'),
   );
-  if (await canLaunchUrl(webUri)) {
-    await launchUrl(webUri, mode: LaunchMode.externalApplication);
-  }
 }
 
-/// 用 Google 地圖開啟導航；失敗時回傳 false。
+/// 用外部 App 開啟地圖或導航連結；失敗時回傳 false。
 Future<bool> openDirections(Uri uri) async {
   try {
     return await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -67,9 +63,18 @@ class MapPlaceholder extends StatelessWidget {
 
 /// 地圖右上角的「開啟地圖」按鈕
 class OpenMapButton extends StatelessWidget {
-  final VoidCallback onTap;
+  /// 開啟地圖，回傳有沒有成功；失敗時由按鈕提示
+  final Future<bool> Function() onOpen;
 
-  const OpenMapButton({super.key, required this.onTap});
+  const OpenMapButton({super.key, required this.onOpen});
+
+  Future<void> _open(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (await onOpen()) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('無法開啟地圖')));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +83,7 @@ class OpenMapButton extends StatelessWidget {
       elevation: 4,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        onTap: onTap,
+        onTap: () => _open(context),
         borderRadius: BorderRadius.circular(8),
         child: Container(
           padding: const EdgeInsets.all(8),

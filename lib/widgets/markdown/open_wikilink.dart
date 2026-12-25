@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/widgets/map/map_parts.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
+import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 import 'package:vault_trip/views/location/location_detail_screen.dart';
@@ -102,16 +102,11 @@ Future<void> openPlaceDirections(
     final schema = container.read(activeSchemaProvider);
     final name = placeFocusName(target.subpath);
     if (note is LocationNote && schema != null && name != null) {
-      for (final value in note.data.values.whereType<List>()) {
-        for (final data in value.whereType<Map<String, dynamic>>()) {
-          final view = PlaceItemView(schema.placeItem, data);
-          if (view.name?.trim() == name) {
-            uri = view.directionsUri;
-            break;
-          }
-        }
-        if (uri != null) break;
-      }
+      uri = listedPlacesOf(note, schema)
+          .where((p) => headingMatches(p.name, name))
+          .firstOrNull
+          ?.view
+          .directionsUri;
     }
   } catch (e) {
     debugPrint('取得景點失敗: $e');

@@ -77,6 +77,7 @@ bool _blankOrComment(String line) {
 /// 把 `key: 值  # 註解` 後面的部分拆成（值, 註解含前面的空白）
 ({String value, String comment}) _splitValueComment(String rest) {
   final t = rest.trimLeft();
+  if (t.startsWith('#')) return (value: '', comment: rest.trimRight());
   if (t.startsWith('"') || t.startsWith("'")) {
     final quote = t[0];
     var i = 1;

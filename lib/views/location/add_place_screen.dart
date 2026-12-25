@@ -327,7 +327,7 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
       if (!mounted) return;
       final nameKey = item.roles[ItemRole.name]!.first;
       _showMessage('已新增「${values[nameKey]}」');
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
     } on PlaceInsertException catch (e) {
       if (mounted) _showMessage(e.message);
     } on PlaceNotFoundException {
