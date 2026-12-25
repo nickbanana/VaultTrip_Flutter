@@ -211,6 +211,61 @@ void main() {
     );
   });
 
+  testWidgets('移除後重新進來還是移除的；重開 app 也是，可以全部復原', (tester) async {
+    await open(tester, _fixture('淺草寺延後'));
+    await tester.tap(find.byKey(const Key('ai-remove-0')));
+    await settle(tester);
+    expect(find.text('已移除 1 段'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    await tester.tap(find.text('開啟'));
+    await settle(tester, 10);
+    expect(find.text('3/12（五）'), findsNothing);
+    expect(find.text('套用 1 段'), findsOneWidget);
+
+    // 重開 app：狀態全部重建，只剩存在手機上的設定
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, _fixture('淺草寺延後'));
+    expect(find.text('3/12（五）'), findsNothing);
+    await tester.tap(find.text('全部復原'));
+    await settle(tester);
+    expect(find.text('3/12（五）'), findsOneWidget);
+    expect(find.textContaining('已移除'), findsNothing);
+
+    // 復原也要記住
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    await tester.tap(find.text('開啟'));
+    await settle(tester, 10);
+    expect(find.text('3/12（五）'), findsOneWidget);
+  });
+
+  testWidgets('AI 重新改過的同一段是新的內容，照樣列出來', (tester) async {
+    await open(tester, _fixture('住宿取消期限'));
+    await tester.tap(find.byKey(const Key('ai-remove-0')));
+    await settle(tester);
+    await tester.pumpWidget(const SizedBox());
+    await open(
+      tester,
+      _fixture('住宿取消期限').replaceAll('2027-03-09', '2027-03-08'),
+    );
+    expect(find.text('套用 1 段'), findsOneWidget);
+  });
+
+  testWidgets('一模一樣的兩段只移除按的那一個，重新進來也是', (tester) async {
+    final reply = _fixture('住宿取消期限');
+    await open(tester, '$reply\n$reply');
+    await tester.tap(find.byKey(const Key('ai-remove-1')));
+    await settle(tester);
+    expect(find.text('套用 1 段'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    await tester.tap(find.text('開啟'));
+    await settle(tester, 10);
+    expect(find.text('套用 1 段'), findsOneWidget);
+    expect(find.text('已移除 1 段'), findsOneWidget);
+  });
+
   testWidgets('代碼不出現在畫面上，寫進檔案的是原值', (tester) async {
     await open(tester, _fixture('住宿取消期限'));
     expect(find.textContaining('DEMO-12345'), findsNothing);

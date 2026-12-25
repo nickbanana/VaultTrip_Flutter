@@ -187,6 +187,19 @@ List<AiReplySegment> parseAiReplyParts(String text) {
   ];
 }
 
+/// 每一段的代號，用來記住移除過哪些。名稱、版本、內容都相同才算同一段；
+/// 一模一樣的段落再用第幾個分辨。
+List<String> aiSegmentKeys(List<AiReplySegment> segments) {
+  final seen = <String, int>{};
+  return [
+    for (final s in segments)
+      if ('${s.name}\n${s.isNew ? 'new' : s.version}\n${s.body}'
+          case final text)
+        if ('${aiVersion(text)}-${text.length}' case final hash)
+          '$hash-${seen.update(hash, (n) => n + 1, ifAbsent: () => 0)}',
+  ];
+}
+
 /// 把同名的段落標成不能用。使用者移除其中一個之後要重新判斷，所以和解析分開。
 List<AiReplySegment> markDuplicates(List<AiReplySegment> segments) => [
   for (final s in segments)

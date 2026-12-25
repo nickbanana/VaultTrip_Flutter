@@ -42,15 +42,8 @@ class AiApplyScreen extends ConsumerStatefulWidget {
 class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
   late final List<AiReplySegment> _all = parseAiReplyParts(widget.reply);
 
-  /// 使用者從清單移除的段落（[_all] 的位置）
-  final _removed = <int>{};
-
-  /// 還在清單上的段落在 [_all] 的位置。下面各個以段落為 key 的狀態都用這個位置，
-  /// 移除別段時不會跟錯。
-  List<int> get _ids => [
-    for (var i = 0; i < _all.length; i++)
-      if (!_removed.contains(i)) i,
-  ];
+  /// 各段的代號，用來記住移除過哪些（[aiRemovedProvider]）
+  late final List<String> _keys = aiSegmentKeys(_all);
 
   /// 使用者自己改過的勾選，與當時看到的警告；警告變了就不算數
   final _chosen = <int, (bool, String)>{};
@@ -97,9 +90,27 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
         ),
       );
     }
-    final ids = _ids;
+    final removedAsync = ref.watch(aiRemovedProvider);
+    if (!removedAsync.hasValue && !removedAsync.hasError) {
+      return _scaffold(const Center(child: CircularProgressIndicator()));
+    }
+    final removed = removedAsync.value ?? const <String>{};
+    // 還在清單上的段落在 [_all] 的位置。以段落為 key 的狀態都用這個位置，
+    // 移除別段時不會跟錯。
+    final ids = [
+      for (var i = 0; i < _all.length; i++)
+        if (!removed.contains(_keys[i])) i,
+    ];
     if (ids.isEmpty) {
-      return _scaffold(const CenteredMessage('都移除了，沒有要套用的。'));
+      return _scaffold(
+        Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const CenteredMessage('都移除了，沒有要套用的。'),
+            _removedRow(_all.length),
+          ],
+        ),
+      );
     }
     final settings = ref.watch(settingsProvider).value;
     if (settings != null && (settings.vaultPath ?? '').isEmpty) {
@@ -145,6 +156,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
               ),
             for (var i = 0; i < changes.length; i++)
               _card(ids[i], changes[i], selected.contains(i)),
+            if (ids.length < _all.length) _removedRow(_all.length - ids.length),
           ],
         ),
         bottom: SafeArea(
@@ -412,9 +424,27 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
     );
   }
 
+  /// 移除過的不會再出現，所以留一個找回來的地方
+  Widget _removedRow(int count) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Text('已移除 $count 段'),
+      TextButton(
+        onPressed: _saving
+            ? null
+            : () {
+                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                ref.read(aiRemovedProvider.notifier).restore(_keys);
+              },
+        child: const Text('全部復原'),
+      ),
+    ],
+  );
+
   /// 從清單移除一段；不動筆記，可以復原
   void _remove(int id, String title) {
-    setState(() => _removed.add(id));
+    final removed = ref.read(aiRemovedProvider.notifier);
+    removed.remove(_keys[id]);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -422,9 +452,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
           content: Text('已從清單移除「$title」'),
           action: SnackBarAction(
             label: '復原',
-            onPressed: () {
-              if (mounted) setState(() => _removed.remove(id));
-            },
+            onPressed: () => removed.restore([_keys[id]]),
           ),
         ),
       );
