@@ -16,11 +16,11 @@
 - 每個測試開始前會清空 `.e2e` App 的資料（`clearPackageData`），所以每個流程都自己選一次資料夾。
 - 旅途資料夾：`scripts/e2e/seed.sh` 把 `docs/sample-trip/` 放到手機內部儲存空間最上層的 `AAA_VaultTripE2E`，測試再用系統選擇器選它。這是專用的測試資料夾，每次執行都會整個覆蓋，不會動到你平常的旅途資料夾。
 - 日期：目前的流程不依賴「今天」，所以不用改手機日期，也不用平移範例日期。之後要測「今天」相關畫面時，在 `seed.sh` 加平移日期的步驟。
-- 失敗時會把原生 UI 階層印在錯誤訊息裡，並存 `e2e-artifacts/`（畫面、`ui.xml`、logcat）。系統選擇器的文字依系統版本與廠牌而異，調整時看這份階層。
+- 失敗時會把原生 UI 階層印在錯誤訊息裡，並存 `e2e-artifacts/`（畫面、`ui.xml`、logcat）。代購清單的檔案檢查沒過時，另存手機上的檔案 `shopping-after.md` 與差異 `shopping.diff`。系統選擇器的文字依系統版本與廠牌而異，調整時看這份階層。
 
 ## 在 CI 跑
 
-`.github/workflows/e2e.yml`：每晚（台灣時間 02:00）跑一次，也能手動觸發（打 tag 前建議手動跑一次）。API 34 的 x86_64 模擬器，標準 Linux runner 開 KVM。這個觸發方式是暫定的。
+`.github/workflows/e2e.yml`：每晚（台灣時間 02:00）跑一次，也能手動觸發（打 tag 前建議手動跑一次）。API 34 的 x86_64 模擬器，標準 Linux runner 開 KVM。workflow 會把模擬器設成不顯示「沒有回應」對話框（`hide_error_dialogs`），免得蓋住系統的權限對話框；實機不會改這個設定。這個觸發方式是暫定的。
 
 ## 在實機跑（Windows、PowerShell）
 
