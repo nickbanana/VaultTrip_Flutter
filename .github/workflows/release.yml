@@ -148,5 +148,5 @@ jobs:
           packageName: io.github.nickbanana.vaulttrip
           releaseFiles: app-release.aab
           releaseName: ${{ needs.build.outputs.release_name }}
-          track: internal
+          tracks: internal
           status: completed
