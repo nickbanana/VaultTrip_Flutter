@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/services/external_link.dart';
 import 'package:vault_trip/services/schema/schema_change.dart';
 import 'package:vault_trip/models/budget.dart';
 import 'package:vault_trip/models/item_views.dart';
@@ -93,9 +94,7 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
       } catch (_) {}
     }
 
-    if (uri != null && await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else if (context.mounted) {
+    if (!await openExternalLink(cleanUrl) && context.mounted) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('無法開啟網址: $urlString')));
