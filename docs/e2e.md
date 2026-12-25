@@ -23,12 +23,12 @@
 
 ## 在實機跑（Windows、PowerShell）
 
-> **沒有在實機或 Windows 上試過**，下面是照模擬器的結果寫的，第一次跑可能要調整。
+> 2026-12-25 在 ASUSAI2501H（Android 16、繁體中文）跑過，兩條流程都通過，系統選擇器不用手動操作。其他廠牌沒試過。
 
 前置：
 
 1. 手機開「開發人員選項」→「USB 偵錯」（有些廠牌，例如小米，還要開「USB 安裝」），接上電腦，手機上按允許這台電腦偵錯。
-2. 電腦有 Flutter、Android SDK（`adb` 在 PATH 上），並安裝 `patrol_cli`：`dart pub global activate patrol_cli`。
+2. 電腦有 Flutter、Android SDK（`adb` 在 PATH 上），並安裝 `patrol_cli`：`dart pub global activate patrol_cli`（裝完若找不到 `patrol`，把安裝訊息裡的 pub-cache `bin` 資料夾加進 PATH）。
 3. `adb devices` 看得到手機。
 
 執行（在 repo 根目錄）：

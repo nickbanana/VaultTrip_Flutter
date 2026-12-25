@@ -11,6 +11,12 @@ if ($Device) { $adbArgs = @('-s', $Device) }
 
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('vt-e2e-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $tmp | Out-Null
+# Windows 版 adb 拉資料夾時建不出中文名稱的子資料夾（Not a directory），先照範例建好
+$sample = (Resolve-Path 'docs\sample-trip').Path
+foreach ($dir in Get-ChildItem $sample -Directory -Recurse) {
+    $rel = $dir.FullName.Substring($sample.Length + 1)
+    New-Item -ItemType Directory -Force -Path (Join-Path (Join-Path $tmp 'AAA_VaultTripE2E') $rel) | Out-Null
+}
 adb @adbArgs pull /sdcard/AAA_VaultTripE2E $tmp | Out-Null
 if ($LASTEXITCODE -ne 0) { throw '從手機拉回資料夾失敗' }
 $after = Join-Path $tmp 'AAA_VaultTripE2E'
