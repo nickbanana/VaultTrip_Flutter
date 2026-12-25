@@ -1,19 +1,16 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_timeline.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
 
+import '../support/fakes.dart';
+
 // Windows 上的編輯器或 git 簽出會讓筆記是 CRLF；讀出來要和 LF 一樣，寫回仍是 CRLF
 void main() {
-  final schema = SchemaLoader().parse(
-    File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-  );
+  final schema = builtInSchema;
   const section = '📋 行程概要';
   const lf =
       '# 行程\n\n## 📋 行程概要\n\n### 📆 2027/03/12（五）\n\n'

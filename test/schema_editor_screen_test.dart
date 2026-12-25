@@ -7,22 +7,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/services/currency/exchange_rate.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/settings/schema_editor_screen.dart';
 
 import 'support/sync_vault.dart';
-
-class _FakeSettings extends SettingsNotifier {
-  final String vaultPath;
-  _FakeSettings(this.vaultPath);
-
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
+import 'support/fakes.dart';
 
 void main() {
-  final builtIn = File('assets/schemas/trip_schema_v1.yml').readAsStringSync();
   late Directory vault;
   late File schemaFile;
 
@@ -42,8 +33,10 @@ void main() {
       ProviderScope(
         overrides: [
           syncVaultOverride,
-          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-          builtInSchemaSourceProvider.overrideWith((ref) async => builtIn),
+          settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith(
+            (ref) async => builtInSchemaSource,
+          ),
           if (fetcher != null)
             exchangeRateFetcherProvider.overrideWithValue(fetcher),
         ],
@@ -57,7 +50,7 @@ void main() {
   }
 
   testWidgets('顯示單日標題、區塊與景點欄位', (tester) async {
-    await open(tester, schema: builtIn);
+    await open(tester, schema: builtInSchemaSource);
     expect(find.byKey(const Key('schema-day-header')), findsOneWidget);
     expect(find.text('✅ 待辦事項'), findsOneWidget);
     expect(find.text('待辦事項'), findsOneWidget);
@@ -71,31 +64,31 @@ void main() {
   });
 
   testWidgets('改分隔符號：只動那一行、先備份原檔、畫面跟著更新', (tester) async {
-    await open(tester, schema: builtIn);
+    await open(tester, schema: builtInSchemaSource);
     await tester.tap(find.byKey(const Key('schema-entry-separator')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('separator-choice-2'))); // ' ~ '
     await tester.pump();
     await tester.tap(find.byKey(const Key('separator-save')));
     await tester.pumpAndSettle();
-    await waitForFile(tester, schemaFile, (c) => c != builtIn);
+    await waitForFile(tester, schemaFile, (c) => c != builtInSchemaSource);
     await settle(tester);
 
     expect(
       schemaFile.readAsStringSync(),
-      builtIn.replaceFirst('separator: "-"', 'separator: " ~ "'),
+      builtInSchemaSource.replaceFirst('separator: "-"', 'separator: " ~ "'),
     );
     final backups = Directory(
       '${vault.path}/.vault_trip/backups',
     ).listSync(recursive: true).whereType<File>().toList();
     expect(backups, hasLength(1));
-    expect(backups.single.readAsStringSync(), builtIn);
+    expect(backups.single.readAsStringSync(), builtInSchemaSource);
     expect(find.textContaining('09:00 ~ 10:30'), findsOneWidget);
     expect(find.textContaining('已更新 schema.yml'), findsOneWidget);
   });
 
   testWidgets('不合規則（含數字）：不能儲存', (tester) async {
-    await open(tester, schema: builtIn);
+    await open(tester, schema: builtInSchemaSource);
     await tester.tap(find.byKey(const Key('schema-entry-separator')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('separator-input')), '9');
@@ -108,7 +101,7 @@ void main() {
   });
 
   testWidgets('取消、或選同一個值：不改檔、不備份', (tester) async {
-    await open(tester, schema: builtIn);
+    await open(tester, schema: builtInSchemaSource);
     await tester.tap(find.byKey(const Key('schema-entry-separator')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('取消'));
@@ -118,7 +111,7 @@ void main() {
     await tester.tap(find.byKey(const Key('separator-save'))); // 還是 '-'
     await tester.pumpAndSettle();
     await settle(tester);
-    expect(schemaFile.readAsStringSync(), builtIn);
+    expect(schemaFile.readAsStringSync(), builtInSchemaSource);
     expect(Directory('${vault.path}/.vault_trip').existsSync(), isFalse);
   });
 
@@ -129,13 +122,13 @@ void main() {
   });
 
   testWidgets('寫入前檔案被別的程式改過：提示並且不覆蓋', (tester) async {
-    await open(tester, schema: builtIn);
+    await open(tester, schema: builtInSchemaSource);
     await tester.tap(find.byKey(const Key('schema-entry-separator')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('separator-choice-2')));
     await tester.pump();
     // 對話框開著時，檔案被改（大小變了）
-    final changed = '$builtIn# 別人加的註解\n';
+    final changed = '$builtInSchemaSource# 別人加的註解\n';
     schemaFile.writeAsStringSync(changed);
     await tester.tap(find.byKey(const Key('separator-save')));
     await tester.pumpAndSettle();
@@ -172,7 +165,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('name-save')));
     await tester.pumpAndSettle();
-    await waitForFile(tester, schemaFile, (c) => c != builtIn);
+    await waitForFile(tester, schemaFile, (c) => c != builtInSchemaSource);
     if (expectDialog) {
       await waitFor(tester, find.text('讓既有筆記跟上新的 schema？'));
     } else {
@@ -182,7 +175,7 @@ void main() {
 
   testWidgets('區塊改名：提示遷移，確認後筆記的標題跟著改、先備份', (tester) async {
     final list = File('${vault.path}/景點-東京.md')..writeAsStringSync(placeList);
-    await open(tester, schema: builtIn);
+    await open(tester, schema: builtInSchemaSource);
     await renameTo(tester, const Key('schema-place-list-section-3'), '🍣 美食');
 
     expect(find.text('讓既有筆記跟上新的 schema？'), findsOneWidget);
@@ -209,7 +202,7 @@ void main() {
 
   testWidgets('欄位改名：選「稍後」就不動筆記', (tester) async {
     final list = File('${vault.path}/景點-東京.md')..writeAsStringSync(placeList);
-    await open(tester, schema: builtIn);
+    await open(tester, schema: builtInSchemaSource);
     await renameTo(tester, const Key('schema-field-1'), '住址');
 
     expect(find.text('讓既有筆記跟上新的 schema？'), findsOneWidget);
@@ -222,7 +215,7 @@ void main() {
 
   testWidgets('沒有筆記用到這個區塊：改名後不打擾', (tester) async {
     File('${vault.path}/隨手記.md').writeAsStringSync('# 隨手記\n\n隨便寫\n');
-    await open(tester, schema: builtIn);
+    await open(tester, schema: builtInSchemaSource);
     await renameTo(
       tester,
       const Key('schema-place-list-section-3'),
@@ -234,7 +227,7 @@ void main() {
   });
 
   testWidgets('改名的名稱重複：不能儲存', (tester) async {
-    await open(tester, schema: builtIn);
+    await open(tester, schema: builtInSchemaSource);
     await tester.scrollUntilVisible(
       find.byKey(const Key('schema-itinerary-section-2')),
       200,
@@ -271,7 +264,7 @@ void main() {
       final calls = <String>[];
       await open(
         tester,
-        schema: builtIn,
+        schema: builtInSchemaSource,
         fetcher: (from, to) async {
           calls.add('$from>$to');
           return FetchedRate(
@@ -297,21 +290,21 @@ void main() {
       expect(rateText(tester), '0.2134');
       expect(find.textContaining('2027-03-01'), findsOneWidget);
       // 還沒按儲存：檔案不變
-      expect(schemaFile.readAsStringSync(), builtIn);
+      expect(schemaFile.readAsStringSync(), builtInSchemaSource);
 
       await tester.tap(find.byKey(const Key('expense-rate-confirm')));
       await tester.pumpAndSettle();
-      await waitForFile(tester, schemaFile, (c) => c != builtIn);
+      await waitForFile(tester, schemaFile, (c) => c != builtInSchemaSource);
       expect(
         schemaFile.readAsStringSync(),
-        builtIn.replaceFirst('rate: 0.21', 'rate: 0.2134'),
+        builtInSchemaSource.replaceFirst('rate: 0.21', 'rate: 0.2134'),
       );
     });
 
     testWidgets('更新失敗（離線）：顯示原因、沿用原本的匯率', (tester) async {
       await open(
         tester,
-        schema: builtIn,
+        schema: builtInSchemaSource,
         fetcher: (from, to) async =>
             throw const ExchangeRateException('連不上匯率服務（可能沒有網路），沿用原本的匯率'),
       );
@@ -323,13 +316,13 @@ void main() {
       await tester.tap(find.byKey(const Key('expense-rate-confirm')));
       await tester.pumpAndSettle();
       // 值沒變就不寫檔
-      expect(schemaFile.readAsStringSync(), builtIn);
+      expect(schemaFile.readAsStringSync(), builtInSchemaSource);
     });
 
     testWidgets('認不得的單位：代碼欄是空的，填了代碼才能更新', (tester) async {
       await open(
         tester,
-        schema: builtIn.replaceFirst('unit: 円', 'unit: 蚊'),
+        schema: builtInSchemaSource.replaceFirst('unit: 円', 'unit: 蚊'),
         fetcher: (from, to) async => FetchedRate(from: from, to: to, rate: 0.5),
       );
       await openRateDialog(tester);

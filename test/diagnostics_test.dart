@@ -8,15 +8,8 @@ import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/services/diagnostics/diagnostics_log.dart';
-import 'package:vault_trip/states/settings_state.dart';
 
-class _FakeSettings extends SettingsNotifier {
-  final String vaultPath;
-  _FakeSettings(this.vaultPath);
-
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
+import 'support/fakes.dart';
 
 void main() {
   late Directory dir;
@@ -100,10 +93,9 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         diagnosticsLogProvider.overrideWithValue(l),
-        settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
+        settingsProvider.overrideWith(() => FakeSettings(vault.path)),
         builtInSchemaSourceProvider.overrideWith(
-          (ref) async =>
-              File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
+          (ref) async => builtInSchemaSource,
         ),
       ],
     );

@@ -7,13 +7,14 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/search_provider.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/search/search_index.dart';
 import 'package:vault_trip/services/search/search_text.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
 import 'package:vault_trip/views/search/search_screen.dart';
+
+import 'support/fakes.dart';
 
 class _FakeNotes extends ParsedNotesNotifier {
   final List<ParsedNote> notes;
@@ -24,10 +25,7 @@ class _FakeNotes extends ParsedNotesNotifier {
 }
 
 void main() {
-  final schemaSource = File(
-    'assets/schemas/trip_schema_v1.yml',
-  ).readAsStringSync();
-  final schema = SchemaLoader().parse(schemaSource);
+  final schema = builtInSchema;
   final parser = SchemaParser(schema);
   final notes = [
     for (final name in ['行程-東京春遊.md', '景點-東京.md', '候選行程-東京.md'])
@@ -131,7 +129,7 @@ void main() {
           overrides: [
             parsedNotesProvider.overrideWith(() => _FakeNotes(notes)),
             builtInSchemaSourceProvider.overrideWith(
-              (ref) async => schemaSource,
+              (ref) async => builtInSchemaSource,
             ),
             searchIndexProvider.overrideWith((ref) async => index),
           ],

@@ -17,6 +17,7 @@ import 'package:vault_trip/widgets/map/map_parts.dart';
 import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
 import 'package:vault_trip/widgets/update/update_prompt.dart';
 
+import '../support/fakes.dart';
 import '../support/sync_vault.dart';
 import 'screen_harness.dart';
 
@@ -64,11 +65,14 @@ void main() {
     });
 
     test('重新整理會重讀在 App 外改過的 schema.yml', () async {
-      vault.write('schema.yml', schemaSource);
+      vault.write('schema.yml', builtInSchemaSource);
       vault.write('a.md', trip);
       final c = open();
       await c.read(parsedNotesProvider.future);
-      vault.write('schema.yml', schemaSource.replaceAll('📋 行程概要', '📋 每日'));
+      vault.write(
+        'schema.yml',
+        builtInSchemaSource.replaceAll('📋 行程概要', '📋 每日'),
+      );
       vault.write('a.md', trip.replaceAll('📋 行程概要', '📋 每日'));
       await c.read(parsedNotesProvider.notifier).updateNotes();
       final note =
@@ -136,15 +140,15 @@ void main() {
     ];
 
     testWidgets('schema.yml 在 App 外多了一個區塊：不會改到別的區塊', (tester) async {
-      vault.write('schema.yml', schemaSource);
+      vault.write('schema.yml', builtInSchemaSource);
       vault.write('景點.md', places);
       await vault.pump(tester, const SchemaEditorScreen());
-      final changed = schemaSource.replaceFirst(
+      final changed = builtInSchemaSource.replaceFirst(
         '  place_list:\n    sections:\n',
         '  place_list:\n    sections:\n'
             '      - heading: "新區塊X"\n        items: place_item\n',
       );
-      expect(changed, isNot(schemaSource));
+      expect(changed, isNot(builtInSchemaSource));
       vault.write('schema.yml', changed);
       final before = headings();
       await rename(tester, '🍣 美食');
@@ -156,7 +160,7 @@ void main() {
     });
 
     testWidgets('改名後有一份筆記讀不出來：其他的照樣可以遷移', (tester) async {
-      vault.write('schema.yml', schemaSource);
+      vault.write('schema.yml', builtInSchemaSource);
       vault.write('景點.md', places);
       vault.write('other.md', '# x\n');
       await vault.pump(tester, const SchemaEditorScreen());

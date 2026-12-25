@@ -6,24 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/shopping_list_screen.dart';
 import 'package:vault_trip/widgets/home/home_shopping_card.dart';
 
 import 'support/sync_vault.dart';
-
-class _FakeSettings extends SettingsNotifier {
-  final String vaultPath;
-  _FakeSettings(this.vaultPath);
-
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
+import 'support/fakes.dart';
 
 void main() {
-  final builtIn = File('assets/schemas/trip_schema_v1.yml').readAsStringSync();
   late Directory vault;
 
   setUp(() async {
@@ -44,8 +34,10 @@ void main() {
       ProviderScope(
         overrides: [
           syncVaultOverride,
-          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-          builtInSchemaSourceProvider.overrideWith((ref) async => builtIn),
+          settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith(
+            (ref) async => builtInSchemaSource,
+          ),
         ],
         child: MaterialApp(
           builder: legacyMaterialBridge,
@@ -82,8 +74,10 @@ void main() {
       ProviderScope(
         overrides: [
           syncVaultOverride,
-          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-          builtInSchemaSourceProvider.overrideWith((ref) async => builtIn),
+          settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith(
+            (ref) async => builtInSchemaSource,
+          ),
         ],
         child: MaterialApp(
           builder: legacyMaterialBridge,
@@ -129,7 +123,7 @@ void main() {
   });
 
   testWidgets('首頁卡片：還剩幾項沒買；沒有代購項目不顯示', (tester) async {
-    final schema = SchemaLoader().parse(builtIn);
+    final schema = builtInSchema;
     final note = GenericNote(
       filePath: '代購清單.md',
       title: '代購清單',

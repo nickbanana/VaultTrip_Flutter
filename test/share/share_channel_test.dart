@@ -4,15 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/main.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/services/share/share_channel.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/views/share/share_import_screen.dart';
 
-const _channel = MethodChannel('vault_trip/share');
+import '../support/fakes.dart';
 
-class _NoVaultSettings extends SettingsNotifier {
-  @override
-  Future<SettingsState> build() async => const SettingsState();
-}
+const _channel = MethodChannel('vault_trip/share');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -71,7 +67,7 @@ void main() {
     pending = 'https://example.com/1';
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [settingsProvider.overrideWith(() => _NoVaultSettings())],
+        overrides: [settingsProvider.overrideWith(() => FakeSettings())],
         child: const MyApp(),
       ),
     );

@@ -7,29 +7,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/location/location_detail_screen.dart';
 
 import 'support/sync_vault.dart';
-
-class _FakeSettings extends SettingsNotifier {
-  final String vaultPath;
-  _FakeSettings(this.vaultPath);
-
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
+import 'support/fakes.dart';
 
 const _withNotes = '## 🏨 住宿\n\n\n### 甲飯店\n- 備註：\n\n## 📝 備註\n- 要訂位\n';
 const _emptyNotes = '## 🏨 住宿\n\n\n### 甲飯店\n- 備註：\n\n## 📝 備註\n';
 
 void main() {
-  final schemaSource = File(
-    'assets/schemas/trip_schema_v1.yml',
-  ).readAsStringSync();
   late Directory vault;
   late File list;
 
@@ -65,16 +53,16 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final note =
-        SchemaParser(
-              SchemaLoader().parse(schemaSource),
-            ).parse(filePath: 'list.md', content: content)
+        SchemaParser(builtInSchema).parse(filePath: 'list.md', content: content)
             as LocationNote;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           syncVaultOverride,
-          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+          settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith(
+            (ref) async => builtInSchemaSource,
+          ),
         ],
         child: MaterialApp(
           builder: legacyMaterialBridge,

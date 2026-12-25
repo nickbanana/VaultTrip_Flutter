@@ -9,23 +9,14 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/location/add_place_screen.dart';
 import 'package:vault_trip/views/location/location_detail_screen.dart';
 
 import 'support/sync_vault.dart';
-
-class _FakeSettings extends SettingsNotifier {
-  final String vaultPath;
-  _FakeSettings(this.vaultPath);
-
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
+import 'support/fakes.dart';
 
 class _ReadOnlyStorage extends SyncVaultStorage {
   const _ReadOnlyStorage(super.rootPath);
@@ -42,9 +33,6 @@ const _url = '網址';
 const _coordinates = '座標或含座標的網址';
 
 void main() {
-  final schemaSource = File(
-    'assets/schemas/trip_schema_v1.yml',
-  ).readAsStringSync();
   late Directory vault;
   late File file;
 
@@ -81,14 +69,16 @@ void main() {
     addTearDown(tester.view.reset);
     final note =
         SchemaParser(
-              SchemaLoader().parse(schemaSource),
+              builtInSchema,
             ).parse(filePath: 'list.md', content: _original)
             as LocationNote;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+          settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith(
+            (ref) async => builtInSchemaSource,
+          ),
           ...?overrides,
           if (overrides == null) syncVaultOverride,
         ],

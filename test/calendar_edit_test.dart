@@ -6,30 +6,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
 
 import 'support/sync_vault.dart';
-
-class _FakeSettings extends SettingsNotifier {
-  final String vaultPath;
-  _FakeSettings(this.vaultPath);
-
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
+import 'support/fakes.dart';
 
 const _trip =
     '# 行程\n\n## 📋 行程概要\n\n\n### 📆 2025/10/18（六）\n- 09:00-10:00 早餐\n- 備註\n\n### 📆 2025/10/19（日）\n- 10:00 休息\n\n\n## 📎 備註\n\n手寫\n';
 
 /// 月曆模式的日卡：和行程頁一樣，可在時間軸上編輯、新增、拖曳、調整時長
 void main() {
-  final schemaSource = File(
-    'assets/schemas/trip_schema_v1.yml',
-  ).readAsStringSync();
   late Directory vault;
   late File trip;
 
@@ -44,7 +32,7 @@ void main() {
     tester.view.physicalSize = const Size(900, 3000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    final schema = SchemaLoader().parse(schemaSource);
+    final schema = builtInSchema;
     final note =
         SchemaParser(
               schema,
@@ -54,8 +42,10 @@ void main() {
       ProviderScope(
         overrides: [
           syncVaultOverride,
-          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+          settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith(
+            (ref) async => builtInSchemaSource,
+          ),
         ],
         child: MaterialApp(
           builder: legacyMaterialBridge,
@@ -72,7 +62,7 @@ void main() {
   }
 
   test('collectCalendarDays：帶上區塊、同區塊的單日項目與序號', () {
-    final schema = SchemaLoader().parse(schemaSource);
+    final schema = builtInSchema;
     final note =
         SchemaParser(schema).parse(filePath: 'trip.md', content: _trip)
             as ItineraryNote;

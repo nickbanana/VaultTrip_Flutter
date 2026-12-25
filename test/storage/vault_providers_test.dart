@@ -10,22 +10,14 @@ import 'package:vault_trip/providers/note_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/views/vault_browser/vault_browser_screen.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 
 import '../support/sync_vault.dart';
-
-class _FakeSettings extends SettingsNotifier {
-  final String? vaultPath;
-  _FakeSettings(this.vaultPath);
-
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
+import '../support/fakes.dart';
 
 List<Override> _overrides(String? vaultPath) => [
-  settingsProvider.overrideWith(() => _FakeSettings(vaultPath)),
+  settingsProvider.overrideWith(() => FakeSettings(vaultPath)),
 ];
 
 void main() {

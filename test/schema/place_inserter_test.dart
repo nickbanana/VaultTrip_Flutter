@@ -1,14 +1,11 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/services/schema/place_inserter.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 
-final _schema = SchemaLoader().parse(
-  File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-);
+import '../support/fakes.dart';
+
+final _schema = builtInSchema;
 
 const _item = '### 乙\n- 網址：\n- 地址：\n- 地圖ID：\n- 預算：\n- [ ] 已預約\n- 備註：';
 

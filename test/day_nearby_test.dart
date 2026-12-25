@@ -9,31 +9,19 @@ import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/itinerary/nearby_places.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 
 import 'support/sync_vault.dart';
-
-class _FakeSettings extends SettingsNotifier {
-  final String vaultPath;
-  _FakeSettings(this.vaultPath);
-
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
+import 'support/fakes.dart';
 
 /// 「這附近還有」：用範例旅途（3/12 的淺草寺、阿美橫町附近有還沒排的上野公園）
 void main() {
   const sample = 'docs/sample-trip';
-  final schemaSource = File(
-    'assets/schemas/trip_schema_v1.yml',
-  ).readAsStringSync();
-  final schema = SchemaLoader().parse(schemaSource);
+  final schema = builtInSchema;
   final parser = SchemaParser(schema);
   ParsedNote parse(String dir, String name) => parser.parse(
     filePath: name,
@@ -114,9 +102,9 @@ void main() {
         ProviderScope(
           overrides: <Override>[
             syncVaultOverride,
-            settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
+            settingsProvider.overrideWith(() => FakeSettings(vault.path)),
             builtInSchemaSourceProvider.overrideWith(
-              (ref) async => schemaSource,
+              (ref) async => builtInSchemaSource,
             ),
           ],
           child: MaterialApp(

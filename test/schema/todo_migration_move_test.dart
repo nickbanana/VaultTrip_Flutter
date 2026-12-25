@@ -1,14 +1,12 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
 import 'package:vault_trip/services/schema/todo_migration.dart';
 
-final _schema = SchemaLoader().parse(
-  File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-);
+import '../support/fakes.dart';
+
+final _schema = builtInSchema;
 
 const _note =
     '# 行程\n\n## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- [ ] 日行程裡的核取\n\n'
@@ -36,9 +34,7 @@ void main() {
 
     test('schema 沒有待辦區塊：沒有候選', () {
       final custom = SchemaLoader().parse(
-        File(
-          'assets/schemas/trip_schema_v1.yml',
-        ).readAsStringSync().replaceFirst('        todos: true\n', ''),
+        builtInSchemaSource.replaceFirst('        todos: true\n', ''),
       );
       expect(findMigratableTodos(_data(_note), custom), isEmpty);
     });

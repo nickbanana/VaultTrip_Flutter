@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
+
+import '../support/fakes.dart';
 
 DayBody p(String text) => DayBody.parse(text);
 
@@ -35,9 +36,7 @@ void main() {
     }
 
     test('範例行程的每一天', () {
-      final schema = SchemaLoader().parse(
-        File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-      );
+      final schema = builtInSchema;
       final content = File(
         'test/fixtures/sample_trip/itinerary_sample.md',
       ).readAsStringSync();

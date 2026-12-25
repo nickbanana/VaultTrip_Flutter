@@ -29,10 +29,11 @@ import 'package:vault_trip/services/widget/next_item_plan.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart'
     show collectCalendarDays;
 
+import '../support/fakes.dart';
+
 /// 2026-12-25 全面檢查找到的問題，每個都先重現才修
 void main() {
-  final src = File('assets/schemas/trip_schema_v1.yml').readAsStringSync();
-  final schema = SchemaLoader().parse(src);
+  final schema = builtInSchema;
   final parser = SchemaParser(schema);
   const trip = '# 行程\n\n## 📋 行程概要\n\n### 📆 2027/03/12（五）\n- 08:00 早餐\n';
 
@@ -282,29 +283,29 @@ void main() {
 
   group('schema 修改', () {
     test('上層 key 後面有註解也能改匯率與分隔符號', () {
-      final expenses = src.replaceFirst(
+      final expenses = builtInSchemaSource.replaceFirst(
         '    expenses:\n',
         '    expenses:  # 花費設定\n',
       );
-      expect(expenses, isNot(src));
+      expect(expenses, isNot(builtInSchemaSource));
       final next = setExpenseRate(expenses, 0.22);
       expect(SchemaLoader().parse(next).dayItem.expenses.rate, 0.22);
       expect(next, contains('expenses:  # 花費設定'));
 
-      final entry = src.replaceFirst(
+      final entry = builtInSchemaSource.replaceFirst(
         '    entry_time:\n',
         '    entry_time:   # 時間\n',
       );
-      expect(entry, isNot(src));
+      expect(entry, isNot(builtInSchemaSource));
       expect(setEntryTimeSeparator(entry, '~'), contains('# 時間'));
     });
 
     test('待辦標題有引號又有註解時可以啟用待辦', () {
-      final text = src.replaceFirst(
+      final text = builtInSchemaSource.replaceFirst(
         '      - heading: "✅ 待辦事項"\n        todos: true\n',
         '      - heading: "✅ 待辦事項"  # 我的\n',
       );
-      expect(text, isNot(src));
+      expect(text, isNot(builtInSchemaSource));
       final next = enableTodoSectionInSchemaText(text);
       expect(SchemaLoader().parse(next).itinerary.todoHeading, '✅ 待辦事項');
     });
@@ -313,7 +314,7 @@ void main() {
       final old = schema.itinerary.shoppingHeading!;
       final after = SchemaLoader().parse(
         renameSectionHeading(
-          src,
+          builtInSchemaSource,
           note: 'itinerary',
           index: schema.itinerary.sections.indexWhere((s) => s.heading == old),
           heading: '🛍️ 代購',
@@ -334,11 +335,11 @@ void main() {
     test('核取方塊標籤改名，不會改到開頭相同的另一個標籤', () {
       const first =
           '      - label: 已預約\n        key: 已預約\n        type: checkbox\n';
-      final two = src.replaceFirst(
+      final two = builtInSchemaSource.replaceFirst(
         first,
         '$first${first.replaceAll('已預約', '已預')}',
       );
-      expect(two, isNot(src));
+      expect(two, isNot(builtInSchemaSource));
       final result = migrateNoteText(
         '## 🏨 住宿\n### 甲\n- [x] 已預約\n- [ ] 已預\n',
         oldSchema: SchemaLoader().parse(two),

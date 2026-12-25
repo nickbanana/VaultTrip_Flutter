@@ -10,12 +10,12 @@ import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/services/schema/template_file_detector.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/views/settings/settings_screen.dart';
 import 'package:vault_trip/widgets/settings/schema_status_card.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 
 import '../support/sync_vault.dart';
+import '../support/fakes.dart';
 
 const _builtInPath = 'assets/schemas/trip_schema_v1.yml';
 const _legacyDir = 'test/fixtures/legacy_templates';
@@ -23,18 +23,10 @@ const _sampleDir = 'test/fixtures/sample_trip';
 
 String _read(String path) => File(path).readAsStringSync();
 
-class _FakeSettings extends SettingsNotifier {
-  final String? vaultPath;
-  _FakeSettings(this.vaultPath);
-
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
-
 ProviderContainer _container(String? vaultPath) {
   final container = ProviderContainer.test(
     overrides: [
-      settingsProvider.overrideWith(() => _FakeSettings(vaultPath)),
+      settingsProvider.overrideWith(() => FakeSettings(vaultPath)),
       builtInSchemaSourceProvider.overrideWith(
         (ref) async => _read(_builtInPath),
       ),
@@ -255,7 +247,7 @@ void main() {
         ProviderScope(
           overrides: [
             syncVaultOverride,
-            settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
+            settingsProvider.overrideWith(() => FakeSettings(vault.path)),
             builtInSchemaSourceProvider.overrideWith(
               (ref) async => _read(_builtInPath),
             ),

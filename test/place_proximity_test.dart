@@ -1,13 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/place_proximity.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 
-final _schema = SchemaLoader().parse(
-  File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-);
+import 'support/fakes.dart';
+
+final _schema = builtInSchema;
 
 LocationNote _note(List<Map<String, dynamic>> items) => LocationNote(
   filePath: 'a.md',

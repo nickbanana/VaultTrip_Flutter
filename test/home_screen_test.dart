@@ -9,11 +9,11 @@ import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
-import 'package:vault_trip/states/settings_state.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/views/home/home_screen.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
+
+import 'support/fakes.dart';
 
 class _FakeNotes extends ParsedNotesNotifier {
   final List<ParsedNote> notes;
@@ -23,22 +23,8 @@ class _FakeNotes extends ParsedNotesNotifier {
   Future<ParsedNotesState> build() async => ParsedNotesState(notes: notes);
 }
 
-class _FakeSettings extends SettingsNotifier {
-  @override
-  Future<SettingsState> build() async =>
-      const SettingsState(vaultPath: '/trip');
-}
-
-class _NoVaultSettings extends SettingsNotifier {
-  @override
-  Future<SettingsState> build() async => const SettingsState();
-}
-
 void main() {
-  final schemaSource = File(
-    'assets/schemas/trip_schema_v1.yml',
-  ).readAsStringSync();
-  final schema = SchemaLoader().parse(schemaSource);
+  final schema = builtInSchema;
   // 範例行程只有 2025/03/01、2025/03/02 兩天
   final note = SchemaParser(schema).parse(
     filePath: 'itinerary_sample.md',
@@ -51,12 +37,14 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          settingsProvider.overrideWith(() => _FakeSettings()),
+          settingsProvider.overrideWith(() => FakeSettings('/trip')),
           vaultStorageProvider.overrideWith(
             (ref) async => const NoVaultStorage(),
           ),
           parsedNotesProvider.overrideWith(() => _FakeNotes([note])),
-          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+          builtInSchemaSourceProvider.overrideWith(
+            (ref) async => builtInSchemaSource,
+          ),
         ],
         child: MaterialApp(
           builder: legacyMaterialBridge,
@@ -138,9 +126,11 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          settingsProvider.overrideWith(() => _NoVaultSettings()),
+          settingsProvider.overrideWith(() => FakeSettings()),
           parsedNotesProvider.overrideWith(() => _FakeNotes(const [])),
-          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+          builtInSchemaSourceProvider.overrideWith(
+            (ref) async => builtInSchemaSource,
+          ),
         ],
         child: const MaterialApp(
           builder: legacyMaterialBridge,

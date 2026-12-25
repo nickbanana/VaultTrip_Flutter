@@ -1,14 +1,11 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 
+import 'support/fakes.dart';
+
 /// 解析器的「現況行為」測試：以內建 schema 解析各種寫法，逐項固定解析結果。
-final _schema = SchemaLoader().parse(
-  File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-);
+final _schema = builtInSchema;
 
 ParsedNote parse(String content, {String path = 'trip/note.md'}) =>
     SchemaParser(_schema).parse(filePath: path, content: content);

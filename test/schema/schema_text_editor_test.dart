@@ -1,27 +1,26 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_text_editor.dart';
 import 'package:vault_trip/services/schema/schema_text_patcher.dart';
 
+import '../support/fakes.dart';
+
 void main() {
-  final builtIn = File('assets/schemas/trip_schema_v1.yml').readAsStringSync();
   String sep(String text) =>
       SchemaLoader().parse(text).dayItem.entryTime.separator;
 
   group('setEntryTimeSeparator', () {
     test('已有 separator：只換那一行的值，其餘一個字元都不動', () {
-      final result = setEntryTimeSeparator(builtIn, ' ~ ');
+      final result = setEntryTimeSeparator(builtInSchemaSource, ' ~ ');
       expect(sep(result), ' ~ ');
       expect(
         result,
-        builtIn.replaceFirst('separator: "-"', 'separator: " ~ "'),
+        builtInSchemaSource.replaceFirst('separator: "-"', 'separator: " ~ "'),
       );
     });
 
     test('行尾註解保留', () {
-      final text = builtIn.replaceFirst(
+      final text = builtInSchemaSource.replaceFirst(
         'separator: "-"',
         'separator: "-"   # 時間範圍',
       );
@@ -31,18 +30,30 @@ void main() {
     });
 
     test('單引號、沒引號的舊值也能換', () {
-      final single = builtIn.replaceFirst('separator: "-"', "separator: '-'");
+      final single = builtInSchemaSource.replaceFirst(
+        'separator: "-"',
+        "separator: '-'",
+      );
       expect(sep(setEntryTimeSeparator(single, '~')), '~');
-      final bare = builtIn.replaceFirst('separator: "-"', 'separator: -');
+      final bare = builtInSchemaSource.replaceFirst(
+        'separator: "-"',
+        'separator: -',
+      );
       expect(sep(setEntryTimeSeparator(bare, '~')), '~');
     });
 
     test('同一個值：文字完全不變（冪等）', () {
-      expect(setEntryTimeSeparator(builtIn, '-'), builtIn);
+      expect(
+        setEntryTimeSeparator(builtInSchemaSource, '-'),
+        builtInSchemaSource,
+      );
     });
 
     test('有 entry_time 但沒有 separator：加在 entry_time 底下', () {
-      final text = builtIn.replaceFirst('      separator: "-"\n', '');
+      final text = builtInSchemaSource.replaceFirst(
+        '      separator: "-"\n',
+        '',
+      );
       final result = setEntryTimeSeparator(text, '~');
       expect(sep(result), '~');
       expect(
@@ -55,7 +66,7 @@ void main() {
     });
 
     test('連 entry_time 都沒有：加在 day_item 區塊最後，註解與空行保留', () {
-      final text = builtIn.replaceFirst(
+      final text = builtInSchemaSource.replaceFirst(
         RegExp(
           r'    # 項目行首時間.*?rate: 0\.21\n(?: *categories:[^\n]*\n)?',
           dotAll: true,
@@ -75,7 +86,7 @@ void main() {
     });
 
     test('CRLF 保留', () {
-      final crlf = builtIn.replaceAll('\n', '\r\n');
+      final crlf = builtInSchemaSource.replaceAll('\n', '\r\n');
       final result = setEntryTimeSeparator(crlf, '~');
       expect(result, crlf.replaceFirst('separator: "-"', 'separator: "~"'));
     });
@@ -83,7 +94,7 @@ void main() {
     test('不合規則的分隔符號：丟 SchemaPatchException，不改', () {
       for (final bad in ['', '  ', '9', '：', 'a:b', 'a\nb']) {
         expect(
-          () => setEntryTimeSeparator(builtIn, bad),
+          () => setEntryTimeSeparator(builtInSchemaSource, bad),
           throwsA(isA<SchemaPatchException>()),
           reason: '「$bad」',
         );
@@ -109,7 +120,7 @@ items:
     });
 
     test('分隔符號含引號與反斜線：跳脫後能正確讀回', () {
-      final result = setEntryTimeSeparator(builtIn, r'"\"');
+      final result = setEntryTimeSeparator(builtInSchemaSource, r'"\"');
       expect(sep(result), r'"\"');
     });
   });

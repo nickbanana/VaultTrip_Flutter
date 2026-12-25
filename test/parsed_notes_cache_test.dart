@@ -8,14 +8,10 @@ import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/search_provider.dart';
 import 'package:vault_trip/utils/background.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/storage/io_vault_storage.dart';
 
-class _FakeSettings extends SettingsNotifier {
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: '/unused');
-}
+import 'support/fakes.dart';
 
 class _CountingStorage extends IoVaultStorage {
   _CountingStorage(super.rootPath);
@@ -49,11 +45,10 @@ void main() {
     final storage = _CountingStorage(vault.path);
     final container = ProviderContainer.test(
       overrides: [
-        settingsProvider.overrideWith(_FakeSettings.new),
+        settingsProvider.overrideWith(() => FakeSettings('/unused')),
         vaultStorageProvider.overrideWith((ref) async => storage),
         builtInSchemaSourceProvider.overrideWith(
-          (ref) async =>
-              File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
+          (ref) async => builtInSchemaSource,
         ),
       ],
     );
@@ -89,11 +84,10 @@ void main() {
     final storage = _CountingStorage(vault.path);
     final container = ProviderContainer.test(
       overrides: [
-        settingsProvider.overrideWith(_FakeSettings.new),
+        settingsProvider.overrideWith(() => FakeSettings('/unused')),
         vaultStorageProvider.overrideWith((ref) async => storage),
         builtInSchemaSourceProvider.overrideWith(
-          (ref) async =>
-              File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
+          (ref) async => builtInSchemaSource,
         ),
       ],
     );
@@ -110,13 +104,12 @@ void main() {
     addTearDown(() => debugRunBackgroundInline = true);
     final container = ProviderContainer.test(
       overrides: [
-        settingsProvider.overrideWith(_FakeSettings.new),
+        settingsProvider.overrideWith(() => FakeSettings('/unused')),
         vaultStorageProvider.overrideWith(
           (ref) async => const IoVaultStorage('docs/sample-trip'),
         ),
         builtInSchemaSourceProvider.overrideWith(
-          (ref) async =>
-              File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
+          (ref) async => builtInSchemaSource,
         ),
       ],
     );

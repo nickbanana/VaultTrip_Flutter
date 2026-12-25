@@ -33,6 +33,7 @@ import 'package:vault_trip/widgets/itinerary/trip_expense_card.dart';
 import 'package:vault_trip/widgets/map/location_map_widget.dart';
 import 'package:vault_trip/widgets/markdown/open_wikilink.dart';
 
+import '../support/fakes.dart';
 import '../support/sync_vault.dart';
 import 'screen_harness.dart';
 
@@ -191,12 +192,12 @@ void main() {
   });
 
   testWidgets('自訂 schema 把日子分在兩個區塊：天數全部加總', (tester) async {
-    final custom = schemaSource.replaceFirst(
+    final custom = builtInSchemaSource.replaceFirst(
       '      - heading: "✅ 待辦事項"',
       '      - heading: "大阪"\n        items: day_item\n'
           '      - heading: "✅ 待辦事項"',
     );
-    expect(custom, isNot(schemaSource));
+    expect(custom, isNot(builtInSchemaSource));
     vault.write('schema.yml', custom);
     String d(int n) => '### 📆 2099/10/$n（日）\n- 早餐\n\n';
     vault.write(

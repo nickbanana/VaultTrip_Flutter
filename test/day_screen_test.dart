@@ -8,22 +8,13 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/timeline_zoom_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 
 import 'support/sync_vault.dart';
-
-class _FakeSettings extends SettingsNotifier {
-  final String vaultPath;
-  _FakeSettings(this.vaultPath);
-
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
+import 'support/fakes.dart';
 
 const _trip =
     '# 行程\n\n## 📋 行程概要\n\n### 📆 2025/10/18（六）\n'
@@ -38,9 +29,6 @@ const _trip =
     '## 📎 備註\n\n手寫\n';
 
 void main() {
-  final schemaSource = File(
-    'assets/schemas/trip_schema_v1.yml',
-  ).readAsStringSync();
   late Directory vault;
   late File trip;
 
@@ -52,7 +40,7 @@ void main() {
 
   ItineraryNote noteOf() =>
       SchemaParser(
-            SchemaLoader().parse(schemaSource),
+            builtInSchema,
           ).parse(filePath: 'trip.md', content: trip.readAsStringSync())
           as ItineraryNote;
 
@@ -68,8 +56,10 @@ void main() {
       ProviderScope(
         overrides: [
           syncVaultOverride,
-          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+          settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith(
+            (ref) async => builtInSchemaSource,
+          ),
           ...overrides,
         ],
         child: MaterialApp(builder: legacyMaterialBridge, home: home),

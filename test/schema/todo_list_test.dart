@@ -1,9 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
+
+import '../support/fakes.dart';
 
 DateTime d(int y, int m, int day) => DateTime(y, m, day);
 
@@ -176,9 +176,7 @@ void main() {
   });
 
   group('updateTodoSection', () {
-    final schema = SchemaLoader().parse(
-      File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-    );
+    final schema = builtInSchema;
     const note =
         '# 行程\n\n## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- 早餐\n\n'
         '## ✅ 待辦事項\n\n- [ ] 訂晚餐 📅 2025-10-18\n\n## 📎 備註\n\n手寫\n';
@@ -229,9 +227,7 @@ void main() {
 
     test('schema 沒有待辦區塊：丟例外', () {
       final custom = SchemaLoader().parse(
-        File(
-          'assets/schemas/trip_schema_v1.yml',
-        ).readAsStringSync().replaceFirst('        todos: true\n', ''),
+        builtInSchemaSource.replaceFirst('        todos: true\n', ''),
       );
       expect(custom.itinerary.todoHeading, isNull);
       expect(
@@ -269,9 +265,7 @@ items:
 
   group('schema 的待辦區塊', () {
     test('內建 schema 有待辦區塊', () {
-      final schema = SchemaLoader().parse(
-        File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-      );
+      final schema = builtInSchema;
       expect(schema.itinerary.todoHeading, '✅ 待辦事項');
       expect(schema.placeList.todoHeading, isNull);
     });

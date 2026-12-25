@@ -14,20 +14,12 @@ import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/schema/schema_text_editor.dart';
 import 'package:vault_trip/services/schema/schema_text_patcher.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 
 import 'support/sync_vault.dart';
-
-class _FakeSettings extends SettingsNotifier {
-  final String vaultPath;
-  _FakeSettings(this.vaultPath);
-
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
+import 'support/fakes.dart';
 
 const _day =
     '- 15:30-17:30 [[景點-東京#淺草寺]]\n'
@@ -48,9 +40,6 @@ const _trip =
 
 void main() {
   const schema = ExpenseSchema.defaults;
-  final schemaSource = File(
-    'assets/schemas/trip_schema_v1.yml',
-  ).readAsStringSync();
 
   group('花費行解析', () {
     test('金額可有千分位、¥、單位；後面的文字是品項', () {
@@ -154,7 +143,7 @@ void main() {
     });
 
     test('schema 的 categories：預設清單、可改、可清空、不可重複或含空白', () {
-      String withCategories(String line) => schemaSource.replaceFirst(
+      String withCategories(String line) => builtInSchemaSource.replaceFirst(
         RegExp(r'      categories: \[[^\]]*\]\n'),
         line,
       );
@@ -237,7 +226,7 @@ void main() {
 
   group('整趟花費', () {
     test('每天加總，沒有花費的天不列出', () {
-      final loader = SchemaLoader().parse(schemaSource);
+      final loader = builtInSchema;
       final note =
           SchemaParser(loader).parse(filePath: 'trip.md', content: _trip)
               as ItineraryNote;
@@ -251,7 +240,7 @@ void main() {
   group('schema', () {
     test('沒寫 expenses 就用預設', () {
       final loaded = SchemaLoader().parse(
-        schemaSource.replaceFirst(
+        builtInSchemaSource.replaceFirst(
           RegExp(
             r'    expenses:[\s\S]*?rate: 0\.21\n(?: *categories:[^\n]*\n)?',
           ),
@@ -262,11 +251,11 @@ void main() {
     });
 
     test('內建 schema 讀得到匯率；刪掉 rate_to 就不換算', () {
-      final loaded = SchemaLoader().parse(schemaSource);
+      final loaded = builtInSchema;
       expect(loaded.dayItem.expenses.rate, 0.21);
       expect(loaded.dayItem.expenses.rateUnit, '台幣');
       final none = SchemaLoader().parse(
-        schemaSource.replaceFirst(
+        builtInSchemaSource.replaceFirst(
           RegExp(r'      rate_to:\n        unit: 台幣\n        rate: 0\.21\n'),
           '',
         ),
@@ -277,29 +266,32 @@ void main() {
     test('匯率必須是大於 0 的數字、關鍵字不可有冒號', () {
       expect(
         () => SchemaLoader().parse(
-          schemaSource.replaceFirst('rate: 0.21', 'rate: 0'),
+          builtInSchemaSource.replaceFirst('rate: 0.21', 'rate: 0'),
         ),
         throwsFormatException,
       );
       expect(
         () => SchemaLoader().parse(
-          schemaSource.replaceFirst('keyword: 花費', 'keyword: 花費：'),
+          builtInSchemaSource.replaceFirst('keyword: 花費', 'keyword: 花費：'),
         ),
         throwsFormatException,
       );
     });
 
     test('setExpenseRate 只改匯率那一行；沒有區塊時補上', () {
-      final changed = setExpenseRate(schemaSource, 0.22);
-      expect(changed, schemaSource.replaceFirst('rate: 0.21', 'rate: 0.22'));
-      final bare = schemaSource.replaceFirst(
+      final changed = setExpenseRate(builtInSchemaSource, 0.22);
+      expect(
+        changed,
+        builtInSchemaSource.replaceFirst('rate: 0.21', 'rate: 0.22'),
+      );
+      final bare = builtInSchemaSource.replaceFirst(
         RegExp(r'    expenses:[\s\S]*?rate: 0\.21\n(?: *categories:[^\n]*\n)?'),
         '',
       );
       final added = SchemaLoader().parse(setExpenseRate(bare, 0.25));
       expect(added.dayItem.expenses.rate, 0.25);
       expect(
-        () => setExpenseRate(schemaSource, 0),
+        () => setExpenseRate(builtInSchemaSource, 0),
         throwsA(isA<SchemaPatchException>()),
       );
     });
@@ -317,7 +309,7 @@ void main() {
 
     ItineraryNote noteOf() =>
         SchemaParser(
-              SchemaLoader().parse(schemaSource),
+              builtInSchema,
             ).parse(filePath: 'trip.md', content: trip.readAsStringSync())
             as ItineraryNote;
 
@@ -327,8 +319,10 @@ void main() {
       addTearDown(tester.view.reset);
       final overrides = <Override>[
         syncVaultOverride,
-        settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-        builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+        settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+        builtInSchemaSourceProvider.overrideWith(
+          (ref) async => builtInSchemaSource,
+        ),
       ];
       await tester.pumpWidget(
         ProviderScope(

@@ -3,14 +3,13 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/services/schema/place_inserter.dart';
 import 'package:vault_trip/services/schema/place_locator.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/storage/io_vault_storage.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 
-final _schema = SchemaLoader().parse(
-  File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-);
+import '../support/fakes.dart';
+
+final _schema = builtInSchema;
 
 /// 讀完之後模擬同步工具改寫檔案
 class _ChangedAfterRead extends IoVaultStorage {
