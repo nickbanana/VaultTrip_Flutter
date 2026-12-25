@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/views/itinerary/day_item_actions.dart'
+    show staleReloadedMessage;
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart'
-    show dayNotEditableMessage, sectionNotEditableMessage;
+    show sectionNotEditableMessage;
 
 import 'support/edit_day.dart';
 import 'support/sync_vault.dart';
@@ -200,8 +202,8 @@ void main() {
     await openDetail(tester);
     trip.writeAsStringSync(editDayTrip.replaceFirst('早餐', '早午餐'));
     await tester.tap(find.byTooltip(editDay1));
-    await waitFor(tester, find.text(dayNotEditableMessage));
-    expect(find.text(dayNotEditableMessage), findsOneWidget);
+    await waitFor(tester, find.text(staleReloadedMessage));
+    expect(find.text(staleReloadedMessage), findsOneWidget);
     expect(find.byTooltip('儲存'), findsNothing);
   });
   testWidgets('新增一天：預設最後一天的下一天、依日期寫入，然後開啟編輯', (tester) async {
@@ -257,7 +259,7 @@ void main() {
     await settle(tester);
 
     expect(trip.readAsStringSync(), changed);
-    expect(find.text(dayNotEditableMessage), findsOneWidget);
+    expect(find.text(staleReloadedMessage), findsOneWidget);
   });
   const withNotes =
       '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- 早餐\n\n## 📎 備註\n- 擁擠\n';

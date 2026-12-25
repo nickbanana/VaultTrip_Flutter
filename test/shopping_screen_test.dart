@@ -214,6 +214,17 @@ void main() {
     expect(find.text('沒有符合的代購項目。'), findsOneWidget);
   });
 
+  testWidgets('編輯：參考網址的鍵盤可以換行（一行一個）', (tester) async {
+    await open(tester);
+    await tester.tap(find.byKey(const Key('shopping-add')));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(
+      find.byKey(const Key('shopping-urls')),
+    );
+    // 只有 multiline 的鍵盤右下角是換行，其他種類是「完成」
+    expect(field.keyboardType, TextInputType.multiline);
+  });
+
   testWidgets('編輯：改委託人只動那一行；刪除要確認', (tester) async {
     await open(tester);
     await tester.tap(find.byKey(const Key('shopping-item-0')));

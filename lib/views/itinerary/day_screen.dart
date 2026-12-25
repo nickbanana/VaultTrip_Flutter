@@ -91,6 +91,9 @@ class _DayScreenState extends ConsumerState<DayScreen> {
 
   String _plain(String title) => title.replaceFirst(RegExp(r'^#+\s*'), '');
 
+  String _shortDate(DateTime d) =>
+      '${d.month}/${d.day}（${'一二三四五六日'[d.weekday - 1]}）';
+
   void _go(int page) => _pages?.animateToPage(
     page,
     duration: const Duration(milliseconds: 250),
@@ -170,13 +173,26 @@ class _DayScreenState extends ConsumerState<DayScreen> {
     }
     final page = _page.clamp(0, slots.length - 1);
     _shown = slots[page].dayKey(schema.dayItem);
-    final title = _plain(
-      DayItemView(schema.dayItem, slots[page].items[slots[page].index]).title,
+    final shownDay = DayItemView(
+      schema.dayItem,
+      slots[page].items[slots[page].index],
     );
+    final title = _plain(shownDay.title);
+    final date = shownDay.date;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(title, key: const Key('day-screen-title')),
+        // 右邊按鈕多，手機上放不下完整標題：有日期就只顯示「3/14（日）」
+        titleSpacing: 0,
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            date == null ? title : _shortDate(date),
+            key: const Key('day-screen-title'),
+            semanticsLabel: title,
+          ),
+        ),
         actions: [
           IconButton(
             key: const Key('day-prev'),

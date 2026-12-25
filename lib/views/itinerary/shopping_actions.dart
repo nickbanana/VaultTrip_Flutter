@@ -10,7 +10,7 @@ import 'package:vault_trip/services/schema/shopping_list.dart';
 import 'package:vault_trip/services/storage/migration_backup.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart'
-    show reloadParsedNotes, showDayEditError;
+    show reloadParsedNotes, reportEditError;
 import 'package:vault_trip/widgets/itinerary/shopping_edit_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/shopping_migration_sheet.dart';
 
@@ -41,7 +41,7 @@ class ShoppingActions {
       );
       await reloadParsedNotes(ref);
     } catch (e) {
-      showDayEditError(messenger, e, '儲存失敗');
+      await reportEditError(ref, messenger, e, '儲存失敗');
     }
   }
 
@@ -126,7 +126,7 @@ class ShoppingActions {
         final storage = await ref.read(vaultStorageProvider.future);
         path = await createShoppingNote(storage: storage, schema: schema);
       } catch (e) {
-        showDayEditError(messenger, e, '建立代購清單筆記失敗');
+        await reportEditError(ref, messenger, e, '建立代購清單筆記失敗');
         return;
       }
     }
@@ -205,7 +205,7 @@ class ShoppingActions {
       await reloadParsedNotes(ref);
       messenger.showMessage('已搬 ${picked.length} 項到 $target，原檔備份在 $backup');
     } catch (e) {
-      showDayEditError(messenger, e, '搬移失敗');
+      await reportEditError(ref, messenger, e, '搬移失敗');
     }
   }
 
@@ -225,7 +225,7 @@ class ShoppingActions {
       );
       await reloadParsedNotes(ref);
     } catch (e) {
-      showDayEditError(messenger, e, '存進名單失敗');
+      await reportEditError(ref, messenger, e, '存進名單失敗');
     }
   }
 }

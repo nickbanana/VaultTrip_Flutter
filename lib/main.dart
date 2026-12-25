@@ -44,6 +44,9 @@ Future<void> main() async {
   );
 }
 
+// 不寫成 zh_Hant_TW：日期資料沒有這個代碼，會退回 zh（週一排在最前面）
+const Locale _locale = Locale('zh', 'TW');
+
 class MyApp extends ConsumerWidget {
   const MyApp({super.key});
 
@@ -52,6 +55,10 @@ class MyApp extends ConsumerWidget {
     final mode = ref.watch(themeProvider);
     return MaterialApp(
       title: 'Vault Trip',
+      // 畫面只有繁體中文，日期、時間選擇器這些內建元件也固定用繁體中文
+      locale: _locale,
+      supportedLocales: const [_locale],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       themeMode: mode.materialThemeMode,
       theme: buildLightTheme(),
       darkTheme: buildDarkTheme(amoled: mode == AppThemeMode.amoled),

@@ -14,6 +14,7 @@
 - debug 建置的 applicationId 帶 `.e2e` 後綴（`io.github.nickbanana.vaulttrip.e2e`），是**另一個獨立的 App**，和 Play 安裝的正式版並存，各有各的設定與資料夾授權。release 的 applicationId 不變，Play Console 不用動。
 - 每個測試開始前會清空 `.e2e` App 的資料（`clearPackageData`），所以需要旅途的流程要自己選一次資料夾（約半分鐘，能合併就放在同一個測試）。
 - 旅途資料夾：`scripts/e2e/seed.sh` 把 `docs/sample-trip/` 放到手機內部儲存空間最上層的 `AAA_VaultTripE2E`，測試再用系統選擇器選它。這是專用的測試資料夾，每次執行都會整個覆蓋，不會動到你平常的旅途資料夾。
+- 地圖：測試版的 Google 地圖是空白的，因為地圖金鑰只允許正式版。要看地圖，得在 Google Cloud 的金鑰限制加入 `io.github.nickbanana.vaulttrip.e2e` 與這台電腦的 debug 簽章 SHA-1。
 - 日期：目前的流程不依賴「今天」，所以不用改手機日期，也不用平移範例日期。之後要測「今天」相關畫面時，在 `seed.sh` 加平移日期的步驟。
 - 失敗時會把原生 UI 階層印在錯誤訊息裡，並存 `e2e-artifacts/`（畫面、`ui.xml`、logcat）。代購清單的檔案檢查沒過時，另存手機上的檔案 `shopping-after.md` 與差異 `shopping.diff`。系統選擇器的文字依系統版本與廠牌而異，調整時看這份階層。
 

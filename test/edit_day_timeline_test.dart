@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:vault_trip/views/itinerary/edit_day_screen.dart'
-    show dayNotEditableMessage;
+import 'package:vault_trip/views/itinerary/day_item_actions.dart'
+    show staleReloadedMessage;
 
 import 'support/edit_day.dart';
 import 'support/sync_vault.dart';
@@ -320,7 +320,7 @@ void main() {
       expect(trip.readAsStringSync(), content.replaceFirst('- 備註', '- 備註2'));
     });
 
-    testWidgets('檔案在畫面載入後被改過：提示內容已變更，不開編輯畫面', (tester) async {
+    testWidgets('檔案在畫面載入後被改過：不開編輯畫面，提示並自動重新載入，再點就能編輯', (tester) async {
       await openDayPage(tester, content: content);
       trip.writeAsStringSync(content.replaceFirst('早餐', '別的'));
       await tester.tap(first);
@@ -328,7 +328,19 @@ void main() {
       await tester.tap(find.byKey(const Key('item-view-edit')));
       await settle(tester);
       expect(find.byTooltip('儲存'), findsNothing);
-      expect(find.text(dayNotEditableMessage), findsOneWidget);
+      expect(find.text(staleReloadedMessage), findsOneWidget);
+
+      // 已自動重新載入：關掉檢視畫面，再點一次就能編輯
+      if (find.byKey(const Key('item-view-edit')).evaluate().isNotEmpty) {
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+      }
+      expect(find.textContaining('別的'), findsWidgets);
+      await tester.tap(first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('item-view-edit')));
+      await settle(tester);
+      expect(find.byTooltip('儲存'), findsOneWidget);
     });
   });
 

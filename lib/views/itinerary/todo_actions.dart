@@ -13,7 +13,7 @@ import 'package:vault_trip/services/schema/todo_migration.dart';
 import 'package:vault_trip/services/storage/migration_backup.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart'
-    show reloadParsedNotes, showDayEditError;
+    show reloadParsedNotes, reportEditError;
 import 'package:vault_trip/widgets/itinerary/todo_edit_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/todo_migration_sheet.dart';
 
@@ -63,7 +63,7 @@ class TodoActions {
       await reloadParsedNotes(ref);
       return true;
     } catch (e) {
-      showDayEditError(messenger, e, '儲存失敗');
+      await reportEditError(ref, messenger, e, '儲存失敗');
     }
     return false;
   }
@@ -156,7 +156,7 @@ class TodoActions {
       await reloadParsedNotes(ref);
       messenger.showMessage('已搬入 ${choice.moves.length} 項待辦，原檔備份在 $backup');
     } catch (e) {
-      showDayEditError(messenger, e, '搬入失敗');
+      await reportEditError(ref, messenger, e, '搬入失敗');
     }
   }
 

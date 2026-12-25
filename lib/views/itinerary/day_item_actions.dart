@@ -65,6 +65,38 @@ void showDayEditError(
   messenger.showMessage(message);
 }
 
+/// 畫面上的內容和檔案對不上（檔案在別處改過）時的說明
+const staleReloadedMessage = '內容剛在別處改過，已重新載入，請再試一次。還是不行就到 Obsidian 修改';
+
+/// 畫面上的內容和檔案對不上：重新載入再說明，讓使用者直接在同一頁再試一次
+Future<void> reloadStale(
+  WidgetRef ref,
+  ScaffoldMessengerState messenger,
+) async {
+  if (ref.context.mounted) await reloadParsedNotes(ref);
+  messenger.showMessage(staleReloadedMessage);
+}
+
+/// [showDayEditError]，但檔案在別處改過時先重新載入（[reloadStale]）。
+/// 編輯頁不用這個：打到一半的內容還在畫面上，重新載入也不能直接再存。
+Future<void> reportEditError(
+  WidgetRef ref,
+  ScaffoldMessengerState messenger,
+  Object error,
+  String what,
+) async {
+  switch (error) {
+    case DayNotFoundException() ||
+        SectionNotFoundException() ||
+        TodoChangedException() ||
+        ShoppingChangedException() ||
+        VaultEditConflict():
+      await reloadStale(ref, messenger);
+    default:
+      showDayEditError(messenger, error, what);
+  }
+}
+
 /// 從最新的檔案內容讀出的一天
 typedef _LoadedDay = ({
   VaultStorage storage,
@@ -210,7 +242,7 @@ class DayItemActions {
       index: index,
     );
     if (day == null) {
-      messenger.showMessage(dayNotEditableMessage);
+      await reloadStale(ref, messenger);
       return null;
     }
     final block = resolveDay(content, schema, day)!;
@@ -238,7 +270,7 @@ class DayItemActions {
         listEquals(blocks[blockIndex].lines, lines)) {
       return loaded;
     }
-    messenger.showMessage(dayNotEditableMessage);
+    await reloadStale(ref, messenger);
     return null;
   }
 
@@ -292,7 +324,7 @@ class DayItemActions {
       if (!context.mounted) return;
       await _openEditor(context, loaded, index: blockIndex);
     } catch (e) {
-      showDayEditError(messenger, e, '儲存失敗');
+      await reportEditError(ref, messenger, e, '儲存失敗');
     }
   }
 
@@ -320,7 +352,7 @@ class DayItemActions {
       if (!context.mounted) return;
       await addTodoForDraft(context, draftFromItem(loaded.body, blockIndex));
     } catch (e) {
-      showDayEditError(messenger, e, '新增待辦失敗');
+      await reportEditError(ref, messenger, e, '新增待辦失敗');
     }
   }
 
@@ -360,7 +392,7 @@ class DayItemActions {
         reminder: start.subtract(Duration(minutes: lead)),
       );
     } catch (e) {
-      showDayEditError(messenger, e, '新增出門提醒失敗');
+      await reportEditError(ref, messenger, e, '新增出門提醒失敗');
     }
   }
 
@@ -387,7 +419,7 @@ class DayItemActions {
       );
       await _save(loaded, edited);
     } catch (e) {
-      showDayEditError(messenger, e, '儲存失敗');
+      await reportEditError(ref, messenger, e, '儲存失敗');
     }
   }
 
@@ -405,12 +437,12 @@ class DayItemActions {
       final body = loaded.body;
       if (blockIndex >= body.blocks.length ||
           unitMarkdownOf(body, blockIndex) != unitMarkdown) {
-        messenger.showMessage(dayNotEditableMessage);
+        await reloadStale(ref, messenger);
         return;
       }
       await _save(loaded, body.useAlternative(blockIndex, blockIndex + offset));
     } catch (e) {
-      showDayEditError(messenger, e, '儲存失敗');
+      await reportEditError(ref, messenger, e, '儲存失敗');
     }
   }
 
@@ -433,7 +465,7 @@ class DayItemActions {
       if (edited.toText() == body.toText()) return;
       await _save(loaded, edited);
     } catch (e) {
-      showDayEditError(messenger, e, '儲存失敗');
+      await reportEditError(ref, messenger, e, '儲存失敗');
     }
   }
 
@@ -446,7 +478,7 @@ class DayItemActions {
       if (loaded == null || !context.mounted) return;
       await _openEditor(context, loaded, newItemStartMinutes: startMinutes);
     } catch (e) {
-      showDayEditError(messenger, e, '儲存失敗');
+      await reportEditError(ref, messenger, e, '儲存失敗');
     }
   }
 
@@ -468,7 +500,7 @@ class DayItemActions {
       await _save(loaded, edited);
       return true;
     } catch (e) {
-      showDayEditError(messenger, e, '加入失敗');
+      await reportEditError(ref, messenger, e, '加入失敗');
       return false;
     }
   }
@@ -495,7 +527,7 @@ class DayItemActions {
       );
       await _save(loaded, edited);
     } catch (e) {
-      showDayEditError(messenger, e, '儲存失敗');
+      await reportEditError(ref, messenger, e, '儲存失敗');
     }
   }
 }

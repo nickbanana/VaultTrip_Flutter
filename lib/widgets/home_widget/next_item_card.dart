@@ -7,7 +7,8 @@ const double widgetImagePixelRatio = 3;
 
 /// 桌面小工具上顯示的卡片：今天的下一個行程。
 /// 會被 `HomeWidget.renderFlutterWidget` 畫成圖片，所以沒有 Theme、MediaQuery，
-/// 顏色與字型都在這裡明確指定。
+/// 顏色與字型都在這裡明確指定。行高也要寫死：不寫的話由手機的中文字型決定，
+/// 名稱兩行時會比卡片高，最下面的時間被切掉。
 class NextItemCard extends StatelessWidget {
   final WidgetFrame frame;
 
@@ -29,7 +30,7 @@ class NextItemCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(24),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           child: DefaultTextStyle(
             style: const TextStyle(
               color: _onSurface,
@@ -46,6 +47,7 @@ class NextItemCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 13,
+                    height: 1.3,
                     color: _primary,
                     fontWeight: FontWeight.w600,
                   ),
@@ -68,6 +70,7 @@ class NextItemCard extends StatelessWidget {
                     maxLines: 1,
                     style: const TextStyle(
                       fontSize: 15,
+                      height: 1.3,
                       color: _onSurfaceVariant,
                     ),
                   ),
