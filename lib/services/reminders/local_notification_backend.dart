@@ -10,6 +10,13 @@ import 'reminder_time.dart';
 
 const _channelId = 'todo_reminders';
 
+/// 排程方式。有精確鬧鐘權限就用鬧鐘等級（`setAlarmClock`）：
+/// 有些手機（ASUS，Android 16 實測）螢幕關閉時會扣住一般的精確鬧鐘，
+/// 可能晚好幾分鐘，鬧鐘等級不受影響。代價是狀態列會出現鬧鐘圖示。
+AndroidScheduleMode reminderScheduleMode({required bool exact}) => exact
+    ? AndroidScheduleMode.alarmClock
+    : AndroidScheduleMode.inexactAllowWhileIdle;
+
 /// Android 的實作：本機排程通知。使用者允許「鬧鐘與提醒」（精確鬧鐘）就準時，
 /// 沒有就退回不精確模式（可能晚幾分鐘）。
 class LocalNotificationBackend implements ReminderBackend {
@@ -145,9 +152,7 @@ class LocalNotificationBackend implements ReminderBackend {
           priority: Priority.high,
         ),
       ),
-      androidScheduleMode: exact
-          ? AndroidScheduleMode.exactAllowWhileIdle
-          : AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: reminderScheduleMode(exact: exact),
     );
   }
 

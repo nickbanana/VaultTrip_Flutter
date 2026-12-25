@@ -58,7 +58,9 @@ class _ReminderTile extends ConsumerWidget {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.alarm_off_outlined),
               title: const Text('精確提醒未開啟'),
-              subtitle: const Text('目前提醒可能晚幾分鐘。允許「鬧鐘與提醒」後會準時。'),
+              subtitle: const Text(
+                '目前提醒可能會晚，螢幕關著時可能晚更久。允許「鬧鐘與提醒」後會準時，狀態列會多一個鬧鐘圖示。',
+              ),
               trailing: TextButton(
                 key: const Key('reminders-exact-button'),
                 onPressed: backend.requestExactAlarms,
