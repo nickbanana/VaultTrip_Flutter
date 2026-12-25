@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 流程 2（shopping_check_test.dart）之後執行：
+# 流程 1（shopping_check_test.dart）之後執行：
 # 檢查手機上的 代購清單.md 與 repo 原檔相比，只有「退熱貼」的 [ ] 變成 [x]。
 # 不同時把手機上的檔案與差異存到 e2e-artifacts/。
 set -euo pipefail

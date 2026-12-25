@@ -7,13 +7,13 @@ const e2eFolderName = 'AAA_VaultTripE2E';
 
 /// 啟動 App（等同 main()）。
 Future<void> launchApp(PatrolIntegrationTester $) async {
-  await dismissSystemNotResponding($);
   await app.main();
   await $.pumpAndSettle();
 }
 
 /// CI 的模擬器偶爾慢到系統跳出「某某 App 沒有回應」（例如桌面），
 /// 有的話按「等待」，避免擋住後面的原生操作。
+/// 沒有跳出時會白等 2 秒，所以只在原生操作找不到目標時才呼叫。
 Future<void> dismissSystemNotResponding(PatrolIntegrationTester $) async {
   try {
     await $.platform.android.tap(
@@ -56,7 +56,9 @@ Future<String> dumpNativeTree(PatrolIntegrationTester $) async {
 }
 
 /// 試著依序點候選的原生元件，點到第一個存在的就返回；都沒有就丟錯。
-/// 各廠牌／系統版本的系統選擇器文字不同，所以每個步驟給多個候選。
+/// 各廠牌／系統版本的系統選擇器文字不同，所以每個步驟給多個候選；
+/// 不存在的候選每個要等滿 [timeout]，CI 模擬器會中的放最前面。
+/// 全部找不到時，可能被「沒有回應」對話框蓋住，關掉後再試一輪。
 Future<void> tapNativeAny(
   PatrolIntegrationTester $,
   String what,
@@ -64,14 +66,15 @@ Future<void> tapNativeAny(
   Duration timeout = const Duration(seconds: 8),
 }) async {
   Object? lastError;
-  await dismissSystemNotResponding($);
-  for (final selector in candidates) {
-    try {
-      await $.platform.android.tap(selector, timeout: timeout);
-      return;
-    } catch (e) {
-      lastError = e;
-      await dismissSystemNotResponding($);
+  for (var round = 0; round < 2; round++) {
+    if (round > 0) await dismissSystemNotResponding($);
+    for (final selector in candidates) {
+      try {
+        await $.platform.android.tap(selector, timeout: timeout);
+        return;
+      } catch (e) {
+        lastError = e;
+      }
     }
   }
   throw StateError(
@@ -90,22 +93,26 @@ Future<void> pickE2eFolder(PatrolIntegrationTester $) async {
   await $('設定').tap();
   if (await _alreadyPicked($)) return;
   await $('選擇旅途資料夾').tap();
-  await dismissSystemNotResponding($);
 
   // 系統的資料夾選擇器：進資料夾 → 使用此資料夾 → 允許
   // （模擬器的選擇器預設就開在內部儲存空間最上層）
   await tapNativeAny($, '旅途資料夾', [AndroidSelector(text: e2eFolderName)]);
   print('--- 選擇器：進入資料夾後的原生 UI ---\n${await dumpNativeTree($)}');
+  // 只點啟用中的按鈕：還停在儲存空間最上層時按鈕是停用的，等進了資料夾才點
   await tapNativeAny($, '使用此資料夾', [
+    AndroidSelector(textContains: 'USE THIS', isEnabled: true),
+    AndroidSelector(textContains: 'Use this', isEnabled: true),
+    AndroidSelector(textContains: '使用這個', isEnabled: true),
+    AndroidSelector(textContains: '使用此', isEnabled: true),
+    AndroidSelector(textContains: '使用本', isEnabled: true),
     AndroidSelector(
       resourceName: 'com.google.android.documentsui:id/button_pick',
+      isEnabled: true,
     ),
-    AndroidSelector(resourceName: 'com.android.documentsui:id/button_pick'),
-    AndroidSelector(textContains: 'USE THIS'),
-    AndroidSelector(textContains: 'Use this'),
-    AndroidSelector(textContains: '使用這個'),
-    AndroidSelector(textContains: '使用此'),
-    AndroidSelector(textContains: '使用本'),
+    AndroidSelector(
+      resourceName: 'com.android.documentsui:id/button_pick',
+      isEnabled: true,
+    ),
   ]);
   await tapNativeAny($, '允許存取', [
     AndroidSelector(resourceName: 'android:id/button1'),

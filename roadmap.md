@@ -155,7 +155,7 @@
 | 進階：Log 與效能紀錄 | 預設都關，可分享、清除（`lib/services/diagnostics/`） | 24 |
 | 只重讀有變動的檔案 | 依修改時間與大小判斷 | 26 |
 | App 內更新（Google Play） | 啟動時檢查，彈性更新；只對從 Play 安裝的版本有效 | 10 |
-| Patrol e2e | 模擬器跑三條流程（[說明](docs/e2e.md)） | 35 |
+| Patrol e2e | 模擬器跑兩條流程（[說明](docs/e2e.md)） | 35 |
 
 ### 行程
 

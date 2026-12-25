@@ -1,4 +1,4 @@
-﻿# 流程 2（shopping_check_test.dart）之後執行：
+﻿# 流程 1（shopping_check_test.dart）之後執行：
 # 把手機上的資料夾拉回來，和 repo 的範例比對。
 # 預期：代購清單.md 只有一行不同，從 "- [ ] 名稱" 變成 "- [x] 名稱"，其他檔案完全一樣。
 # 比對時不需要在參數或腳本裡寫中文，避免 Windows PowerShell 5.1 的編碼問題。

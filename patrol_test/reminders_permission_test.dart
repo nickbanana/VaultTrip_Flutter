@@ -5,7 +5,7 @@ import 'package:patrol/patrol.dart';
 import 'e2e_helpers.dart';
 
 void main() {
-  // 流程 3：開啟待辦提醒 → 通知權限對話框 → 允許 → 開關維持開啟。
+  // 流程 2：開啟待辦提醒 → 通知權限對話框 → 允許 → 開關維持開啟。
   // 只驗證權限流程；提醒準時度（Doze、省電）仍要實機手動驗證。
   patrolTest('開啟提醒時授權通知權限', ($) async {
     await launchApp($);
