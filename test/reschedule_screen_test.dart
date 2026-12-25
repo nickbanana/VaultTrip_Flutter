@@ -4,14 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/providers/wishlist_provider.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
+import 'package:vault_trip/views/itinerary/wishlist_screen.dart';
 
 class _FakeSettings extends SettingsNotifier {
   final String vaultPath;
@@ -30,6 +34,8 @@ void main() {
   late Directory vault;
 
   setUp(() async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
     vault = await Directory.systemTemp.createTemp('vault_trip_reschedule_ui');
     addTearDown(() async {
       try {
@@ -104,6 +110,18 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('item-view-move-day')));
     await waitFor(tester, find.byKey(const Key('move-confirm')));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openReturnSheetFor(WidgetTester tester, Finder item) async {
+    await waitFor(tester, item);
+    await tester.ensureVisible(item.first);
+    await tester.tap(item.first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('item-view-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('item-view-return-wishlist')));
+    await waitFor(tester, find.byKey(const Key('return-confirm')));
     await tester.pumpAndSettle();
   }
 
@@ -210,5 +228,97 @@ void main() {
       r'15:30-17:30 \[\[景點-東京#淺草寺\]\]',
     ).allMatches(dst.readAsStringSync());
     expect(matches, hasLength(1));
+  });
+
+  group('退回待選', () {
+    testWidgets('退回既有檔案：3/12 晚餐預設選谷根千散步、有花費提醒、原檔逐字是新檔開頭', (tester) async {
+      final yanakaFile = File('${vault.path}/待選行程/谷根千散步.md');
+      final original = yanakaFile.readAsStringSync();
+      await openDay(tester, dayIndex: 0);
+      await openReturnSheetFor(
+        tester,
+        find.byKey(const Key('timeline-event-9')),
+      );
+
+      expect(find.byKey(const Key('return-existing-谷根千散步')), findsOneWidget);
+      expect(find.textContaining('有 1 筆花費，退回後不算進旅途合計'), findsOneWidget);
+      expect(find.byKey(const Key('return-details')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('return-confirm')));
+      await waitForSnackBar(tester);
+
+      final updatedYanaka = yanakaFile.readAsStringSync();
+      expect(updatedYanaka.startsWith(original), isTrue);
+      expect(updatedYanaka, contains('2027/03/12 退回時的說明'));
+      expect(updatedYanaka, contains('河童橋道具街附近的拉麵'));
+      final tripText = File('${vault.path}/行程-東京春遊.md').readAsStringSync();
+      expect(tripText, isNot(contains('晚餐 [[景點-東京#阿美橫町]]')));
+      expect(find.textContaining('已退回待選：谷根千散步'), findsOneWidget);
+    });
+
+    testWidgets('建立新檔案：3/13 的 teamLab 建檔後在待選頁未分區看得到', (tester) async {
+      await openDay(tester, dayIndex: 1);
+      await openReturnSheetFor(tester, find.textContaining('teamLab 預約入場'));
+
+      expect(find.textContaining('建立新檔案：待選行程/teamLab 預約入場.md'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('return-confirm')));
+      await waitForSnackBar(tester);
+
+      final created = File('${vault.path}/待選行程/teamLab 預約入場.md');
+      expect(created.existsSync(), isTrue);
+      expect(created.readAsStringSync(), contains('- **teamLab 預約入場**'));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: <Override>[
+            settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
+            builtInSchemaSourceProvider.overrideWith(
+              (ref) async => schemaSource,
+            ),
+          ],
+          child: MaterialApp(
+            builder: legacyMaterialBridge,
+            home: const WishlistScreen(),
+          ),
+        ),
+      );
+      await settle(tester);
+      expect(find.byKey(const Key('wishlist-region-未分區')), findsOneWidget);
+      expect(
+        find.byKey(const Key('wishlist-trip-teamLab 預約入場')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('沒有待選資料夾：面板顯示完整預設路徑，確認後建立', (tester) async {
+      Directory('${vault.path}/待選行程').deleteSync(recursive: true);
+      await openDay(tester, dayIndex: 1);
+      await openReturnSheetFor(tester, find.textContaining('teamLab 預約入場'));
+
+      expect(find.textContaining('建立新檔案：待選行程/teamLab 預約入場.md'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('return-confirm')));
+      await waitForSnackBar(tester);
+
+      expect(File('${vault.path}/待選行程/teamLab 預約入場.md').existsSync(), isTrue);
+    });
+
+    testWidgets('換資料夾：路徑跟著變，且 wishlistFolderProvider 存成新的值', (tester) async {
+      File('${vault.path}/候選清單/備忘.md')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('# 備忘\n');
+      await openDay(tester, dayIndex: 1);
+      await openReturnSheetFor(tester, find.textContaining('teamLab 預約入場'));
+
+      await tester.tap(find.byKey(const Key('return-pick-folder')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('wishlist-folder-候選清單')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('建立新檔案：候選清單/teamLab 預約入場.md'), findsOneWidget);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(DayScreen)),
+      );
+      expect(container.read(wishlistFolderProvider).value, '候選清單');
+    });
   });
 }

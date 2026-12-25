@@ -8,6 +8,7 @@ import 'package:vault_trip/providers/wishlist_provider.dart';
 import 'package:vault_trip/services/itinerary/wishlist.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/views/vault_browser/note_viewer_screen.dart';
+import 'package:vault_trip/widgets/itinerary/wishlist_folder_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/wishlist_schedule_sheet.dart';
 
 void openWishlist(BuildContext context) {
@@ -30,40 +31,10 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
   Future<void> _pickFolder() async {
     final dirs = ref.read(vaultDirectoriesProvider).value ?? const <String>[];
     final current = ref.read(effectiveWishlistFolderProvider);
-    final chosen = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.7,
-          ),
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              const ListTile(
-                title: Text('選待選行程的資料夾'),
-                subtitle: Text('一個檔案就是一個待選行程'),
-              ),
-              if (dirs.isEmpty)
-                const ListTile(
-                  key: Key('wishlist-no-folders'),
-                  title: Text('旅途裡沒有資料夾'),
-                ),
-              for (final d in dirs)
-                ListTile(
-                  key: Key('wishlist-folder-$d'),
-                  leading: Icon(
-                    d == current ? Icons.folder : Icons.folder_outlined,
-                  ),
-                  title: Text(d),
-                  onTap: () => Navigator.of(context).pop(d),
-                ),
-            ],
-          ),
-        ),
-      ),
+    final chosen = await showWishlistFolderSheet(
+      context,
+      directories: dirs,
+      current: current,
     );
     if (chosen == null) return;
     await ref.read(wishlistFolderProvider.notifier).set(chosen);
