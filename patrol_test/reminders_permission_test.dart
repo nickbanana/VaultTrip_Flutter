@@ -12,9 +12,14 @@ void main() {
     await $('設定').tap();
 
     await $(const Key('reminders-switch')).scrollTo().tap();
-    final dialogVisible = await $.platform.mobile.isPermissionDialogVisible(
-      timeout: const Duration(seconds: 10),
-    );
+    Future<bool> permissionDialogVisible() => $.platform.mobile
+        .isPermissionDialogVisible(timeout: const Duration(seconds: 10));
+    var dialogVisible = await permissionDialogVisible();
+    if (!dialogVisible) {
+      // 可能被系統的「沒有回應」對話框蓋住：關掉再看一次
+      await dismissSystemNotResponding($);
+      dialogVisible = await permissionDialogVisible();
+    }
     if (dialogVisible) {
       await $.platform.mobile.grantPermissionWhenInUse();
     }

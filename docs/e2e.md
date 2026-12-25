@@ -20,7 +20,7 @@
 
 ## 在 CI 跑
 
-`.github/workflows/e2e.yml`：每晚（台灣時間 02:00）跑一次，也能手動觸發（打 tag 前建議手動跑一次）。API 34 的 x86_64 模擬器，標準 Linux runner 開 KVM。這個觸發方式是暫定的。
+`.github/workflows/e2e.yml`：每晚（台灣時間 02:00）跑一次，也能手動觸發（打 tag 前建議手動跑一次）。API 34 的 x86_64 模擬器，標準 Linux runner 開 KVM。workflow 會把模擬器設成不顯示「沒有回應」對話框（`hide_error_dialogs`），免得蓋住系統的權限對話框；實機不會改這個設定。這個觸發方式是暫定的。
 
 ## 在實機跑（Windows、PowerShell）
 

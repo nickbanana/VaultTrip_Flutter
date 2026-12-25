@@ -55,7 +55,10 @@ jobs:
           disable-animations: true
           ram-size: 4096M
           heap-size: 576M
-          script: scripts/e2e/run.sh
+          # 模擬器的桌面偶爾慢到跳出「沒有回應」，蓋住系統的權限對話框，所以不顯示這類對話框
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            scripts/e2e/run.sh
 
       - name: Upload e2e artifacts
         if: always()
