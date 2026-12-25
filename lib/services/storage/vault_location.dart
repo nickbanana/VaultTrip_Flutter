@@ -1,6 +1,6 @@
 /// 旅途資料夾的位置字串（存在設定裡）有兩種：
 /// - Android SAF：`content://…/tree/…` 開頭的 tree URI
-/// - 一般檔案系統路徑（桌面開發用）
+/// - 一般檔案系統路徑（單元測試用）
 bool isSafLocation(String location) => location.startsWith('content://');
 
 /// 給人看的位置：SAF 顯示成 `儲存空間/資料夾路徑`，一般路徑原樣回傳。
