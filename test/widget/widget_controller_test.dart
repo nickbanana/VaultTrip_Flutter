@@ -135,6 +135,10 @@ void main() {
         ),
       ),
     );
+    // 行高都要寫死：測試字型比手機的中文字型矮，沒寫的話這裡測不出溢出
+    for (final text in tester.widgetList<Text>(find.byType(Text))) {
+      expect(text.style?.height, isNotNull, reason: '「${text.data}」沒有寫行高');
+    }
     expect(tester.takeException(), isNull);
   });
 }
