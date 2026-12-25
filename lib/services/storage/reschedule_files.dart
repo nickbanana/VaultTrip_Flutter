@@ -1,5 +1,6 @@
 import '../../models/vault_schema.dart';
 import '../itinerary/reschedule.dart';
+import '../itinerary/wishlist_return.dart';
 import '../schema/day_patcher.dart';
 import 'migration_backup.dart';
 import 'place_editor.dart';
@@ -106,4 +107,71 @@ Future<void> moveUnitToDay({
       departureTo: departureTo,
     ).content,
   );
+}
+
+/// 把一個行程項目退回待選行程；回傳實際寫入（或對應）的待選檔案路徑。
+///
+/// 先對來源試算 [takeUnit] 確認項目還在，再走 [writeThenRemove]：
+/// - [existingPath] 非 null：[details] 非空時補到原檔最後，空的不改原檔。
+/// - [existingPath] 為 null：在 [folder] 下用 `createIfMissing` 建 `<stem>.md`（同名改試 `2`–`99`）。
+/// 出門提醒一律刪除。
+Future<String> returnUnitToWishlist({
+  required VaultStorage storage,
+  required VaultSchema schema,
+  required String sourcePath,
+  required UnitRef source,
+  required String? existingPath,
+  required List<String> details,
+  required String folder,
+  required String stem,
+  required String newContent,
+}) async {
+  final sourceContent = await storage.readString(sourcePath);
+  takeUnit(
+    content: sourceContent,
+    schema: schema,
+    source: source,
+    departureTo: null,
+  );
+
+  String? targetPath = existingPath;
+  final backup = [
+    sourcePath,
+    if (existingPath != null && details.isNotEmpty) existingPath,
+  ];
+  await writeThenRemove(
+    storage: storage,
+    backup: backup,
+    writeTarget: () async {
+      if (existingPath != null) {
+        if (details.isEmpty) return;
+        await editTextFile(
+          storage: storage,
+          path: existingPath,
+          transform: (content) =>
+              appendReturnDetails(content, date: source.date, details: details),
+        );
+        return;
+      }
+      final prefix = folder.isEmpty
+          ? ''
+          : (folder.endsWith('/') ? folder : '$folder/');
+      for (var n = 1; n < 100; n++) {
+        final candidate = n == 1 ? '$prefix$stem.md' : '$prefix$stem$n.md';
+        if (await storage.createIfMissing(candidate, newContent)) {
+          targetPath = candidate;
+          return;
+        }
+      }
+      throw StateError('無法建立待選行程檔案');
+    },
+    sourcePath: sourcePath,
+    removeFromSource: (content) => takeUnit(
+      content: content,
+      schema: schema,
+      source: source,
+      departureTo: null,
+    ).content,
+  );
+  return targetPath!;
 }

@@ -237,4 +237,106 @@ void main() {
     expect(srcFile.readAsStringSync(), _srcNote);
     expect(dstFile.readAsStringSync(), contains('- 10:00-11:00 甲\n  - 說明'));
   });
+
+  group('returnUnitToWishlist', () {
+    test('同名檔案存在 → 建立 <名稱>2.md，原檔逐字不變，出門提醒刪除', () async {
+      final existing = File('${vault.path}/待選行程/甲.md')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('原本的檔案');
+
+      final created = await returnUnitToWishlist(
+        storage: IoVaultStorage(vault.path),
+        schema: _schema,
+        sourcePath: 'a.md',
+        source: srcRef(),
+        existingPath: null,
+        details: const [],
+        folder: '待選行程',
+        stem: '甲',
+        newContent: '## 路線\n\n- **甲**\n',
+      );
+
+      expect(created, '待選行程/甲2.md');
+      expect(existing.readAsStringSync(), '原本的檔案');
+      expect(
+        File('${vault.path}/待選行程/甲2.md').readAsStringSync(),
+        '## 路線\n\n- **甲**\n',
+      );
+      expect(srcFile.readAsStringSync(), isNot(contains('10:00-11:00 甲')));
+      expect(srcFile.readAsStringSync(), isNot(contains('出門：甲')));
+    });
+
+    test('既有檔案沒有要補的 → 只改來源、不寫既有檔、有備份', () async {
+      final existing = File('${vault.path}/待選行程/甲.md')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('原本的檔案\n');
+      final spy = _SpyStorage(vault.path);
+
+      final returned = await returnUnitToWishlist(
+        storage: spy,
+        schema: _schema,
+        sourcePath: 'a.md',
+        source: srcRef(),
+        existingPath: '待選行程/甲.md',
+        details: const [],
+        folder: '待選行程',
+        stem: '甲',
+        newContent: '',
+      );
+
+      expect(returned, '待選行程/甲.md');
+      expect(spy.written, ['a.md']);
+      expect(existing.readAsStringSync(), '原本的檔案\n');
+      expect(Directory('${vault.path}/$backupRoot').listSync(), hasLength(1));
+    });
+
+    test('既有檔案寫入失敗 → 來源不變', () async {
+      File('${vault.path}/待選行程/甲.md')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('## 路線\n- 甲\n');
+      final spy = _SpyStorage(vault.path, failWrite: {'待選行程/甲.md'});
+
+      await expectLater(
+        returnUnitToWishlist(
+          storage: spy,
+          schema: _schema,
+          sourcePath: 'a.md',
+          source: srcRef(),
+          existingPath: '待選行程/甲.md',
+          details: const ['  - 說明'],
+          folder: '待選行程',
+          stem: '甲',
+          newContent: '',
+        ),
+        throwsA(isA<StateError>()),
+      );
+
+      expect(srcFile.readAsStringSync(), _srcNote);
+    });
+
+    test('來源刪除失敗 → SourceNotRemovedException，兩邊都有', () async {
+      final spy = _SpyStorage(vault.path, failWrite: {'a.md'});
+
+      await expectLater(
+        returnUnitToWishlist(
+          storage: spy,
+          schema: _schema,
+          sourcePath: 'a.md',
+          source: srcRef(),
+          existingPath: null,
+          details: const [],
+          folder: '待選行程',
+          stem: '甲',
+          newContent: '## 路線\n\n- **甲**\n',
+        ),
+        throwsA(isA<SourceNotRemovedException>()),
+      );
+
+      expect(srcFile.readAsStringSync(), _srcNote);
+      expect(
+        File('${vault.path}/待選行程/甲.md').readAsStringSync(),
+        '## 路線\n\n- **甲**\n',
+      );
+    });
+  });
 }
