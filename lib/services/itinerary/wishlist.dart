@@ -1,3 +1,4 @@
+import 'package:path/path.dart' as p;
 import 'package:flutter/foundation.dart';
 
 import '../../models/parsed_notes.dart';
@@ -15,8 +16,6 @@ const String wishlistNoRegion = '未分區';
 
 /// 沒有設定時，自動認得的待選行程資料夾名稱（依序找第一個存在的）
 const List<String> wishlistFolderNames = ['待選行程', '待選', '候選行程'];
-
-final RegExp _wikilink = RegExp(r'\[\[([^\[\]]+)\]\]');
 
 /// 設定的資料夾 [configured]，沒設定就找名稱符合 [wishlistFolderNames] 的資料夾
 /// （[directories] 是旅途裡所有資料夾的路徑）。都沒有為 null。
@@ -71,7 +70,7 @@ class WishlistTrip {
     required this.scheduledDates,
   });
 
-  String get title => _noteTitleOf(note.filePath);
+  String get title => p.basenameWithoutExtension(note.filePath);
   bool get scheduled => scheduledDates.isNotEmpty;
 }
 
@@ -86,13 +85,6 @@ final RegExp _regionLine = RegExp(
 
 final RegExp _boldItem = RegExp(r'^[-*+][ \t]+\*\*(.+?)\*\*');
 
-String _noteTitleOf(String path) {
-  final base = path.split('/').last;
-  return base.toLowerCase().endsWith('.md')
-      ? base.substring(0, base.length - 3)
-      : base;
-}
-
 /// 待選資料夾 [folder] 底下的待選行程：每個一般筆記一個。
 /// 點從景點連結與粗體第一層項目找；已排的日期從各行程筆記的單日內容裡
 /// 連到這個檔案的連結找。依區域（未分區最後）、再依檔名排序。
@@ -103,10 +95,7 @@ List<WishlistTrip> collectWishlist({
   required String folder,
 }) {
   final prefix = folder.endsWith('/') ? folder : '$folder/';
-  final placesByFile = <String, List<ListedPlace>>{
-    for (final note in notes.whereType<LocationNote>())
-      note.filePath: listedPlacesOf(note, schema),
-  };
+  final lookup = buildPlaceLookup(notes: notes, schema: schema, index: index);
   final wishNotes = [
     for (final n in notes.whereType<GenericNote>())
       if (n.filePath.startsWith(prefix)) n,
@@ -122,7 +111,7 @@ List<WishlistTrip> collectWishlist({
     final content = day.view.content;
     if (content == null || content.isEmpty) continue;
     final date = DateTime(day.date.year, day.date.month, day.date.day);
-    for (final match in _wikilink.allMatches(content)) {
+    for (final match in wikilinkPattern.allMatches(content)) {
       final target = parseLinktext(match.group(1)!);
       final file = index.resolve(target.path, sourcePath: day.note.filePath);
       if (file != null && wishPaths.contains(file)) {
@@ -138,14 +127,11 @@ List<WishlistTrip> collectWishlist({
     final seenNames = <String>{};
     for (final line in note.rawContent.split('\n')) {
       final placeLinks = <String>[];
-      for (final match in _wikilink.allMatches(line)) {
-        final target = parseLinktext(match.group(1)!);
-        if (!target.subpath.startsWith('#')) continue;
-        final file = index.resolve(target.path, sourcePath: note.filePath);
-        if (file == null) continue;
-        final place = placesByFile[file]
-            ?.where((t) => headingMatches(t.name, target.subpath.substring(1)))
-            .firstOrNull;
+      for (final match in wikilinkPattern.allMatches(line)) {
+        final place = lookup(
+          parseLinktext(match.group(1)!),
+          sourcePath: note.filePath,
+        );
         if (place == null) continue;
         placeLinks.add(match.group(0)!);
         if (linked.containsKey(place.identity)) continue;
@@ -235,22 +221,10 @@ Map<String, List<WishlistTrip>> groupWishlistByRegion(
 
 /// 連到待選檔案的 wikilink：`[[檔名]]`；檔名同名時 `[[上層/檔名|檔名]]`
 String wishlistTripWikilink(WishlistTrip trip, VaultLinkIndex index) {
-  final filePath = trip.note.filePath;
-  final withoutExt = filePath.toLowerCase().endsWith('.md')
-      ? filePath.substring(0, filePath.length - 3)
-      : filePath;
-  final parts = withoutExt.split('/');
-  var linkpath = withoutExt;
-  for (var i = parts.length - 1; i >= 0; i--) {
-    final candidate = parts.sublist(i).join('/');
-    if (index.resolve(candidate) == filePath) {
-      linkpath = candidate;
-      break;
-    }
-  }
-  return linkpath == parts.last
+  final linkpath = shortestLinkpath(trip.note.filePath, index);
+  return linkpath == trip.title
       ? '[[$linkpath]]'
-      : '[[$linkpath|${parts.last}]]';
+      : '[[$linkpath|${trip.title}]]';
 }
 
 /// 把待選行程排進這一天：在最後一個最上層項目後面加一行 [fileLink]（連回原檔），

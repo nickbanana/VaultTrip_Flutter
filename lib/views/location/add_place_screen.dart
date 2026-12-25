@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/views/location/place_coordinates_actions.dart';
+import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/widgets/common/confirm_dialog.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
-import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/place_proximity.dart';
 import 'package:vault_trip/models/vault_schema.dart';
@@ -196,21 +197,12 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
       changes: changes,
       targetSection: section,
     );
-    await _reload(notes);
+    await notes.updateAfterWrite();
     if (!mounted) return;
     _showMessage(
       '已儲存「${_controller(item.roles[ItemRole.name]!.first).text.trim()}」',
     );
     Navigator.of(context).pop(true);
-  }
-
-  /// 已經寫入成功；重新載入失敗不算儲存失敗（清單可以下拉重整）
-  Future<void> _reload(ParsedNotesNotifier notes) async {
-    try {
-      await notes.updateNotes();
-    } catch (e) {
-      debugPrint('重新載入筆記失敗: $e');
-    }
   }
 
   TextEditingController _controller(String key) =>
@@ -310,7 +302,7 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
         sectionHeading: section,
         values: values,
       );
-      await _reload(notes);
+      await notes.updateAfterWrite();
       if (!mounted) return;
       final nameKey = item.roles[ItemRole.name]!.first;
       _showMessage('已新增「${values[nameKey]}」');
@@ -328,19 +320,8 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
     }
   }
 
-  /// 地圖起點：清單裡第一個有座標的景點
-  LatLng? _firstPlaceCenter(ItemSchema item) {
-    for (final value in widget.note.data.values) {
-      if (value is! List) continue;
-      for (final data in value.cast<Map<String, dynamic>>()) {
-        final point = PlaceItemView(item, data).coordinates;
-        if (point != null) return LatLng(point.latitude, point.longitude);
-      }
-    }
-    return null;
-  }
-
   Future<void> _pickOnMap(ItemSchema item, String key) async {
+    final schema = ref.read(activeSchemaProvider);
     final current = parseCoordinateInput(_controller(key).text);
     final urlKey = item.roles[ItemRole.mapsUrl]?.first;
     final fromUrl = current == null && urlKey != null
@@ -356,7 +337,9 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
                   double.parse(start.latitude),
                   double.parse(start.longitude),
                 ),
-          fallbackCenter: _firstPlaceCenter(item),
+          fallbackCenter: schema == null
+              ? null
+              : firstPointCenter(listedPlacesOf(widget.note, schema)),
         ),
       ),
     );

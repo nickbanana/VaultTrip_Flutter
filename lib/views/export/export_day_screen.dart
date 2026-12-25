@@ -1,4 +1,6 @@
 import 'package:flutter/services.dart';
+import 'package:vault_trip/services/itinerary/day_places.dart';
+import 'package:vault_trip/utils/date_format.dart';
 import 'package:vault_trip/services/export/pdf_export.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -107,9 +109,7 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
   String _tripTitle(List<CalendarDay> picked) {
     final files = {for (final d in picked) d.note.filePath};
     if (files.length == 1) return picked.first.note.title;
-    String ymd(DateTime d) =>
-        '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
-    return '行程 ${ymd(picked.first.date)}–${ymd(picked.last.date)}';
+    return '行程 ${formatDate(picked.first.date)}–${formatDate(picked.last.date)}';
   }
 
   String? _preview(DayExportOptions options) {

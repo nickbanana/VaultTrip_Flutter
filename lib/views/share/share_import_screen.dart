@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:vault_trip/widgets/common/centered_message.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
@@ -116,13 +117,6 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
     body: _body(),
   );
 
-  Widget _message(String text) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Text(text, textAlign: TextAlign.center),
-    ),
-  );
-
   Widget _loading(String text) => Center(
     child: Column(
       mainAxisSize: MainAxisSize.min,
@@ -135,14 +129,14 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
   );
 
   Widget _body() {
-    if (_url == null) return _message('只支援 Google 地圖與 Tabelog 的分享');
+    if (_url == null) return CenteredMessage('只支援 Google 地圖與 Tabelog 的分享');
     final settings = ref.watch(settingsProvider).value;
     if (settings != null && (settings.vaultPath ?? '').isEmpty) {
-      return _message('請先選擇旅途資料夾');
+      return CenteredMessage('請先選擇旅途資料夾');
     }
     final notes = ref.watch(parsedNotesProvider);
     final schema = ref.watch(activeSchemaProvider);
-    if (notes.hasError) return _message('無法讀取筆記：${notes.error}');
+    if (notes.hasError) return CenteredMessage('無法讀取筆記：${notes.error}');
     final state = notes.value;
     if (!_resolved || settings == null || state == null || schema == null) {
       return _loading('解析中…');

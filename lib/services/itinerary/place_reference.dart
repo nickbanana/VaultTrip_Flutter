@@ -1,8 +1,9 @@
-import '../../models/item_views.dart';
+import 'package:path/path.dart' as p;
 import '../../models/parsed_notes.dart';
 import '../../models/vault_schema.dart';
 import '../../providers/wikilink_index_provider.dart';
 import '../wikilink/wikilink_resolver.dart';
+import 'day_places.dart';
 
 /// 行程裡可以引用的一個景點（景點清單筆記中的一個項目）
 class PlaceCandidate {
@@ -33,6 +34,16 @@ class PlaceCandidate {
 /// Obsidian 產生標題連結時會把這些字元換成空格（它們在連結語法裡有特殊意義）
 final RegExp _headingSpecialChars = RegExp(r'[#|^:\[\]\\]');
 
+/// 指到 [filePath] 的最短寫法（不含副檔名）：先試檔名，同名時再加上層資料夾
+String shortestLinkpath(String filePath, VaultLinkIndex index) {
+  final parts = p.posix.withoutExtension(filePath).split('/');
+  for (var i = parts.length - 1; i > 0; i--) {
+    final candidate = parts.sublist(i).join('/');
+    if (index.resolve(candidate) == filePath) return candidate;
+  }
+  return parts.join('/');
+}
+
 /// 組出指向 [filePath] 裡標題 [name] 的 wikilink。
 /// 檔案路徑用最短、且能唯一指到該檔案的寫法（先試檔名，同名時再加上層資料夾）。
 String buildPlaceWikilink({
@@ -40,18 +51,7 @@ String buildPlaceWikilink({
   required String name,
   required VaultLinkIndex index,
 }) {
-  final withoutExt = filePath.toLowerCase().endsWith('.md')
-      ? filePath.substring(0, filePath.length - 3)
-      : filePath;
-  final parts = withoutExt.split('/');
-  var linkpath = withoutExt;
-  for (var i = parts.length - 1; i >= 0; i--) {
-    final candidate = parts.sublist(i).join('/');
-    if (index.resolve(candidate) == filePath) {
-      linkpath = candidate;
-      break;
-    }
-  }
+  final linkpath = shortestLinkpath(filePath, index);
   final heading = name
       .replaceAll(_headingSpecialChars, ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
@@ -72,40 +72,21 @@ List<PlaceCandidate> collectPlaceCandidates({
 }) {
   final locationNotes = notes.whereType<LocationNote>().toList()
     ..sort((a, b) => a.filePath.compareTo(b.filePath));
-  final candidates = <PlaceCandidate>[];
-  for (final note in locationNotes) {
-    final title = _titleOf(note.filePath);
-    for (final section in schema.placeList.sections) {
-      if (!section.hasItems) continue;
-      final items = note.data[section.heading];
-      if (items is! List) continue;
-      for (final item in items.whereType<Map<String, dynamic>>()) {
-        final name = PlaceItemView(schema.placeItem, item).name?.trim();
-        if (name == null || name.isEmpty) continue;
-        candidates.add(
-          PlaceCandidate(
+  return [
+    for (final note in locationNotes)
+      for (final place in listedPlacesOf(note, schema))
+        PlaceCandidate(
+          filePath: note.filePath,
+          noteTitle: p.basenameWithoutExtension(note.filePath),
+          section: place.section,
+          name: place.name,
+          wikilink: buildPlaceWikilink(
             filePath: note.filePath,
-            noteTitle: title,
-            section: section.heading,
-            name: name,
-            wikilink: buildPlaceWikilink(
-              filePath: note.filePath,
-              name: name,
-              index: index,
-            ),
+            name: place.name,
+            index: index,
           ),
-        );
-      }
-    }
-  }
-  return candidates;
-}
-
-String _titleOf(String path) {
-  final base = path.split('/').last;
-  return base.toLowerCase().endsWith('.md')
-      ? base.substring(0, base.length - 3)
-      : base;
+        ),
+  ];
 }
 
 /// 依關鍵字（不分大小寫）篩選景點名稱、所在區塊與筆記標題；空白關鍵字回傳全部

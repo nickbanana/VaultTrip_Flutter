@@ -253,13 +253,9 @@ class _Item {
   });
 
   factory _Item.compile(ItemSchema item, {required String? identityKey}) {
-    final keys = placeholderPattern
-        .allMatches(item.header)
-        .map((m) => m.group(1)!.trim())
-        .toList();
     return _Item(
       header: itemHeaderPattern(item),
-      headerKeys: keys,
+      headerKeys: item.headerKeys,
       fields: [for (final f in item.fields) _Field.compile(f)],
       identityKey: identityKey,
     );

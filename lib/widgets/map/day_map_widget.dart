@@ -1,7 +1,8 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/foundation.dart' show Factory;
+import 'package:flutter/foundation.dart' show Factory, listEquals;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/widgets/map/map_parts.dart';
 import 'package:vault_trip/widgets/map/map_style.dart';
 
 /// 單日頁的地圖上的一站：序號從 1 起，標記的氣泡標題是「序號 名稱」；
@@ -85,36 +86,21 @@ class _DayMapWidgetState extends State<DayMapWidget> {
       _controller?.animateCamera(CameraUpdate.newLatLngZoom(positions[0], 15));
       return;
     }
-    double low(Iterable<double> v) => v.reduce((a, b) => a < b ? a : b);
-    double high(Iterable<double> v) => v.reduce((a, b) => a > b ? a : b);
-    final lats = positions.map((p) => p.latitude);
-    final lngs = positions.map((p) => p.longitude);
     _controller?.animateCamera(
-      CameraUpdate.newLatLngBounds(
-        LatLngBounds(
-          southwest: LatLng(low(lats), low(lngs)),
-          northeast: LatLng(high(lats), high(lngs)),
-        ),
-        48,
-      ),
+      CameraUpdate.newLatLngBounds(boundsOf(positions), 48),
     );
   }
 
   @override
   void didUpdateWidget(DayMapWidget old) {
     super.didUpdateWidget(old);
-    if (old.stops.length != widget.stops.length ||
-        old.candidates.length != widget.candidates.length ||
-        !_samePositions(old.stops, widget.stops)) {
+    List<LatLng> positions(DayMapWidget w) => [
+      for (final s in w.stops) s.position,
+    ];
+    if (old.candidates.length != widget.candidates.length ||
+        !listEquals(positions(old), positions(widget))) {
       _fit();
     }
-  }
-
-  bool _samePositions(List<DayMapStop> a, List<DayMapStop> b) {
-    for (var i = 0; i < a.length; i++) {
-      if (a[i].position != b[i].position) return false;
-    }
-    return true;
   }
 
   @override

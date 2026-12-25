@@ -95,7 +95,29 @@ List<ListedPlace> placesMissingCoordinates(
   ];
 }
 
-final RegExp _wikilink = RegExp(r'\[\[([^\[\]]+)\]\]');
+/// 把 `[[…]]` 裡的文字對到景點清單裡的景點；對不到回傳 null。
+/// [sourcePath] 是連結所在的筆記，同名檔案時用來決定指到哪一份。
+typedef PlaceLookup =
+    ListedPlace? Function(WikiLinkTarget target, {String? sourcePath});
+
+/// 依旅途所有景點清單建立 [PlaceLookup]
+PlaceLookup buildPlaceLookup({
+  required List<ParsedNote> notes,
+  required VaultSchema schema,
+  required VaultLinkIndex index,
+}) {
+  final byFile = <String, List<ListedPlace>>{
+    for (final note in notes.whereType<LocationNote>())
+      note.filePath: listedPlacesOf(note, schema),
+  };
+  return (target, {sourcePath}) {
+    if (!target.subpath.startsWith('#')) return null;
+    final heading = target.subpath.substring(1);
+    return byFile[index.resolve(target.path, sourcePath: sourcePath)]
+        ?.where((p) => headingMatches(p.name, heading))
+        .firstOrNull;
+  };
+}
 
 /// 單日內容裡引用的景點（`[[景點-東京#淺草寺]]`），依出現順序，同一個景點只算一次。
 /// 連結要指到景點清單裡的景點標題；指不到的略過。
@@ -105,22 +127,12 @@ List<ListedPlace> placesOnDay({
   required VaultSchema schema,
   required VaultLinkIndex index,
 }) {
-  final byFile = <String, List<ListedPlace>>{
-    for (final note in notes.whereType<LocationNote>())
-      note.filePath: listedPlacesOf(note, schema),
-  };
+  final lookup = buildPlaceLookup(notes: notes, schema: schema, index: index);
   final found = <String, ListedPlace>{};
   for (final block in body.blocks) {
     if (!block.isItem) continue;
-    for (final match in _wikilink.allMatches(block.text)) {
-      final target = parseLinktext(match.group(1)!);
-      if (!target.subpath.startsWith('#')) continue;
-      final file = index.resolve(target.path);
-      if (file == null) continue;
-      final heading = target.subpath.substring(1);
-      final place = byFile[file]
-          ?.where((t) => headingMatches(t.name, heading))
-          .firstOrNull;
+    for (final match in wikilinkPattern.allMatches(block.text)) {
+      final place = lookup(parseLinktext(match.group(1)!));
       if (place != null) found.putIfAbsent(place.identity, () => place);
     }
   }

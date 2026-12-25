@@ -1,3 +1,4 @@
+import 'package:vault_trip/utils/date_format.dart';
 import '../schema/shopping_list.dart';
 
 /// 代購清單的分組方式
@@ -64,10 +65,6 @@ const String multiPlaceLabel = '多個候選';
 const String noDateLabel = '未定哪天';
 const String legacyGroupLabel = '其他（沒有核取方塊）';
 
-/// `2027/03/12`
-String shoppingDateLabel(DateTime d) =>
-    '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
-
 bool shoppingMatches(ShoppingItem i, ShoppingFilter f) => switch (f) {
   ShoppingFilter.all => true,
   ShoppingFilter.todo => !i.done,
@@ -120,7 +117,7 @@ List<ShoppingGroup> groupShopping(
         }
       }
       for (final d in byDate.keys.toList()..sort()) {
-        groups.add(ShoppingGroup(shoppingDateLabel(d), byDate[d]!));
+        groups.add(ShoppingGroup(formatDate(d), byDate[d]!));
       }
       if (undated.isNotEmpty) groups.add(ShoppingGroup(noDateLabel, undated));
     case ShoppingGrouping.client || ShoppingGrouping.place:

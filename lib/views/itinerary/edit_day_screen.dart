@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/widgets/itinerary/details_input.dart';
+import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/widgets/common/confirm_dialog.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/vault_schema.dart';
@@ -102,9 +104,6 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
     super.dispose();
   }
 
-  void _showMessage(String message) =>
-      ScaffoldMessenger.of(context).showMessage(message);
-
   void _toggleRaw() => setState(() {
     if (_rawMode) {
       _body = DayBody.parse(_raw.text);
@@ -139,24 +138,12 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
     });
   }
 
-  /// 原文模式：在游標處插入 [text]（有選取就取代選取的文字）；沒有游標時接在最後
-  void _insertAtCursor(String text) {
-    final value = _raw.value;
-    final selection = value.selection;
-    final start = selection.isValid ? selection.start : value.text.length;
-    final end = selection.isValid ? selection.end : value.text.length;
-    _raw.value = TextEditingValue(
-      text: value.text.replaceRange(start, end, text),
-      selection: TextSelection.collapsed(offset: start + text.length),
-    );
-  }
-
   Future<void> _pickPlace() async {
     final link = await showPlacePicker(context);
     if (!mounted) return;
     if (link != null) {
       if (_rawMode) {
-        _insertAtCursor(link);
+        _raw.value = insertAtSelection(_raw.value, link);
       } else {
         _addItem(link);
       }
@@ -226,22 +213,13 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
           body: _text,
         );
       }
-      // 已經寫入成功；重新載入失敗不算儲存失敗（行程頁可以下拉重整）
-      try {
-        await notes.updateNotes();
-      } catch (e) {
-        debugPrint('重新載入筆記失敗: $e');
-      }
+      await notes.updateAfterWrite();
       if (!mounted) return;
       Navigator.of(context).pop(true);
-    } on DayNotFoundException {
-      if (mounted) _showMessage(dayNotEditableMessage);
-    } on SectionNotFoundException {
-      if (mounted) _showMessage(sectionNotEditableMessage);
-    } on VaultEditConflict {
-      if (mounted) _showMessage('檔案剛被修改，請再試一次');
     } catch (e) {
-      if (mounted) _showMessage('儲存失敗：$e');
+      if (mounted) {
+        showDayEditError(ScaffoldMessenger.of(context), e, '儲存失敗');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

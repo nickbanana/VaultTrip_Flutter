@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/utils/date_format.dart';
 import 'package:vault_trip/widgets/common/confirm_dialog.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
@@ -48,9 +49,6 @@ Future<ShoppingEditResult?> showShoppingEditSheet(
   builder: (_) =>
       _ShoppingEditSheet(item: item, clients: clients, roster: roster),
 );
-
-String _ymd(DateTime d) =>
-    '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
 
 class _ShoppingEditSheet extends ConsumerStatefulWidget {
   final ShoppingItem? item;
@@ -377,7 +375,7 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
               key: const Key('shopping-date'),
               contentPadding: EdgeInsets.zero,
               title: const Text('預計購買日'),
-              subtitle: Text(_date == null ? '還沒定哪天' : _ymd(_date!)),
+              subtitle: Text(_date == null ? '還沒定哪天' : formatDate(_date!)),
               onTap: _pickDate,
               trailing: _date == null
                   ? const Icon(Icons.event_outlined)

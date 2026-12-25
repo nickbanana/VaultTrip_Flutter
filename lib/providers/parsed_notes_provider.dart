@@ -156,6 +156,16 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
     ref.invalidateSelf();
     await future;
   }
+
+  /// 寫入檔案之後的重新載入。檔案已經寫好，這裡失敗不算儲存失敗，只記錄
+  /// （畫面可以下拉重整）。
+  Future<void> updateAfterWrite() async {
+    try {
+      await updateNotes();
+    } catch (e) {
+      debugPrint('重新載入筆記失敗: $e');
+    }
+  }
 }
 
 final parsedNotesProvider =

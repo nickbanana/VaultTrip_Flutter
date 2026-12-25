@@ -102,13 +102,6 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
     }
   }
 
-  Future<void> _navigate(BuildContext context, Uri uri) async {
-    if (await openDirections(uri) || !context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('無法開啟 Google 地圖')));
-  }
-
   @override
   Widget build(BuildContext context) {
     final schema = ref.watch(activeSchemaProvider);
@@ -250,7 +243,8 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                               if (item.directionsUri case final uri?)
                                 IconButton(
                                   icon: const Icon(Icons.directions_transit),
-                                  onPressed: () => _navigate(context, uri),
+                                  onPressed: () =>
+                                      openDirectionsOrTell(context, uri),
                                   tooltip: '導航（大眾運輸）',
                                 ),
                               if (_extractUrl(url) != null)

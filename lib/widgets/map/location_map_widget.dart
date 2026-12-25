@@ -18,35 +18,21 @@ const double _itemMapHeight = 250;
 const double _listMapHeight = 300;
 
 /// 單一景點地圖 Widget
-class LocationItemMapWidget extends StatefulWidget {
+class LocationItemMapWidget extends StatelessWidget {
   final PlaceItemView item;
 
   const LocationItemMapWidget({super.key, required this.item});
 
   @override
-  State<LocationItemMapWidget> createState() => _LocationItemMapWidgetState();
-}
-
-class _LocationItemMapWidgetState extends State<LocationItemMapWidget> {
-  GoogleMapController? _mapController;
-  LatLng? _coordinates;
-
-  @override
-  void initState() {
-    super.initState();
-    _coordinates = _latLngOf(widget.item);
-  }
-
-  @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final coordinates = _coordinates;
+    final coordinates = _latLngOf(item);
 
     if (coordinates == null) {
       return MapPlaceholder(message: '無地圖資料', height: _itemMapHeight);
     }
 
-    final name = widget.item.name ?? '景點位置';
+    final name = item.name ?? '景點位置';
 
     return SizedBox(
       height: _itemMapHeight,
@@ -68,7 +54,6 @@ class _LocationItemMapWidgetState extends State<LocationItemMapWidget> {
                 ),
               ),
             },
-            onMapCreated: (controller) => _mapController = controller,
             myLocationButtonEnabled: false,
             zoomControlsEnabled: false,
           ),
@@ -79,19 +64,13 @@ class _LocationItemMapWidgetState extends State<LocationItemMapWidget> {
               onOpen: () => openInMapsApp(
                 latitude: coordinates.latitude,
                 longitude: coordinates.longitude,
-                label: widget.item.name,
+                label: item.name,
               ),
             ),
           ),
         ],
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    _mapController?.dispose();
-    super.dispose();
   }
 }
 
@@ -165,19 +144,9 @@ class _LocationListMapWidgetState extends State<LocationListMapWidget> {
       return;
     }
     if (positions.length < 2) return;
-    final lats = positions.map((p) => p.latitude);
-    final lngs = positions.map((p) => p.longitude);
-    final bounds = LatLngBounds(
-      southwest: LatLng(
-        lats.reduce((a, b) => a < b ? a : b),
-        lngs.reduce((a, b) => a < b ? a : b),
-      ),
-      northeast: LatLng(
-        lats.reduce((a, b) => a > b ? a : b),
-        lngs.reduce((a, b) => a > b ? a : b),
-      ),
+    _mapController?.animateCamera(
+      CameraUpdate.newLatLngBounds(boundsOf(positions), 50),
     );
-    _mapController?.animateCamera(CameraUpdate.newLatLngBounds(bounds, 50));
   }
 
   @override

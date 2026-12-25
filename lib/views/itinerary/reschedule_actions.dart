@@ -1,6 +1,8 @@
+import 'package:path/path.dart' as p;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
@@ -209,13 +211,15 @@ class RescheduleActions {
         await reloadParsedNotes(ref);
         final targetName = choice.existingPath == null
             ? stem
-            : _fileTitle(choice.existingPath!);
+            : p.basenameWithoutExtension(choice.existingPath!);
         messenger.showMessage('已加進 $targetName，但 $fromLabel 的那一份沒拿掉，現在兩邊都有');
         return;
       }
       await reloadParsedNotes(ref);
       final suffix = summary.unmatchedDeparture ? '，出門提醒沒有跟著改，請自己確認' : '';
-      messenger.showMessage('已退回待選：${_fileTitle(returnedPath)}$suffix');
+      messenger.showMessage(
+        '已退回待選：${p.basenameWithoutExtension(returnedPath)}$suffix',
+      );
     } catch (e) {
       showDayEditError(messenger, e, '退回待選失敗');
     }
@@ -232,18 +236,11 @@ class RescheduleActions {
       schema: schema,
       index: linkIndex,
     );
-    for (final m in RegExp(r'\[\[([^\[\]]+)\]\]').allMatches(headBody)) {
+    for (final m in wikilinkPattern.allMatches(headBody)) {
       if (findPlaceCandidate(m.group(1)!, places, linkIndex) != null) {
         return true;
       }
     }
     return false;
-  }
-
-  String _fileTitle(String path) {
-    final base = path.split('/').last;
-    return base.toLowerCase().endsWith('.md')
-        ? base.substring(0, base.length - 3)
-        : base;
   }
 }

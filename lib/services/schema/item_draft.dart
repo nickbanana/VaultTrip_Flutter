@@ -58,9 +58,6 @@ class ItemDraft {
   int get hashCode => Object.hash(place, title, time, details);
 }
 
-int _width(String indent) =>
-    indent.split('').fold(0, (sum, c) => sum + (c == '\t' ? 4 : 1));
-
 /// 從 [index] 的項目讀出編輯頁的內容。子項目依相對縮排排成說明，每深一層多兩個空白。
 ItemDraft draftFromItem(DayBody body, int index) {
   final head = body.blocks[index];
@@ -70,7 +67,7 @@ ItemDraft draftFromItem(DayBody body, int index) {
   final stack = <int>[];
   for (var i = index + 1; i < end; i++) {
     final child = body.blocks[i];
-    final w = _width(child.indent);
+    final w = indentWidth(child.indent);
     while (stack.isNotEmpty && stack.last > w) {
       stack.removeLast();
     }
@@ -95,7 +92,7 @@ List<({int level, String text})> normalizeDetails(String details) {
     final lead = raw.substring(0, raw.length - raw.trimLeft().length);
     final text = raw.trim().replaceFirst(_bulletPrefix, '').trim();
     if (text.isEmpty) continue;
-    final w = _width(lead);
+    final w = indentWidth(lead);
     while (stack.isNotEmpty && stack.last > w) {
       stack.removeLast();
     }

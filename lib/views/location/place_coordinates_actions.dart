@@ -47,11 +47,7 @@ Future<void> saveCoordinates(
       keys[1]: point.longitude.toStringAsFixed(7),
     },
   );
-  try {
-    await notes.updateNotes();
-  } catch (e) {
-    debugPrint('重新載入筆記失敗: $e');
-  }
+  await notes.updateAfterWrite();
 }
 
 /// 開地圖讓使用者替 [target] 選點，選了就寫回筆記。

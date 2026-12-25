@@ -1,3 +1,4 @@
+import 'package:vault_trip/utils/date_format.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/itinerary/place_reference.dart';
 import 'package:vault_trip/services/itinerary/wishlist.dart';
@@ -16,15 +17,9 @@ const String defaultWishlistFolder = '待選行程';
 const String _fallbackStem = '退回的行程';
 const int _maxStemLength = 60;
 
-final RegExp _wikilink = RegExp(r'\[\[([^\[\]]+)\]\]');
 final RegExp _tentativeTrim = RegExp(r'[（()）。.\s]+');
 final RegExp _badFilenameChars = RegExp(r'[\x00-\x1F\x7F\\/:*?"<>|#^[\]]');
 final RegExp _bulletLine = RegExp(r'^[ \t]*[-*+][ \t]+');
-
-String _ymd(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}/'
-    '${d.month.toString().padLeft(2, '0')}/'
-    '${d.day.toString().padLeft(2, '0')}';
 
 bool _isOnlyTentative(String text) =>
     text.replaceAll(_tentativeTrim, '') == tentativeMark;
@@ -42,7 +37,7 @@ bool _isOnlyTentative(String text) =>
   required String sourcePath,
 }) {
   final line = body.blocks[index].body;
-  final matches = _wikilink.allMatches(line).toList();
+  final matches = wikilinkPattern.allMatches(line).toList();
   if (matches.isEmpty) return (trips: const [], linked: false);
 
   final byPath = {for (final t in trips) t.note.filePath: t};
@@ -83,7 +78,10 @@ List<String> returnDetails(List<String> unitLines, {WishlistTrip? existing}) {
       for (final p in existing.points) ...[p.text.trim(), p.name.trim()],
   };
   final head = body.blocks.first;
-  final headHasText = head.body.replaceAll(_wikilink, '').trim().isNotEmpty;
+  final headHasText = head.body
+      .replaceAll(wikilinkPattern, '')
+      .trim()
+      .isNotEmpty;
   final childIndent = body.blocks
       .skip(1)
       .where((b) => b.isItem)
@@ -166,8 +164,8 @@ String newWishlistContent({
   final buf = StringBuffer();
   if (date != null) {
     final when = time == null
-        ? _ymd(date)
-        : '${_ymd(date)} ${formatTimeRange(time)}';
+        ? formatDate(date)
+        : '${formatDate(date)} ${formatTimeRange(time)}';
     buf.writeln('## 說明');
     buf.writeln();
     buf.writeln('原本排在 $when。');
@@ -190,7 +188,7 @@ String appendReturnDetails(
 }) {
   if (details.isEmpty) return content;
   final nl = content.contains('\r\n') ? '\r\n' : '\n';
-  final header = date == null ? '- 退回時的說明' : '- ${_ymd(date)} 退回時的說明';
+  final header = date == null ? '- 退回時的說明' : '- ${formatDate(date)} 退回時的說明';
   final block = [header, ...details].join(nl);
   final trimmed = content.trimRight();
   if (trimmed.isEmpty) return '$content$block$nl';

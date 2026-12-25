@@ -3,6 +3,7 @@
 /// 筆記量是幾十到幾百份，每次輸入直接掃描就夠快，不需要倒排索引。
 library;
 
+import 'package:path/path.dart' as p;
 import 'package:flutter/foundation.dart';
 
 import '../../models/item_views.dart';
@@ -106,16 +107,11 @@ class SearchEntry {
           plainTitle,
           ?context,
           ...lines,
-          if (includeFileName) _baseName(note.filePath),
+          if (includeFileName) p.basenameWithoutExtension(note.filePath),
         ].join('\n'),
       ),
     );
   }
-}
-
-String _baseName(String path) {
-  final name = path.substring(path.lastIndexOf('/') + 1);
-  return name.endsWith('.md') ? name.substring(0, name.length - 3) : name;
 }
 
 /// 一筆命中：命中的那一行（沒有就是標題命中）與命中字的範圍
@@ -293,13 +289,10 @@ List<SearchHit> searchEntries(List<SearchEntry> index, String query) {
       hits.add(_hitOf(entry, terms));
     }
   }
-  // List.sort 不穩定，用 index 當第二鍵
-  final order = {for (var i = 0; i < hits.length; i++) hits[i]: i};
-  hits.sort((a, b) {
-    final byKind = a.entry.kind.index.compareTo(b.entry.kind.index);
-    return byKind != 0 ? byKind : order[a]!.compareTo(order[b]!);
-  });
-  return hits;
+  return [
+    for (final kind in SearchKind.values)
+      ...hits.where((h) => h.entry.kind == kind),
+  ];
 }
 
 SearchHit _hitOf(SearchEntry entry, List<String> terms) {
