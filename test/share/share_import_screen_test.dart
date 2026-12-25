@@ -14,6 +14,8 @@ import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/share/share_import_screen.dart';
 
+import '../support/sync_vault.dart';
+
 class _FakeSettings extends SettingsNotifier {
   final String? vaultPath;
   _FakeSettings(this.vaultPath);
@@ -52,15 +54,6 @@ void main() {
     addTearDown(() => vault.delete(recursive: true));
   });
 
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 40; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
   Future<void> open(
     WidgetTester tester, {
     String shared = _shared,
@@ -74,6 +67,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncVaultOverride,
           settingsProvider.overrideWith(
             () => _FakeSettings(hasVault ? vault.path : null),
           ),

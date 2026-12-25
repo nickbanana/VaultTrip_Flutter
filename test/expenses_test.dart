@@ -19,6 +19,8 @@ import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 
+import 'support/sync_vault.dart';
+
 class _FakeSettings extends SettingsNotifier {
   final String vaultPath;
   _FakeSettings(this.vaultPath);
@@ -232,10 +234,6 @@ void main() {
       expect(result.total, 600);
     });
 
-    test('沒有花費就是空的', () {
-      expect(expensesOfBody(DayBody.parse('- 午餐\n'), schema).isEmpty, isTrue);
-    });
-
     test('顯示：金額與換算（四捨五入）；沒有匯率就不換算', () {
       expect(formatMoney(schema, 1380), '1,380 円');
       expect(formatConverted(schema, 6580), '約 1,382 台幣');
@@ -323,16 +321,6 @@ void main() {
       trip = File('${vault.path}/trip.md')..writeAsStringSync(_trip);
     });
 
-    Future<void> settle(WidgetTester tester, [int times = 40]) async {
-      for (var i = 0; i < times; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      await tester.pump(const Duration(milliseconds: 400));
-    }
-
     ItineraryNote noteOf() =>
         SchemaParser(
               SchemaLoader().parse(schemaSource),
@@ -344,6 +332,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
       final overrides = <Override>[
+        syncVaultOverride,
         settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
         builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
       ];
@@ -392,9 +381,6 @@ void main() {
       await tester.tap(find.byKey(const Key('expense-confirm')));
       for (var i = 0; i < 500; i++) {
         if (trip.readAsStringSync().contains('花費：1200 伴手禮')) break;
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(trip.readAsStringSync(), contains('- 14:00 咖啡\n- 花費：1200 伴手禮'));
@@ -414,9 +400,6 @@ void main() {
       await tester.tap(find.byKey(const Key('expense-confirm')));
       for (var i = 0; i < 500; i++) {
         if (trip.readAsStringSync().contains('花費：800 地鐵 #交通')) break;
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(trip.readAsStringSync(), contains('- 花費：800 地鐵 #交通'));

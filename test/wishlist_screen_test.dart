@@ -10,6 +10,8 @@ import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/wishlist_screen.dart';
 
+import 'support/sync_vault.dart';
+
 class _FakeSettings extends SettingsNotifier {
   final String vaultPath;
   _FakeSettings(this.vaultPath);
@@ -39,15 +41,6 @@ void main() {
     }
   });
 
-  Future<void> settle(WidgetTester tester, [int times = 40]) async {
-    for (var i = 0; i < times; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
   Future<void> open(WidgetTester tester) async {
     tester.view.physicalSize = const Size(900, 2400);
     tester.view.devicePixelRatio = 1.0;
@@ -55,6 +48,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[
+          syncVaultOverride,
           settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
         ],
@@ -92,12 +86,7 @@ void main() {
     await tester.tap(find.byKey(const Key('wishlist-schedule-confirm')));
 
     final file = File('${vault.path}/行程-東京春遊.md');
-    for (var i = 0; i < 500; i++) {
-      if (file.readAsStringSync().contains('[[谷根千散步]]')) break;
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-    }
+    await waitForFile(tester, file, (c) => c.contains('[[谷根千散步]]'));
     await settle(tester);
     final text = file.readAsStringSync();
     expect(text, contains('- [[谷根千散步]]\n  - [[景點-東京#上野公園|上野公園]]'));

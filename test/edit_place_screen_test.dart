@@ -13,12 +13,13 @@ import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
-import 'package:vault_trip/services/storage/io_vault_storage.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/location/location_detail_screen.dart';
 import 'package:vault_trip/views/location/location_item_detail_screen.dart';
+
+import 'support/sync_vault.dart';
 
 class _FakeSettings extends SettingsNotifier {
   final String vaultPath;
@@ -29,7 +30,7 @@ class _FakeSettings extends SettingsNotifier {
       SettingsState(vaultPath: vaultPath, isLoading: false);
 }
 
-class _ReadOnlyStorage extends IoVaultStorage {
+class _ReadOnlyStorage extends SyncVaultStorage {
   const _ReadOnlyStorage(super.rootPath);
 
   @override
@@ -85,16 +86,6 @@ void main() {
     file = File('${vault.path}/list.md');
   });
 
-  // 真實的檔案 IO 不會跟著假時鐘前進；每一步 await 都要 pump 一次才會往下走
-  Future<void> settle(WidgetTester tester, [int times = 40]) async {
-    for (var i = 0; i < times; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
   /// 開清單頁，點第 [index] 個叫 [name] 的景點進詳情頁
   Future<void> openDetail(
     WidgetTester tester, {
@@ -102,7 +93,7 @@ void main() {
     String name = '甲',
     int index = 0,
     String? filter,
-    List<Override> overrides = const [],
+    List<Override>? overrides,
   }) async {
     file.writeAsStringSync(content);
     tester.view.physicalSize = const Size(900, 2400);
@@ -118,7 +109,8 @@ void main() {
         overrides: [
           settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
-          ...overrides,
+          ...?overrides,
+          if (overrides == null) syncVaultOverride,
         ],
         child: MaterialApp(
           builder: legacyMaterialBridge,

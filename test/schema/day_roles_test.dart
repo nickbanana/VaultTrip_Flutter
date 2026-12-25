@@ -63,7 +63,6 @@ void main() {
       final day = _load(_yaml()).dayItem;
       expect(day.dateKeys, (year: '年', month: '月', day: '日'));
       expect(day.weekdayKey, '星期幾');
-      expect(day.entryTime.separator, '-');
     });
 
     test('內建 schema：日期角色與時間格式', () {

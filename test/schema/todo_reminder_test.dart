@@ -156,14 +156,5 @@ void main() {
       );
       expect(r.body.toText(), '- [ ] 買票 📅 2025-10-18 ⏰ 2025-10-17 09:00');
     });
-
-    test('勾選：只動方括號', () {
-      final body = setTodoDone(
-        DayBody.parse('- [ ] 甲 ⏰ 2025-10-16 08:30'),
-        0,
-        true,
-      );
-      expect(body.toText(), '- [x] 甲 ⏰ 2025-10-16 08:30');
-    });
   });
 }

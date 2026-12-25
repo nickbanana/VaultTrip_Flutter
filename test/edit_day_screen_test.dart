@@ -14,6 +14,8 @@ import 'package:vault_trip/views/itinerary/edit_day_screen.dart'
     show dayNotEditableMessage, sectionNotEditableMessage;
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 
+import 'support/sync_vault.dart';
+
 class _FakeSettings extends SettingsNotifier {
   final String vaultPath;
   _FakeSettings(this.vaultPath);
@@ -42,28 +44,7 @@ void main() {
     File('${vault.path}/list.md').writeAsStringSync(_list);
   });
 
-  // 真實的檔案 IO 不會跟著假時鐘前進；每一步 await 都要 pump 一次才會往下走
-  Future<void> settle(WidgetTester tester, [int times = 40]) async {
-    for (var i = 0; i < times; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
-  /// 等到 [finder] 出現（讀檔是真實 IO，慢的機器要等比較久）
-  Future<void> waitFor(WidgetTester tester, Finder finder) async {
-    for (var i = 0; i < 300 && finder.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-
-  /// 按儲存，等到編輯畫面真的關閉（寫檔是真實 IO，慢的機器要等比較久）
+  /// 按儲存，等到編輯畫面真的關閉
   Future<void> saveAndWait(WidgetTester tester) async {
     await tester.tap(find.byTooltip('儲存'));
     for (
@@ -71,9 +52,6 @@ void main() {
       i < 300 && find.byTooltip('儲存').evaluate().isNotEmpty;
       i++
     ) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
       await tester.pump(const Duration(milliseconds: 50));
     }
     await tester.pumpAndSettle();
@@ -92,6 +70,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncVaultOverride,
           settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
         ],
@@ -543,9 +522,6 @@ void main() {
         i < 300 && find.byTooltip('儲存').evaluate().isNotEmpty;
         i++
       ) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
         await tester.pump(const Duration(milliseconds: 50));
       }
       await tester.pumpAndSettle();

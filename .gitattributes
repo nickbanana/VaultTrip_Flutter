@@ -1,3 +1,4 @@
 # 測試夾具與內建 schema 的內容會被逐字比對，固定用 LF（避免 Windows autocrlf 造成測試失敗）
 assets/schemas/** text eol=lf
 test/fixtures/** text eol=lf
+docs/sample-trip/** text eol=lf

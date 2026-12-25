@@ -13,6 +13,8 @@ import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 import 'package:vault_trip/views/itinerary/shopping_list_screen.dart';
 
+import 'support/sync_vault.dart';
+
 class _FakeSettings extends SettingsNotifier {
   final String vaultPath;
   _FakeSettings(this.vaultPath);
@@ -47,28 +49,6 @@ void main() {
     trip = File('${vault.path}/trip.md')..writeAsStringSync(_trip);
   });
 
-  Future<void> settle(WidgetTester tester, [int times = 40]) async {
-    for (var i = 0; i < times; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
-  /// 等到 [file] 的內容符合 [done]（最多約 6 秒）；接連寫好幾個檔案時，
-  /// 固定輪數的 [settle] 在較慢的機器上會不夠
-  Future<void> waitForFile(
-    WidgetTester tester,
-    File file,
-    bool Function(String content) done,
-  ) async {
-    for (var i = 0; i < 300; i++) {
-      if (file.existsSync() && done(file.readAsStringSync())) return;
-      await settle(tester, 1);
-    }
-  }
-
   Future<void> open(WidgetTester tester, {bool viaDetail = false}) async {
     tester.view.physicalSize = const Size(900, 2400);
     tester.view.devicePixelRatio = 1.0;
@@ -82,6 +62,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncVaultOverride,
           settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith((ref) async => builtIn),
         ],
@@ -208,7 +189,7 @@ void main() {
     expect(find.text('搬入（2）'), findsOneWidget);
     await tester.tap(find.byKey(const Key('shopping-migrate-confirm')));
     await tester.pumpAndSettle();
-    await settle(tester, 150); // 備份、寫目標、改來源，檔案操作一個接一個
+    await settle(tester);
     final moved = File('${vault.path}/代購清單.md').readAsStringSync();
     expect(
       moved,

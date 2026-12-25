@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/providers/search_provider.dart';
+import 'package:vault_trip/utils/background.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
@@ -100,5 +102,27 @@ void main() {
     storage.clearReads();
     await container.read(parsedNotesProvider.notifier).updateNotes();
     expect(storage.reads, ['剛寫.md']);
+  });
+
+  // 其他測試都在原本的 isolate 解析（見 flutter_test_config.dart），
+  // 傳不進 isolate 的型別只有這裡抓得到
+  test('範例旅途可以在真的背景 isolate 解析並建立搜尋索引', () async {
+    debugRunBackgroundInline = false;
+    addTearDown(() => debugRunBackgroundInline = true);
+    final container = ProviderContainer.test(
+      overrides: [
+        settingsProvider.overrideWith(_FakeSettings.new),
+        vaultStorageProvider.overrideWith(
+          (ref) async => const IoVaultStorage('docs/sample-trip'),
+        ),
+        builtInSchemaSourceProvider.overrideWith(
+          (ref) async =>
+              File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
+        ),
+      ],
+    );
+    final notes = await container.read(parsedNotesProvider.future);
+    expect(notes.notes, isNotEmpty);
+    expect(await container.read(searchIndexProvider.future), isNotEmpty);
   });
 }

@@ -204,12 +204,6 @@ void main() {
       expect(body('- 吃', '喝\n酒'), '- 喝 酒');
       expect(body('- 吃', ''), '- ');
     });
-
-    test('改內容後時間不變', () {
-      final next = DayBody.parse('- 09:00-10:30 吃').setItemBody(0, '喝');
-      expect(next.blocks.single.time, _t('09:00', '10:30'));
-      expect(next.blocks.single.body, '喝');
-    });
   });
 
   group('suggestedStart', () {

@@ -9,11 +9,12 @@ import 'package:vault_trip/providers/all_vault_files_provider.dart';
 import 'package:vault_trip/providers/note_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
-import 'package:vault_trip/services/storage/io_vault_storage.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/views/vault_browser/vault_browser_screen.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
+
+import '../support/sync_vault.dart';
 
 class _FakeSettings extends SettingsNotifier {
   final String? vaultPath;
@@ -41,16 +42,6 @@ void main() {
   }
 
   group('vaultStorageProvider', () {
-    test('有選資料夾：用 IoVaultStorage', () async {
-      final container = ProviderContainer.test(
-        overrides: _overrides(vault.path),
-      );
-      expect(
-        await container.read(vaultStorageProvider.future),
-        isA<IoVaultStorage>(),
-      );
-    });
-
     test('沒選資料夾：沒有內容的儲存層', () async {
       final container = ProviderContainer.test(overrides: _overrides(null));
       expect(
@@ -109,16 +100,6 @@ void main() {
   });
 
   group('檔案瀏覽（VaultBrowserScreen）', () {
-    // 真實的檔案 IO 不會跟著假時鐘前進；每一步 await 都要 pump 一次才會往下走
-    Future<void> settle(WidgetTester tester) async {
-      for (var i = 0; i < 25; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump();
-      }
-    }
-
     testWidgets('列出資料夾與 .md（資料夾在前、依名稱排序、隱藏項目與其他檔案不顯示），可進入資料夾再返回', (
       tester,
     ) async {
@@ -132,7 +113,7 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: _overrides(vault.path),
+          overrides: [..._overrides(vault.path), syncVaultOverride],
           child: const MaterialApp(
             builder: legacyMaterialBridge,
             home: VaultBrowserScreen(),

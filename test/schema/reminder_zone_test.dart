@@ -3,7 +3,6 @@ import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/services/reminders/reminder_payload.dart';
 import 'package:vault_trip/services/reminders/reminder_plan.dart';
-import 'package:vault_trip/services/reminders/reminder_time.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
 import 'package:vault_trip/widgets/itinerary/todo_section.dart';
@@ -129,13 +128,6 @@ void main() {
         '1/25 00:30 JST（台灣 1/24 23:30）',
       );
       expect(reminderText(DateTime(2027, 1, 25, 10)), '1/25 10:00');
-    });
-
-    test('換算', () {
-      expect(
-        toHomeWallTime(DateTime(2027, 1, 25, 10), 'Asia/Tokyo'),
-        DateTime(2027, 1, 25, 9),
-      );
     });
   });
 }

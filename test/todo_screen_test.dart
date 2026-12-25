@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
@@ -11,6 +12,8 @@ import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
+
+import 'support/sync_vault.dart';
 
 class _FakeSettings extends SettingsNotifier {
   final String vaultPath;
@@ -45,25 +48,6 @@ void main() {
     trip = File('${vault.path}/trip.md')..writeAsStringSync(_trip);
   });
 
-  Future<void> settle(WidgetTester tester, [int times = 40]) async {
-    for (var i = 0; i < times; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
-  Future<void> waitFor(WidgetTester tester, Finder finder) async {
-    for (var i = 0; i < 300 && finder.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-
   /// [vaultSchema] 不為 null 時，旅途資料夾有自己的 schema.yml
   Future<void> open(
     WidgetTester tester, {
@@ -86,6 +70,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncVaultOverride,
           settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith((ref) async => builtIn),
         ],
@@ -160,18 +145,6 @@ void main() {
         '- [ ] 買 Suica ⏰ 2025-10-16 08:30\n'
         '- [ ] 訂餐廳\n\n## 📎 備註\n';
 
-    Future<void> waitForFile(
-      WidgetTester tester,
-      bool Function(String) ok,
-    ) async {
-      for (var i = 0; i < 300 && !ok(trip.readAsStringSync()); i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-    }
-
     testWidgets('列上顯示提醒時間；已完成的不顯示', (tester) async {
       await open(tester, content: withReminder);
       expect(find.textContaining('⏰ 10/16 08:30'), findsOneWidget);
@@ -188,7 +161,7 @@ void main() {
       expect(find.text('提醒：沒有'), findsOneWidget);
       await tester.tap(find.byKey(const Key('todo-save')));
       await tester.pumpAndSettle();
-      await waitForFile(tester, (t) => !t.contains('⏰'));
+      await waitForFile(tester, trip, (t) => !t.contains('⏰'));
       expect(
         trip.readAsStringSync(),
         withReminder.replaceFirst(' ⏰ 2025-10-16 08:30', ''),
@@ -208,7 +181,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('todo-save')));
       await tester.pumpAndSettle();
-      await waitForFile(tester, (t) => RegExp(r'訂餐廳 ⏰ ').hasMatch(t));
+      await waitForFile(tester, trip, (t) => RegExp(r'訂餐廳 ⏰ ').hasMatch(t));
       final today = DateTime.now();
       final y = today.year.toString();
       final m = today.month.toString().padLeft(2, '0');
@@ -299,7 +272,7 @@ void main() {
       await tester.tap(find.byKey(const Key('enable-todos-confirm')));
       await tester.pumpAndSettle();
       final schemaFile = File('${vault.path}/schema.yml');
-      // 寫檔與重新載入是真實 IO，CI 較慢時固定次數的等待不夠，等到按鈕消失為止
+      // 等到按鈕消失為止
       for (var i = 0; i < 300; i++) {
         await settle(tester, 1);
         if (find.byKey(const Key('enable-todos')).evaluate().isEmpty) break;
@@ -309,7 +282,7 @@ void main() {
         '${vault.path}/.vault_trip/backups',
       ).listSync(recursive: true).whereType<File>().toList();
       expect(backups, hasLength(1));
-      expect(backups.single.path, endsWith('/schema.yml'));
+      expect(p.basename(backups.single.path), 'schema.yml');
       expect(backups.single.readAsStringSync(), oldSchema);
       // 啟用後出現待辦區塊與新增鈕
       expect(find.byKey(const Key('enable-todos')), findsNothing);

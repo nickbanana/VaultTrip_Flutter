@@ -9,6 +9,8 @@ import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/home/home_screen.dart';
 
+import 'support/sync_vault.dart';
+
 class _FakeSettings extends SettingsNotifier {
   final String vaultPath;
   _FakeSettings(this.vaultPath);
@@ -42,39 +44,6 @@ void main() {
     ).writeAsStringSync(_note('行程乙', _todosB, day: '2025/10/20（一）'));
   });
 
-  Future<void> settle(WidgetTester tester, [int times = 40]) async {
-    for (var i = 0; i < times; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
-  /// 寫檔是真的檔案 IO，慢的機器上固定次數的 pump 不夠；輪詢到檔案變成預期內容才比對
-  Future<void> waitForFile(
-    WidgetTester tester,
-    File file,
-    bool Function(String) ok,
-  ) async {
-    for (var i = 0; i < 300 && !ok(file.readAsStringSync()); i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
-  Future<void> waitFor(WidgetTester tester, Finder finder) async {
-    for (var i = 0; i < 300 && finder.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-
   Future<void> openHome(
     WidgetTester tester, {
     DateTime? now,
@@ -89,6 +58,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncVaultOverride,
           settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith((ref) async => builtIn),
         ],

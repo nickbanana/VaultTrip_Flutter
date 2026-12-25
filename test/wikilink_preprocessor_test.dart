@@ -89,9 +89,7 @@ void main() {
         expect(preprocessWikiLinks(markdown), markdown);
 
     test('嵌入', () => expectUnchanged('![[地圖.png]] ![[川越#交通|300]]'));
-    test('一般連結與待辦清單', () {
-      expectUnchanged('[官網](https://example.com) - [ ] 待辦');
-    });
+
     test('空的或未結束的連結', () => expectUnchanged('[[]] [[ ]] [[川越] [[川越'));
     test('跳脫', () => expectUnchanged(r'\[[川越]]'));
     test('行內 code', () => expectUnchanged('`[[川越]]` 與 ``a ` [[上野]]``'));

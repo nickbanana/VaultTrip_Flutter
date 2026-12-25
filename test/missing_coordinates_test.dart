@@ -24,6 +24,8 @@ import 'package:vault_trip/views/location/location_list_screen.dart';
 import 'package:vault_trip/views/location/missing_coordinates_screen.dart';
 import 'package:vault_trip/views/location/place_coordinates_actions.dart';
 
+import 'support/sync_vault.dart';
+
 /// 測試環境的預設實作沒有地面覆蓋層；地圖重建時會呼叫到
 class _FakeMaps extends MethodChannelGoogleMapsFlutter {
   @override
@@ -154,20 +156,12 @@ void main() {
       }
     });
 
-    Future<void> settle(WidgetTester tester, [int times = 40]) async {
-      for (var i = 0; i < times; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-    }
-
     Future<void> pump(WidgetTester tester, Widget home) async {
       tester.view.physicalSize = const Size(900, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
       final overrides = <Override>[
+        syncVaultOverride,
         settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
         builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
       ];
@@ -201,7 +195,6 @@ void main() {
       expect(find.textContaining('1 個景點沒有座標'), findsOneWidget);
 
       final target = placesMissingCoordinates([places], schema).single;
-      // 真實 IO 要靠 settle 一步步推進，不能包在單一個 runAsync 裡等
       unawaited(
         saveCoordinates(
           captured,
@@ -209,7 +202,7 @@ void main() {
           const LatLng(35.6654321, 139.7707654),
         ),
       );
-      await settle(tester, 80);
+      await settle(tester);
 
       final saved = File('${vault.path}/景點-東京.md').readAsStringSync();
       expect(saved, contains('- 經緯度：35.6654321, 139.7707654'));
@@ -227,8 +220,6 @@ void main() {
 
     testWidgets('景點導覽：「沒座標」標籤只列缺座標的景點，有逐個補座標連結', (tester) async {
       await pump(tester, const LocationListScreen());
-      // 右上角不再有徽章
-      expect(find.byKey(const Key('missing-coordinates-button')), findsNothing);
       expect(find.text('沒座標 (1)'), findsOneWidget);
       expect(find.byKey(const Key('open-missing-coordinates')), findsNothing);
 

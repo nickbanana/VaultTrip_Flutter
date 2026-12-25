@@ -2,12 +2,15 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/settings/schema_editor_screen.dart';
+
+import 'support/sync_vault.dart';
 
 class _FakeSettings extends SettingsNotifier {
   final String vaultPath;
@@ -40,43 +43,11 @@ void main() {
     trip = File('${vault.path}/trip.md')..writeAsStringSync(_messy);
   });
 
-  /// 等到 [file] 的內容符合 [done]（寫檔是真實 IO，CI 的機器比較慢，不能只靠固定的等待次數）
-  Future<void> waitForFile(
-    WidgetTester tester,
-    File file,
-    bool Function(String content) done,
-  ) async {
-    for (var i = 0; i < 500 && !done(file.readAsStringSync()); i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
-  Future<void> settle(WidgetTester tester, [int times = 40]) async {
-    for (var i = 0; i < times; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
-  Future<void> waitFor(WidgetTester tester, Finder finder) async {
-    for (var i = 0; i < 300 && finder.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(finder, findsWidgets);
-  }
-
   Future<void> open(WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncVaultOverride,
           settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith((ref) async => builtIn),
         ],
@@ -123,7 +94,7 @@ void main() {
           .replaceFirst('- 8:30 出發', '- 08:30 出發'),
     );
     expect(backups(), hasLength(1));
-    expect(backups().single.path, endsWith('/trip.md'));
+    expect(p.basename(backups().single.path), 'trip.md');
     expect(backups().single.readAsStringSync(), _messy);
     await waitFor(tester, find.textContaining('已整理 3 行（1 份行程）'));
   });
@@ -241,12 +212,11 @@ void main() {
       );
       await open(tester);
       await changeSeparatorToTilde(tester);
-      // 存檔是真實 IO，提示出現的時間不固定（CI 慢的機器會更晚）：先等到提示，
-      // 再多等一輪掃描，確認沒有跳出整理的詢問
       await waitFor(tester, find.textContaining('已更新 schema.yml'));
+      expect(find.textContaining('已更新 schema.yml'), findsOneWidget);
+      // 再多等一輪掃描，確認沒有跳出整理的詢問
       await settle(tester);
       expect(find.byKey(const Key('tidy-now')), findsNothing);
-      expect(find.textContaining('已更新 schema.yml'), findsOneWidget);
     });
   });
 }

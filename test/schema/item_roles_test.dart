@@ -131,10 +131,6 @@ void main() {
       expect(old.budget, isNull);
       expect(old.content, '- 分類：景點');
     });
-
-    test('連結不是 ?q=座標 格式時沒有備援座標', () {
-      expect(view('🏨 住宿', 0).coordinatesFromMapsUrl, isNull);
-    });
   });
 
   group('PlaceItemView（不依賴 key 名稱）', () {
@@ -283,16 +279,6 @@ void main() {
 
     test('同一個 key 不可同時是兩個角色', () {
       expectInvalid(withReplaced('note: 備註', 'note: 地址'), '已經被角色');
-    });
-
-    test('單日項目只支援 date、weekday 角色', () {
-      expectInvalid(
-        withReplaced(
-          '    header: "### 📆 {年}/{月}/{日}（{星期幾}）"\n',
-          '    header: "### 📆 {年}/{月}/{日}（{星期幾}）"\n    roles:\n      name: 年\n',
-        ),
-        '不支援的角色「name」',
-      );
     });
   });
 

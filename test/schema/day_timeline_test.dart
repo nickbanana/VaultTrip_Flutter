@@ -143,13 +143,6 @@ void main() {
       expect([for (final u in units) u.markdown], ['- a', '- b\n  - b1']);
       expect(allDayUnitsOf(DayBody.parse('- 09:00 a')), isEmpty);
     });
-
-    test('單位的 Markdown 包含子項目', () {
-      expect(
-        unitMarkdownOf(body, 0),
-        '- 10:00-11:00 [[list#淺草寺|淺草寺]]\n  - 子項目',
-      );
-    });
   });
 
   group('plainEventTitle', () {

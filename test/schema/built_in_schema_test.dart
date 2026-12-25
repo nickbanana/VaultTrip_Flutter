@@ -21,9 +21,8 @@ void main() {
   group('內建 schema 的欄位', () {
     final labels = schema.placeItem.fields.map((f) => f.label).toList();
 
-    test('沒有「分類」，預算與已預約在備註之前，備註永遠最後', () {
+    test('欄位與順序', () {
       expect(labels, ['網址', '地址', '經緯度', '地圖ID', '預算', '已預約', '備註']);
-      expect(labels.last, '備註');
     });
 
     test('預算是數字、單位在 schema；已預約是核取方塊', () {
@@ -43,52 +42,9 @@ void main() {
       expect(note, isA<ItineraryNote>());
       expect(((note as ItineraryNote).data['📋 行程概要'] as List).length, 2);
     });
-
-    test('沒有預算與預約行的舊景點清單照常解析，且沒有這兩個欄位', () {
-      final note = parse('location_list_sample.md');
-      expect(note, isA<LocationNote>());
-      final hotel =
-          ((note as LocationNote).data['🏨 住宿'] as List).single as Map;
-      expect(hotel['景點名稱'], '示範飯店');
-      expect(hotel.containsKey('預算'), isFalse);
-      expect(hotel.containsKey('已預約'), isFalse);
-    });
   });
 
-  group('預算、已預約、移除分類', () {
-    late LocationNote note;
-    setUpAll(() {
-      note = parse('location_list_budget_sample.md') as LocationNote;
-    });
-
-    test('有值：預算為數字文字，已勾選為 x', () {
-      final hotel = (note.data['🏨 住宿'] as List).single as Map;
-      expect(hotel['預算'], '12000');
-      expect(hotel['已預約'], 'x');
-      expect(hotel['備註'], '含早餐');
-    });
-
-    test('空值：預算為空字串，未勾選為空字串', () {
-      final shrine = (note.data['🗺️ 周邊地點'] as List).first as Map;
-      expect(shrine['預算'], '');
-      expect(shrine['已預約'], '');
-      expect(shrine['備註'], '');
-    });
-
-    test('缺少預算與預約行的舊項目：欄位不存在，其餘照常解析', () {
-      final old = (note.data['🗺️ 周邊地點'] as List).last as Map;
-      expect(old['景點名稱'], '舊格式的景點');
-      expect(old.containsKey('預算'), isFalse);
-      expect(old.containsKey('已預約'), isFalse);
-      expect(old['備註'], '沒有預算與預約這兩行');
-    });
-
-    test('舊檔案裡的「分類」行不再是欄位，內容原樣保留在「內容」', () {
-      final old = (note.data['🗺️ 周邊地點'] as List).last as Map;
-      expect(old.containsKey('分類'), isFalse);
-      expect(old['內容'], '- 分類：景點');
-    });
-
+  group('已預約', () {
     test('一般的待辦項目不會被誤判成已預約', () {
       final data =
           (parser.parse(

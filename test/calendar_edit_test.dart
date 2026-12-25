@@ -12,6 +12,8 @@ import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
 
+import 'support/sync_vault.dart';
+
 class _FakeSettings extends SettingsNotifier {
   final String vaultPath;
   _FakeSettings(this.vaultPath);
@@ -38,25 +40,6 @@ void main() {
     trip = File('${vault.path}/trip.md')..writeAsStringSync(_trip);
   });
 
-  Future<void> settle(WidgetTester tester, [int times = 40]) async {
-    for (var i = 0; i < times; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
-  Future<void> waitFor(WidgetTester tester, Finder finder) async {
-    for (var i = 0; i < 300 && finder.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-
   Future<void> openCalendar(WidgetTester tester, {String? content}) async {
     if (content != null) trip.writeAsStringSync(content);
     tester.view.physicalSize = const Size(900, 3000);
@@ -71,6 +54,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncVaultOverride,
           settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
         ],
@@ -100,7 +84,7 @@ void main() {
     expect(days.every((d) => d.editable), isTrue);
   });
 
-  /// 按儲存，等到編輯畫面真的關閉（寫檔是真實 IO，慢的機器要等比較久）。
+  /// 按儲存，等到編輯畫面真的關閉。
   /// 編輯中的輸入框游標會一直閃，不能用 pumpAndSettle 等。
   Future<void> saveAndWait(WidgetTester tester) async {
     await tester.tap(find.byTooltip('儲存'));
@@ -109,9 +93,6 @@ void main() {
       i < 300 && find.byTooltip('儲存').evaluate().isNotEmpty;
       i++
     ) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
       await tester.pump(const Duration(milliseconds: 50));
     }
     await tester.pumpAndSettle();

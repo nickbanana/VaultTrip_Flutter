@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
@@ -8,6 +7,7 @@ import 'package:vault_trip/providers/note_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
+import 'package:vault_trip/utils/background.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/schema/template_file_detector.dart';
 
@@ -122,7 +122,7 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
 
     final readMs = total.elapsedMilliseconds - listMs;
 
-    final parsedNotes = await compute(parseAllNotesInIsolate, {
+    final parsedNotes = await runInBackground(parseAllNotesInIsolate, {
       'contents': contents,
       'schema': schemaStatus.schema,
       'templateMarkers': const TemplateFileDetector().markersOf(

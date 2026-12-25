@@ -18,6 +18,8 @@ import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/export/export_day_screen.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
 
+import 'support/sync_vault.dart';
+
 class _FakeSettings extends SettingsNotifier {
   final String vaultPath;
   _FakeSettings(this.vaultPath);
@@ -61,9 +63,7 @@ void main() {
   testWidgets('單日頁匯出：預覽、切換欄位、分享與記住選項', (tester) async {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
-    final vault = (await tester.runAsync(
-      () => Directory.systemTemp.createTemp('vault_trip_export'),
-    ))!;
+    final vault = Directory.systemTemp.createTempSync('vault_trip_export');
     addTearDown(() => vault.delete(recursive: true));
     File('${vault.path}/trip.md').writeAsStringSync(_trip);
     final note =
@@ -78,9 +78,6 @@ void main() {
 
     Future<void> settle() async {
       for (var i = 0; i < 30; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
         await tester.pump(const Duration(milliseconds: 50));
       }
     }
@@ -88,6 +85,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncVaultOverride,
           settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
           noteSharerProvider.overrideWithValue(sharer),
@@ -144,9 +142,7 @@ void main() {
     const trip =
         '# 行程\n\n## 📋 行程概要\n\n### 📆 2025/10/19（日）\n- 14:00 咖啡\n\n'
         '### 📆 2025/10/18（六）\n- 08:00 早餐\n';
-    final vault = (await tester.runAsync(
-      () => Directory.systemTemp.createTemp('vault_trip_export_trip'),
-    ))!;
+    final vault = Directory.systemTemp.createTempSync('vault_trip_export_trip');
     addTearDown(() => vault.delete(recursive: true));
     File('${vault.path}/trip.md').writeAsStringSync(trip);
     final note =
@@ -160,6 +156,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncVaultOverride,
           settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
           noteSharerProvider.overrideWithValue(_FakeSharer()),
@@ -171,9 +168,6 @@ void main() {
       ),
     );
     for (var i = 0; i < 30; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(find.text('匯出整份行程'), findsOneWidget);
@@ -234,6 +228,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncVaultOverride,
           settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
           noteSharerProvider.overrideWithValue(_FakeSharer()),
@@ -246,9 +241,6 @@ void main() {
     );
     Future<void> settle() async {
       for (var i = 0; i < 30; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
         await tester.pump(const Duration(milliseconds: 50));
       }
     }

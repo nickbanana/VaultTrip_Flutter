@@ -14,6 +14,8 @@ import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
 
+import 'support/sync_vault.dart';
+
 class _FakeSettings extends SettingsNotifier {
   final String vaultPath;
   _FakeSettings(this.vaultPath);
@@ -45,27 +47,6 @@ void main() {
     trip = File('${vault.path}/trip.md')..writeAsStringSync(_trip);
   });
 
-  Future<void> settle(WidgetTester tester, [int times = 40]) async {
-    for (var i = 0; i < times; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
-  Future<void> waitForFile(
-    WidgetTester tester,
-    bool Function(String content) done,
-  ) async {
-    for (var i = 0; i < 500 && !done(trip.readAsStringSync()); i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
   ItineraryNote noteOf() =>
       SchemaParser(
             SchemaLoader().parse(schemaSource),
@@ -83,6 +64,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncVaultOverride,
           settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
           ...overrides,
@@ -141,14 +123,14 @@ void main() {
     await openDay(tester, 0);
     await tester.tap(find.byKey(const Key('plan-adopt-A')));
     await tester.pump();
-    await waitForFile(tester, (c) => c.contains('- [x] Plan A'));
+    await waitForFile(tester, trip, (c) => c.contains('- [x] Plan A'));
     final adopted = trip.readAsStringSync();
     expect(adopted, _trip.replaceFirst('- Plan A', '- [x] Plan A'));
     await settle(tester);
 
     await tester.tap(find.byKey(const Key('plan-adopt-A')));
     await tester.pump();
-    await waitForFile(tester, (c) => !c.contains('[x] Plan A'));
+    await waitForFile(tester, trip, (c) => !c.contains('[x] Plan A'));
     expect(trip.readAsStringSync(), _trip);
   });
 
@@ -170,7 +152,6 @@ void main() {
 
   group('縮小版（行程頁、月曆日卡、首頁共用的 DayContent）', () {
     Future<void> pumpMini(WidgetTester tester, String content) async {
-      var opened = 0;
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
@@ -180,7 +161,7 @@ void main() {
                 child: DayContent(
                   content: content,
                   sourcePath: null,
-                  onOpenDay: () => opened++,
+                  onOpenDay: () {},
                 ),
               ),
             ),
@@ -188,7 +169,6 @@ void main() {
         ),
       );
       await tester.pump();
-      addTearDown(() => expect(opened, greaterThanOrEqualTo(0)));
     }
 
     testWidgets('沒有採用：標示「2 個方案」，只列共用項目', (tester) async {

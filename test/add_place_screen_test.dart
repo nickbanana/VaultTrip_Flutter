@@ -11,12 +11,13 @@ import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
-import 'package:vault_trip/services/storage/io_vault_storage.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/location/add_place_screen.dart';
 import 'package:vault_trip/views/location/location_detail_screen.dart';
+
+import 'support/sync_vault.dart';
 
 class _FakeSettings extends SettingsNotifier {
   final String vaultPath;
@@ -27,7 +28,7 @@ class _FakeSettings extends SettingsNotifier {
       SettingsState(vaultPath: vaultPath, isLoading: false);
 }
 
-class _ReadOnlyStorage extends IoVaultStorage {
+class _ReadOnlyStorage extends SyncVaultStorage {
   const _ReadOnlyStorage(super.rootPath);
 
   @override
@@ -72,19 +73,9 @@ void main() {
     file = File('${vault.path}/list.md')..writeAsStringSync(_original);
   });
 
-  // 真實的檔案 IO 不會跟著假時鐘前進；每一步 await 都要 pump 一次才會往下走
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 40; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
   Future<void> openForm(
     WidgetTester tester, {
-    List<Override> overrides = const [],
+    List<Override>? overrides,
   }) async {
     tester.view.physicalSize = const Size(900, 2400);
     tester.view.devicePixelRatio = 1.0;
@@ -99,7 +90,8 @@ void main() {
         overrides: [
           settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
-          ...overrides,
+          ...?overrides,
+          if (overrides == null) syncVaultOverride,
         ],
         child: MaterialApp(
           builder: legacyMaterialBridge,
@@ -114,16 +106,13 @@ void main() {
 
   Finder input(String label) => find.widgetWithText(TextField, label);
 
-  /// 等到新增表單關閉（儲存、重新載入、關閉動畫都要時間；CI 比較慢）
+  /// 等到新增表單關閉
   Future<void> settleUntilFormClosed(WidgetTester tester) async {
     for (
       var i = 0;
       i < 200 && find.byType(AddPlaceScreen).evaluate().isNotEmpty;
       i++
     ) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
       await tester.pump(const Duration(milliseconds: 50));
     }
   }

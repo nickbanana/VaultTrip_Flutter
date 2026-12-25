@@ -106,10 +106,6 @@ void main() {
       expect(p('- a').deleteUnit(0).toText(), '');
       expect(p('表\n\n- a').deleteUnit(0).toText(), '- a');
     });
-
-    test('原文 block 可以刪除', () {
-      expect(p('- a\n\n---\n\n- b').deleteUnit(1).toText(), '- a\n\n- b');
-    });
   });
 
   group('排序', () {

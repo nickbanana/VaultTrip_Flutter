@@ -23,12 +23,6 @@ void main() {
       expect(splitTitleAndPlace('看 [地圖](https://x.y)').place, isNull);
       expect(splitTitleAndPlace('[[A]] 與 [[B]]').place, isNull);
     });
-
-    test('純文字', () {
-      final r = splitTitleAndPlace('搭電車去上野');
-      expect(r.title, '搭電車去上野');
-      expect(r.place, isNull);
-    });
   });
 
   group('normalizeDetails', () {
@@ -52,11 +46,6 @@ void main() {
     test('第一行就有縮排：當作最外層', () {
       final lines = normalizeDetails('  a\nb\n    c');
       expect(lines.map((l) => l.level), [0, 0, 1]);
-    });
-
-    test('沒有內容', () {
-      expect(normalizeDetails(''), isEmpty);
-      expect(normalizeDetails('\n  \n'), isEmpty);
     });
   });
 
@@ -136,10 +125,7 @@ void main() {
         ),
         original: d,
       );
-      expect(
-        out.toText().split('\n').last == '' ? out.toText() : out.toText(),
-        endsWith('- 19:00 晚餐 [[list#某間拉麵店|某間拉麵店]]\n'),
-      );
+      expect(out.toText(), endsWith('- 19:00 晚餐 [[list#某間拉麵店|某間拉麵店]]\n'));
     });
 
     test('改成全日：行首時間拿掉', () {

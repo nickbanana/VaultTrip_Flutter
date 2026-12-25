@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
@@ -11,6 +12,8 @@ import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
+
+import 'support/sync_vault.dart';
 
 class _FakeSettings extends SettingsNotifier {
   final String vaultPath;
@@ -38,25 +41,6 @@ void main() {
     trip = File('${vault.path}/trip.md')..writeAsStringSync(_trip);
   });
 
-  Future<void> settle(WidgetTester tester, [int times = 40]) async {
-    for (var i = 0; i < times; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
-  Future<void> waitFor(WidgetTester tester, Finder finder) async {
-    for (var i = 0; i < 300 && finder.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-
   Future<void> open(WidgetTester tester, {String? content}) async {
     if (content != null) trip.writeAsStringSync(content);
     tester.view.physicalSize = const Size(900, 3000);
@@ -71,6 +55,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncVaultOverride,
           settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith((ref) async => builtIn),
         ],
@@ -125,7 +110,6 @@ void main() {
     await tester.pump();
     expect(find.text('搬入（2）'), findsOneWidget);
     await tester.tap(find.byKey(const Key('migrate-confirm')));
-    // 寫入與重新載入是真實的檔案 IO；等完成的提示出現
     await waitFor(tester, find.textContaining('已搬入 2 項待辦'));
     await tester.pumpAndSettle();
 
@@ -139,7 +123,7 @@ void main() {
     // 原檔備份在隱藏資料夾
     final saved = backups();
     expect(saved, hasLength(1));
-    expect(saved.single.path, endsWith('/trip.md'));
+    expect(p.basename(saved.single.path), 'trip.md');
     expect(saved.single.readAsStringSync(), _trip);
     // 重新開啟行程頁（用最新的檔案）：只剩一個候選
     await tester.pumpWidget(const SizedBox());

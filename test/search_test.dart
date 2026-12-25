@@ -161,9 +161,6 @@ void main() {
       await tester.tap(find.textContaining('2027/03/12').first);
       // 單日頁的時間軸一直有動畫，不會 settle
       for (var i = 0; i < 10; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.byType(DayScreen), findsOneWidget);

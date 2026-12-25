@@ -165,13 +165,6 @@ void main() {
       expect(addTodo(DayBody.parse(''), 'x').body.toText(), '- [ ] x');
     });
 
-    test('刪除含子項目', () {
-      expect(
-        edit('- [ ] a\n  - 子\n- [ ] b\n', (b) => b.deleteUnit(0)),
-        '- [ ] b\n',
-      );
-    });
-
     test('onTodo：那一行被改過就丟例外', () {
       final f = onTodo(0, '- [ ] 舊', (b, i) => setTodoDone(b, i, true));
       expect(

@@ -15,6 +15,8 @@ import 'package:vault_trip/views/settings/settings_screen.dart';
 import 'package:vault_trip/widgets/settings/schema_status_card.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 
+import '../support/sync_vault.dart';
+
 const _builtInPath = 'assets/schemas/trip_schema_v1.yml';
 const _legacyDir = 'test/fixtures/legacy_templates';
 const _sampleDir = 'test/fixtures/sample_trip';
@@ -274,6 +276,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            syncVaultOverride,
             settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
             builtInSchemaSourceProvider.overrideWith(
               (ref) async => _read(_builtInPath),
@@ -285,23 +288,12 @@ void main() {
           ),
         ),
       );
-      // 真實的檔案 IO 不會跟著假時鐘前進：讓它跑完再重繪。
-      // 設定載入完才會建構 schema 區塊、才開始讀檔，而且每一步 await 都要 pump 一次才會往下，所以要重複多輪。
-      Future<void> settle() async {
-        for (var i = 0; i < 25; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 20)),
-          );
-          await tester.pump();
-        }
-      }
-
-      await settle();
+      await settle(tester);
       expect(find.text('旅途 schema'), findsOneWidget);
       expect(find.textContaining('沒有 schema.yml'), findsOneWidget);
 
       await tester.tap(find.text('在資料夾建立 schema.yml'));
-      await settle();
+      await settle(tester);
 
       expect(schemaFile().existsSync(), isTrue);
       expect(find.textContaining('使用旅途資料夾內的 schema.yml'), findsOneWidget);

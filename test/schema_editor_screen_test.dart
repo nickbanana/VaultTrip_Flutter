@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
@@ -9,6 +10,8 @@ import 'package:vault_trip/services/currency/exchange_rate.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/settings/schema_editor_screen.dart';
+
+import 'support/sync_vault.dart';
 
 class _FakeSettings extends SettingsNotifier {
   final String vaultPath;
@@ -30,29 +33,6 @@ void main() {
     schemaFile = File('${vault.path}/schema.yml');
   });
 
-  /// 等到 [file] 的內容符合 [done]（寫檔是真實 IO，CI 的機器比較慢，不能只靠固定的等待次數）
-  Future<void> waitForFile(
-    WidgetTester tester,
-    File file,
-    bool Function(String content) done,
-  ) async {
-    for (var i = 0; i < 500 && !done(file.readAsStringSync()); i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
-  Future<void> settle(WidgetTester tester, [int times = 40]) async {
-    for (var i = 0; i < times; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
   Future<void> open(
     WidgetTester tester, {
     String? schema,
@@ -62,6 +42,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          syncVaultOverride,
           settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith((ref) async => builtIn),
           if (fetcher != null)
@@ -193,15 +174,11 @@ void main() {
     await tester.tap(find.byKey(const Key('name-save')));
     await tester.pumpAndSettle();
     await waitForFile(tester, schemaFile, (c) => c != builtIn);
-    for (var i = 0; i < 400; i++) {
-      final shown = find.text('讓既有筆記跟上新的 schema？').evaluate().isNotEmpty;
-      if (expectDialog && shown) break;
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
+    if (expectDialog) {
+      await waitFor(tester, find.text('讓既有筆記跟上新的 schema？'));
+    } else {
+      await settle(tester);
     }
-    if (!expectDialog) await settle(tester, 80);
   }
 
   testWidgets('區塊改名：提示遷移，確認後筆記的標題跟著改、先備份', (tester) async {
@@ -225,7 +202,7 @@ void main() {
     final backups = Directory('${vault.path}/.vault_trip/backups')
         .listSync(recursive: true)
         .whereType<File>()
-        .map((f) => f.path.split('.vault_trip/backups/').last.split('/').last)
+        .map((f) => p.basename(f.path))
         .toList();
     expect(backups, containsAll(['schema.yml', '景點-東京.md']));
     expect(find.textContaining('已更新 1 份筆記'), findsOneWidget);

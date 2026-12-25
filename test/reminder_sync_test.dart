@@ -92,126 +92,106 @@ void main() {
     return c;
   }
 
-  // 真的檔案 IO 不能在假的計時器環境裡跑，所以每個測試都用 runAsync 包起來
-  Future<void> run(Future<void> Function() body) async {
-    await body();
-  }
-
   test('預設關閉：同步時什麼都不排', () async {
-    await run(() async {
-      final c = container();
-      await c.read(reminderControllerProvider).sync();
-      expect(backend.store, isEmpty);
-      expect(backend.tzRefreshes, 1);
-    });
+    final c = container();
+    await c.read(reminderControllerProvider).sync();
+    expect(backend.store, isEmpty);
+    expect(backend.tzRefreshes, 1);
   });
 
   test('開啟：只排未完成且有提醒的；關閉後全部取消', () async {
-    await run(() async {
-      final c = container();
-      final ctl = c.read(reminderControllerProvider);
-      expect(await ctl.setEnabled(true), isTrue);
-      expect(backend.store.length, 1);
-      final r = backend.store.values.single;
-      expect(r.title, '買 Suica');
-      expect(r.at.hour, 8);
-      expect(r.at.minute, 30);
-      expect(r.payload, endsWith('trip.md'));
+    final c = container();
+    final ctl = c.read(reminderControllerProvider);
+    expect(await ctl.setEnabled(true), isTrue);
+    expect(backend.store.length, 1);
+    final r = backend.store.values.single;
+    expect(r.title, '買 Suica');
+    expect(r.at.hour, 8);
+    expect(r.at.minute, 30);
+    expect(r.payload, endsWith('trip.md'));
 
-      expect(await ctl.setEnabled(false), isFalse);
-      expect(backend.store, isEmpty);
-    });
+    expect(await ctl.setEnabled(false), isFalse);
+    expect(backend.store, isEmpty);
   });
 
   test('沒有通知權限：不開啟、不排程', () async {
-    await run(() async {
-      backend.grant = false;
-      final c = container();
-      expect(
-        await c.read(reminderControllerProvider).setEnabled(true),
-        isFalse,
-      );
-      expect(await c.read(remindersEnabledProvider.future), isFalse);
-      expect(backend.store, isEmpty);
-    });
+    backend.grant = false;
+    final c = container();
+    expect(await c.read(reminderControllerProvider).setEnabled(true), isFalse);
+    expect(await c.read(remindersEnabledProvider.future), isFalse);
+    expect(backend.store, isEmpty);
   });
 
   test('檔案改了待辦再同步：取消舊的、補上新的；沒變就不動', () async {
-    await run(() async {
-      final c = container();
-      final ctl = c.read(reminderControllerProvider);
-      await ctl.setEnabled(true);
-      final first = backend.store.keys.single;
-      backend.log.clear();
-      await ctl.sync();
-      expect(backend.log, isEmpty);
+    final c = container();
+    final ctl = c.read(reminderControllerProvider);
+    await ctl.setEnabled(true);
+    final first = backend.store.keys.single;
+    backend.log.clear();
+    await ctl.sync();
+    expect(backend.log, isEmpty);
 
-      // 完成待辦（只改方括號）
-      trip.writeAsStringSync(
-        trip.readAsStringSync().replaceFirst('- [ ] 買 Suica', '- [x] 買 Suica'),
-      );
-      await c.read(parsedNotesProvider.notifier).updateNotes();
-      await ctl.sync();
-      expect(backend.store, isEmpty);
-      expect(backend.log, contains('cancel $first'));
-    });
+    // 完成待辦（只改方括號）
+    trip.writeAsStringSync(
+      trip.readAsStringSync().replaceFirst('- [ ] 買 Suica', '- [x] 買 Suica'),
+    );
+    await c.read(parsedNotesProvider.notifier).updateNotes();
+    await ctl.sync();
+    expect(backend.store, isEmpty);
+    expect(backend.log, contains('cancel $first'));
   });
 
   test('精確鬧鐘權限開關後：已排的提醒全部重排', () async {
-    await run(() async {
-      SharedPreferencesAsyncPlatform.instance =
-          InMemorySharedPreferencesAsync.empty();
-      final c = container();
-      final ctl = c.read(reminderControllerProvider);
-      await ctl.setEnabled(true);
-      final id = backend.store.keys.single;
-      backend.log.clear();
-      await ctl.sync();
-      expect(backend.log, isEmpty, reason: '模式沒變就不動');
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    final c = container();
+    final ctl = c.read(reminderControllerProvider);
+    await ctl.setEnabled(true);
+    final id = backend.store.keys.single;
+    backend.log.clear();
+    await ctl.sync();
+    expect(backend.log, isEmpty, reason: '模式沒變就不動');
 
-      backend.exact = true;
-      await ctl.sync();
-      expect(backend.log, ['cancel $id', 'schedule $id']);
-      backend.log.clear();
-      await ctl.sync();
-      expect(backend.log, isEmpty);
-    });
+    backend.exact = true;
+    await ctl.sync();
+    expect(backend.log, ['cancel $id', 'schedule $id']);
+    backend.log.clear();
+    await ctl.sync();
+    expect(backend.log, isEmpty);
   });
 
   test('加到手機鬧鐘：24 小時內送出時和分；超過或已過去不送', () async {
-    await run(() async {
-      final c = container();
-      final ctl = c.read(reminderControllerProvider);
-      final soon = DateTime.now().add(const Duration(hours: 3));
-      final at = DateTime(
-        soon.year,
-        soon.month,
-        soon.day,
-        soon.hour,
-        soon.minute,
-      );
-      // 剛好整分，之後的 now 一定比 at 早（at 最多比 soon 早不到一分鐘，仍在 2 小時以上之後）
-      expect(
-        await ctl.addPhoneAlarm(at: at, label: '早班車'),
-        PhoneAlarmResult.added,
-      );
-      expect(backend.alarms.single, (at.hour, at.minute, '早班車'));
+    final c = container();
+    final ctl = c.read(reminderControllerProvider);
+    final soon = DateTime.now().add(const Duration(hours: 3));
+    final at = DateTime(
+      soon.year,
+      soon.month,
+      soon.day,
+      soon.hour,
+      soon.minute,
+    );
+    // 剛好整分，之後的 now 一定比 at 早（at 最多比 soon 早不到一分鐘，仍在 2 小時以上之後）
+    expect(
+      await ctl.addPhoneAlarm(at: at, label: '早班車'),
+      PhoneAlarmResult.added,
+    );
+    expect(backend.alarms.single, (at.hour, at.minute, '早班車'));
 
-      expect(
-        await ctl.addPhoneAlarm(
-          at: DateTime.now().add(const Duration(days: 2)),
-          label: 'x',
-        ),
-        PhoneAlarmResult.outOfRange,
-      );
-      expect(
-        await ctl.addPhoneAlarm(
-          at: DateTime.now().subtract(const Duration(hours: 1)),
-          label: 'x',
-        ),
-        PhoneAlarmResult.outOfRange,
-      );
-      expect(backend.alarms.length, 1);
-    });
+    expect(
+      await ctl.addPhoneAlarm(
+        at: DateTime.now().add(const Duration(days: 2)),
+        label: 'x',
+      ),
+      PhoneAlarmResult.outOfRange,
+    );
+    expect(
+      await ctl.addPhoneAlarm(
+        at: DateTime.now().subtract(const Duration(hours: 1)),
+        label: 'x',
+      ),
+      PhoneAlarmResult.outOfRange,
+    );
+    expect(backend.alarms.length, 1);
   });
 }

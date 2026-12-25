@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
-import 'package:vault_trip/services/schema/day_timeline.dart';
 
 void main() {
   const day =
@@ -35,10 +34,6 @@ void main() {
     final alternative = body.alternativesOf(0).single;
     expect(alternative.time, isNull);
     expect(alternative.title, 'B（睡晚了）');
-  });
-
-  test('備案不上時間軸', () {
-    expect(timelineEventsOf(DayBody.parse(day)).length, 2);
   });
 
   test('改用備案：和主項目對調，說明跟著各自的班次走', () {

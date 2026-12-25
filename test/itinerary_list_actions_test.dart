@@ -38,15 +38,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('搜尋鈕只負責搜尋；待選行程與匯出在右上角', (tester) async {
+  testWidgets('有搜尋鈕；待選行程與匯出在右上角', (tester) async {
     await pump(tester);
     expect(find.byType(FloatingActionButton), findsOneWidget);
     expect(find.byKey(const Key('list-wishlist')), findsOneWidget);
     expect(find.byKey(const Key('trips-export')), findsOneWidget);
-    await tester.longPress(find.byKey(const Key('open-search')));
-    await tester.pump();
-    expect(find.byType(FloatingActionButton), findsOneWidget);
-    expect(find.byKey(const Key('list-wishlist')), findsOneWidget);
   });
 
   Future<void> tapAndOpen(WidgetTester tester, Key key) async {

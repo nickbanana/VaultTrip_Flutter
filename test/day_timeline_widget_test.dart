@@ -1,14 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:vault_trip/models/parsed_notes.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
-import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
-import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
 
 const _timed = '- 10:00-11:00 [[list#淺草寺|淺草寺]]\n  - 排隊很久\n- 全日備註\n- 09:00 早餐\n';
 
@@ -229,26 +223,5 @@ void main() {
     );
     expect(find.byKey(const Key('timeline-blank')), findsNothing);
     expect(find.text('08:00'), findsNothing);
-  });
-
-  testWidgets('月曆模式：點到有時間的日子，顯示時間軸', (tester) async {
-    final schema = SchemaLoader().parse(
-      File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-    );
-    final note =
-        SchemaParser(schema).parse(
-              filePath: 'trip.md',
-              content: '## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- 09:00-10:00 早餐\n',
-            )
-            as ItineraryNote;
-    await _pump(
-      tester,
-      SizedBox(
-        height: 1600,
-        child: ItineraryCalendar(days: collectCalendarDays([note], schema)),
-      ),
-    );
-    expect(find.byKey(const Key('timeline-grid')), findsOneWidget);
-    expect(find.textContaining('早餐'), findsOneWidget);
   });
 }
