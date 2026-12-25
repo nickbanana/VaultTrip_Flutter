@@ -116,6 +116,16 @@ void main() {
     );
   });
 
+  test('搬移：只多不少的檔案先寫，有刪除的後寫', () async {
+    await writeAiFiles(
+      storage: storage,
+      before: before(),
+      files: (updated: {'a.md': '甲\n改\n', 'b.md': '丙\n乙\n'}, created: const {}),
+      now: now,
+    );
+    expect(writes().where((p) => !p.startsWith('.')), ['b.md', 'a.md']);
+  });
+
   test('只有新檔案：不必備份', () async {
     await writeAiFiles(
       storage: storage,

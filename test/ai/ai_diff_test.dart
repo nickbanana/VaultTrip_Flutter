@@ -71,6 +71,16 @@ void main() {
       ('[google](https://google.com@evil.example/)', 'evil.example'),
       ('- 網址：https://example.com/，好吃', 'example.com'),
       ('看 www.example.com/a', 'www.example.com'),
+      ('![](https&#58;//evil.example/a)', 'evil.example'),
+      ('![](https&#x3a;//evil.example/a)', 'evil.example'),
+      ('![](https&colon;//evil.example/a)', 'evil.example'),
+      (r'![](\/\/evil.example/a)', 'evil.example'),
+      (r'![](/\evil.example/a)', 'evil.example'),
+      (r'![](\\evil.example/a)', 'evil.example'),
+      ('<img src="//evil.example/a">', 'evil.example'),
+      ("<img src='//evil.example/a'>", 'evil.example'),
+      ('<img src=//evil.example/a>', 'evil.example'),
+      ('<img src="https:/evil.example/a">', 'evil.example'),
     ]) {
       test(text, () => expect(hosts('', text), [host]));
     }
@@ -88,6 +98,7 @@ void main() {
 
     test('內部連結與相對路徑不算', () {
       expect(hosts('', '[[景點-東京#淺草寺]] [說明](附件/a.md) 10:30 12/3'), isEmpty);
+      expect(hosts('', r'路徑 C:\a\b、註://、9:00//10:00'), isEmpty);
     });
 
     test('同一個網址只列一次', () {

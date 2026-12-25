@@ -323,6 +323,144 @@ void main() {
     });
   });
 
+  group('審查找到的問題', () {
+    const stay = AiSection('行程-東京春遊', '🛏️ 住宿');
+    const code = '  - 訂房代碼：〔已隱藏1〕';
+
+    for (final (open, close) in [
+      ('<div><img src="//evil.example/?c=', '"></div>'),
+      ('<!--', '-->'),
+      ('<x:y style="background:url(//evil.example/', ')">'),
+      ('```dataviewjs', '```'),
+      ('~~~dataviewjs', '~~~'),
+      ('<%* tR += `', '` %>'),
+    ]) {
+      test('代號那行沒動，但被包進 $open：不能套用', () {
+        final data = _vault();
+        final reply = _out(data, [
+          stay,
+        ]).replaceFirst(code, '$open\n$code\n$close');
+        final change = _single(data, reply);
+        expect(change.state, AiChangeState.blocked);
+        expect(change.problem, isNotNull);
+      });
+    }
+
+    test('沒有代號但新增 HTML：警告', () {
+      final data = _vault();
+      final reply = _out(data, [
+        _day(12),
+      ]).replaceFirst('雷門拍照', '雷門拍照 <b onclick=x>看</b>');
+      final change = _single(data, reply);
+      expect(change.state, AiChangeState.ready);
+      expect(change.warnings.join(), contains('HTML'));
+    });
+
+    test('一般的 < 與自動連結不算 HTML', () {
+      final data = _vault();
+      final reply = _out(data, [
+        _day(12),
+      ]).replaceFirst('雷門拍照', '人數 < 5 就去，3<5');
+      expect(_single(data, reply).warnings, isEmpty);
+    });
+
+    const twoShops =
+        '## 📋 行程概要\n\n### 📆 2027/04/01（四）\n\n'
+        '- 12:00 餐廳甲\n  - 預約代碼：AAA\n- 18:00 餐廳乙\n  - 預約代碼：BBB\n\n'
+        '### 📆 2027/04/02（五）\n\n- 12:00 餐廳丙\n  - 預約代碼：CCC\n';
+
+    test('只對調店名、代號留在原位：警告', () {
+      final data = _vault(extra: {'四月.md': twoShops});
+      final reply =
+          _out(data, [AiDays(DateTime(2027, 4, 1), DateTime(2027, 4, 1))])
+              .replaceFirst('餐廳甲', '餐廳X')
+              .replaceFirst('餐廳乙', '餐廳甲')
+              .replaceFirst('餐廳X', '餐廳乙');
+      final change = _single(data, reply);
+      expect(change.state, AiChangeState.ready);
+      expect(change.warnings.single, contains('跟錯'));
+    });
+
+    test('兩天對調：兩段都警告', () {
+      final data = _vault(extra: {'四月.md': twoShops});
+      final reply =
+          _out(data, [AiDays(DateTime(2027, 4, 1), DateTime(2027, 4, 2))])
+              .replaceFirst('餐廳甲', '餐廳X')
+              .replaceFirst('餐廳丙', '餐廳甲')
+              .replaceFirst('餐廳X', '餐廳丙');
+      for (final c in _review(data, reply)) {
+        expect(c.warnings.single, contains('跟錯'));
+      }
+    });
+
+    test('只改時間、勾選或其他子項目不警告', () {
+      final data = _vault(extra: {'四月.md': twoShops});
+      final reply = _out(data, [
+        AiDays(DateTime(2027, 4, 1), DateTime(2027, 4, 1)),
+      ]).replaceFirst('- 12:00 餐廳甲', '- 12:30-13:30 餐廳甲');
+      expect(_single(data, reply).warnings, isEmpty);
+      final list = _out(data, [
+        const AiSection('代購清單', '🛍️ 購物/代購事項'),
+      ]).replaceFirst('- [ ] 退熱貼', '- [x] 退熱貼');
+      expect(_single(data, list).warnings, isEmpty);
+    });
+
+    test('AI 新寫的訂房代碼：看得到內容並警告；既有的仍然遮住', () {
+      final data = _vault();
+      final reply = _out(data, [
+        stay,
+      ]).replaceFirst(code, '$code\n- 另一間\n  - 預約代碼：FAKE999');
+      final change = _single(data, reply);
+      final shown = change.diff.map((d) => d.text).join('\n');
+      expect(shown, contains('預約代碼：FAKE999'));
+      expect(shown, isNot(contains('DEMO-12345')));
+      expect(change.warnings.single, contains('FAKE999'));
+    });
+
+    test('關掉隱藏給出去，AI 在代碼後面加字：原本的代碼仍然遮住', () {
+      final data = _vault();
+      final reply = _out(data, [
+        stay,
+      ], codes: false).replaceFirst('DEMO-12345', 'DEMO-12345（已確認）');
+      final change = _single(data, reply);
+      expect(
+        '${change.diff.map((d) => d.text).join('\n')}${change.warnings}',
+        isNot(contains('DEMO-12345')),
+      );
+    });
+
+    test('新的待選行程套用兩次：第二次是沒有變動', () {
+      for (final name in ['淺草/上野 散步', '川越一日']) {
+        final data = _vault();
+        final reply = _segment('wish/$name', '- **甲**');
+        final files = _apply(data, reply);
+        final again = _vault(extra: files.created);
+        expect(_single(again, reply).state, AiChangeState.unchanged);
+      }
+    });
+
+    test('待選行程開頭結尾都是程式碼區塊：原封不動貼回沒有變動', () {
+      for (final body in [
+        '```\ncode\n```\n中間\n```\ncode2\n```',
+        '```\n只有一塊\n```',
+      ]) {
+        final data = _vault(extra: {'待選行程/碼.md': '$body\n'});
+        expect(
+          _single(data, _out(data, [const AiWish('碼')])).state,
+          AiChangeState.unchanged,
+        );
+      }
+    });
+
+    test('改完 app 會認不得整份筆記：檢查時就擋下', () {
+      final data = _vault();
+      final reply = _out(data, [
+        const AiSection('景點-東京', '📝 備註'),
+      ]).replaceFirst('\n@@蕉遊 end', '\n### 📆 2027/04/01（四）\n@@蕉遊 end');
+      expect(_single(data, reply).state, AiChangeState.blocked);
+    });
+  });
+
   group('單日', () {
     test('漏寫標題行也接受', () {
       final data = _vault();

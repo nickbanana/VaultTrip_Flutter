@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
@@ -241,6 +242,57 @@ void main() {
     expect(writes, isEmpty);
     expect(checkbox(tester, 0).value, isFalse);
     expect(find.text('−   - 電腦改的'), findsOneWidget);
+  });
+
+  testWidgets('CRLF 的待選行程與代購清單也能套用', (tester) async {
+    String crlf(String path) {
+      final text = file(
+        path,
+      ).readAsStringSync().replaceAll('\r\n', '\n').replaceAll('\n', '\r\n');
+      file(path).writeAsStringSync(text);
+      return text.replaceAll('\r\n', '\n');
+    }
+
+    final wish = crlf('待選行程/谷根千散步.md').trim();
+    final list = crlf('代購清單.md');
+    final body = list.substring(list.indexOf('## ')).trimRight();
+    await open(
+      tester,
+      '@@蕉遊 wish/谷根千散步 v=00000000\n${wish.replaceFirst('根津神社', '根津神社早上')}\n@@蕉遊 end\n'
+      '@@蕉遊 section/代購清單#🛍️ 購物/代購事項 v=00000000\n'
+      '${body.replaceFirst('數量：2', '數量：9')}\n@@蕉遊 end',
+    );
+    for (final i in [0, 1]) {
+      await tester.tap(find.byKey(Key('ai-change-$i')));
+      await settle(tester);
+    }
+    await tester.tap(apply);
+    await settle(tester, 30);
+    expect(find.byType(AiApplyScreen), findsNothing);
+    final saved = file('待選行程/谷根千散步.md').readAsStringSync();
+    expect(saved, contains('根津神社早上'));
+    expect(RegExp(r'(?<!\r)\n').hasMatch(saved), isFalse);
+    expect(file('代購清單.md').readAsStringSync(), contains('數量：9'));
+  });
+
+  testWidgets('勾選之後多出新的警告：取消勾選', (tester) async {
+    await open(tester, _fixture('淺草寺延後'));
+    // 自己取消再勾回來，算是使用者選過
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byKey(const Key('ai-change-0')));
+      await settle(tester);
+    }
+    expect(checkbox(tester, 0).value, isTrue);
+    file(_trip).writeAsStringSync(
+      file(_trip).readAsStringSync().replaceFirst('雷門拍照', '電腦改的'),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(AiApplyScreen)),
+    );
+    await container.read(parsedNotesProvider.notifier).updateNotes();
+    await settle(tester, 20);
+    expect(find.textContaining('你改過'), findsOneWidget);
+    expect(checkbox(tester, 0).value, isFalse);
   });
 
   testWidgets('寫到一半失敗：說明狀況，可以重試', (tester) async {

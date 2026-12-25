@@ -108,7 +108,7 @@ List<AiChange> reviewAiReply(
   Map<int, AiPlacement> placements = const {},
   Set<int>? selected,
 }) {
-  final planner = _Planner(data);
+  final planner = _Planner.of(data);
   final plans = [
     for (var i = 0; i < segments.length; i++)
       planner.plan(segments[i], placements[i]),
@@ -138,7 +138,7 @@ AiFiles buildAiFiles(
   required Set<int> selected,
   Map<int, AiPlacement> placements = const {},
 }) {
-  final planner = _Planner(data);
+  final planner = _Planner.of(data);
   final updated = <String, String>{};
   final created = <String, String>{};
   for (var i = 0; i < segments.length; i++) {
@@ -247,6 +247,10 @@ class _Planner {
   final AiVaultData data;
   _Planner(this.data);
 
+  /// 同一份資料只解析一次；勾選、打字時畫面會一直重新檢查
+  factory _Planner.of(AiVaultData data) => _cache[data] ??= _Planner(data);
+  static final _cache = Expando<_Planner>();
+
   VaultSchema get _schema => data.schema;
 
   late final Set<String> existingPaths = {
@@ -254,6 +258,14 @@ class _Planner {
   };
 
   late final RegExp _dayHeader = itemHeaderPattern(_schema.dayItem);
+
+  /// 筆記裡所有的訂房代碼與委託人
+  late final Set<String> _known = {
+    for (final n in data.notes) ...hiddenValues(data.contentOf(n) ?? ''),
+  };
+
+  /// 給人看的文字：筆記裡原有的代碼與委託人遮住
+  String _show(String text) => maskForDisplay(text, known: _known);
 
   /// 有日期的單日
   late final List<({DateTime date, ItineraryNote note, DayBlock block})> _days =
@@ -283,6 +295,17 @@ class _Planner {
   }
 
   /// 改完的內容要還是同一種筆記，否則行程或景點會整份不見
+  /// 這一段改完，整份筆記還認得才算可以套用
+  _Plan _checked(_Plan plan) {
+    final change = plan.change;
+    if (change.state != AiChangeState.ready || plan.creates) return plan;
+    final path = change.notePath!;
+    if (!keepsKind(path, plan.edit(contentAt(path)!))) {
+      throw const _Blocked('套用後 app 會認不得這份筆記，請檢查有沒有多出單日或區塊的標題');
+    }
+    return plan;
+  }
+
   bool keepsKind(String path, String content) =>
       SchemaParser(
         _schema,
@@ -292,7 +315,7 @@ class _Planner {
   _Plan plan(AiReplySegment segment, AiPlacement? placement) {
     try {
       if (segment.problem case final problem?) throw _Blocked(problem);
-      return switch (segment.target!) {
+      return _checked(switch (segment.target!) {
         final AiDayTarget t =>
           segment.isNew ? _newDay(segment, t, placement) : _day(segment, t),
         final AiSectionTarget t => _section(segment, t),
@@ -300,7 +323,7 @@ class _Planner {
           segment.isNew ? _newPlace(segment, t, placement) : _place(segment, t),
         final AiWishTarget t =>
           segment.isNew ? _newWish(segment, t) : _wish(segment, t),
-      };
+      });
     } on _Blocked catch (e) {
       return _Plan(
         AiChange(
@@ -310,7 +333,7 @@ class _Planner {
           problem: e.message,
           diff: [
             for (final line in segment.body.split('\n'))
-              AiDiffLine(AiDiffKind.same, maskForDisplay(line)),
+              AiDiffLine(AiDiffKind.same, _show(line)),
           ],
         ),
         (content) => content,
@@ -321,8 +344,8 @@ class _Planner {
   String _titleOf(AiReplySegment segment) => switch (segment.target) {
     AiDayTarget(:final date) => aiDayTitle(date),
     AiSectionTarget(:final heading) => heading,
-    AiPlaceTarget(:final name) => maskForDisplay(name),
-    AiWishTarget(:final name) => maskForDisplay(name),
+    AiPlaceTarget(:final name) => _show(name),
+    AiWishTarget(:final name) => _show(name),
     null => segment.name,
   };
 
@@ -342,11 +365,11 @@ class _Planner {
       warnings.add('給 AI 之後你改過這裡，套用會蓋掉那些修改');
     }
     if (restored.text == null) {
-      throw _Blocked(maskForDisplay(restored.error!));
+      throw _Blocked(_show(restored.error!));
     }
     if (restored.removed) warnings.add('有訂房代碼或委託人的那一行被刪掉或改掉了');
     if (restored.reordered) {
-      warnings.add('隱藏資料的順序變了，請確認訂房代碼或委託人沒有跟錯項目');
+      warnings.add('有隱藏資料的項目換了位置或名稱，請確認訂房代碼或委託人沒有跟錯');
     }
     return (text: restored.text!, warnings: warnings);
   }
@@ -372,6 +395,11 @@ class _Planner {
     List<String> sectionOptions = const [],
   }) {
     final same = before == after;
+    final active = newActiveContent(before, after);
+    if (active.isNotEmpty && segment.body.contains('〔已隱藏')) {
+      // 代號那一行沒動，但可以被前後的 HTML 或程式包起來送出去
+      throw _Blocked('有隱藏資料的段落不能新增 HTML 或程式碼：${_show(active.first)}');
+    }
     return AiChange(
       segment: segment,
       title: _titleOf(segment),
@@ -383,16 +411,28 @@ class _Planner {
               ...warnings,
               ..._urlWarnings(before, after),
               ..._lost(before, after),
+              ..._newCodes(after),
+              if (active.isNotEmpty) '有新增的 HTML 或程式碼：${_show(active.first)}',
             ],
       notes: notes,
       diff: [
         for (final d in diffLines(before, after))
-          AiDiffLine(d.kind, maskForDisplay(d.text)),
+          AiDiffLine(d.kind, _show(d.text)),
       ],
       placement: placement,
       noteOptions: noteOptions,
       sectionOptions: sectionOptions,
     );
+  }
+
+  /// AI 自己寫的訂房代碼：不是筆記裡原有的，很可能是編的
+  List<String> _newCodes(String after) {
+    final codes = [
+      for (final code in bookingCodesOf(after))
+        if (!_known.any((k) => code == k || k.length > 1 && code.contains(k)))
+          code,
+    ];
+    return [if (codes.isNotEmpty) 'AI 新寫的訂房代碼，請確認不是編的：${codes.join('、')}'];
   }
 
   List<String> _urlWarnings(String before, String after) {
@@ -416,8 +456,7 @@ class _Planner {
           line,
     ];
     return [
-      if (lost.isNotEmpty)
-        '會刪掉或改掉花費、已完成的項目：${lost.map(maskForDisplay).join('、')}',
+      if (lost.isNotEmpty) '會刪掉或改掉花費、已完成的項目：${lost.map(_show).join('、')}',
     ];
   }
 
@@ -730,8 +769,7 @@ class _Planner {
   }
 
   List<String> _droppedWarning(List<String> dropped) => [
-    if (dropped.isNotEmpty)
-      '這幾行放不進景點的欄位，不會寫入：${dropped.map(maskForDisplay).join('、')}',
+    if (dropped.isNotEmpty) '這幾行放不進景點的欄位，不會寫入：${dropped.map(_show).join('、')}',
   ];
 
   _Plan _place(AiReplySegment segment, AiPlaceTarget target) {
@@ -884,7 +922,7 @@ class _Planner {
     }
     if (found.length > 1) throw const _Blocked('同名的待選行程有兩個以上，分不出要改哪一個');
     final note = found.single.note;
-    final original = note.rawContent;
+    final original = data.contentOf(note)!;
     final raw = original.trimRight();
     final restored = _restore(segment, raw);
     final before = _lf(raw);
@@ -909,7 +947,10 @@ class _Planner {
     final body = _newBody(segment).trim();
     if (body.isEmpty) throw const _Blocked('內容是空的');
     _checkWish(body);
-    for (final w in _wishes.where((w) => w.title == target.name)) {
+    // 建立時檔名可能換掉不能用的字、同名加數字，所以用檔名找
+    final stem = safeFileStem(target.name);
+    final sameName = RegExp('^${RegExp.escape(stem)}\\d*\$');
+    for (final w in _wishes.where((w) => sameName.hasMatch(w.title))) {
       if (_lf(w.note.rawContent).trim() == body) {
         return _Plan(
           _changeOf(segment, path: w.note.filePath, before: body, after: body),
@@ -918,10 +959,7 @@ class _Planner {
       }
     }
     final folder = data.wishlistFolder ?? defaultWishlistFolder;
-    final path = availablePath(
-      '$folder/${safeFileStem(target.name)}.md',
-      existingPaths,
-    );
+    final path = availablePath('$folder/$stem.md', existingPaths);
     return _Plan(
       _changeOf(segment, path: path, before: '', after: body),
       (_) => '$body\n',
@@ -971,7 +1009,7 @@ class _Planner {
         if (todo == null || !lines.contains(todo.line.trim())) continue;
         final at = todo.reminder!;
         result.add(
-          '「${maskForDisplay(todo.text)}」的提醒還是 ${at.month}/${at.day} '
+          '「${_show(todo.text)}」的提醒還是 ${at.month}/${at.day} '
           '${at.hour.toString().padLeft(2, '0')}:'
           '${at.minute.toString().padLeft(2, '0')}',
         );

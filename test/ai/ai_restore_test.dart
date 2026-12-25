@@ -119,8 +119,20 @@ void main() {
   });
 
   test('顯示用：值換成沒有編號的代號', () {
-    expect(maskForDisplay('  - 訂房代碼：AAA'), '  - 訂房代碼：〔已隱藏〕');
-    expect(maskForDisplay('  - 委託：小明'), '  - 委託：〔已隱藏〕');
-    expect(maskForDisplay('- 地址：東京'), '- 地址：東京');
+    const known = {'AAA', '小明'};
+    String show(String text) => maskForDisplay(text, known: known);
+    expect(show('  - 訂房代碼：AAA'), '  - 訂房代碼：〔已隱藏〕');
+    expect(show('  - 委託：小明'), '  - 委託：〔已隱藏〕');
+    expect(show('- 地址：東京'), '- 地址：東京');
+    // 不是筆記裡原本有的，照樣顯示才看得出是 AI 寫的
+    expect(show('- 訂房代碼：FAKE'), '- 訂房代碼：FAKE');
+    expect(show('- 訂房代碼：AAA（已確認）'), '- 訂房代碼：〔已隱藏〕（已確認）');
+    expect(hiddenValues('$_stay\n- 委託：小明，訂單編號：Z9'), {
+      'AAA',
+      'BBB',
+      '小明',
+      '小明，訂單編號：Z9',
+      'Z9',
+    });
   });
 }

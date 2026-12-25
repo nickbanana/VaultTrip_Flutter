@@ -34,7 +34,8 @@ class AiApplyInterrupted implements Exception {
 /// 把 [files] 寫進旅途資料夾。[before] 是算出結果時各檔案的內容。
 ///
 /// 先重讀確認都沒變（有變就丟 [AiApplyOutdated]，什麼都不寫），備份要改的檔案，
-/// 再依序寫：新檔案、有新增內容的、只有刪除的。中途失敗時寧可重複，也不要遺失。
+/// 再依序寫：新檔案、只多不少的、有刪掉東西的。把項目搬到別的檔案時，
+/// 中途失敗寧可重複，也不要遺失。
 Future<void> writeAiFiles({
   required VaultStorage storage,
   required Map<String, String> before,
@@ -53,15 +54,20 @@ Future<void> writeAiFiles({
       ? null
       : await backupFiles(storage, files.updated.keys.toList(), now: now);
 
-  bool adds(String path) => diffLines(
-    before[path]!,
-    files.updated[path]!,
-  ).any((d) => d.kind == AiDiffKind.added);
-  final adding = files.updated.keys.where(adds).toSet();
+  /// 0：只多不少；1：有增有減；2：只有刪除
+  int risk(String path) {
+    final kinds = {
+      for (final d in diffLines(before[path]!, files.updated[path]!)) d.kind,
+    };
+    if (!kinds.contains(AiDiffKind.removed)) return 0;
+    return kinds.contains(AiDiffKind.added) ? 1 : 2;
+  }
+
+  final risks = {for (final path in files.updated.keys) path: risk(path)};
   final order = [
     ...files.created.keys,
-    ...adding,
-    ...files.updated.keys.where((path) => !adding.contains(path)),
+    for (final level in [0, 1, 2])
+      ...risks.keys.where((path) => risks[path] == level),
   ];
   for (var i = 0; i < order.length; i++) {
     final path = order[i];

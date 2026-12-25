@@ -103,8 +103,8 @@ AiTarget? _parseTarget(String name) {
   return null;
 }
 
-/// 去掉頭尾空行；整段被程式碼區塊包住時去掉框線
-String _cleanBody(List<String> lines) {
+/// 去掉頭尾空行；[unwrap] 時，整段被程式碼區塊包住就去掉框線
+String _cleanBody(List<String> lines, {required bool unwrap}) {
   List<String> trim(List<String> list) {
     var from = 0, to = list.length;
     while (from < to && list[from].trim().isEmpty) {
@@ -117,7 +117,8 @@ String _cleanBody(List<String> lines) {
   }
 
   var body = trim(lines);
-  if (body.length >= 2 &&
+  if (unwrap &&
+      body.length >= 2 &&
       _fence.hasMatch(body.first) &&
       _fence.hasMatch(body.last)) {
     body = trim(body.sublist(1, body.length - 1));
@@ -144,7 +145,8 @@ List<AiReplySegment> parseAiReply(String text) {
     lines = [];
   }
 
-  for (final line in text.replaceAll('\r\n', '\n').split('\n')) {
+  // 單獨的 CR 也算換行，否則可以夾帶檢查不到的標題
+  for (final line in text.replaceAll(RegExp(r'\r\n?'), '\n').split('\n')) {
     final mark = _markOf(line);
     if (mark == 'end') {
       close(complete: true);
@@ -168,7 +170,11 @@ List<AiReplySegment> parseAiReply(String text) {
         target: _parseTarget(m.group(1)!),
         version: _version.firstMatch(m.group(2) ?? '')?.group(1),
         isNew: m.group(2) == 'new' || m.group(2) == 'v=new',
-        body: _cleanBody(f.lines),
+        // 待選行程是自由文字，頭尾的程式碼區塊可能是它自己的
+        body: _cleanBody(
+          f.lines,
+          unwrap: _parseTarget(m.group(1)!) is! AiWishTarget,
+        ),
         problem: !f.complete
             ? '內容不完整：少了「$aiSegmentMark end」，請 AI 重新輸出這一段'
             : names.where((n) => n == m.group(1)).length > 1

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show listEquals;
+
 import '../schema/stay_list.dart' show confirmationKeys;
 
 /// 隱藏欄位後的文字；兩個數量是找到幾處，不管有沒有隱藏
@@ -91,15 +93,45 @@ AiMasked maskFields(
   );
 }
 
-/// 給差異畫面用：值換成沒有編號的代號
-String maskForDisplay(String text) => maskFields(
-  text,
-  hideBookingCodes: true,
-  hideClients: true,
-).text.replaceAll(_token, '〔已隱藏〕');
+/// [raw] 裡所有可以隱藏的值
+Set<String> hiddenValues(String raw) {
+  final lines = raw.replaceAll('\r\n', '\n').split('\n');
+  return {
+    for (final f in _fieldsOf(lines)) lines[f.line].substring(f.start, f.end),
+  };
+}
+
+/// [raw] 裡的訂房代碼（不含委託人）
+List<String> bookingCodesOf(String raw) {
+  final lines = raw.replaceAll('\r\n', '\n').split('\n');
+  return [
+    for (final f in _fieldsOf(lines))
+      if (!f.isClient) lines[f.line].substring(f.start, f.end),
+  ];
+}
+
+/// 給差異畫面用：只遮住 [known]（筆記裡原本就有的值）。
+/// AI 自己寫的照樣顯示，才看得出是不是編的。
+String maskForDisplay(String text, {required Set<String> known}) {
+  final values = known.toList()..sort((a, b) => b.length - a.length);
+  final lines = text.split('\n');
+  final done = <int>{};
+  for (final f in _fieldsOf(lines)) {
+    // 同一行有兩個欄位時，前面那個的值已經包含後面的
+    if (!done.add(f.line)) continue;
+    var value = lines[f.line].substring(f.start, f.end);
+    for (final k in values) {
+      // 太短的只比對整個值，不然會把不相干的字也換掉
+      if (value == k || k.length > 1) value = value.replaceAll(k, '〔已隱藏〕');
+    }
+    lines[f.line] = lines[f.line].replaceRange(f.start, f.end, value);
+  }
+  return lines.join('\n').replaceAll(_token, '〔已隱藏〕');
+}
 
 /// 還原後的內容。不能套用時 [text] 為 null，[error] 是原因。
-/// [removed]：有隱藏欄位的那一行不見了或被改掉；[reordered]：代號的先後和原本不同。
+/// [removed]：有隱藏欄位的那一行不見了或被改掉；
+/// [reordered]：代號的先後、或它上層的項目和原本不同，代碼可能跟錯項目。
 typedef AiRestored = ({
   String? text,
   String? error,
@@ -114,6 +146,38 @@ const String _tokenStart = '〔已隱藏';
 final RegExp _lead = RegExp(r'^\s*(?:(?:[-*+]|\d+[.)])\s+)?');
 
 String _withoutLead(String text) => text.replaceFirst(_lead, '');
+
+final RegExp _heading = RegExp(r'^#{1,6}\s');
+final RegExp _checkbox = RegExp(r'^\[.\]\s*');
+final RegExp _time = RegExp(
+  r'^\d{1,2}[:：]\d{2}(?:\s*[-–—~～至到]\s*\d{1,2}[:：]\d{2})?\s*',
+);
+
+int _indentOf(String line) => line.length - line.trimLeft().length;
+
+/// 第 [index] 行屬於哪個項目：由近到遠的上層項目（不含勾選與時間），最後是小標題。
+/// 整段的標題行不算，AI 可以省略它。
+List<String> _ownersOf(List<String> lines, int index) {
+  final first = lines.indexWhere((l) => l.trim().isNotEmpty);
+  final owners = <String>[];
+  var indent = _indentOf(lines[index]);
+  for (var i = index - 1; i > first || (i == first && i >= 0); i--) {
+    final line = lines[i];
+    if (line.trim().isEmpty) continue;
+    if (_heading.hasMatch(line.trim())) {
+      if (i != first) owners.add(line.trim());
+      break;
+    }
+    if (_indentOf(line) >= indent) continue;
+    indent = _indentOf(line);
+    owners.add(
+      _withoutLead(
+        line,
+      ).replaceFirst(_checkbox, '').replaceFirst(_time, '').trim(),
+    );
+  }
+  return owners;
+}
 
 /// 把 [reply] 裡的代號換回 [original] 的原值。
 ///
@@ -132,6 +196,7 @@ AiRestored restoreFields(String reply, {required String original}) {
 
   final lines = reply.split('\n');
   final order = <int>[];
+  final places = <(int, _Field)>[];
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i];
     if (!line.contains(_tokenStart)) continue;
@@ -151,6 +216,7 @@ AiRestored restoreFields(String reply, {required String original}) {
       return fail('${match.group(0)} 出現了兩次');
     }
     order.add(number!);
+    places.add((i, field));
     lines[i] = line.replaceRange(
       match.start,
       match.end,
@@ -167,8 +233,13 @@ AiRestored restoreFields(String reply, {required String original}) {
     text: lines.join('\n'),
     error: null,
     removed: removed,
-    reordered: [
-      for (var i = 1; i < order.length; i++) order[i] < order[i - 1],
-    ].contains(true),
+    reordered:
+        [
+          for (var i = 1; i < order.length; i++) order[i] < order[i - 1],
+        ].contains(true) ||
+        places.any(
+          (p) =>
+              !listEquals(_ownersOf(lines, p.$1), _ownersOf(source, p.$2.line)),
+        ),
   );
 }

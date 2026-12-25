@@ -95,6 +95,13 @@ void main() {
     ]);
   });
 
+  test('單獨的 CR 也當作換行，不能夾帶標題', () {
+    expect(
+      _one('@@蕉遊 day/2027-02-20 v=00000000\n甲\r## 亂入\n@@蕉遊 end').body,
+      '甲\n## 亂入',
+    );
+  });
+
   test('缺 end、沒結束就遇到下一段：內容不完整', () {
     final segments = parseAiReply(
       '@@蕉遊 day/2027-02-20 v=00000000\n- 甲\n'

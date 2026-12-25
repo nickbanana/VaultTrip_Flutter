@@ -42,8 +42,8 @@ class AiApplyScreen extends ConsumerStatefulWidget {
 class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
   late final List<AiReplySegment> _segments = parseAiReply(widget.reply);
 
-  /// 使用者自己改過的勾選；沒有的用預設
-  final _chosen = <int, bool>{};
+  /// 使用者自己改過的勾選，與當時看到的警告；警告變了就不算數
+  final _chosen = <int, (bool, String)>{};
   final _placements = <int, AiPlacement>{};
   final _fileNames = <int, TextEditingController>{};
 
@@ -64,9 +64,16 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
   Set<int> _selectedOf(List<AiChange> changes) => {
     for (var i = 0; i < changes.length; i++)
       if (changes[i].state == AiChangeState.ready &&
-          (_chosen[i] ?? changes[i].selectedByDefault))
+          (_choiceOf(i, changes[i]) ?? changes[i].selectedByDefault))
         i,
   };
+
+  bool? _choiceOf(int index, AiChange change) {
+    final chosen = _chosen[index];
+    return chosen != null && chosen.$2 == change.warnings.join('\n')
+        ? chosen.$1
+        : null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -171,7 +178,12 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
                   value: selected,
                   semanticLabel: '套用 ${change.title}',
                   onChanged: ready && !_saving
-                      ? (v) => setState(() => _chosen[index] = v ?? false)
+                      ? (v) => setState(
+                          () => _chosen[index] = (
+                            v ?? false,
+                            change.warnings.join('\n'),
+                          ),
+                        )
                       : null,
                 ),
                 Expanded(

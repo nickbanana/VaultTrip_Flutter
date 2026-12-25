@@ -25,7 +25,8 @@ import 'ai_segment.dart';
 class AiVaultData {
   final List<ParsedNote> notes;
 
-  /// 路徑 → 原文；一般筆記可以不放（[GenericNote] 自己有原文）
+  /// 路徑 → 檔案原文。一般筆記沒放時用 [GenericNote.rawContent]，
+  /// 但它的換行已經統一成 `\n`，要寫回的話一定要放
   final Map<String, String> contents;
   final VaultSchema schema;
   final VaultLinkIndex index;
@@ -43,7 +44,7 @@ class AiVaultData {
 
   /// [note] 的原文；讀不到為 null
   String? contentOf(ParsedNote note) =>
-      note is GenericNote ? note.rawContent : contents[note.filePath];
+      contents[note.filePath] ?? (note is GenericNote ? note.rawContent : null);
 
   /// [note] 的所有文字區塊
   List<TextSection> sectionsOf(ParsedNote note) {
