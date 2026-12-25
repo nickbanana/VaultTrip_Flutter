@@ -16,11 +16,17 @@ concurrency:
   group: release
   cancel-in-progress: false
 
+# checks 與 build 同時執行，兩者都通過才會上傳到 Play
 jobs:
-  internal:
-    name: build & upload AAB
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  build:
+    name: build AAB
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      release_name: ${{ steps.version.outputs.release_name }}
     steps:
       # 放在最前面，缺值就不用等建置
       - name: Check required secrets
@@ -78,15 +84,6 @@ jobs:
           cache: true
 
       - run: flutter pub get --enforce-lockfile
-      - run: dart format --output=none --set-exit-if-changed lib test
-      - run: flutter analyze --no-pub
-      - name: flutter test
-        run: flutter test --no-pub --reporter github --file-reporter json:test-results.json
-
-      # 失敗時也要產生摘要（if: always()），job 本身仍依測試結果成敗
-      - name: 測試摘要
-        if: always()
-        run: dart run tool/test_summary.dart test-results.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Restore signing key and local config
         env:
@@ -112,11 +109,44 @@ jobs:
 
       - run: flutter build appbundle --release
 
+      # repo 是公開的，artifact 任何登入的人都能下載，所以先加密再交給 upload job
+      - name: Encrypt AAB
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:KEYSTORE_PASSWORD \
+            -in build/app/outputs/bundle/release/app-release.aab -out app-release.aab.enc
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aab
+          path: app-release.aab.enc
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  upload:
+    name: upload to Play internal
+    needs: [checks, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: aab
+
+      - name: Decrypt AAB
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:KEYSTORE_PASSWORD \
+            -in app-release.aab.enc -out app-release.aab
+
       - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: io.github.nickbanana.vaulttrip
-          releaseFiles: build/app/outputs/bundle/release/app-release.aab
-          releaseName: ${{ steps.version.outputs.release_name }}
+          releaseFiles: app-release.aab
+          releaseName: ${{ needs.build.outputs.release_name }}
           track: internal
           status: completed
