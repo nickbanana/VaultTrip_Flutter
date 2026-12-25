@@ -16,15 +16,12 @@ import 'package:path_provider/path_provider.dart';
 class DiagnosticsLog {
   DiagnosticsLog({
     Future<File> Function()? fileProvider,
-    DateTime Function()? now,
     this.maxBytes = 1024 * 1024,
     this.logEnabled = false,
     this.perfEnabled = false,
-  }) : _fileProvider = fileProvider ?? defaultLogFile,
-       _now = now ?? DateTime.now;
+  }) : _fileProvider = fileProvider ?? defaultLogFile;
 
   final Future<File> Function() _fileProvider;
-  final DateTime Function() _now;
   final int maxBytes;
   bool logEnabled;
   bool perfEnabled;
@@ -43,7 +40,7 @@ class DiagnosticsLog {
   }
 
   void _enqueue(String tag, String message) {
-    final line = '${_now().toIso8601String()} [$tag] $message';
+    final line = '${DateTime.now().toIso8601String()} [$tag] $message';
     _queue = _queue.then((_) => _append(line)).catchError((Object _) {});
   }
 

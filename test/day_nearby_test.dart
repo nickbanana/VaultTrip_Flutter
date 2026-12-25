@@ -24,8 +24,7 @@ class _FakeSettings extends SettingsNotifier {
   _FakeSettings(this.vaultPath);
 
   @override
-  Future<SettingsState> build() async =>
-      SettingsState(vaultPath: vaultPath, isLoading: false);
+  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
 }
 
 /// 「這附近還有」：用範例旅途（3/12 的淺草寺、阿美橫町附近有還沒排的上野公園）

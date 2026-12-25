@@ -12,7 +12,7 @@ class SettingsNotifier extends AsyncNotifier<SettingsState> {
   Future<SettingsState> build() async {
     final prefs = SharedPreferencesAsync();
     final savedVaultPath = await prefs.getString(_vaultPathKey);
-    return SettingsState(vaultPath: savedVaultPath, isLoading: false);
+    return SettingsState(vaultPath: savedVaultPath);
   }
 
   /// 選擇並儲存旅途資料夾。回傳 true 表示選了新的資料夾；
@@ -26,7 +26,7 @@ class SettingsNotifier extends AsyncNotifier<SettingsState> {
     }
     final prefs = SharedPreferencesAsync();
     await prefs.setString(_vaultPathKey, path);
-    state = AsyncValue.data(state.value!.copyWith(vaultPath: path));
+    state = AsyncValue.data(SettingsState(vaultPath: path));
     return true;
   }
 
@@ -35,13 +35,12 @@ class SettingsNotifier extends AsyncNotifier<SettingsState> {
 
   Future<void> clearVaultPath() async {
     final previous = state.value?.vaultPath;
-    state = AsyncValue.data(state.value!.copyWith(isLoading: true));
     if (previous != null && isSafLocation(previous)) {
       await const SafPlatform().release(previous);
     }
     final prefs = SharedPreferencesAsync();
     await prefs.remove(_vaultPathKey);
-    state = AsyncValue.data(SettingsState(isLoading: false));
+    state = AsyncValue.data(const SettingsState());
   }
 }
 

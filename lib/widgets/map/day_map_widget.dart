@@ -22,13 +22,11 @@ typedef DayMapCandidate = ({String name, LatLng position, VoidCallback onAdd});
 class DayMapWidget extends StatefulWidget {
   final List<DayMapStop> stops;
   final List<DayMapCandidate> candidates;
-  final double height;
 
   const DayMapWidget({
     super.key,
     required this.stops,
     this.candidates = const [],
-    this.height = 240,
   });
 
   @override
@@ -123,7 +121,7 @@ class _DayMapWidgetState extends State<DayMapWidget> {
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     return SizedBox(
-      height: widget.height,
+      height: 240,
       child: GoogleMap(
         initialCameraPosition: CameraPosition(
           target: widget.stops.first.position,

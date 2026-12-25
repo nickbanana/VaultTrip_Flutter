@@ -30,13 +30,13 @@ class DayMapBox extends ConsumerStatefulWidget {
   final String dayKey;
 
   /// 點候選點的氣泡：參數是要寫進這一天的 wikilink
-  final void Function(String wikilink)? onAdd;
+  final void Function(String wikilink) onAdd;
 
   const DayMapBox({
     super.key,
     required this.body,
-    this.dayKey = '',
-    this.onAdd,
+    required this.dayKey,
+    required this.onAdd,
   });
 
   @override
@@ -103,9 +103,8 @@ class _DayMapBoxState extends ConsumerState<DayMapBox> {
         ));
       }
     }
-    final onAdd = widget.onAdd;
     final candidates = <DayMapCandidate>[
-      if (showCandidates && onAdd != null)
+      if (showCandidates)
         for (final n in nearbyPlaces(
           dayPlaces: places,
           notes: notes,
@@ -115,7 +114,7 @@ class _DayMapBoxState extends ConsumerState<DayMapBox> {
           (
             name: n.place.name,
             position: LatLng(n.place.point!.latitude, n.place.point!.longitude),
-            onAdd: () => onAdd(n.wikilink),
+            onAdd: () => widget.onAdd(n.wikilink),
           ),
     ];
     final canFix = canWriteCoordinates(schema);

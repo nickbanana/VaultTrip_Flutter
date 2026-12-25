@@ -505,8 +505,7 @@ class _Grid extends StatelessWidget {
                     child: _Movable(
                       key: Key('timeline-move-${slot.event.index}'),
                       startMinutes: slot.event.startMinutes,
-                      // 起點最小 0；最大由 movedRange 決定（結束不超過 24:00）
-                      minStart: 0,
+                      // 最大由 movedRange 決定（結束不超過 24:00）
                       maxStart:
                           movedRange(slot.event.time, 24 * 60)?.start.minutes ??
                           0,
@@ -709,7 +708,6 @@ class _EventBox extends StatelessWidget {
 class _Movable extends StatefulWidget {
   final int startMinutes;
   final int endMinutes;
-  final int minStart;
   final int maxStart;
   final double height;
   final double hourHeight;
@@ -723,7 +721,6 @@ class _Movable extends StatefulWidget {
     super.key,
     required this.startMinutes,
     required this.endMinutes,
-    required this.minStart,
     required this.maxStart,
     required this.height,
     required this.hourHeight,
@@ -749,10 +746,7 @@ class _MovableState extends State<_Movable> {
     // 所以 10:39 能拖到 10:30、10:00，不會卡在 10:24、10:09
     final raw = dy / widget.hourHeight * 60;
     final snapped = ((widget.startMinutes + raw) / _step).round() * _step;
-    final target = snapped.clamp(
-      widget.minStart,
-      widget.maxStart < widget.minStart ? widget.minStart : widget.maxStart,
-    );
+    final target = snapped.clamp(0, widget.maxStart);
     return target - widget.startMinutes;
   }
 
@@ -878,23 +872,17 @@ Future<void> showItemViewDialog(
   void Function(int offset)? onUseAlternative,
 }) {
   final body = DayBody.parse(markdown);
-  final head = body.blocks.isEmpty ? null : body.blocks.first;
-  final isItem = head != null && head.isItem;
   final allowMenu =
-      !(isItem && body.isPlanLine(0)) &&
+      !body.isPlanLine(0) &&
       (onMoveToDay != null || onReturnToWishlist != null);
-  final split = isItem
-      ? splitTitleAndPlace(head.body)
-      : (title: markdown, place: null);
+  final split = splitTitleAndPlace(body.blocks.first.body);
   final text = split.title;
   final place = split.place;
   final title = plainEventTitle(
     text.isEmpty && place != null ? '[[$place]]' : text,
   );
-  final alternatives = isItem
-      ? body.alternativesOf(0)
-      : const <DayAlternative>[];
-  final details = isItem ? _detailMarkdown(body, alternatives) : '';
+  final alternatives = body.alternativesOf(0);
+  final details = _detailMarkdown(body, alternatives);
   return showDialog<void>(
     context: context,
     builder: (dialogContext) {
@@ -904,7 +892,7 @@ Future<void> showItemViewDialog(
         title: Row(
           children: [
             Expanded(
-              child: isItem && _hasLink(text)
+              child: _hasLink(text)
                   ? VaultMarkdownBlock(
                       key: const Key('item-view-title'),
                       data: text,
@@ -1011,10 +999,6 @@ Future<void> showItemViewDialog(
                     ),
                   ),
                 ],
-                if (!isItem) ...[
-                  const SizedBox(height: 12),
-                  VaultMarkdownBlock(data: markdown, sourcePath: sourcePath),
-                ],
                 if (details.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Text('說明', style: theme.textTheme.labelLarge),
@@ -1036,7 +1020,8 @@ Future<void> showItemViewDialog(
                       sourcePath: sourcePath,
                       onUse:
                           onUseAlternative == null ||
-                              (alternative.time == null && head!.time != null)
+                              (alternative.time == null &&
+                                  body.blocks.first.time != null)
                           ? null
                           : () {
                               Navigator.of(dialogContext).pop();

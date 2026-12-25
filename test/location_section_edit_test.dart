@@ -22,8 +22,7 @@ class _FakeSettings extends SettingsNotifier {
   _FakeSettings(this.vaultPath);
 
   @override
-  Future<SettingsState> build() async =>
-      SettingsState(vaultPath: vaultPath, isLoading: false);
+  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
 }
 
 const _withNotes = '## 🏨 住宿\n\n\n### 甲飯店\n- 備註：\n\n## 📝 備註\n- 要訂位\n';

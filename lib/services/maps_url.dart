@@ -14,16 +14,14 @@
       '[?&](?:q|query)=$number(?:,|%2C)(?:\\+|%20)*$number',
       caseSensitive: false,
     ),
-    // 長按圖釘分享的網址
     RegExp('/maps/search/$number,(?:\\+|%20)*$number'),
     RegExp('/@$number,$number'),
   ];
   for (final pattern in patterns) {
     final match = pattern.firstMatch(url);
     if (match == null) continue;
-    final lat = double.tryParse(match.group(1)!);
-    final lng = double.tryParse(match.group(2)!);
-    if (lat == null || lng == null) continue;
+    final lat = double.parse(match.group(1)!);
+    final lng = double.parse(match.group(2)!);
     if (lat.abs() > 90 || lng.abs() > 180) continue;
     return (latitude: lat, longitude: lng);
   }
@@ -79,17 +77,14 @@ Uri? googleMapsDirectionsUri({
 /// 實際用 App 開啟時能不能帶滿 9 個要在手機上確認）。
 const int maxRouteStops = 11;
 
-/// 把 [count] 站依序切成每段最多 [maxStops] 站的區間（含頭尾，前後段共用一站）。
+/// 把 [count] 站依序切成每段最多 [maxRouteStops] 站的區間（含頭尾，前後段共用一站）。
 /// 回傳每段的 (起, 迄) 序號，從 0 起、迄含；不到 2 站沒有路線，回傳空。
-List<({int from, int to})> routeSegments(
-  int count, {
-  int maxStops = maxRouteStops,
-}) {
+List<({int from, int to})> routeSegments(int count) {
   final segments = <({int from, int to})>[];
   var start = 0;
   while (start < count - 1) {
-    final end = start + maxStops - 1 < count - 1
-        ? start + maxStops - 1
+    final end = start + maxRouteStops - 1 < count - 1
+        ? start + maxRouteStops - 1
         : count - 1;
     segments.add((from: start, to: end));
     start = end;

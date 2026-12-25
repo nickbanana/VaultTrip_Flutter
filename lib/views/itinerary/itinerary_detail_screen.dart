@@ -105,7 +105,6 @@ class ItineraryDetailScreen extends ConsumerWidget {
           final key = topLevelKeys[index];
           final value = current.data[key];
 
-          // 根據 value 的類型，動態決定如何渲染
           return Card(
             margin: const EdgeInsets.symmetric(vertical: 8.0),
             elevation: 2,
@@ -147,7 +146,6 @@ class ItineraryDetailScreen extends ConsumerWidget {
                   ),
                   const Divider(height: 24),
 
-                  // --- 動態渲染區塊內容 ---
                   if (todoHeading != null && key == todoHeading)
                     _buildTodos(
                       ref,
@@ -289,7 +287,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(e.message)));
     } catch (e) {
-      _showError(messenger, e, '啟用失敗');
+      showDayEditError(messenger, e, '啟用失敗');
     }
   }
 
@@ -299,7 +297,6 @@ class ItineraryDetailScreen extends ConsumerWidget {
     String section,
     dynamic value,
   ) {
-    // Case 1: value 是一個「行程單日」項目列表
     if (value is List) {
       final items = value.cast<Map<String, dynamic>>();
       if (items.isEmpty) {
@@ -317,12 +314,10 @@ class ItineraryDetailScreen extends ConsumerWidget {
       );
     }
 
-    // Case 2: value 是一個單純的 Markdown 字串區塊
     if (value is String && value.trim().isNotEmpty) {
       return VaultMarkdownBlock(data: value, sourcePath: current.filePath);
     }
 
-    // 如果區塊是空的或類型未知
     return const Text('此區塊沒有內容。', style: TextStyle(color: Colors.grey));
   }
 
@@ -555,14 +550,6 @@ class ItineraryDetailScreen extends ConsumerWidget {
 
   String _plainTitle(String title) => title.replaceFirst(RegExp(r'^#+\s*'), '');
 
-  Future<void> _reload(WidgetRef ref) => reloadParsedNotes(ref);
-
-  void _showError(
-    ScaffoldMessengerState messenger,
-    Object error,
-    String what,
-  ) => showDayEditError(messenger, error, what);
-
   /// 選日期、寫入只有標題行的新單日，然後開啟編輯畫面輸入內容
   Future<void> _addDay(
     BuildContext context,
@@ -595,7 +582,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
         schema: schema,
         date: date,
       );
-      await _reload(ref);
+      await reloadParsedNotes(ref);
       final content = await storage.readString(current.filePath);
       final day = dayRefForDate(content: content, schema: schema, date: date);
       final block = day == null ? null : resolveDay(content, schema, day);
@@ -611,7 +598,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
         ),
       );
     } catch (e) {
-      _showError(messenger, e, '無法新增');
+      showDayEditError(messenger, e, '無法新增');
     }
   }
 
@@ -667,12 +654,12 @@ class ItineraryDetailScreen extends ConsumerWidget {
         schema: schema,
         ref: day,
       );
-      await _reload(ref);
+      await reloadParsedNotes(ref);
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text('已刪除「${_plainTitle(title)}」')));
     } catch (e) {
-      _showError(messenger, e, '無法刪除');
+      showDayEditError(messenger, e, '無法刪除');
     }
   }
 }

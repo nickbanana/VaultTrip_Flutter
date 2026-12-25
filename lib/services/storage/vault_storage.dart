@@ -56,13 +56,11 @@ class VaultStorageException implements Exception {
   final String path;
   final String message;
   final VaultStorageErrorKind kind;
-  final Object? cause;
 
   const VaultStorageException(
     this.path,
     this.message, {
     this.kind = VaultStorageErrorKind.io,
-    this.cause,
   });
 
   bool get isNotFound => kind == VaultStorageErrorKind.notFound;

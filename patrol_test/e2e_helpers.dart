@@ -95,7 +95,6 @@ Future<void> pickE2eFolder(PatrolIntegrationTester $) async {
   // 系統的資料夾選擇器：進資料夾 → 使用此資料夾 → 允許
   // （模擬器的選擇器預設就開在內部儲存空間最上層）
   await tapNativeAny($, '旅途資料夾', [AndroidSelector(text: e2eFolderName)]);
-  // ignore: avoid_print
   print('--- 選擇器：進入資料夾後的原生 UI ---\n${await dumpNativeTree($)}');
   await tapNativeAny($, '使用此資料夾', [
     AndroidSelector(

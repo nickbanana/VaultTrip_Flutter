@@ -61,14 +61,10 @@ class HomeExpenseCard extends ConsumerWidget {
 
     Future<void> pickDate() async {
       final dates = editable.keys.toList()..sort();
-      if (dates.isEmpty) return;
-      var initial = today;
-      if (!editable.containsKey(initial)) {
-        initial = dates.lastWhere(
-          (d) => !d.isAfter(today),
-          orElse: () => dates.first,
-        );
-      }
+      final initial = dates.lastWhere(
+        (d) => !d.isAfter(today),
+        orElse: () => dates.first,
+      );
       final picked = await showDatePicker(
         context: context,
         initialDate: initial,

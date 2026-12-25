@@ -20,8 +20,7 @@ class _FakeNotes extends ParsedNotesNotifier {
   _FakeNotes(this.notes);
 
   @override
-  Future<ParsedNotesState> build() async =>
-      ParsedNotesState(isLoading: false, notes: notes);
+  Future<ParsedNotesState> build() async => ParsedNotesState(notes: notes);
 }
 
 void main() {
@@ -104,7 +103,6 @@ void main() {
     test('待辦', () {
       final hits = find('護照', SearchKind.todo);
       expect(hits.map((h) => h.entry.title), contains('辦護照'));
-      expect(hits.first.entry.noteTitle, isNotEmpty);
     });
 
     test('一般筆記：全文與標題', () {

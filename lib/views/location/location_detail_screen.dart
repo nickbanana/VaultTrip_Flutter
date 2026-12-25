@@ -53,7 +53,7 @@ enum _ReservedFilter {
 class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
   _ReservedFilter _filter = _ReservedFilter.all;
 
-  /// 【全新】輔助函式，從可能是 Markdown 格式的字串中提取出純 URL
+  /// 從可能是 Markdown 格式的字串中提取出純 URL
   String? _extractUrl(String? rawString) {
     if (rawString == null || rawString.isEmpty) {
       return null;
@@ -63,16 +63,13 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
     final match = regex.firstMatch(rawString);
 
     if (match != null && match.groupCount >= 1) {
-      // 如果匹配成功，回傳第一個捕獲組 (括號裡的內容)
       return match.group(1);
     }
 
-    // 如果不符合 Markdown 格式，但看起來像一個 URL，就直接回傳
     if (rawString.trim().startsWith('http')) {
       return rawString.trim();
     }
 
-    // 如果都失敗，回傳 null
     return null;
   }
 
@@ -130,7 +127,6 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
     // 從 note.data 中取得所有頂層的 keys (也就是 H2 分類標題)
     final categoryKeys = note.data.keys.toList();
 
-    // 收集所有景點項目用於地圖顯示
     final List<PlaceItemView> allItems = [];
     for (var categoryKey in categoryKeys) {
       final categoryValue = note.data[categoryKey];
@@ -171,7 +167,6 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
           LocationListMapWidget(
             items: allItems,
             regionName: note.title,
-            height: 300,
             focusName: widget.focusName,
           ),
           _FilterBar(
@@ -190,8 +185,6 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
               itemBuilder: (context, index) {
                 final categoryKey = categoryKeys[index];
                 final categoryValue = note.data[categoryKey];
-
-                // --- 根據 value 的類型，動態決定要渲染的 Widget ---
 
                 // Case 1: 如果 value 是一個 List，代表這是一個包含多個景點項目的分類
                 if (categoryValue is List) {
@@ -287,7 +280,6 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                                 ),
                               ),
                             );
-                            // 未來可以在這裡增加點擊後的互動，例如開啟網址或地圖
                           },
                         );
                       }).toList(),
@@ -339,7 +331,6 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                               style: TextStyle(color: Colors.grey),
                             )
                           else
-                            // 直接使用 MarkdownBody 渲染文字內容
                             VaultMarkdownBlock(
                               data: categoryValue,
                               sourcePath: note.filePath,
@@ -350,7 +341,6 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                   );
                 }
 
-                // 如果遇到其他未知的資料類型，就不顯示
                 return const SizedBox.shrink();
               },
             ),

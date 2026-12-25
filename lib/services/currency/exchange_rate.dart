@@ -85,8 +85,7 @@ String? currencyCodeOf(String unit) {
   return currencyCodes[u];
 }
 
-/// 從回應內容取出匯率。支援 `{"rate": 0.2, "date": …}`（v2 單一匯率）
-/// 與 `{"rates": {"TWD": 0.2}, "date": …}`（舊格式）。看不懂回傳 null。
+/// 從回應內容取出匯率（`{"rate": 0.2, "date": …}`）。看不懂回傳 null。
 FetchedRate? parseExchangeRate(String body, String from, String to) {
   final Object? json;
   try {
@@ -94,15 +93,10 @@ FetchedRate? parseExchangeRate(String body, String from, String to) {
   } on FormatException {
     return null;
   }
-  Object? node = json;
-  // 有些端點回傳陣列
-  if (node is List && node.isNotEmpty) node = node.first;
-  if (node is! Map) return null;
-  Object? value = node['rate'];
-  final rates = node['rates'];
-  if (value == null && rates is Map) value = rates[to];
+  if (json is! Map) return null;
+  final value = json['rate'];
   if (value is! num || !value.isFinite || value <= 0) return null;
-  final date = node['date'];
+  final date = json['date'];
   return FetchedRate(
     from: from,
     to: to,
@@ -135,8 +129,6 @@ Future<FetchedRate> fetchExchangeRate(String from, String to) async {
       throw const ExchangeRateException('看不懂匯率服務的回應');
     }
     return parsed;
-  } on ExchangeRateException {
-    rethrow;
   } on TimeoutException {
     throw const ExchangeRateException('連線逾時，沿用原本的匯率');
   } on SocketException {

@@ -80,9 +80,6 @@ class SchemaParser {
     return h2 != null && _placeHeadings.contains(h2.group(1)!.trim());
   });
 
-  // ---------------------------------------------------------------
-  // 區塊與項目的逐行解析
-  // ---------------------------------------------------------------
   Map<String, dynamic> _parseSections(
     String content,
     NoteSchema note,
@@ -201,11 +198,10 @@ class SchemaParser {
           if (id != null && id.isNotEmpty) indexById.putIfAbsent(id, () => i);
         }
       }
-      final existingCount = merged.length;
       for (final item in value) {
         final id = identityKey == null ? null : item[identityKey] as String?;
         final index = (id != null && id.isNotEmpty) ? indexById[id] : null;
-        if (index != null && index < existingCount) {
+        if (index != null) {
           _mergeItem(merged[index], item);
         } else {
           merged.add(item);

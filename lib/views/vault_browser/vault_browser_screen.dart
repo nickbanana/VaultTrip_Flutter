@@ -7,12 +7,11 @@ import '../../providers/vault_provider.dart';
 import 'note_viewer_screen.dart';
 
 class VaultBrowserScreen extends ConsumerWidget {
-  final bool isSelectMode;
-  const VaultBrowserScreen({super.key, this.isSelectMode = false});
+  const VaultBrowserScreen({super.key});
 
   /// 標題：資料夾名稱；根目錄用旅途資料夾本身的名稱
   String _title(String? currentPath, String? vaultPath) {
-    if (currentPath == null) return isSelectMode ? '選擇模板檔案' : '筆記瀏覽';
+    if (currentPath == null) return '筆記瀏覽';
     if (currentPath.isEmpty) {
       return (vaultPath == null || vaultPath.isEmpty)
           ? '筆記瀏覽'
@@ -25,7 +24,6 @@ class VaultBrowserScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final vaultState = ref.watch(vaultProvider);
     final vaultNotifier = ref.read(vaultProvider.notifier);
-    // final provider = context.watch<VaultProvider>();
     return PopScope(
       canPop: !vaultState.canNavigateBack,
       onPopInvokedWithResult: (bool didPop, result) {
@@ -70,10 +68,7 @@ class VaultBrowserScreen extends ConsumerWidget {
                     title: Text(entry.name), // 只顯示檔名
                     onTap: () {
                       if (isDirectory) {
-                        // 如果是資料夾，呼叫導覽方法
                         vaultNotifier.navigateToDirectory(entry.path);
-                      } else if (isSelectMode) {
-                        Navigator.of(context).pop(entry.path);
                       } else {
                         Navigator.of(context).push(
                           MaterialPageRoute(

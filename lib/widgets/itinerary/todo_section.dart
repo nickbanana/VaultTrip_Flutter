@@ -61,7 +61,6 @@ List<Todo> sortedOpenTodos(List<Todo> todos, DateTime today) =>
 /// 勾選交給 [onToggle]，點內容交給 [onEdit]，新增交給 [onAdd]。
 class TodoSectionView extends StatefulWidget {
   final List<Todo> todos;
-  final DateTime Function() clock;
   final Future<void> Function(Todo todo, bool done) onToggle;
   final Future<void> Function(Todo todo) onEdit;
   final Future<void> Function() onAdd;
@@ -72,7 +71,6 @@ class TodoSectionView extends StatefulWidget {
     required this.onToggle,
     required this.onEdit,
     required this.onAdd,
-    this.clock = DateTime.now,
   });
 
   @override
@@ -84,7 +82,7 @@ class _TodoSectionViewState extends State<TodoSectionView> {
 
   @override
   Widget build(BuildContext context) {
-    final today = widget.clock();
+    final today = DateTime.now();
     final open = sortedOpenTodos(widget.todos, today);
     final done = widget.todos.where((t) => t.done).toList();
     return Column(

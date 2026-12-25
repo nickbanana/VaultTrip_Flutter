@@ -36,9 +36,6 @@ class PlaceItemView {
   /// 預約核取方塊是否已勾選（`x` 或 `X`）
   bool get reserved => _text(ItemRole.reserved)?.trim().toLowerCase() == 'x';
 
-  /// 項目標題底下、不屬於任何欄位的自由文字
-  String? get content => data[SchemaParser.itemContentKey]?.toString();
-
   /// 由座標角色解析出的經緯度；缺漏或不是數字時為 null
   GeoPoint? get coordinates {
     final keys = schema.roles[ItemRole.coordinates];

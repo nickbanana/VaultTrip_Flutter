@@ -24,19 +24,9 @@ void main() {
       expect((r.from, r.to), ('JPY', 'TWD'));
     });
 
-    test('舊的 rates 格式', () {
-      final r = parseExchangeRate(
-        '{"base":"JPY","date":"2027-03-01","rates":{"TWD":0.21}}',
-        'JPY',
-        'TWD',
-      )!;
-      expect(r.rate, 0.21);
-    });
-
     test('看不懂、不是正數、不是 JSON：null', () {
       expect(parseExchangeRate('{"rate":0}', 'JPY', 'TWD'), isNull);
       expect(parseExchangeRate('{"rate":"x"}', 'JPY', 'TWD'), isNull);
-      expect(parseExchangeRate('{"rates":{"USD":1}}', 'JPY', 'TWD'), isNull);
       expect(parseExchangeRate('<html>', 'JPY', 'TWD'), isNull);
     });
   });

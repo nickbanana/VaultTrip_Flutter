@@ -74,12 +74,6 @@ final schemaStatusProvider = FutureProvider<SchemaStatus>((ref) async {
       origin: SchemaOrigin.builtIn,
       error: '無法讀取 schema.yml：${e.message}',
     );
-  } on FormatException catch (e) {
-    return SchemaStatus(
-      schema: builtIn,
-      origin: SchemaOrigin.builtIn,
-      error: 'schema.yml 不是有效的文字檔：${e.message}',
-    );
   }
   if (text == null) {
     return SchemaStatus(

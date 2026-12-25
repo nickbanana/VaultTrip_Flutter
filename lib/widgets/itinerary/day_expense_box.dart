@@ -8,27 +8,25 @@ class DayExpenseBox extends StatelessWidget {
   final DayExpenses expenses;
   final ExpenseSchema schema;
 
-  /// 按「記一筆」時呼叫；null 就不顯示按鈕
-  final VoidCallback? onAdd;
+  /// 按「記一筆」時呼叫
+  final VoidCallback onAdd;
 
   const DayExpenseBox({
     super.key,
     required this.expenses,
     required this.schema,
-    this.onAdd,
+    required this.onAdd,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final add = onAdd == null
-        ? null
-        : TextButton.icon(
-            key: const Key('day-expense-add'),
-            onPressed: onAdd,
-            icon: const Icon(Icons.add, size: 18),
-            label: Text('記一筆${schema.keyword}'),
-          );
+    final add = TextButton.icon(
+      key: const Key('day-expense-add'),
+      onPressed: onAdd,
+      icon: const Icon(Icons.add, size: 18),
+      label: Text('記一筆${schema.keyword}'),
+    );
     if (expenses.isEmpty) {
       return Align(alignment: Alignment.centerLeft, child: add);
     }
@@ -114,7 +112,7 @@ class DayExpenseBox extends StatelessWidget {
                 ),
               ),
             ),
-          if (add != null) Align(alignment: Alignment.centerLeft, child: add),
+          Align(alignment: Alignment.centerLeft, child: add),
         ],
       ),
     );

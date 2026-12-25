@@ -28,7 +28,7 @@ class DayNearbyBox extends ConsumerWidget {
     super.key,
     required this.body,
     required this.onAdd,
-    this.dayKey = '',
+    required this.dayKey,
   });
 
   String _distance(double meters) => meters < 100

@@ -129,7 +129,7 @@ void main() {
       expect(old.address, isNull);
       expect(old.placeId, isNull);
       expect(old.budget, isNull);
-      expect(old.content, '- 分類：景點');
+      expect(old.data[SchemaParser.itemContentKey], '- 分類：景點');
     });
   });
 

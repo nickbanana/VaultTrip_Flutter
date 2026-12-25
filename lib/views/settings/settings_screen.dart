@@ -190,12 +190,6 @@ class SettingsScreen extends ConsumerWidget {
                       path: settingsState.vaultPath == null
                           ? null
                           : vaultLocationLabel(settingsState.vaultPath!),
-                      decoration: BoxDecoration(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
                     ),
                     ref
                         .watch(vaultAccessProvider)

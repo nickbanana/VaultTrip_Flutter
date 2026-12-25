@@ -30,8 +30,7 @@ class _Settings extends SettingsNotifier {
   final String path;
   _Settings(this.path);
   @override
-  Future<SettingsState> build() async =>
-      SettingsState(vaultPath: path, isLoading: false);
+  Future<SettingsState> build() async => SettingsState(vaultPath: path);
   @override
   Future<bool> selectAndSaveVaultPath() async => true;
 }

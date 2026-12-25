@@ -249,9 +249,7 @@ Todo? _todoAt(DayBody body, int index) {
   final (s, e) = _descriptionSpan(rest, tokens);
   return Todo(
     index: index,
-    line: block.lines.first.endsWith('\r')
-        ? block.lines.first.substring(0, block.lines.first.length - 1)
-        : block.lines.first,
+    line: block.lines.first,
     done: box.group(1)!.toLowerCase() == 'x',
     text: rest.substring(s, e),
     start: start,

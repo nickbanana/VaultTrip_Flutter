@@ -21,18 +21,14 @@ DayBodyBlock _item(String line) => DayBody.parse(line).blocks.single;
 
 void main() {
   group('ClockTime / TimeRange', () {
-    test('format、比較、時長', () {
+    test('format、比較、跨午夜', () {
       expect(ClockTime.hm(9, 5).format(), '09:05');
       expect(ClockTime.hm(9, 5).format(pad: false), '9:05');
       expect(ClockTime.hm(9, 5).format(colon: '：'), '09：05');
       expect(ClockTime.hm(24, 0).format(), '24:00');
       expect(ClockTime.hm(9, 0) < ClockTime.hm(9, 1), isTrue);
-      expect(_t('09:00', '10:30').duration, const Duration(minutes: 90));
-      expect(_t('09:00').duration, isNull);
-      expect(_t('09:00', '09:00').duration, Duration.zero);
       expect(_t('09:00', '09:00').crossesMidnight, isFalse);
       expect(_t('23:00', '01:00').crossesMidnight, isTrue);
-      expect(_t('23:00', '01:00').duration, const Duration(hours: 2));
       expect(_t('09:00', '10:30'), _t('09:00', '10:30'));
     });
   });

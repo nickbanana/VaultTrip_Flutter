@@ -15,15 +15,10 @@ class WishlistFolderNotifier extends AsyncNotifier<String?> {
   Future<String?> build() async =>
       SharedPreferencesAsync().getString(_wishlistFolderKey);
 
-  /// 設定資料夾；null 回到自動尋找
-  Future<void> set(String? folder) async {
-    final prefs = SharedPreferencesAsync();
-    if (folder == null || folder.isEmpty) {
-      await prefs.remove(_wishlistFolderKey);
-    } else {
-      await prefs.setString(_wishlistFolderKey, folder);
-    }
-    state = AsyncData(folder == null || folder.isEmpty ? null : folder);
+  /// 設定資料夾
+  Future<void> set(String folder) async {
+    await SharedPreferencesAsync().setString(_wishlistFolderKey, folder);
+    state = AsyncData(folder);
   }
 }
 

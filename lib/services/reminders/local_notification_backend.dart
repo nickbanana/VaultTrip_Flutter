@@ -48,10 +48,6 @@ class LocalNotificationBackend implements ReminderBackend {
   }
 
   @override
-  Future<bool> permissionGranted() async =>
-      await _android?.areNotificationsEnabled() ?? false;
-
-  @override
   Future<bool> requestPermission() async =>
       await _android?.requestNotificationsPermission() ?? false;
 

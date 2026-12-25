@@ -149,9 +149,7 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
 
   /// 加一個候選景點；已經有的不重複加
   void _addLink(String wikilink) {
-    final link = wikilink.startsWith('[[') && wikilink.endsWith(']]')
-        ? wikilink.substring(2, wikilink.length - 2)
-        : wikilink;
+    final link = wikilink.substring(2, wikilink.length - 2);
     if (_placeLinks.contains(link)) return;
     setState(() => _placeLinks = [..._placeLinks, link]);
   }

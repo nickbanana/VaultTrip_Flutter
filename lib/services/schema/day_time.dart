@@ -23,7 +23,6 @@ class ClockTime implements Comparable<ClockTime> {
   }
 
   bool operator <(ClockTime other) => minutes < other.minutes;
-  bool operator >(ClockTime other) => minutes > other.minutes;
 
   @override
   int compareTo(ClockTime other) => minutes.compareTo(other.minutes);
@@ -49,14 +48,6 @@ class TimeRange {
 
   /// 結束早於開始（例如 `23:00-01:00`）；結束等於開始不算
   bool get crossesMidnight => end != null && end! < start;
-
-  /// 時長；沒有結束時間為 null，跨午夜時加 24 小時
-  Duration? get duration {
-    final end = this.end;
-    if (end == null) return null;
-    final diff = end.minutes - start.minutes;
-    return Duration(minutes: crossesMidnight ? diff + 24 * 60 : diff);
-  }
 
   @override
   bool operator ==(Object other) =>

@@ -81,7 +81,7 @@ void main() {
       final out = applyItemDraft(
         body,
         0,
-        d.copyWith(title: '吃早餐'),
+        ItemDraft(title: '吃早餐', time: d.time, details: d.details),
         original: d,
       );
       expect(out.toText(), '- 09:00 吃早餐\n   - 一個空白怪縮排\n- 10:00 出發\n');
@@ -93,7 +93,12 @@ void main() {
       final out = applyItemDraft(
         body,
         0,
-        d.copyWith(details: '買伴手禮\n 排隊\n再一行'),
+        ItemDraft(
+          place: d.place,
+          title: d.title,
+          time: d.time,
+          details: '買伴手禮\n 排隊\n再一行',
+        ),
         original: d,
       );
       expect(
@@ -109,7 +114,12 @@ void main() {
     test('清空說明：子項目全部刪除', () {
       final body = DayBody.parse(text);
       final d = draftFromItem(body, 0);
-      final out = applyItemDraft(body, 0, d.copyWith(details: ''), original: d);
+      final out = applyItemDraft(
+        body,
+        0,
+        ItemDraft(place: d.place, title: d.title, time: d.time),
+        original: d,
+      );
       expect(out.toText(), '- 10:00-11:00 [[list#淺草寺|淺草寺]]\n- 18:00 晚餐\n');
     });
 
@@ -119,7 +129,9 @@ void main() {
       final out = applyItemDraft(
         body,
         4,
-        d.copyWith(
+        ItemDraft(
+          title: d.title,
+          details: d.details,
           place: 'list#某間拉麵店|某間拉麵店',
           time: TimeRange(ClockTime.hm(19, 0)),
         ),
@@ -131,7 +143,12 @@ void main() {
     test('改成全日：行首時間拿掉', () {
       final body = DayBody.parse(text);
       final d = draftFromItem(body, 4);
-      final out = applyItemDraft(body, 4, d.copyWith(time: null), original: d);
+      final out = applyItemDraft(
+        body,
+        4,
+        ItemDraft(title: d.title, details: d.details),
+        original: d,
+      );
       expect(out.toText(), endsWith('- 晚餐\n'));
     });
 
@@ -141,7 +158,7 @@ void main() {
       final out = applyItemDraft(
         body,
         0,
-        d.copyWith(details: 'y\nz'),
+        ItemDraft(title: d.title, time: d.time, details: 'y\nz'),
         original: d,
       );
       expect(out.toText(), '- 09:00 a\n  - y\n  - z\n\n- 10:00 b\n');

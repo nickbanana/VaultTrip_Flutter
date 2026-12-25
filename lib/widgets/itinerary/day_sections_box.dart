@@ -15,8 +15,6 @@ class DaySectionsBox extends StatelessWidget {
     required this.sourcePath,
   });
 
-  String _title(String heading) => heading.trim();
-
   @override
   Widget build(BuildContext context) {
     if (sections.isEmpty) return const SizedBox.shrink();
@@ -49,7 +47,7 @@ class DaySectionsBox extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _title(s.heading),
+                  s.heading,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -64,7 +62,7 @@ class DaySectionsBox extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 8),
             child: ExpansionTile(
               title: const Text('其他資訊'),
-              subtitle: Text(rest.map((s) => _title(s.heading)).join('、')),
+              subtitle: Text(rest.map((s) => s.heading).join('、')),
               children: [
                 for (final (i, s) in rest.indexed)
                   Padding(
@@ -73,10 +71,7 @@ class DaySectionsBox extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          _title(s.heading),
-                          style: theme.textTheme.titleSmall,
-                        ),
+                        Text(s.heading, style: theme.textTheme.titleSmall),
                         VaultMarkdownBlock(
                           data: s.text,
                           sourcePath: sourcePath,

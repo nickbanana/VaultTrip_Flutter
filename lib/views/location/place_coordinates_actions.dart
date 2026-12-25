@@ -53,9 +53,9 @@ Future<void> saveCoordinates(
   }
 }
 
-/// 開地圖讓使用者替 [target] 選點，選了就寫回筆記；回傳有沒有寫入。
+/// 開地圖讓使用者替 [target] 選點，選了就寫回筆記。
 /// [fallbackCenter] 是還沒有座標時地圖的起點（例如同一份清單裡別的景點）。
-Future<bool> pickAndSaveCoordinates(
+Future<void> pickAndSaveCoordinates(
   BuildContext context,
   WidgetRef ref,
   ListedPlace target, {
@@ -67,14 +67,13 @@ Future<bool> pickAndSaveCoordinates(
       builder: (_) => MapPickerScreen(fallbackCenter: fallbackCenter),
     ),
   );
-  if (picked == null) return false;
+  if (picked == null) return;
   void say(String message) => messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
   try {
     await saveCoordinates(ref, target, picked);
     say('已把座標寫進「${target.name}」');
-    return true;
   } on PlaceNotFoundException {
     say('這個景點剛被改過，請回清單重新整理後再試');
   } on VaultEditConflict {
@@ -82,7 +81,6 @@ Future<bool> pickAndSaveCoordinates(
   } catch (e) {
     say('無法寫入座標：$e');
   }
-  return false;
 }
 
 /// [targets] 裡第一個有座標的景點，當作選點地圖的起點
