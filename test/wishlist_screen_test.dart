@@ -67,10 +67,10 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('依區域分組：景點-東京一組、未分區一組', (tester) async {
+  testWidgets('依區域分組：景點-東京一組、「區域：」寫的川越一組', (tester) async {
     await open(tester);
     expect(find.byKey(const Key('wishlist-region-景點-東京')), findsOneWidget);
-    expect(find.byKey(const Key('wishlist-region-未分區')), findsOneWidget);
+    expect(find.byKey(const Key('wishlist-region-川越')), findsOneWidget);
     expect(find.byKey(const Key('wishlist-trip-谷根千散步')), findsOneWidget);
     expect(find.byKey(const Key('wishlist-trip-川越一日')), findsOneWidget);
     expect(find.text('4 個點'), findsOneWidget);

@@ -56,6 +56,19 @@ void main() {
     }
   }
 
+  /// 等到 [file] 的內容符合 [done]（最多約 6 秒）；接連寫好幾個檔案時，
+  /// 固定輪數的 [settle] 在較慢的機器上會不夠
+  Future<void> waitForFile(
+    WidgetTester tester,
+    File file,
+    bool Function(String content) done,
+  ) async {
+    for (var i = 0; i < 300; i++) {
+      if (file.existsSync() && done(file.readAsStringSync())) return;
+      await settle(tester, 1);
+    }
+  }
+
   Future<void> open(WidgetTester tester, {bool viaDetail = false}) async {
     tester.view.physicalSize = const Size(900, 2400);
     tester.view.devicePixelRatio = 1.0;
@@ -261,8 +274,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('shopping-save')));
     await tester.pumpAndSettle();
+    // 先寫代購清單、重新讀取，才寫委託人名單
+    final roster = File('${vault.path}/委託人.md');
+    await waitForFile(tester, roster, (c) => c.contains('- 阿姨\n'));
     await settle(tester);
-    expect(File('${vault.path}/委託人.md').readAsStringSync(), '# 委託人\n\n- 阿姨\n');
+    expect(roster.readAsStringSync(), '# 委託人\n\n- 阿姨\n');
     expect(
       File('${vault.path}/代購清單.md').readAsStringSync(),
       contains('- [ ] 藥膏\n  - 委託：阿姨\n'),
