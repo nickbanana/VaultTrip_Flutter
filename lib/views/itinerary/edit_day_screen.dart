@@ -720,7 +720,7 @@ Future<void> openSectionEditor({
   SchemaNoteKind note = SchemaNoteKind.itinerary,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
-  final navigator = Navigator.of(context);
+  final navigator = Navigator.of(context, rootNavigator: true);
   void say(String message) => messenger.showMessage(message);
   try {
     final schema = ref.read(activeSchemaProvider);

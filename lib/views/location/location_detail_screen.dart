@@ -149,7 +149,7 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
           ? null
           : FloatingActionButton(
               tooltip: '新增景點',
-              onPressed: () => Navigator.of(context).push(
+              onPressed: () => Navigator.of(context, rootNavigator: true).push(
                 MaterialPageRoute(builder: (_) => AddPlaceScreen(note: note)),
               ),
               child: const Icon(Icons.add),

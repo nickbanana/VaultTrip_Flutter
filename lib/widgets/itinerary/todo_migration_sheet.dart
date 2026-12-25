@@ -17,6 +17,7 @@ Future<TodoMigrationChoice?> showTodoMigrationSheet(
   required String todoHeading,
 }) => showModalBottomSheet<TodoMigrationChoice>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,

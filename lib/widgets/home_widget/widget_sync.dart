@@ -13,13 +13,10 @@ import 'package:vault_trip/views/itinerary/day_screen.dart';
 /// - 筆記重新解析時更新小工具（回到 app 時 [ReminderSync] 會重新讀檔，這裡跟著更新）。
 /// - 點小工具時開對應的單日頁。
 class WidgetSync extends ConsumerStatefulWidget {
-  final GlobalKey<NavigatorState> navigatorKey;
+  /// 開一頁（由主畫面決定開在分頁裡還是疊在最上面）
+  final void Function(Route<void> route) openPage;
   final Widget child;
-  const WidgetSync({
-    super.key,
-    required this.navigatorKey,
-    required this.child,
-  });
+  const WidgetSync({super.key, required this.openPage, required this.child});
 
   @override
   ConsumerState<WidgetSync> createState() => _WidgetSyncState();
@@ -47,9 +44,8 @@ class _WidgetSyncState extends ConsumerState<WidgetSync> {
     final note = state.notes
         .where((n) => n.filePath == target.path)
         .firstOrNull;
-    final navigator = widget.navigatorKey.currentState;
-    if (note is! ItineraryNote || navigator == null) return;
-    navigator.push(
+    if (note is! ItineraryNote || !mounted) return;
+    widget.openPage(
       MaterialPageRoute<void>(
         builder: (_) =>
             DayScreen(note: note, section: target.section, index: target.index),

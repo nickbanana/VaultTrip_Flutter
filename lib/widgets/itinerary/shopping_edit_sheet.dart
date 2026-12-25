@@ -44,6 +44,7 @@ Future<ShoppingEditResult?> showShoppingEditSheet(
   List<String> roster = const [],
 }) => showModalBottomSheet<ShoppingEditResult>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   builder: (_) =>

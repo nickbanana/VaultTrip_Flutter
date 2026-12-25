@@ -10,6 +10,7 @@ Future<List<TimeTidyFile>?> showTimeTidySheet(
   required String standard,
 }) => showModalBottomSheet<List<TimeTidyFile>>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,

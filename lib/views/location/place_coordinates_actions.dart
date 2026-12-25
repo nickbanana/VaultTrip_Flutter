@@ -59,7 +59,7 @@ Future<void> pickAndSaveCoordinates(
   LatLng? fallbackCenter,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
-  final picked = await Navigator.of(context).push<LatLng>(
+  final picked = await Navigator.of(context, rootNavigator: true).push<LatLng>(
     MaterialPageRoute(
       builder: (_) => MapPickerScreen(fallbackCenter: fallbackCenter),
     ),

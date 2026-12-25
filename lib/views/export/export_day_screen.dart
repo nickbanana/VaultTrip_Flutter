@@ -27,7 +27,7 @@ Future<void> openExportDayScreen(
   required ItineraryNote note,
   required String section,
   required int index,
-}) => Navigator.of(context).push(
+}) => Navigator.of(context, rootNavigator: true).push(
   MaterialPageRoute<void>(
     builder: (_) => ExportDayScreen(note: note, section: section, index: index),
   ),
@@ -38,7 +38,7 @@ Future<void> openExportDayScreen(
 Future<void> openExportTripScreen(
   BuildContext context, {
   ItineraryNote? note,
-}) => Navigator.of(context).push(
+}) => Navigator.of(context, rootNavigator: true).push(
   MaterialPageRoute<void>(
     builder: (_) => ExportDayScreen(note: note, section: '', index: null),
   ),

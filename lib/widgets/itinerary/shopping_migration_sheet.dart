@@ -10,6 +10,7 @@ Future<List<ShoppingMoveCandidate>?> showShoppingMigrationSheet(
   required String targetLabel,
 }) => showModalBottomSheet<List<ShoppingMoveCandidate>>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,

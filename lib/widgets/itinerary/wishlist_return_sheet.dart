@@ -47,6 +47,7 @@ Future<WishlistReturnPick?> showWishlistReturnSheet(
   required String stem,
 }) => showModalBottomSheet<WishlistReturnPick>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,

@@ -14,6 +14,7 @@ Future<({CalendarDay day, bool keepTime})?> showMoveDaySheet(
   required bool Function(CalendarDay) isCurrent,
 }) => showModalBottomSheet<({CalendarDay day, bool keepTime})>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,

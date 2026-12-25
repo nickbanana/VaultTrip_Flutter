@@ -10,13 +10,10 @@ import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 /// - 回到 app 時重新讀檔再對帳（同步進來的待辦變動、手機時區變了，都在這時更新）。
 /// - 點通知時開對應的行程。
 class ReminderSync extends ConsumerStatefulWidget {
-  final GlobalKey<NavigatorState> navigatorKey;
+  /// 開一頁（由主畫面決定開在分頁裡還是疊在最上面）
+  final void Function(Route<void> route) openPage;
   final Widget child;
-  const ReminderSync({
-    super.key,
-    required this.navigatorKey,
-    required this.child,
-  });
+  const ReminderSync({super.key, required this.openPage, required this.child});
 
   @override
   ConsumerState<ReminderSync> createState() => _ReminderSyncState();
@@ -48,9 +45,8 @@ class _ReminderSyncState extends ConsumerState<ReminderSync>
   Future<void> _open(String path) async {
     final state = await ref.read(parsedNotesProvider.future);
     final note = state.notes.where((n) => n.filePath == path).firstOrNull;
-    final navigator = widget.navigatorKey.currentState;
-    if (note is! ItineraryNote || navigator == null) return;
-    navigator.push(
+    if (note is! ItineraryNote || !mounted) return;
+    widget.openPage(
       MaterialPageRoute<void>(
         builder: (_) => ItineraryDetailScreen(note: note),
       ),
