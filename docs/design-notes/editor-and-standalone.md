@@ -225,6 +225,7 @@ layout:
 - **Dart 端**：`SafVaultStorage` 實作 `VaultStorage`；`vaultStorageProvider` 依設定值決定實作——`content://` 開頭用 SAF，否則用 `IoVaultStorage`（單元測試）。設定值存的是 tree URI；顯示用 `vaultLocationLabel`。
 - **授權狀態**：`vaultAccessProvider` 檢查授權是否仍有效；失效（被撤銷、資料夾被刪除或移走）或是舊版留下的檔案路徑時，設定頁會提示重新選擇。
 - **寫入不是原子的**：SAF 沒有「原子取代」，已存在的檔案是截斷後寫入，同步工具可能在寫入途中讀到不完整內容；`IoVaultStorage` 則是寫暫存檔再取代。編輯功能上線時需留意（寫入前比對 `stat`、必要時等同步完成）。
+- **存檔中斷的保護**（`GuardedSafStorage`、`SaveJournal`）：覆寫檔案前先把新內容留一份在 App 私有空間，存好才刪。下次讀寫前若還有副本就比對：相同就刪掉副本；檔案是空的或是副本的前半就補完；其他情況（在別處改過、被刪除）不動檔案，副本移到 `.vault_trip/backups/<時間>-unfinished/`。留不下副本時不存檔。只保護覆寫既有檔案，不含新建檔案；同步工具仍可能讀到寫到一半的檔案。
 - `listFilesRecursive` 新增 `includeHidden`：SAF 端在原生就跳過隱藏資料夾，不會去走 `.stversions` 底下大量的歷史檔案。
 - 已移除 `MANAGE_EXTERNAL_STORAGE`、`READ/WRITE_EXTERNAL_STORAGE` 權限與 `permission_handler` 依賴。
 - **首次引導（已完成）：** 選好資料夾後依狀況處理——空資料夾（隱藏檔不算）詢問是否建立 `schema.yml` 與兩份範例筆記（行程、景點）；已有內容但沒有 `schema.yml` 時顯示辨識結果（行程／景點清單／其他各幾份）並詢問是否建立；已有 `schema.yml` 只顯示辨識結果。所有寫入都是「不覆蓋」。還沒選資料夾時，首頁顯示歡迎畫面與選擇按鈕。

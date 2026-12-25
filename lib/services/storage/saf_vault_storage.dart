@@ -94,11 +94,15 @@ class SafVaultStorage implements VaultStorage {
     ),
   );
 
+  /// 讀取原始位元組（寫到一半的檔案可能不是有效的 UTF-8）
+  Future<Uint8List> readBytes(String path) async =>
+      await _call<Uint8List>('read', normalizeVaultPath(path)) ?? Uint8List(0);
+
   @override
   Future<String> readString(String path) async {
-    final bytes = await _call<Uint8List>('read', normalizeVaultPath(path));
+    final bytes = await readBytes(path);
     try {
-      return utf8.decode(bytes ?? Uint8List(0));
+      return utf8.decode(bytes);
     } on FormatException catch (e) {
       throw VaultStorageException(path, '不是有效的 UTF-8 文字檔：${e.message}');
     }
@@ -114,6 +118,7 @@ class SafVaultStorage implements VaultStorage {
 
   /// SAF 沒有原子取代：已存在的檔案是直接截斷後寫入，
   /// 寫入途中被同步工具讀到時可能看到不完整的內容。
+  /// 中斷的存檔由 `GuardedSafStorage` 復原。
   @override
   Future<void> writeString(String path, String content) async {
     await _call<bool>('write', normalizeVaultPath(path), {

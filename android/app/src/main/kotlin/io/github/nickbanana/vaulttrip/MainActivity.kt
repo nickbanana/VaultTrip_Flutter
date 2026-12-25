@@ -11,6 +11,8 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.FileNotFoundException
+import java.io.FileOutputStream
+import java.io.IOException
 import java.util.concurrent.Executors
 
 /**
@@ -318,7 +320,15 @@ class MainActivity : FlutterActivity() {
         val stream = contentResolver.openOutputStream(target, "wt")
             ?: throw SafError("io", "無法寫入：$path")
         try {
-            stream.use { it.write(bytes) }
+            stream.use {
+                it.write(bytes)
+                // 確定寫進儲存空間才算存好：Dart 端接著會刪掉存檔副本，這時沒電就救不回來
+                try {
+                    (it as? FileOutputStream)?.fd?.sync()
+                } catch (_: IOException) {
+                    // 有些檔案提供者不支援，內容仍已寫出
+                }
+            }
         } catch (e: Exception) {
             if (existing == null) {
                 // 新建的檔案寫失敗：不要留下空檔案，免得之後被當成「已存在」

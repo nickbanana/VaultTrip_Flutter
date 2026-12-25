@@ -149,6 +149,7 @@
 | `schema.yml` 與 `SchemaParser` | 直接讀 schema，不再經過舊模板；日期由 `day_item.roles` 取值（設計筆記 §5、[行程 schema](docs/superpowers/specs/2026-12-08-itinerary-schema-and-migration-design.md)） | — |
 | 筆記種類判斷 | 有單日標題的是行程；有 H2 與「放景點的區塊」完整同名的是景點清單；其餘為一般筆記 | — |
 | 首次引導 | 空資料夾建立 schema 與範例，既有資料夾顯示辨識結果（設計筆記 §7） | — |
+| 存檔中斷的保護 | 存檔途中 App 被關掉或沒電，下次開啟時補完；檔案已有其他改動就不動，未存的內容放進 `.vault_trip/backups/`（設計筆記的 SAF 實作） | 41 |
 | 保真寫回 | 只換被改動的範圍，其餘字元不動，寫入前比對檔案是否被改過（設計筆記 §3、§4） | — |
 | 外觀設定 | 跟隨系統／淺色／深色／純黑（AMOLED） | — |
 | Schema 編輯器第 1–3 步 | 分隔符號、整理時間寫法、區塊與欄位改名並遷移（[設計](docs/superpowers/specs/2026-12-10-schema-editor-design.md)） | 7 |
