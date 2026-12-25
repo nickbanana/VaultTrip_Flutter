@@ -90,20 +90,24 @@ class _LocationItemDetailScreenState
     }
   }
 
-  Future<void> _edit() =>
-      _withPlace('無法讀取', (storage, schema, content, place) async {
-        final path = widget.sourcePath;
-        final note =
-            SchemaParser(schema).parse(filePath: path, content: content)
-                as LocationNote;
-        final saved = await Navigator.of(context).push<bool>(
-          MaterialPageRoute(
-            builder: (_) => AddPlaceScreen(note: note, editing: place),
-          ),
-        );
-        // 畫面上的資料已經過時，回清單
-        if (saved == true && mounted) Navigator.of(context).pop();
-      });
+  Future<void> _edit() => _withPlace('無法讀取', (
+    storage,
+    schema,
+    content,
+    place,
+  ) async {
+    final path = widget.sourcePath;
+    final note =
+        SchemaParser(schema).parse(filePath: path, content: content)
+            as LocationNote;
+    final saved = await Navigator.of(context, rootNavigator: true).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AddPlaceScreen(note: note, editing: place),
+      ),
+    );
+    // 畫面上的資料已經過時，回清單
+    if (saved == true && mounted) Navigator.of(context).pop();
+  });
 
   Future<void> _delete() =>
       _withPlace('無法刪除', (storage, schema, content, place) async {

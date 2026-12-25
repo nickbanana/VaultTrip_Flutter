@@ -9,6 +9,7 @@ import 'package:vault_trip/services/itinerary/place_reference.dart';
 Future<String?> showPlacePicker(BuildContext context) {
   return showModalBottomSheet<String>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,

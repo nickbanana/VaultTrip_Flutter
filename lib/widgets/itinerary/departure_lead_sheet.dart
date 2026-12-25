@@ -7,6 +7,7 @@ const List<int> departureLeadOptions = [15, 30, 60, 90, 120];
 Future<int?> showDepartureLeadSheet(BuildContext context) =>
     showModalBottomSheet<int>(
       context: context,
+      useRootNavigator: true,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Column(

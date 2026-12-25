@@ -498,7 +498,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
     String title,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
+    final navigator = Navigator.of(context, rootNavigator: true);
     try {
       final storage = await ref.read(vaultStorageProvider.future);
       final content = await storage.readString(current.filePath);
@@ -541,7 +541,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
     VaultSchema schema,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
+    final navigator = Navigator.of(context, rootNavigator: true);
     if (schema.dayItem.dateKeys == null) {
       messenger.showMessage(noDayDateMessage);
       return;

@@ -198,6 +198,7 @@ Future<void> _openPlace(
   if (links.length > 1) {
     final picked = await showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: Column(

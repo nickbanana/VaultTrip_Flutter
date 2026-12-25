@@ -18,7 +18,7 @@ Future<void> openShowModeScreen(
   required ItineraryNote note,
   required VaultSchema schema,
   required Map<String, dynamic> dayItem,
-}) => Navigator.of(context).push(
+}) => Navigator.of(context, rootNavigator: true).push(
   MaterialPageRoute<void>(
     builder: (_) =>
         ShowModeScreen(note: note, schema: schema, dayItem: dayItem),

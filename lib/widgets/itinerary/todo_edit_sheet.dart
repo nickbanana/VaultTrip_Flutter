@@ -48,6 +48,7 @@ Future<TodoEditResult?> showTodoEditSheet(
   PhoneAlarmCallback? onPhoneAlarm,
 }) => showModalBottomSheet<TodoEditResult>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,

@@ -18,6 +18,7 @@ Future<TimeSheetResult?> showTimeSheet(
 }) {
   return showModalBottomSheet<TimeSheetResult>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,

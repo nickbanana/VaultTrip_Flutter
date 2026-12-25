@@ -18,6 +18,7 @@ Future<WishlistSchedulePick?> showWishlistScheduleSheet(
   WishlistTrip trip,
 ) => showModalBottomSheet<WishlistSchedulePick>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,

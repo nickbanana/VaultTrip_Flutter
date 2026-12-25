@@ -7,6 +7,7 @@ Future<String?> showWishlistFolderSheet(
   required String? current,
 }) => showModalBottomSheet<String>(
   context: context,
+  useRootNavigator: true,
   showDragHandle: true,
   isScrollControlled: true,
   builder: (context) => SafeArea(

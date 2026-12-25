@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/providers/diagnostics_provider.dart';
+import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/theme_provider.dart';
 import 'package:vault_trip/providers/timeline_zoom_provider.dart';
 import 'package:vault_trip/services/share/share_channel.dart';
@@ -16,7 +17,9 @@ import 'package:vault_trip/widgets/home_widget/widget_sync.dart';
 import 'package:vault_trip/widgets/reminders/reminder_sync.dart';
 import 'package:vault_trip/widgets/update/update_prompt.dart';
 
-final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+final GlobalKey<MainPageState> _mainPageKey = GlobalKey<MainPageState>();
+
+void _openPage(Route<void> route) => _mainPageKey.currentState?.openPage(route);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -48,7 +51,6 @@ class MyApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(themeProvider);
     return MaterialApp(
-      navigatorKey: _navigatorKey,
       title: 'Vault Trip',
       themeMode: mode.materialThemeMode,
       theme: buildLightTheme(),
@@ -56,10 +58,10 @@ class MyApp extends ConsumerWidget {
       builder: legacyMaterialBridge,
       home: UpdateCheck(
         child: ReminderSync(
-          navigatorKey: _navigatorKey,
+          openPage: _openPage,
           child: WidgetSync(
-            navigatorKey: _navigatorKey,
-            child: const MainPage(),
+            openPage: _openPage,
+            child: MainPage(key: _mainPageKey),
           ),
         ),
       ),
@@ -67,14 +69,19 @@ class MyApp extends ConsumerWidget {
   }
 }
 
-class MainPage extends StatefulWidget {
+/// 主畫面：底部導覽列與五個分頁。
+///
+/// 每個分頁有自己的 Navigator，從分頁點進去的瀏覽頁（行程、單日頁、景點、搜尋…）
+/// 開在分頁裡，導覽列一直都在。編輯、匯出、出示這類要整頁的畫面與底部面板，
+/// 用 `rootNavigator: true`（`useRootNavigator: true`）開在最外層，蓋住導覽列。
+class MainPage extends ConsumerStatefulWidget {
   const MainPage({super.key});
 
   @override
-  State<StatefulWidget> createState() => MainPageState();
+  ConsumerState<MainPage> createState() => MainPageState();
 }
 
-class MainPageState extends State<MainPage> {
+class MainPageState extends ConsumerState<MainPage> {
   int _selectedIndex = 0;
 
   @override
@@ -89,18 +96,90 @@ class MainPageState extends State<MainPage> {
     });
   }
 
-  final List<Widget> _pages = [
-    HomeScreen(),
-    ItineraryListScreen(),
-    LocationListScreen(),
-    ShoppingListScreen(),
-    SettingsScreen(),
+  // 不用 const：切回分頁時第一頁要重建，見 [_Tab.shown]
+  final List<_Tab> _tabs = [
+    _Tab(() => HomeScreen()),
+    _Tab(() => ItineraryListScreen()),
+    _Tab(() => LocationListScreen()),
+    _Tab(() => ShoppingListScreen()),
+    _Tab(() => SettingsScreen()),
   ];
 
   @override
+  void dispose() {
+    for (final tab in _tabs) {
+      tab.shown.dispose();
+    }
+    super.dispose();
+  }
+
+  /// 從 app 外面（通知、桌面小工具）開一頁：開在目前的分頁裡。
+  /// 上面有整頁的畫面或面板時疊在它上面，才看得到，也不動到填到一半的表單。
+  void openPage(Route<void> route) {
+    final root = Navigator.of(context);
+    final tab = _tabs[_selectedIndex].navigator.currentState;
+    (root.canPop() || tab == null ? root : tab).push(route);
+  }
+
+  void _select(int index) {
+    final tab = _tabs[index];
+    if (index == _selectedIndex) {
+      tab.popToFirst();
+      return;
+    }
+    setState(() => _selectedIndex = index);
+    tab.shown.value++;
+  }
+
+  Widget _tabView(int index) {
+    final tab = _tabs[index];
+    final active = index == _selectedIndex;
+    // 沒開過的分頁先不建立
+    if (!active && tab.navigator.currentState == null) {
+      return const SizedBox.shrink();
+    }
+    return Offstage(
+      offstage: !active,
+      child: TickerMode(
+        enabled: active,
+        child: ExcludeFocus(
+          excluding: !active,
+          child: HeroMode(
+            enabled: active,
+            child: NavigatorPopHandler(
+              enabled: active,
+              onPopWithResult: (_) => tab.navigator.currentState?.maybePop(),
+              child: Navigator(
+                key: tab.navigator,
+                onGenerateRoute: (settings) => MaterialPageRoute<void>(
+                  settings: settings,
+                  builder: (_) => ValueListenableBuilder(
+                    valueListenable: tab.shown,
+                    builder: (_, _, _) => tab.page(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    // 換了旅途資料夾：分頁裡開著的還是舊資料夾的筆記，全部回到第一頁
+    ref.listen(settingsProvider.select((s) => s.value?.vaultPath), (old, _) {
+      if (old == null) return;
+      for (final tab in _tabs) {
+        tab.popToFirst();
+      }
+    });
     return Scaffold(
-      body: _pages[_selectedIndex],
+      body: Stack(
+        fit: StackFit.expand,
+        children: [for (var i = 0; i < _tabs.length; i++) _tabView(i)],
+      ),
       bottomNavigationBar: NavigationBar(
         destinations: [
           NavigationDestination(
@@ -130,12 +209,23 @@ class MainPageState extends State<MainPage> {
           ),
         ],
         selectedIndex: _selectedIndex,
-        onDestinationSelected: (int index) {
-          setState(() {
-            _selectedIndex = index;
-          });
-        },
+        onDestinationSelected: _select,
       ),
     );
   }
+}
+
+/// 底部導覽的一個分頁
+class _Tab {
+  /// 分頁的第一頁
+  final Widget Function() page;
+  final navigator = GlobalKey<NavigatorState>();
+
+  /// 每次切到這個分頁就加一，讓第一頁重建（首頁的「今天」才會是最新的）
+  final shown = ValueNotifier(0);
+
+  _Tab(this.page);
+
+  void popToFirst() =>
+      navigator.currentState?.popUntil((route) => route.isFirst);
 }
