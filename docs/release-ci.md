@@ -63,6 +63,8 @@
 5. 要推到 production，在 Play Console 手動晉升。
 6. App 內更新：已安裝的版本啟動時會向 Play 查詢，所以新版上到 internal 軌道後，手機不必等 Play 商店自動更新就會提示（Play 回報有更新可能要等一段時間）。不需要額外設定；`+N` 一定要遞增，否則 Play 不會視為新版。
 
+AI 協作的連結靠 `https://nickbanana.github.io/.well-known/assetlinks.json` 認得 app，檔案與說明在 [app-link](app-link/README.md)。**第一次發布含這個功能的版本前**，要把裡面的測試版那筆換成正式版（package `io.github.nickbanana.vaulttrip`、Play 應用程式簽署金鑰的 SHA-256）；之後換簽署金鑰時也要更新。
+
 一般 CI（`ci.yml`）在每次 push／PR 執行 `dart format` 檢查、`flutter analyze`、`flutter test`。
 
 Gradle 依賴快取：Android 設定、`pubspec.lock` 變動時（另外每週兩次），master 上的 `gradle-cache.yml` 會建置 debug APK 並寫入快取；`release.yml`（tag 觸發）只讀這份快取，用來減少 Maven Central 429 限流的機會。tag 只能讀 master 的快取，所以不能在 release 內寫入。快取可能被淘汰（7 天沒用到），此時第一次建置仍會完整下載。

@@ -28,6 +28,9 @@ class MainActivity : FlutterActivity() {
 
     // 分享進來的文字，等 Dart 端取走
     private var pendingShare: String? = null
+
+    // 點 https 連結（AI 協作）開進來的網址，等 Dart 端取走
+    private var pendingLink: String? = null
     private var shareChannel: MethodChannel? = null
 
     // SAF 的查詢與讀寫都是 IO，放到背景執行緒，結果再回到主執行緒
@@ -44,20 +47,36 @@ class MainActivity : FlutterActivity() {
         val size: Long?,
     )
 
-    // ---- 接收分享 ----
+    // ---- 接收分享與連結 ----
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // 重建畫面或從最近使用清單回來時，intent 還是舊的分享，不可再處理一次
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (savedInstanceState == null && !fromHistory) pendingShare = sharedText(intent)
+        if (savedInstanceState == null && !fromHistory) {
+            pendingShare = sharedText(intent)
+            pendingLink = appLink(intent)
+        }
         super.onCreate(savedInstanceState)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        val text = sharedText(intent) ?: return
-        pendingShare = text
-        shareChannel?.invokeMethod("sharedTextAvailable", null)
+        sharedText(intent)?.let {
+            pendingShare = it
+            shareChannel?.invokeMethod("sharedTextAvailable", null)
+        }
+        appLink(intent)?.let {
+            pendingLink = it
+            shareChannel?.invokeMethod("linkAvailable", null)
+        }
+    }
+
+    /** 只收 manifest 裡宣告的網址；內容由 Dart 端解析 */
+    private fun appLink(intent: Intent): String? {
+        val uri = intent.data ?: return null
+        val ours = intent.action == Intent.ACTION_VIEW && uri.scheme == "https" &&
+            uri.host == "nickbanana.github.io" && (uri.path == "/trip" || uri.path == "/trip/")
+        return if (ours) intent.dataString else null
     }
 
     private fun sharedText(intent: Intent): String? =
@@ -72,11 +91,16 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vault_trip/share").apply {
             setMethodCallHandler { call, result ->
-                if (call.method == "takeSharedText") {
-                    result.success(pendingShare)
-                    pendingShare = null
-                } else {
-                    result.notImplemented()
+                when (call.method) {
+                    "takeSharedText" -> {
+                        result.success(pendingShare)
+                        pendingShare = null
+                    }
+                    "takeLink" -> {
+                        result.success(pendingLink)
+                        pendingLink = null
+                    }
+                    else -> result.notImplemented()
                 }
             }
         }

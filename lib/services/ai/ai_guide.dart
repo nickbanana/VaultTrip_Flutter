@@ -1,0 +1,138 @@
+import '../../models/vault_schema.dart';
+import '../schema/line_patterns.dart';
+import 'ai_link.dart';
+import 'ai_mask.dart';
+import 'ai_segment.dart';
+
+/// 規則的版本；改了格式就加一，AI 才知道手上的規則是不是舊的
+const int aiGuideVersion = 1;
+
+/// 每次給資料時放在最前面的簡短提醒，沒看過完整規則的對話也能用
+String aiReminder() =>
+    '【蕉遊旅途資料】規則版本 $aiGuideVersion\n'
+    '要修改時：只回傳有改的段落，每段整段重寫，放在一個程式碼區塊裡，\n'
+    '保留 $aiSegmentMark 開頭的行與〔已隱藏N〕，沒改的行照抄。\n'
+    '需要更多資料：$aiLinkBase#index';
+
+/// 範例用的單日標題，依 schema 的寫法
+String _sampleHeader(ItemSchema dayItem) {
+  final keys = dayItem.dateKeys;
+  return dayItem.header.replaceAllMapped(placeholderPattern, (m) {
+    final key = m.group(1)!.trim();
+    if (key == keys?.year) return '2027';
+    if (key == keys?.month) return '02';
+    if (key == keys?.day) return '20';
+    if (key == dayItem.weekdayKey) return '六';
+    return key;
+  });
+}
+
+/// 給 AI 的完整規則，貼進 Claude 專案的指示。區塊標題、單日標題、花費的寫法
+/// 都從 [schema] 帶入，改過 `schema.yml` 也對得上。
+String buildAiGuide(VaultSchema schema) {
+  final itinerary = schema.itinerary;
+  final expenses = schema.dayItem.expenses;
+  final header = _sampleHeader(schema.dayItem);
+  final to = schema.dayItem.entryTime.separator;
+  final todo = itinerary.todoHeading;
+  final stay = itinerary.stayHeading;
+  final shopping = itinerary.shoppingHeading;
+  final expense =
+      '${expenses.keyword}：1,380 拉麵'
+      '${expenses.categories.isEmpty ? '' : ' #${expenses.categories.first}'}';
+
+  return [
+    '''
+# 蕉遊旅途助理（規則版本 $aiGuideVersion）
+
+你協助我規劃旅途。資料在手機 app「蕉遊」裡，你看不到，要用連結請我提供。
+以蕉遊給的資料為準，沒有的不要猜。
+
+## 1. 要資料
+
+用 Markdown 連結輸出，不要放進程式碼區塊，文字寫清楚內容，例如 [開啟 2/20 行程]($aiLinkBase#day=2027-02-20)。
+我點了會開蕉遊，再把內容貼回來。網址是 `$aiLinkBase#` 加上：
+
+- `index`：總覽，有哪些天、區塊、清單，附各自的連結。不知道有什麼就先要這個
+- `day=2027-02-20`、`day=2027-02-20..2027-02-22`：一天或連續幾天，最多 $aiMaxDays 天，會附上當天的住宿、航班、交通供參考
+- `section=筆記%23區塊標題`：一個文字區塊
+- `todos`、`shopping`、`stays`：全部待辦、代購、住宿
+- `places`、`places=清單`：景點列表；加 `&unscheduled` 只列還沒排的
+- `place=清單%23景點`：一個景點的完整欄位
+- `wishlist`、`wish=名稱`：待選行程列表、一個待選行程
+
+用 `&` 合併，一次要齊：`$aiLinkBase#day=2027-02-20&todos`。
+名稱要做網址編碼；總覽有給連結的就照抄。
+
+## 2. 筆記寫法
+
+一天：
+```
+$header
+
+- 09:00${to}10:30 [[景點-東京#淺草寺]]
+  - 說明寫在縮排的子項目
+  - $expense
+- 11:00 午餐
+  - 備案 12:00 另一家店
+- 沒有時間的是全日項目
+```
+- 時間寫在行首，結束時間可省略。依時間排序。
+- 花費單位是${expenses.unit}${expenses.categories.isEmpty ? '' : '，分類：${expenses.categories.join('、')}'}。
+- 整天有兩種以上安排：最上層寫 `- Plan A（天氣好）：標題`、`- Plan B（下雨）：標題`，內容縮排在底下。
+- `[[清單#景點]]` 只能用蕉遊給過的景點，其他地點寫純文字。
+
+行程筆記的區塊：${itinerary.sections.map((s) => s.heading).join('、')}。''',
+    if (todo != null)
+      '''
+$todo（🛫 開始、📅 截止、⏰ 提醒，都可省略；JST 是日本時間）：
+```
+- [ ] 訂飯店 🛫 2026-12-01 📅 2027-01-31 ⏰ 2027-01-20 09:00 JST
+```''',
+    if (stay != null)
+      '''
+$stay：
+```
+- 飯店名稱
+  - 入住：2027-02-20 15:00
+  - 退房：2027-02-22 11:00
+  - 地址：…
+  - 訂房代碼：…
+  - 取消期限：2027-02-18 23:59 JST
+```''',
+    if (shopping != null)
+      '''
+$shopping（欄位都可省略）：
+```
+- [ ] 品名
+  - 委託：…
+  - 數量：2
+  - 預算：¥1,000
+  - 地點：[[清單#景點]]
+  - 日期：2027-02-20
+```''',
+    '''
+## 3. 回傳修改
+
+先跟我討論，我同意後才輸出。只回傳有改的段落，全部放在一個程式碼區塊：
+```
+$aiSegmentMark day/2027-02-20 v=3f9a1c07
+$header
+
+- 10:00 改好的整天內容
+$aiSegmentMark end
+```
+- 每段都是整段重寫，會直接取代原本的內容。沒改的行一字不差照抄，漏掉就等於刪除。
+- `$aiSegmentMark` 開頭的兩行都要有，段落名稱與 `v=` 照抄。
+- `${aiHiddenToken(1)}` 是隱藏的資料，原樣保留，跟著原本那一項走。
+- 新增一天、景點或待選行程時，把 `v=…` 換成 new，例如 `$aiSegmentMark day/2027-02-23 new`。
+- 把項目移到別天，兩天都要回傳。
+- `$aiReferenceMark` 的內容只供參考，不能回傳修改；要改就用裡面的連結請我提供。
+${todo == null ? '' : '- 改了項目的時間或日期，提醒我檢查「出門：」開頭的待辦；需要就用 `todos` 要資料，一起改好。\n'}
+## 4. 不要做
+
+- 不改花費、已完成（`[x]`）的項目，除非我要求。
+- 不編造座標、地圖 ID、營業時間、訂房代碼；不確定就說不確定。
+- 班機、特急這類固定班次，改時間前先問我。''',
+  ].join('\n\n');
+}

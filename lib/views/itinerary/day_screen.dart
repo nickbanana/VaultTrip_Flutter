@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/ai/ai_link.dart';
+import 'package:vault_trip/widgets/common/export_menu.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
@@ -217,11 +219,11 @@ class _DayScreenState extends ConsumerState<DayScreen> {
               dayItem: slots[page].items[slots[page].index],
             ),
           ),
-          IconButton(
+          ExportMenu(
             key: const Key('day-export'),
-            tooltip: '匯出這一天',
-            icon: const Icon(Icons.ios_share),
-            onPressed: () => openExportDayScreen(
+            exportLabel: '匯出這一天',
+            aiRequest: date == null ? null : AiDays(date, date),
+            onExport: () => openExportDayScreen(
               context,
               note: slots[page].note,
               section: slots[page].section,

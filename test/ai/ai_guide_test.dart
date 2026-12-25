@@ -1,0 +1,101 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vault_trip/services/ai/ai_guide.dart';
+import 'package:vault_trip/services/ai/ai_link.dart';
+import 'package:vault_trip/services/schema/schema_loader.dart';
+
+final _source = File(
+  'assets/schemas/trip_schema_v1.yml',
+).readAsStringSync().replaceAll('\r\n', '\n');
+
+String _guide([String Function(String)? edit]) =>
+    buildAiGuide(SchemaLoader().parse(edit?.call(_source) ?? _source));
+
+void main() {
+  test('簡短提醒的內容固定', () {
+    expect(
+      aiReminder(),
+      '【蕉遊旅途資料】規則版本 1\n'
+      '要修改時：只回傳有改的段落，每段整段重寫，放在一個程式碼區塊裡，\n'
+      '保留 @@蕉遊 開頭的行與〔已隱藏N〕，沒改的行照抄。\n'
+      '需要更多資料：https://nickbanana.github.io/trip#index',
+    );
+  });
+
+  test('內建 schema：2,500 字以內，該講的都有', () {
+    final guide = _guide();
+    expect(guide.length, lessThanOrEqualTo(2500));
+    final schema = SchemaLoader().parse(_source);
+    for (final text in [
+      '規則版本 $aiGuideVersion',
+      for (final s in schema.itinerary.sections) s.heading,
+      '${schema.dayItem.expenses.keyword}：',
+      ...schema.dayItem.expenses.categories,
+      for (final param in [
+        'index',
+        'day=',
+        'section=',
+        'todos',
+        'shopping',
+        'stays',
+        'places',
+        'unscheduled',
+        'place=',
+        'wishlist',
+        'wish=',
+      ])
+        param,
+      '@@蕉遊 end',
+      '〔已隱藏',
+      ' new',
+      '「出門：」',
+      '### 📆 2027/02/20（六）',
+    ]) {
+      expect(guide, contains(text));
+    }
+  });
+
+  test('範例網址都是有效的連結', () {
+    final urls = RegExp(
+      r'https://nickbanana\.github\.io/trip#[^\s`)]+',
+    ).allMatches(_guide()).map((m) => m.group(0)!).toList();
+    expect(urls, isNotEmpty);
+    for (final url in urls) {
+      expect(parseAiLink(Uri.parse(url))!.unknown, isEmpty, reason: url);
+    }
+  });
+
+  test('改過標題的 schema，規則跟著變', () {
+    final guide = _guide(
+      (s) => s
+          .replaceAll('🚇 交通安排', '🚌 怎麼移動')
+          .replaceAll('### 📆 {年}/{月}/{日}（{星期幾}）', '### {年}.{月}.{日} {星期幾}'),
+    );
+    expect(guide, contains('🚌 怎麼移動'));
+    expect(guide, isNot(contains('🚇 交通安排')));
+    expect(guide, contains('### 2027.02.20 六'));
+  });
+
+  test('schema 沒有的區塊就不說明寫法', () {
+    final guide = _guide(
+      (s) => s
+          .replaceAll(
+            RegExp(r'      - heading: "✅ 待辦事項"\n        todos: true\n'),
+            '',
+          )
+          .replaceAll(
+            RegExp(r'      - heading: "🛏️ 住宿"\n        stays: true\n'),
+            '',
+          )
+          .replaceAll(
+            RegExp(r'      - heading: "🛍️ 購物/代購事項"\n        shopping: true\n'),
+            '',
+          ),
+    );
+    expect(guide, isNot(contains('「出門：」')));
+    expect(guide, isNot(contains('⏰')));
+    expect(guide, isNot(contains('取消期限')));
+    expect(guide, isNot(contains('委託')));
+  });
+}

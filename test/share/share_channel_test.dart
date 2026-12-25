@@ -17,8 +17,18 @@ void main() {
   /// 原生端暫存的分享文字（取走即清除）
   String? pending;
 
+  /// 原生端暫存的連結（取走即清除）
+  String? pendingLink;
+
   void mockNative() {
+    pending = null;
+    pendingLink = null;
     messenger.setMockMethodCallHandler(_channel, (call) async {
+      if (call.method == 'takeLink') {
+        final link = pendingLink;
+        pendingLink = null;
+        return link;
+      }
       if (call.method != 'takeSharedText') return null;
       final text = pending;
       pending = null;
@@ -28,10 +38,10 @@ void main() {
   }
 
   /// 模擬原生端通知有新的分享
-  Future<void> notify() async {
+  Future<void> notify([String method = 'sharedTextAvailable']) async {
     await messenger.handlePlatformMessage(
       _channel.name,
-      _channel.codec.encodeMethodCall(const MethodCall('sharedTextAvailable')),
+      _channel.codec.encodeMethodCall(MethodCall(method)),
       (_) {},
     );
     await Future<void>.delayed(Duration.zero);
@@ -47,6 +57,40 @@ void main() {
     pending = '第二個';
     await notify();
     expect(received, ['第一個', '第二個']);
+  });
+
+  test('啟動時取走連結，不當成分享的文字', () async {
+    mockNative();
+    pendingLink = 'https://nickbanana.github.io/trip#index';
+    final texts = <String>[];
+    final links = <Uri>[];
+    await ShareChannel().listen(texts.add, onLink: links.add);
+    expect(links.single.fragment, 'index');
+    expect(texts, isEmpty);
+  });
+
+  test('收到連結通知再取一次，不影響分享', () async {
+    mockNative();
+    final texts = <String>[];
+    final links = <Uri>[];
+    await ShareChannel().listen(texts.add, onLink: links.add);
+    pendingLink = 'https://nickbanana.github.io/trip#day=2027-02-20';
+    await notify('linkAvailable');
+    expect(links.single.fragment, 'day=2027-02-20');
+    expect(texts, isEmpty);
+
+    pending = '文字';
+    await notify();
+    expect(texts, ['文字']);
+    expect(links, hasLength(1));
+  });
+
+  test('不是網址的連結忽略', () async {
+    mockNative();
+    pendingLink = 'https://[壞掉';
+    final links = <Uri>[];
+    await ShareChannel().listen((_) {}, onLink: links.add);
+    expect(links, isEmpty);
   });
 
   test('null 或空白不呼叫', () async {
