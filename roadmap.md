@@ -132,6 +132,11 @@
 
 多旅途管理、景點與造訪分離、景點拆單檔、上架相關，見設計筆記 §12。
 
+**其他平台**（很遠期，目前只支援 Android）：要做的話依序是 Windows → Web → Linux，沒有打算做 iOS、macOS。從沒用過的平台專案已移除，需要時用 `flutter create --platforms=<平台> .` 重新產生。開始前要補的：
+
+- Windows、Linux：檔案存取可沿用 `IoVaultStorage`；選資料夾要另外做（目前只有 Android 的 SAF）。地圖、提醒、桌面小工具、收分享、App 內更新都只有 Android 的實作。
+- Web：不能用 `dart:io`，要另做一份 `VaultStorage`（例如瀏覽器的 File System Access API）。
+
 ## 已完成
 
 「驗證」是 [實機驗證清單](docs/device-verification.md) 的節號，有沒有驗過以那份清單的勾選為準；`—` 表示沒有專屬的節。

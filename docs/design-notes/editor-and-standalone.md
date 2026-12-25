@@ -208,7 +208,7 @@ layout:
 **影響與待辦：**
 - 可移除 `MANAGE_EXTERNAL_STORAGE`（目前 Manifest 已宣告），移除儲存方面對 `permission_handler` 的依賴。
 - 檔案層抽成 `VaultStorage` 介面（`list` / `read` / `write` / `exists` / `stat`），所有路徑相對於 vault 根目錄，上層不持有絕對路徑。目前 `dart:io` 的 `File` / `Directory` 直接散在 6 個檔案（`template_provider`、`note_provider`、`vault_provider`、`all_vault_files_provider`、`markdown_parser_service`、`vault_browser_screen`），都需改走該介面。
-- 實作兩份：SAF（Android）與 `dart:io`（桌面開發與單元測試用）。
+- 實作兩份：SAF（Android）與 `dart:io`（單元測試用；之後做桌面版可沿用）。
 - **SAF URI 權限需持久化**，否則 app 重啟後失去存取。這是常見的坑，建議先以小 prototype 驗證。
 - 首次引導需處理兩種情境：選到空資料夾（初始化內建 schema 與範例）／選到已有內容的資料夾（偵測並讓使用者確認模板對應）。
 
@@ -222,7 +222,7 @@ layout:
 ### SAF 實作（已完成，待實機驗證）
 
 - **原生端**（`MainActivity.kt`，channel `vault_trip/saf`）：選資料夾（`ACTION_OPEN_DOCUMENT_TREE`，取得後 `takePersistableUriPermission`，App 重啟後仍有授權）、列出、遞迴列出、stat、讀、寫。只用 `DocumentsContract`，沒有額外依賴。路徑以顯示名稱一路往下查（不假設特定的檔案提供者）。
-- **Dart 端**：`SafVaultStorage` 實作 `VaultStorage`；`vaultStorageProvider` 依設定值決定實作——`content://` 開頭用 SAF，否則用 `IoVaultStorage`（桌面開發）。設定值存的是 tree URI；顯示用 `vaultLocationLabel`。
+- **Dart 端**：`SafVaultStorage` 實作 `VaultStorage`；`vaultStorageProvider` 依設定值決定實作——`content://` 開頭用 SAF，否則用 `IoVaultStorage`（單元測試）。設定值存的是 tree URI；顯示用 `vaultLocationLabel`。
 - **授權狀態**：`vaultAccessProvider` 檢查授權是否仍有效；失效（被撤銷、資料夾被刪除或移走）或是舊版留下的檔案路徑時，設定頁會提示重新選擇。
 - **寫入不是原子的**：SAF 沒有「原子取代」，已存在的檔案是截斷後寫入，同步工具可能在寫入途中讀到不完整內容；`IoVaultStorage` 則是寫暫存檔再取代。編輯功能上線時需留意（寫入前比對 `stat`、必要時等同步完成）。
 - `listFilesRecursive` 新增 `includeHidden`：SAF 端在原生就跳過隱藏資料夾，不會去走 `.stversions` 底下大量的歷史檔案。
