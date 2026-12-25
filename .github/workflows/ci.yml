@@ -26,33 +26,20 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  # 彙整結果，沿用原本的 check 名稱。always()：被略過的 job 會算成功，
+  # 所以上游失敗或取消時也要執行並回報失敗
   check:
     name: analyze & test
+    if: always()
+    needs: [checks]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          # 與本機版本一致；升級 Flutter 時一起改
-          flutter-version: 3.50.1
-          cache: true
-
-      - run: flutter pub get --enforce-lockfile
-
-      - run: dart format --output=none --set-exit-if-changed lib test
-
-      - run: flutter analyze --no-pub
-
-      - name: flutter test
-        run: flutter test --no-pub --reporter github --file-reporter json:test-results.json
-
-      # 失敗時也要產生摘要（if: always()），job 本身仍依測試結果成敗
-      - name: 測試摘要
-        if: always()
-        run: dart run tool/test_summary.dart test-results.json >> "$GITHUB_STEP_SUMMARY"
+      - name: 確認全部通過
+        run: test "${{ needs.checks.result }}" = success
 
   # 只在 master 推送時執行：預熱 Gradle 依賴快取給 release.yml 讀取
   gradle-cache:

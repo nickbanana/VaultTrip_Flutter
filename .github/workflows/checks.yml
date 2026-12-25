@@ -1,0 +1,61 @@
+name: Checks
+
+# 格式、靜態分析與測試。由 ci.yml 呼叫；各 job 同時執行。
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: format & analyze
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # 與本機版本一致；升級 Flutter 時一起改
+          flutter-version: 3.50.1
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile
+
+      - run: dart format --output=none --set-exit-if-changed lib test
+
+      - run: flutter analyze --no-pub
+
+  test:
+    name: test ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # 一份失敗時其他份照跑，一次看到全部失敗
+      fail-fast: false
+      matrix:
+        # 要增減份數只改這裡
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile
+
+      - name: flutter test
+        run: |
+          .github/scripts/test-shard.sh ${{ matrix.shard }} ${{ strategy.job-total }} > shard.txt
+          mapfile -t files < shard.txt
+          flutter test --no-pub --reporter github --file-reporter json:test-results.json "${files[@]}"
+
+      # 失敗時也要產生摘要（if: always()），job 本身仍依測試結果成敗
+      - name: 測試摘要
+        if: always()
+        run: dart run tool/test_summary.dart test-results.json >> "$GITHUB_STEP_SUMMARY"
