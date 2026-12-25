@@ -74,9 +74,7 @@ void main() {
     expect(_read('$_dir/schema.yml'), _read(_builtIn));
   });
 
-  test('一整套：行程、景點清單、候選行程', () {
-    expect(itinerary, isA<ItineraryNote>());
-    expect(places, isA<LocationNote>());
+  test('候選行程是一般筆記', () {
     expect(parse('候選行程-東京.md'), isA<GenericNote>());
   });
 
@@ -272,13 +270,10 @@ void main() {
 
   group('地圖：缺座標與當天地圖', () {
     test('只有築地場外市場缺座標（展示「補座標」）', () {
-      expect(
-        placesMissingCoordinates([
-          places,
-          itinerary,
-        ], schema).map((p) => p.name),
-        ['築地場外市場'],
-      );
+      final missing = placesMissingCoordinates([places, itinerary], schema);
+      expect(missing.map((p) => p.name), ['築地場外市場']);
+      expect(missing.single.section, '🍜 美食推薦');
+      expect(missing.single.noteTitle, places.title);
       expect(canWriteCoordinates(schema), isTrue);
     });
 
@@ -292,6 +287,7 @@ void main() {
         schema: schema,
         index: index,
       );
+      expect(onDay(2).map((p) => p.name), ['築地場外市場', '東京車站']);
       expect(onDay(2).map((p) => p.point == null), [true, false]);
       expect(onDay(3), isEmpty);
     });
@@ -870,7 +866,6 @@ void main() {
 
   test('跨檔案匯出：一天一個檔案的 3/16 可以和東京春遊的四天一起匯出', () {
     final extra = parse('行程-0316加碼一天.md') as ItineraryNote;
-    expect(extra, isA<ItineraryNote>());
     final lookup = buildPlaceLookup(
       notes: [itinerary, extra, places],
       schema: schema,

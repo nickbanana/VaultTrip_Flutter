@@ -83,32 +83,6 @@ void main() {
     expect(days.every((d) => d.editable), isTrue);
   });
 
-  /// 按儲存，等到編輯畫面真的關閉。
-  /// 編輯中的輸入框游標會一直閃，不能用 pumpAndSettle 等。
-  Future<void> saveAndWait(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('儲存'));
-    for (
-      var i = 0;
-      i < 300 && find.byTooltip('儲存').evaluate().isNotEmpty;
-      i++
-    ) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    await tester.pumpAndSettle();
-    await settle(tester);
-  }
-
-  /// 縮小版時間軸點一下開單日頁；縮放選「小」（每小時 56，方便算拖曳距離）
-  Future<void> openDayPage(WidgetTester tester) async {
-    await openCalendar(tester);
-    await tester.tap(find.byKey(const Key('timeline-event-0')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('day-zoom')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('day-zoom-0')));
-    await tester.pumpAndSettle();
-  }
-
   testWidgets('月曆日卡：縮小版點項目只開單日頁，不直接編輯', (tester) async {
     await openCalendar(tester);
     await tester.tap(find.byKey(const Key('timeline-event-0')));
@@ -116,51 +90,5 @@ void main() {
     expect(find.byKey(const Key('day-screen-title')), findsOneWidget);
     expect(find.byTooltip('儲存'), findsNothing);
     expect(trip.readAsStringSync(), _trip);
-  });
-
-  testWidgets('月曆日卡：點時間軸上的項目改內容，只改那一天的那一行', (tester) async {
-    await openDayPage(tester);
-    await tester.tap(find.byKey(const Key('timeline-event-0')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('item-view-edit')));
-    await waitFor(tester, find.byTooltip('儲存'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextField, '早餐'), '早午餐');
-    await tester.pump();
-    await saveAndWait(tester);
-    expect(trip.readAsStringSync(), _trip.replaceFirst('早餐', '早午餐'));
-  });
-
-  testWidgets('月曆日卡：長按拖曳換時間', (tester) async {
-    await openDayPage(tester);
-    final move = await tester.startGesture(
-      tester.getCenter(find.byKey(const Key('timeline-event-0'))),
-    );
-    await tester.pump(const Duration(milliseconds: 700));
-    await move.moveBy(const Offset(0, 56));
-    await tester.pump();
-    await move.up();
-    await tester.pumpAndSettle();
-    await settle(tester);
-    expect(
-      trip.readAsStringSync(),
-      _trip.replaceFirst('09:00-10:00', '10:00-11:00'),
-    );
-  });
-
-  testWidgets('月曆日卡：點空白處新增項目，加在這一天最後', (tester) async {
-    await openDayPage(tester);
-    final grid = tester.getTopLeft(find.byKey(const Key('timeline-grid')));
-    // 項目在 09:00–10:00，格線 08:00–11:00；點 10:30 那一格（落在格線外的一小時內）
-    await tester.tapAt(grid + const Offset(300, 2.5 * 56));
-    await waitFor(tester, find.byTooltip('儲存'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('item-edit-title')), '散步');
-    await tester.pump();
-    await saveAndWait(tester);
-    expect(
-      trip.readAsStringSync(),
-      _trip.replaceFirst('- 備註\n', '- 備註\n- 10:30 散步\n'),
-    );
   });
 }

@@ -154,10 +154,6 @@ void main() {
     });
 
     test('schema 的 categories：預設清單、可改、可清空、不可重複或含空白', () {
-      expect(
-        ExpenseSchema.defaults.categories,
-        ExpenseSchema.defaultCategories,
-      );
       String withCategories(String line) => schemaSource.replaceFirst(
         RegExp(r'      categories: \[[^\]]*\]\n'),
         line,

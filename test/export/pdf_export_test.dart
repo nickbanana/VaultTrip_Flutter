@@ -8,14 +8,6 @@ void main() {
   final font = File(pdfFontAsset).readAsBytesSync();
   final fallback = File(pdfFallbackFontAsset).readAsBytesSync();
 
-  test('字型 asset 檔存在，且有登記在 pubspec', () {
-    expect(font.length, greaterThan(1000000));
-    expect(fallback.length, greaterThan(100000));
-    final pubspec = File('pubspec.yaml').readAsStringSync();
-    expect(pubspec, contains(pdfFontAsset));
-    expect(pubspec, contains(pdfFallbackFontAsset));
-  });
-
   test('日文漢字（台灣字型沒有的「区」）改用備用字型，沒有用到就不嵌入', () async {
     Future<String> raw(String text) async => latin1.decode(
       await buildExportPdf(

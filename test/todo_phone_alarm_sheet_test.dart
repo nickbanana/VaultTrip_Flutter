@@ -15,14 +15,11 @@ void main() {
     });
 
     test('標時區的提醒換算成手機時區的時分', () {
-      final tokyo = reminderInstant(DateTime(2027, 3, 15, 10, 0), 'Asia/Tokyo');
-      final expected = DateTime.fromMillisecondsSinceEpoch(
-        tokyo.millisecondsSinceEpoch,
-      );
+      final expected = DateTime.utc(2027, 3, 15, 1).toLocal(); // 10:00 JST
       final t = phoneAlarmTime(
         DateTime(2027, 3, 15, 10, 0),
         'Asia/Tokyo',
-        tokyo.subtract(const Duration(hours: 2)),
+        expected.subtract(const Duration(hours: 2)),
       );
       expect((t!.hour, t.minute), (expected.hour, expected.minute));
     });

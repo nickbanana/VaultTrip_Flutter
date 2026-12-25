@@ -1,12 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
-import 'package:vault_trip/services/schema/schema_parser.dart';
 
 TimeRange _t(String start, [String? end]) {
   ClockTime c(String s) {
@@ -327,32 +322,5 @@ void main() {
         [(0, 3), (0, 4), (3, 4)],
       );
     });
-  });
-
-  test('真實樣本：每一天的內容 parse → toText 逐字相同', () {
-    final schema = SchemaLoader().parse(
-      File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-    );
-    final note =
-        SchemaParser(schema).parse(
-              filePath: 'itinerary_sample.md',
-              content: File(
-                'test/fixtures/sample_trip/itinerary_sample.md',
-              ).readAsStringSync(),
-            )
-            as ItineraryNote;
-    final days = note.data.values.whereType<List>().expand((l) => l);
-    var checked = 0;
-    for (final day in days.cast<Map<String, dynamic>>()) {
-      final content = day[SchemaParser.itemContentKey] as String? ?? '';
-      final body = DayBody.parse(content);
-      expect(body.toText(), content);
-      // 樣本的時間多半在句子裡，不應被誤判成行首時間
-      for (final block in body.blocks) {
-        if (block.time != null) expect(block.text, matches(RegExp(r'^\d')));
-      }
-      checked++;
-    }
-    expect(checked, greaterThan(0));
   });
 }

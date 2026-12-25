@@ -67,13 +67,6 @@ void main() {
   );
 
   group('placesMissingCoordinates / placesOnDay', () {
-    test('範例旅途只有築地場外市場缺座標', () {
-      final missing = placesMissingCoordinates([places, trip], schema);
-      expect(missing.map((p) => p.name), ['築地場外市場']);
-      expect(missing.single.section, '🍜 美食推薦');
-      expect(missing.single.noteTitle, places.title);
-    });
-
     test('座標欄位空白但連結帶座標，不算缺', () {
       final withUrl = parser.parse(
         filePath: 'p.md',
@@ -85,20 +78,7 @@ void main() {
       expect(placesMissingCoordinates([withUrl], schema), isEmpty);
     });
 
-    test('單日引用的景點依出現順序、同一個只算一次', () {
-      final days = (trip.data['📋 行程概要'] as List).cast<Map<String, dynamic>>();
-      final body = DayBody.parse(
-        days[2][SchemaParser.itemContentKey] as String,
-      );
-      final onDay = placesOnDay(
-        body: body,
-        notes: [places, trip],
-        schema: schema,
-        index: index,
-      );
-      expect(onDay.map((p) => p.name), ['築地場外市場', '東京車站']);
-      expect(onDay.map((p) => p.point == null), [true, false]);
-
+    test('單日引用的同一個景點只算一次，指不到的略過', () {
       final twice = DayBody.parse(
         '- [[景點-東京#淺草寺]]\n- 回頭看 [[景點-東京#淺草寺|淺草寺]]\n- [[景點-東京#不存在]]\n- [[別的檔案#淺草寺]]\n',
       );

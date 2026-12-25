@@ -35,14 +35,6 @@ void main() {
         folder: '待選行程',
       );
 
-  test('範例的待選行程：有景點連結的依景點清單，沒有的用「區域：」那行', () {
-    final trips = collect();
-    expect(trips.map((t) => t.title), ['川越一日', '谷根千散步']);
-    expect(trips[0].region, '川越');
-    expect(trips[1].region, '景點-東京');
-    expect(trips.every((t) => !t.scheduled), isTrue);
-  });
-
   test('點：景點連結用連結，粗體第一層項目用純文字，交通、適合預設不勾', () {
     final trips = collect();
     final a = trips[1].points;

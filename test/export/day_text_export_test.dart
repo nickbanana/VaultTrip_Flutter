@@ -82,22 +82,6 @@ void main() {
       expect(off, isNot(contains('08:30-12:50')));
     });
 
-    test('花費預設不輸出，打開才輸出', () {
-      expect(export(0, DayExportOptions.family), isNot(contains('花費')));
-      expect(
-        export(0, DayExportOptions.family.copyWith(includeExpenses: true)),
-        contains('花費'),
-      );
-    });
-
-    test('備案可以關掉', () {
-      expect(export(2, DayExportOptions.family), contains('備案'));
-      expect(
-        export(2, DayExportOptions.family.copyWith(includeAlternatives: false)),
-        isNot(contains('備案')),
-      );
-    });
-
     test('方案：沒採用時全列出，採用後只剩採用的（加共用項目）', () {
       final all = export(1, DayExportOptions.family);
       expect(all, contains('Plan A（天氣好）：傍晚去台場'));

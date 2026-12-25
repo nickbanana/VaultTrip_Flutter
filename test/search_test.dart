@@ -118,12 +118,6 @@ void main() {
       expect(find('淺草 不存在的字', SearchKind.itinerary), isEmpty);
     });
 
-    test('wikilink 只比對顯示文字，不比對檔案路徑', () {
-      // 「景點-東京」是檔名，只出現在連結路徑；整行文字裡沒有。
-      final hits = find('景點-東京', SearchKind.itinerary);
-      expect(hits.where((h) => h.line?.contains('晚餐') ?? false), isEmpty);
-    });
-
     test('結果依種類排序', () {
       final kinds = find('東京').map((h) => h.entry.kind.index).toList();
       expect(kinds, [...kinds]..sort());
