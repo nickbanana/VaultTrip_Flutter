@@ -12,10 +12,14 @@ import 'package:vault_trip/services/itinerary/nearby_places.dart';
 import 'package:vault_trip/services/maps_url.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
+import 'package:vault_trip/services/itinerary/place_reference.dart';
+import 'package:vault_trip/services/itinerary/reschedule.dart';
 import 'package:vault_trip/services/itinerary/show_cards.dart';
 import 'package:vault_trip/services/itinerary/wishlist.dart';
+import 'package:vault_trip/services/itinerary/wishlist_return.dart';
 import 'package:vault_trip/services/itinerary/shopping_migration.dart';
 import 'package:vault_trip/services/itinerary/shopping_summary.dart';
+import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/services/reminders/reminder_plan.dart';
@@ -893,5 +897,88 @@ void main() {
     expect(text.indexOf('2027/03/15'), lessThan(text.indexOf('2027/03/16')));
     expect(text, contains('築地場外市場'));
     expect(text, isNot(contains('[[')));
+  });
+
+  test('改期：3/13 午餐有時間暫定；移到別天連出門提醒一起改；晚餐退回對得到谷根千散步', () {
+    final content = _read('$_dir/行程-東京春遊.md');
+    final days = (itinerary.data['📋 行程概要'] as List)
+        .cast<Map<String, dynamic>>();
+    final day13 = DayBody.parse(days[1][SchemaParser.itemContentKey] as String);
+    final lunch = day13.blocks.indexWhere((b) => b.body == '午餐');
+    expect(
+      day13.unitLines(lunch).any((l) => l.trim().endsWith(tentativeMark)),
+      isTrue,
+    );
+
+    // 3/12 淺草寺移到 3/15，出門提醒一起改到 3/15
+    final day12Ref = locateDayAt(
+      content: content,
+      schema: schema,
+      section: '📋 行程概要',
+      items: days,
+      index: 0,
+    )!;
+    final day15Ref = locateDayAt(
+      content: content,
+      schema: schema,
+      section: '📋 行程概要',
+      items: days,
+      index: 3,
+    )!;
+    final day12Body = DayBody.parse(
+      days[0][SchemaParser.itemContentKey] as String,
+    );
+    final temple = day12Body.blocks.indexWhere(
+      (b) => b.wholeWikilink?.endsWith('淺草寺') ?? false,
+    );
+    final moved = moveUnitInFile(
+      content: content,
+      schema: schema,
+      source: UnitRef(
+        day: day12Ref,
+        index: temple,
+        date: DateTime(2027, 3, 12),
+      ),
+      target: day15Ref,
+      targetDate: DateTime(2027, 3, 15),
+    );
+    expect(
+      moved,
+      contains('- [ ] 出門：[[景點-東京#淺草寺]] #出門 📅 2027-03-15 ⏰ 2027-03-15 14:30'),
+    );
+    final movedBlocks = findDayBlocks(moved, schema);
+    expect(dayBodyOf(movedBlocks[0]), isNot(contains('淺草寺')));
+    expect(dayBodyOf(movedBlocks[3]), contains('15:30-17:30 [[景點-東京#淺草寺]]'));
+
+    // 3/12 晚餐退回待選對得到谷根千散步
+    final notes = [
+      itinerary,
+      places,
+      parse('待選行程/谷根千散步.md'),
+      parse('待選行程/川越一日.md'),
+    ];
+    final index = VaultLinkIndex(filePaths: [for (final n in notes) n.filePath]);
+    final trips = collectWishlist(
+      notes: notes,
+      schema: schema,
+      index: index,
+      folder: defaultWishlistFolder,
+    );
+    final placeCandidates = collectPlaceCandidates(
+      notes: notes,
+      schema: schema,
+      index: index,
+    );
+    final dinner = day12Body.blocks.indexWhere((b) => b.body.startsWith('晚餐'));
+    final found = findReturnTrips(
+      body: day12Body,
+      index: dinner,
+      trips: trips,
+      places: placeCandidates,
+      linkIndex: index,
+      sourcePath: itinerary.filePath,
+    );
+    expect(found.linked, isFalse);
+    expect(found.trips.map((t) => t.title), ['谷根千散步']);
   });
 }
