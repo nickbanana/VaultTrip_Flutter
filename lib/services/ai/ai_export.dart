@@ -312,10 +312,22 @@ class _Builder {
           );
   }
 
+  /// 可以給的區塊。一般筆記只給獨立代購清單的代購區塊，
+  /// 委託人名單、日記這類不給。
+  List<TextSection> _sharableSections(ParsedNote note) =>
+      note is GenericNote && !_shoppingNotes.contains(note)
+      ? const []
+      : [
+          for (final s in _sectionsOf(note))
+            if (note is! GenericNote ||
+                s.heading == _schema.itinerary.shoppingHeading)
+              s,
+        ];
+
   void _addSection(String noteName, String heading) {
     final note = _find<ParsedNote>(noteName);
     if (note == null) return _notFound('$noteName#$heading');
-    final sections = _sectionsOf(note);
+    final sections = _sharableSections(note);
     for (final wanted in {heading, heading.replaceFirst(aiLinkTail, '')}) {
       final found = sections.where((s) => s.heading == wanted).toList();
       if (found.isEmpty) continue;
@@ -363,16 +375,25 @@ class _Builder {
 
   // ---- 景點 ----
 
+  /// 列表裡的一個欄位：隱藏代碼、併成一行。要一個一個隱藏，
+  /// 整行一起會把代碼後面的欄位也藏掉。
+  String _oneLine(String? text) => _mask(
+    text ?? '',
+  ).split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).join(' / ');
+
+  /// 列表裡的連結；名稱裡有代碼時只留隱藏後的文字，網址會帶出原文
+  String _link(String text, AiRequest request) {
+    final shown = _oneLine(text);
+    return shown == text ? '[$text](${buildAiLink([request])})' : shown;
+  }
+
   /// 一行一個景點。座標、預算等完整欄位要用 `place=` 拿。
   String _placeLine(ListedPlace place) {
-    String oneLine(String? text) => _mask(
-      text ?? '',
-    ).split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).join(' / ');
     final days = (_scheduled[place.identity]?.toList() ?? [])..sort();
-    final address = oneLine(place.view.address);
-    final note = oneLine(place.view.note);
+    final address = _oneLine(place.view.address);
+    final note = _oneLine(place.view.note);
     return [
-      '- ${place.name}',
+      '- ${_oneLine(place.name)}',
       place.section,
       if (address.isNotEmpty) address,
       if (note.isNotEmpty) '備註：$note',
@@ -442,9 +463,10 @@ class _Builder {
   // ---- 待選行程 ----
 
   String _wishLine(WishlistTrip trip) => [
-    '- [${trip.title}](${buildAiLink([AiWish(trip.title)])})',
-    '區域：${trip.region}',
-    if (trip.points.isNotEmpty) trip.points.map((x) => x.name).join('、'),
+    '- ${_link(trip.title, AiWish(trip.title))}',
+    '區域：${_oneLine(trip.region)}',
+    if (trip.points.isNotEmpty)
+      trip.points.map((x) => _oneLine(x.name)).join('、'),
     if (trip.scheduled) '已排 ${trip.scheduledDates.map(_shortDate).join('、')}',
   ].join('｜');
 
@@ -478,12 +500,10 @@ class _Builder {
   // ---- 總覽 ----
 
   void _addIndex() {
-    String link(String text, AiRequest request) =>
-        '[$text](${buildAiLink([request])})';
     final lines = <String>[
       '## 行程',
       for (final day in _days)
-        '- ${link('${aiDate(day.date)}（${_weekdays[day.date.weekday - 1]}）', AiDays(day.date, day.date))}'
+        '- ${_link('${aiDate(day.date)}（${_weekdays[day.date.weekday - 1]}）', AiDays(day.date, day.date))}'
             '｜${aiNoteName(day.note.filePath)}',
       if (_days.isEmpty) '（還沒有任何一天）',
     ];
@@ -499,9 +519,9 @@ class _Builder {
       for (final (note, headings) in sections)
         if (headings.isNotEmpty)
           '- ${aiNoteName(note.filePath)}：'
-              '${headings.where((h) => _countOf(note, h) == 1).map((h) => link(h, AiSection(aiNoteName(note.filePath), h))).join('、')}',
-      if (_todoNotes.isNotEmpty) '- ${link('全部待辦', const AiTodos())}',
-      if (_shoppingNotes.isNotEmpty) '- ${link('全部代購', const AiShopping())}',
+              '${headings.where((h) => _countOf(note, h) == 1).map((h) => _link(h, AiSection(aiNoteName(note.filePath), h))).join('、')}',
+      if (_todoNotes.isNotEmpty) '- ${_link('全部待辦', const AiTodos())}',
+      if (_shoppingNotes.isNotEmpty) '- ${_link('全部代購', const AiShopping())}',
     ]);
 
     final lists = _notes.whereType<LocationNote>();
@@ -511,8 +531,8 @@ class _Builder {
         final name = aiNoteName(list.filePath);
         final count = _places.where((x) => x.filePath == list.filePath).length;
         lines.add(
-          '- ${link(name, AiPlaces(list: name))}：$count 個景點，'
-          '${link('只看還沒排的', AiPlaces(list: name, unscheduled: true))}',
+          '- ${_link(name, AiPlaces(list: name))}：$count 個景點，'
+          '${_link('只看還沒排的', AiPlaces(list: name, unscheduled: true))}',
         );
       }
     }

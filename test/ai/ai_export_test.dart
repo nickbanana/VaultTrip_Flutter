@@ -284,6 +284,37 @@ void main() {
     }
   });
 
+  test('委託人名單與一般筆記不給', () {
+    final data = _vault({
+      '委託人.md': '## 名單\n\n- 小明：台北\n',
+      '日記.md': '## 密碼\n\n- 1234\n',
+    });
+    final result = _export([
+      const AiSection('委託人', '名單'),
+      const AiSection('日記', '密碼'),
+      const AiSection('代購清單', '🛍️ 購物/代購事項'),
+    ], data: data);
+    expect(result.missing, ['委託人#名單', '日記#密碼']);
+    expect(result.text, isNot(contains('台北')));
+    expect(result.text, isNot(contains('1234')));
+    expect(_segments(result.text).keys, ['section/代購清單#🛍️ 購物/代購事項']);
+  });
+
+  test('列表與總覽裡的名稱、區域、點也隱藏代碼', () {
+    final data = _vault({
+      '待選行程/甲.md': '區域：訂房代碼：SECRET1\n\n- **訂房代碼：SECRET2**\n- **看海**\n',
+      '待選行程/預約代碼：SECRET3.md': '- **散步**\n',
+      '景點-代碼.md': '## 🏨 住宿\n\n### 旅館 預約代碼：SECRET4\n- 地址：東京\n',
+    });
+    for (final request in const [AiIndex(), AiWishlist(), AiPlaces()]) {
+      final text = _export([request], data: data).text;
+      expect(text, isNot(contains('SECRET')), reason: '$request');
+    }
+    // 代碼後面的其他欄位還在
+    expect(_export(const [AiWishlist()], data: data).text, contains('看海'));
+    expect(_export(const [AiPlaces()], data: data).text, contains('東京'));
+  });
+
   test('CRLF 檔案輸出成 LF，版本碼相同', () {
     const content = '## 📋 行程概要\n\n### 📆 2027/04/01（四）\n\n- 甲\n- 乙\n';
     final day = AiDays(DateTime(2027, 4, 1), DateTime(2027, 4, 1));
