@@ -14,9 +14,11 @@ import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/services/ai/ai_guide.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
+import 'package:vault_trip/views/ai/ai_apply_screen.dart';
 import 'package:vault_trip/views/ai/ai_provide_screen.dart';
 import 'package:vault_trip/views/itinerary/wishlist_screen.dart';
 import 'package:vault_trip/views/settings/settings_screen.dart';
+import 'package:vault_trip/views/share/share_import_screen.dart';
 
 import '../support/edit_day.dart';
 import '../support/fakes.dart';
@@ -37,10 +39,17 @@ void main() {
     final messenger =
         TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
     String? pending;
+    String? pendingText;
 
     setUp(() {
       pending = null;
+      pendingText = null;
       messenger.setMockMethodCallHandler(_channel, (call) async {
+        if (call.method == 'takeSharedText') {
+          final text = pendingText;
+          pendingText = null;
+          return text;
+        }
         if (call.method != 'takeLink') return null;
         final link = pending;
         pending = null;
@@ -109,6 +118,35 @@ void main() {
       expect(find.text('打到一半'), findsOneWidget);
     });
 
+    Future<void> share(WidgetTester tester, String text) async {
+      pendingText = text;
+      unawaited(
+        messenger.handlePlatformMessage(
+          _channel.name,
+          _channel.codec.encodeMethodCall(
+            const MethodCall('sharedTextAvailable'),
+          ),
+          (_) {},
+        ),
+      );
+      await settle(tester);
+    }
+
+    testWidgets('分享 AI 的回覆開「套用」，只留最新的；地圖分享照舊', (tester) async {
+      await start(tester);
+      for (final day in ['2027-02-20', '2027-02-21']) {
+        await share(tester, '改好了\n@@蕉遊 day/$day v=00000000\n- 甲\n@@蕉遊 end');
+      }
+      final screen = find.byType(AiApplyScreen, skipOffstage: false);
+      expect(screen, findsOneWidget);
+      expect(tester.widget<AiApplyScreen>(screen).reply, contains('02-21'));
+      expect(find.byType(ShareImportScreen), findsNothing);
+      await tester.tap(find.byType(BackButton));
+      await settle(tester);
+      await share(tester, '好吃的店\nhttps://example.com/1');
+      expect(find.byType(ShareImportScreen), findsOneWidget);
+    });
+
     testWidgets('不是蕉遊的連結不開畫面', (tester) async {
       await start(tester);
       await tapLink(tester, 'https://example.com/trip#index');
@@ -149,6 +187,26 @@ void main() {
       await tester.tap(find.text('提供旅途總覽'));
       await settle(tester);
       expect(_shownRequests(tester), [const AiIndex()]);
+    });
+
+    testWidgets('貼上 AI 的修改：按了才讀剪貼簿', (tester) async {
+      var reads = 0;
+      final messenger =
+          TestWidgetsFlutterBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method != 'Clipboard.getData') return null;
+        reads++;
+        return {'text': '@@蕉遊 day/2027-03-12 v=00000000\n- 甲\n@@蕉遊 end'};
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      await openScreen(tester, SettingsScreen());
+      expect(reads, 0);
+      await tester.tap(find.text('貼上 AI 的修改'));
+      await settle(tester);
+      expect(reads, 1);
+      expect(find.byType(AiApplyScreen), findsOneWidget);
     });
 
     testWidgets('規則變了提醒重新複製', (tester) async {

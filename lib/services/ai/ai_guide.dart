@@ -1,5 +1,6 @@
 import '../../models/vault_schema.dart';
 import '../schema/line_patterns.dart';
+import '../schema/place_inserter.dart';
 import 'ai_link.dart';
 import 'ai_mask.dart';
 import 'ai_segment.dart';
@@ -27,6 +28,24 @@ String _sampleHeader(ItemSchema dayItem) {
   });
 }
 
+/// 新增景點的範例，欄位名稱依 schema。座標與地圖 ID 不收，所以不寫。
+String? _samplePlace(ItemSchema item) {
+  final name = item.roles[ItemRole.name]?.firstOrNull;
+  if (name == null) return null;
+  final values = {
+    name: '藏前咖啡',
+    ?item.roles[ItemRole.address]?.firstOrNull: '東京都台東區',
+    ?item.roles[ItemRole.budget]?.firstOrNull: '1200',
+    ?item.roles[ItemRole.note]?.firstOrNull: '安靜，可久坐',
+  };
+  return [
+    placeHeaderLine(item, values),
+    for (final field in item.fields)
+      if (values.containsKey(field.keys.first))
+        ...placeFieldLines(field, values),
+  ].join('\n');
+}
+
 /// 給 AI 的完整規則，貼進 Claude 專案的指示。區塊標題、單日標題、花費的寫法
 /// 都從 [schema] 帶入，改過 `schema.yml` 也對得上。
 String buildAiGuide(VaultSchema schema) {
@@ -34,6 +53,7 @@ String buildAiGuide(VaultSchema schema) {
   final expenses = schema.dayItem.expenses;
   final header = _sampleHeader(schema.dayItem);
   final to = schema.dayItem.entryTime.separator;
+  final place = _samplePlace(schema.placeItem);
   final todo = itinerary.todoHeading;
   final stay = itinerary.stayHeading;
   final shopping = itinerary.shoppingHeading;
@@ -124,11 +144,21 @@ $aiSegmentMark end
 ```
 - 每段都是整段重寫，會直接取代原本的內容。沒改的行一字不差照抄，漏掉就等於刪除。
 - `$aiSegmentMark` 開頭的兩行都要有，段落名稱與 `v=` 照抄。
-- `${aiHiddenToken(1)}` 是隱藏的資料，原樣保留，跟著原本那一項走。
-- 新增一天、景點或待選行程時，把 `v=…` 換成 new，例如 `$aiSegmentMark day/2027-02-23 new`。
+- `${aiHiddenToken(1)}` 是隱藏的資料，整行原樣保留，跟著原本那一項走；不能搬到別的段落，不能放進網址。有隱藏資料的項目要換天，請我在 app 裡移。
 - 把項目移到別天，兩天都要回傳。
+- 景點名稱、座標、地圖 ID 不能改；座標由我在 app 裡補。
 - `$aiReferenceMark` 的內容只供參考，不能回傳修改；要改就用裡面的連結請我提供。
 ${todo == null ? '' : '- 改了項目的時間或日期，提醒我檢查「出門：」開頭的待辦；需要就用 `todos` 要資料，一起改好。\n'}
+新增一天、景點或待選行程時，把 `v=…` 換成 new（一天是 `$aiSegmentMark day/2027-02-23 new`）：
+```
+${place == null ? '' : '$aiSegmentMark place/景點-東京#藏前咖啡 new\n$place\n$aiSegmentMark end\n'}$aiSegmentMark wish/藏前散步 new
+區域：東京
+
+- [[景點-東京#淺草寺]]：上午
+- **隅田川步道**：還沒建景點的寫粗體
+$aiSegmentMark end
+```
+
 ## 4. 不要做
 
 - 不改花費、已完成（`[x]`）的項目，除非我要求。

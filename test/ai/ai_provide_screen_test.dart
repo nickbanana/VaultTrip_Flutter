@@ -8,6 +8,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:vault_trip/providers/ai_provider.dart';
 import 'package:vault_trip/providers/note_sharer_provider.dart';
+import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
@@ -17,6 +18,7 @@ import 'package:vault_trip/services/ai/ai_segment.dart';
 import 'package:vault_trip/services/share/note_sharer.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
+import 'package:vault_trip/views/ai/ai_apply_screen.dart';
 import 'package:vault_trip/views/ai/ai_provide_screen.dart';
 
 import '../support/fakes.dart';
@@ -51,6 +53,19 @@ class _SlowStorage extends SyncVaultStorage {
   Future<String> readString(String path) async {
     await gate.future;
     if (error != null) throw error!;
+    return super.readString(path);
+  }
+}
+
+/// 每次讀檔與列檔都等目前的 [gate]
+// ignore: must_be_immutable
+class _ReloadStorage extends SyncVaultStorage {
+  Completer<void> gate;
+  _ReloadStorage(super.rootPath, this.gate);
+
+  @override
+  Future<String> readString(String path) async {
+    await gate.future;
     return super.readString(path);
   }
 }
@@ -199,6 +214,29 @@ void main() {
     gate.complete();
     await waitFor(tester, find.byKey(const Key('ai-preview')));
     expect(preview(tester), contains('搭 CI100 飛東京'));
+  });
+
+  testWidgets('筆記重新讀取時不能複製，讀完才可以', (tester) async {
+    final gate = Completer<void>()..complete();
+    final storage = _ReloadStorage('docs/sample-trip', gate);
+    final container = await open(tester, 'day=2027-03-12', storage: storage);
+    FilledButton copy() =>
+        tester.widget<FilledButton>(find.byKey(const Key('ai-copy')));
+    expect(copy().onPressed, isNotNull);
+    storage.gate = Completer<void>();
+    unawaited(container.read(parsedNotesProvider.notifier).updateNotes());
+    await settle(tester);
+    expect(copy().onPressed, isNull);
+    storage.gate.complete();
+    await settle(tester, 20);
+    expect(copy().onPressed, isNotNull);
+  });
+
+  testWidgets('右上角可以貼上 AI 的修改', (tester) async {
+    await open(tester, 'day=2027-03-12');
+    await tester.tap(find.byTooltip('貼上 AI 的修改'));
+    await settle(tester);
+    expect(find.byType(AiApplyScreen), findsOneWidget);
   });
 
   testWidgets('沒選資料夾', (tester) async {
