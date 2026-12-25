@@ -20,6 +20,11 @@ const String _enabledKey = 'todo_reminders_enabled';
 /// （舊的 `todo_reminders_scheduled_exact` 是改用鬧鐘等級之前的記錄。）
 const String _exactKey = 'todo_reminders_scheduled_alarm_clock';
 
+/// 上一次排程用的手機時區。沒標時區的提醒跟著手機，換了時區就要全部重排：
+/// 待辦寫的「08:30」沒變，對帳看不出來，但已經是另一個時間點。
+/// 沒開 app 時由 Android 端的 `TimezoneChangedReceiver` 處理。
+const String _zoneKey = 'todo_reminders_scheduled_zone';
+
 /// 「加到手機鬧鐘」的結果
 enum PhoneAlarmResult { added, outOfRange, unavailable }
 
@@ -85,12 +90,12 @@ class ReminderController {
     final backend = ref.read(reminderBackendProvider);
     if (!backend.supported) return;
     final enabled = await ref.read(remindersEnabledProvider.future);
-    await backend.refreshTimezone();
+    final zone = await backend.refreshTimezone();
     if (!enabled) {
       await reconcileReminders(backend, const []);
       return;
     }
-    await _rescheduleIfModeChanged(backend);
+    await _clearIfOutdated(backend, zone);
     final parsed = await ref.read(parsedNotesProvider.future);
     final schema = (await ref.read(schemaStatusProvider.future)).schema;
     final notes = parsed.notes.whereType<ItineraryNote>().toList();
@@ -104,16 +109,19 @@ class ReminderController {
     );
   }
 
-  /// 精確／不精確模式和上次排程時不同：已排的提醒全部取消，接著由對帳用新模式重排
-  Future<void> _rescheduleIfModeChanged(ReminderBackend backend) async {
+  /// 精確／不精確模式或手機時區 [zone] 和上次排程時不同：已排的提醒全部取消，
+  /// 接著由對帳重排
+  Future<void> _clearIfOutdated(ReminderBackend backend, String? zone) async {
     try {
       final exact = await backend.exactAlarmsAllowed();
       final prefs = SharedPreferencesAsync();
-      if (await prefs.getBool(_exactKey) == exact) return;
+      final sameZone = zone == null || await prefs.getString(_zoneKey) == zone;
+      if (sameZone && await prefs.getBool(_exactKey) == exact) return;
       await reconcileReminders(backend, const []);
       await prefs.setBool(_exactKey, exact);
+      if (zone != null) await prefs.setString(_zoneKey, zone);
     } catch (e) {
-      debugPrint('檢查精確鬧鐘模式失敗：$e');
+      debugPrint('檢查精確鬧鐘模式與時區失敗：$e');
     }
   }
 

@@ -21,6 +21,9 @@ class FakeBackend extends FakeScheduler implements ReminderBackend {
   bool grant = true;
   int tzRefreshes = 0;
 
+  /// 手機的時區
+  String zone = 'Asia/Taipei';
+
   @override
   bool get supported => true;
   @override
@@ -28,7 +31,11 @@ class FakeBackend extends FakeScheduler implements ReminderBackend {
   @override
   Future<bool> requestPermission() async => grant;
   @override
-  Future<void> refreshTimezone() async => tzRefreshes++;
+  Future<String?> refreshTimezone() async {
+    tzRefreshes++;
+    return zone;
+  }
+
   @override
   Future<String?> launchPath() async => null;
   bool exact = false;
@@ -152,6 +159,41 @@ void main() {
     backend.log.clear();
     await ctl.sync();
     expect(backend.log, isEmpty);
+  });
+
+  test('手機換時區後打開 app：已排的提醒全部重排', () async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    final c = container();
+    final ctl = c.read(reminderControllerProvider);
+    await ctl.setEnabled(true);
+    final id = backend.store.keys.single;
+    backend.log.clear();
+    await ctl.sync();
+    expect(backend.log, isEmpty, reason: '時區沒變就不動');
+
+    // 待辦寫的時間沒變，但同樣的 08:30 已經是另一個時間點
+    backend.zone = 'Asia/Tokyo';
+    await ctl.sync();
+    expect(backend.log, ['cancel $id', 'schedule $id']);
+    backend.log.clear();
+    await ctl.sync();
+    expect(backend.log, isEmpty);
+  });
+
+  test('時區和精確模式同時變：只重排一次', () async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    final c = container();
+    final ctl = c.read(reminderControllerProvider);
+    await ctl.setEnabled(true);
+    final id = backend.store.keys.single;
+    backend.log.clear();
+    backend
+      ..zone = 'Asia/Tokyo'
+      ..exact = true;
+    await ctl.sync();
+    expect(backend.log, ['cancel $id', 'schedule $id']);
   });
 
   test('有精確鬧鐘權限就用鬧鐘等級排程；沒有就退回不精確', () {
