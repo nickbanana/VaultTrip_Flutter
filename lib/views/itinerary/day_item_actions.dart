@@ -46,7 +46,8 @@ void showDayEditError(
     DayExistsException() ||
     DayHeaderUnsupportedException() ||
     DaySectionNotFoundException() ||
-    SourceNotRemovedException() => error.toString(),
+    SourceNotRemovedException() ||
+    WishlistFileMissingException() => error.toString(),
     DayNotFoundException() => dayNotEditableMessage,
     VaultEditConflict() => '檔案剛被修改，請再試一次',
     _ => '$what：$error',

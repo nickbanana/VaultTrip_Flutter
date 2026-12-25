@@ -99,6 +99,24 @@ void main() {
         ['  - [[景點-東京#阿美橫町|阿美橫町]]', '    - 要買零食', '  - 自訂備註'],
       );
     });
+
+    test('退回既有檔案：項目那一行除了連結還有文字時，連同時間一起帶', () {
+      final yanaka = sampleTrips.firstWhere((t) => t.title == '谷根千散步');
+      expect(
+        returnDetails([
+          '- 18:30 跟朋友吃飯 [[景點-東京#阿美橫町]] 訂位 1234',
+          '    - 先抽號碼牌',
+        ], existing: yanaka),
+        ['    - 18:30 跟朋友吃飯 [[景點-東京#阿美橫町]] 訂位 1234', '    - 先抽號碼牌'],
+      );
+      expect(returnDetails(['- 18:30 晚餐 [[景點-東京#阿美橫町]]'], existing: yanaka), [
+        '  - 18:30 晚餐 [[景點-東京#阿美橫町]]',
+      ]);
+      expect(
+        returnDetails(['- 18:30 [[景點-東京#阿美橫町]]'], existing: yanaka),
+        isEmpty,
+      );
+    });
   });
 
   group('newWishlistContent', () {

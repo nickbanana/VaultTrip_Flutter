@@ -58,7 +58,7 @@ class _MoveDaySheetState extends State<_MoveDaySheet> {
     setState(() => _submitted = true);
     Navigator.of(
       context,
-    ).pop((day: picked, keepTime: widget.summary.time != null && _keepTime));
+    ).pop((day: picked, keepTime: widget.summary.time == null || _keepTime));
   }
 
   @override

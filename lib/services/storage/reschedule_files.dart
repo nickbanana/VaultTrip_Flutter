@@ -16,6 +16,14 @@ class SourceNotRemovedException implements Exception {
   String toString() => '目標已寫入，但原本的那一份沒拿掉：$cause';
 }
 
+/// 要退回的既有待選檔案已經不在（例如在電腦上刪除或改名後同步過來）
+class WishlistFileMissingException implements Exception {
+  const WishlistFileMissingException();
+
+  @override
+  String toString() => '待選檔案已經不在了，請下拉重新整理再試';
+}
+
 /// 跨檔案共用的骨架：備份 [backup] → [writeTarget] → 從 [sourcePath] 刪除。
 ///
 /// 寫目標失敗就直接拋出，不動來源；目標成功但刪除來源失敗時改丟 [SourceNotRemovedException]。
@@ -114,7 +122,7 @@ Future<void> moveUnitToDay({
 /// 先對來源試算 [takeUnit] 確認項目還在，再走 [writeThenRemove]：
 /// - [existingPath] 非 null：[details] 非空時補到原檔最後，空的不改原檔。
 /// - [existingPath] 為 null：在 [folder] 下用 `createIfMissing` 建 `<stem>.md`（同名改試 `2`–`99`）。
-/// 出門提醒一律刪除。
+/// 出門提醒一律刪除。既有檔案不在時丟 [WishlistFileMissingException]，什麼都不改。
 Future<String> returnUnitToWishlist({
   required VaultStorage storage,
   required VaultSchema schema,
@@ -134,6 +142,13 @@ Future<String> returnUnitToWishlist({
     departureTo: null,
   );
 
+  Future<void> checkExisting() async {
+    if (existingPath != null && await storage.stat(existingPath) == null) {
+      throw const WishlistFileMissingException();
+    }
+  }
+
+  await checkExisting();
   String? targetPath = existingPath;
   final backup = [
     sourcePath,
@@ -144,6 +159,8 @@ Future<String> returnUnitToWishlist({
     backup: backup,
     writeTarget: () async {
       if (existingPath != null) {
+        // 沒有要補的也要確認檔案還在，否則從當天刪掉之後就哪裡都沒有了
+        await checkExisting();
         if (details.isEmpty) return;
         await editTextFile(
           storage: storage,

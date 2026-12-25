@@ -176,6 +176,31 @@ void main() {
     expect(find.byKey(const Key('move-confirm')), findsOneWidget);
   });
 
+  testWidgets('全日項目的出門提醒跟著改日期（面板說會一起搬）', (tester) async {
+    final trip = File('${vault.path}/行程-東京春遊.md');
+    final title = RegExp(
+      r'^- (住宿：.*)$',
+      multiLine: true,
+    ).firstMatch(trip.readAsStringSync())!.group(1)!;
+    trip.writeAsStringSync(
+      trip.readAsStringSync().replaceFirst(
+        '- [ ] 買伴手禮',
+        '- [ ] 出門：$title #出門 📅 2027-03-12 ⏰ 2027-03-12 20:00\n- [ ] 買伴手禮',
+      ),
+    );
+    await openDay(tester, dayIndex: 0);
+    await openMoveSheetFor(tester, const Key('all-day-item-12'));
+    expect(find.textContaining('會一起搬：'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('move-day-行程-東京春遊-3-15')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('move-confirm')));
+    await waitForSnackBar(tester);
+    expect(
+      trip.readAsStringSync(),
+      contains('- [ ] 出門：$title #出門 📅 2027-03-15 ⏰ 2027-03-15 20:00'),
+    );
+  });
+
   testWidgets('方案標頭沒有選單：3/13 的 Plan B 裡，Plan B1 打開沒有 item-view-more', (
     tester,
   ) async {

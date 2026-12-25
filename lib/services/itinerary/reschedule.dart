@@ -95,12 +95,10 @@ UnitSummary summarizeUnit({
         if (entry.blockIndex >= source.index && entry.blockIndex < end)
           entry.blockIndex,
   };
-  var detailCount = 0;
-  for (var i = source.index + 1; i < end; i++) {
-    if (!countedExpenses.contains(i)) {
-      detailCount += body.blocks[i].lines.length;
-    }
-  }
+  final detailCount =
+      body.unitLines(source.index).where((l) => l.trim().isNotEmpty).length -
+      1 -
+      countedExpenses.length;
   final todoSection = _uniqueTodoSection(content, schema);
   final dep = todoSection == null
       ? (match: null, unmatched: false)
@@ -187,7 +185,7 @@ String putUnit({
   final body = DayBody.parse(dayBodyOf(block));
   final unitBlocks = DayBody.parse(unit.lines.join('\n')).blocks;
   final time = unitBlocks.isEmpty ? null : unitBlocks.first.time;
-  final inserted = body.insertUnit(body.insertionIndex(time), unit.lines);
+  final inserted = body.placeUnit(time, unit.lines);
   var updated = replaceBodyAfterHeader(
     content: content,
     start: block.start,
@@ -233,10 +231,7 @@ String moveUnitInFile({
   var updated = content;
   if (sourceBlock.start == targetBlock.start) {
     final removed = sourceBody.removeUnit(source.index);
-    final inserted = removed.insertUnit(
-      removed.insertionIndex(unitTime),
-      lines,
-    );
+    final inserted = removed.placeUnit(unitTime, lines);
     updated = replaceBodyAfterHeader(
       content: updated,
       start: sourceBlock.start,
@@ -250,9 +245,7 @@ String moveUnitInFile({
       (block: sourceBlock, body: sourceBody.removeUnit(source.index).toText()),
       (
         block: targetBlock,
-        body: targetBody
-            .insertUnit(targetBody.insertionIndex(unitTime), lines)
-            .toText(),
+        body: targetBody.placeUnit(unitTime, lines).toText(),
       ),
     ]..sort((a, b) => b.block.start.compareTo(a.block.start));
     for (final edit in edits) {

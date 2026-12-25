@@ -77,6 +77,23 @@ void main() {
     expect(timelineEventsOf(x).map((e) => e.index), [0, 2, 4]);
   });
 
+  group('續行文字後面緊接著沒縮排的文字', () {
+    test('只帶走縮排的續行', () {
+      final x = b('- 09:00 甲\n- 10:00 乙\n  續行\n沒縮排\n- 11:00 丙');
+      expect(x.unitLines(1), ['- 10:00 乙', '  續行']);
+      expect(x.removeUnit(1).toText(), '- 09:00 甲\n沒縮排\n- 11:00 丙');
+    });
+
+    test('插入時不會把項目和它的續行拆開', () {
+      expect(
+        b(
+          '- 09:00 甲\n  續行\n沒縮排\n- 住宿',
+        ).placeUnit(at(10), ['- 10:00 丙']).toText(),
+        '- 09:00 甲\n  續行\n- 10:00 丙\n沒縮排\n- 住宿',
+      );
+    });
+  });
+
   test('方案標頭', () {
     final x = b('- Plan A：晴\n  - Plan B1（雨）：甲\n- Planning');
     expect([for (var i = 0; i < 3; i++) x.isPlanLine(i)], [true, true, false]);

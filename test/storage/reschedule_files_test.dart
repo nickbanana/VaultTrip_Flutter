@@ -290,6 +290,30 @@ void main() {
       expect(Directory('${vault.path}/$backupRoot').listSync(), hasLength(1));
     });
 
+    for (final details in [
+      const <String>[],
+      const ['  - 說明'],
+    ]) {
+      test('既有檔案已經不在（補 ${details.length} 行）→ 來源不變、沒有備份', () async {
+        await expectLater(
+          returnUnitToWishlist(
+            storage: IoVaultStorage(vault.path),
+            schema: _schema,
+            sourcePath: 'a.md',
+            source: srcRef(),
+            existingPath: '待選行程/甲.md',
+            details: details,
+            folder: '待選行程',
+            stem: '甲',
+            newContent: '',
+          ),
+          throwsA(isA<WishlistFileMissingException>()),
+        );
+        expect(srcFile.readAsStringSync(), _srcNote);
+        expect(Directory('${vault.path}/$backupRoot').existsSync(), isFalse);
+      });
+    }
+
     test('既有檔案寫入失敗 → 來源不變', () async {
       File('${vault.path}/待選行程/甲.md')
         ..createSync(recursive: true)

@@ -692,7 +692,10 @@ class DayBody {
 
   /// [index] 整個單位（到 [attachedEnd]）的原文行，拿掉項目本身的那一段縮排，其餘逐字；
   /// 單位中間的空行留著，結尾的空行不算。
-  List<String> unitLines(int index) {
+  List<String> unitLines(int index) =>
+      _splitContinuation(index)._unitLines(index);
+
+  List<String> _unitLines(int index) {
     final end = attachedEnd(index);
     final indent = blocks[index].indent;
     return [
@@ -705,7 +708,40 @@ class DayBody {
   }
 
   /// 移除整個單位（到 [attachedEnd]）；空行的處理同 [deleteUnit]
-  DayBody removeUnit(int index) => _removeRange(index, attachedEnd(index));
+  DayBody removeUnit(int index) {
+    final body = _splitContinuation(index);
+    return body._removeRange(index, body.attachedEnd(index));
+  }
+
+  /// 連續的非 bullet 行是同一個原文 block，所以縮排的續行後面緊接沒縮排的文字時，
+  /// 兩者會黏在一起、[attachedEnd] 整塊都不算。這裡把它切成兩塊（文字不變），
+  /// 前半才會跟著 [index] 的項目走。[index] 之前的位置不受影響。
+  DayBody _splitContinuation(int index) {
+    if (!blocks[index].isItem) return this;
+    final at = attachedEnd(index);
+    if (at >= blocks.length ||
+        blocks[at].isItem ||
+        blocks[at - 1].gap.isNotEmpty) {
+      return this;
+    }
+    final base = _width(blocks[index].indent);
+    final lines = blocks[at].lines;
+    final split = lines.indexWhere(
+      (l) => _width(l.substring(0, l.length - l.trimLeft().length)) <= base,
+    );
+    if (split <= 0) return this;
+    return DayBody._(preamble, [
+      ...blocks.sublist(0, at),
+      blocks[at]._copy(lines: lines.sublist(0, split), gap: []),
+      DayBodyBlock._(
+        id: _nextId,
+        kind: DayBlockKind.raw,
+        lines: lines.sublist(split),
+        gap: blocks[at].gap,
+      ),
+      ...blocks.sublist(at + 1),
+    ], _nextId + 1);
+  }
 
   /// 在 block 位置 [at]（0 到 `blocks.length`）插入 [lines]（[unitLines] 的結果）。
   /// 原本接在前一個 block 後面的空行，改接在新單位後面，版面不變。
@@ -737,6 +773,15 @@ class DayBody {
       after = attachedEnd(i);
     }
     return after;
+  }
+
+  /// 把 [lines] 依 [time] 放到這一天該在的位置（[insertionIndex]）
+  DayBody placeUnit(TimeRange? time, List<String> lines) {
+    var body = this;
+    for (var i = 0; i < body.blocks.length; i = body.attachedEnd(i)) {
+      body = body._splitContinuation(i);
+    }
+    return body.insertUnit(body.insertionIndex(time), lines);
   }
 
   /// [index] 那一行的寫法是方案標頭（`Plan A：…`、子方案 `Plan B1：…`）

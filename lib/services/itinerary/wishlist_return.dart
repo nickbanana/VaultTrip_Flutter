@@ -73,14 +73,26 @@ bool _isOnlyTentative(String text) =>
 
 /// 說明裡值得帶走的行（[unitLines] 是外層縮排已拿掉的單位行）：
 /// 去掉只寫「時間暫定」的行，以及 [existing] 已經有的點（底下沒有子項目才去掉）。
+/// 有 [existing] 時項目那一行不會寫進檔案，所以它除了連結還有別的文字（`晚餐 [[…]] 訂位 1234`）
+/// 就連同時間當成第一行一起帶，不會無聲消失。
 List<String> returnDetails(List<String> unitLines, {WishlistTrip? existing}) {
   final body = DayBody.parse(unitLines.join('\n'));
-  if (body.blocks.length <= 1) return const [];
+  if (body.blocks.isEmpty) return const [];
   final existingPoints = <String>{
     if (existing != null)
       for (final p in existing.points) ...[p.text.trim(), p.name.trim()],
   };
-  final kept = <String>[];
+  final head = body.blocks.first;
+  final headHasText = head.body.replaceAll(_wikilink, '').trim().isNotEmpty;
+  final childIndent = body.blocks
+      .skip(1)
+      .where((b) => b.isItem)
+      .map((b) => b.indent)
+      .firstOrNull;
+  final kept = <String>[
+    if (existing != null && headHasText)
+      '${childIndent ?? '  '}${head.marker}${head.text}',
+  ];
   var i = 1;
   while (i < body.blocks.length) {
     final block = body.blocks[i];
