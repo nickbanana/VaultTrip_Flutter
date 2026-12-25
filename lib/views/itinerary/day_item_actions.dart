@@ -15,10 +15,12 @@ import 'package:vault_trip/services/schema/day_structure.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
 import 'package:vault_trip/services/schema/day_timeline.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
+import 'package:vault_trip/services/storage/reschedule_files.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart'
     show dayNotEditableMessage;
 import 'package:vault_trip/views/itinerary/edit_item_screen.dart';
+import 'package:vault_trip/views/itinerary/reschedule_actions.dart';
 import 'package:vault_trip/views/itinerary/todo_actions.dart';
 import 'package:vault_trip/widgets/itinerary/day_plans_view.dart';
 import 'package:vault_trip/widgets/itinerary/expense_dialog.dart';
@@ -43,7 +45,8 @@ void showDayEditError(
   final message = switch (error) {
     DayExistsException() ||
     DayHeaderUnsupportedException() ||
-    DaySectionNotFoundException() => error.toString(),
+    DaySectionNotFoundException() ||
+    SourceNotRemovedException() => error.toString(),
     DayNotFoundException() => dayNotEditableMessage,
     VaultEditConflict() => '檔案剛被修改，請再試一次',
     _ => '$what：$error',
@@ -75,6 +78,15 @@ class DayItemActions {
     required this.schema,
   });
 
+  RescheduleActions get _reschedule => RescheduleActions(
+    ref: ref,
+    note: note,
+    section: section,
+    items: items,
+    index: index,
+    schema: schema,
+  );
+
   /// 單日內容，並接上編輯、新增、拖曳、調整時長；[hourHeight] 是時間軸每小時的高度
   Widget buildContent(
     BuildContext context,
@@ -89,6 +101,8 @@ class DayItemActions {
         addTodoFromItem(context, blockIndex, lines),
     onAddDeparture: (blockIndex, lines) =>
         addDepartureFromItem(context, blockIndex, lines),
+    onMoveToDay: (blockIndex, lines) =>
+        _reschedule.moveToDay(context, blockIndex, lines),
     onMoveItem: (blockIndex, lines, startMinutes) => retimeItem(
       context,
       blockIndex,
@@ -139,6 +153,7 @@ class DayItemActions {
       onEditItem: (i, _) => editItem(context, at(i), lines(i)),
       onAddTodo: (i, _) => addTodoFromItem(context, at(i), lines(i)),
       onAddDeparture: (i, _) => addDepartureFromItem(context, at(i), lines(i)),
+      onMoveToDay: (i, _) => _reschedule.moveToDay(context, at(i), lines(i)),
       onMoveItem: (i, _, start) => retimeItem(
         context,
         at(i),

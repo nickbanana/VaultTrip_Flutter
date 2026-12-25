@@ -1,0 +1,150 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/itinerary/reschedule.dart';
+import 'package:vault_trip/services/schema/day_time.dart';
+import 'package:vault_trip/widgets/itinerary/day_picker_list.dart';
+import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
+
+const List<String> _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+
+/// 選移到哪一天與要不要保留時間；取消回傳 null。
+Future<({CalendarDay day, bool keepTime})?> showMoveDaySheet(
+  BuildContext context, {
+  required UnitSummary summary,
+  required DateTime? date,
+  required bool Function(CalendarDay) isCurrent,
+}) => showModalBottomSheet<({CalendarDay day, bool keepTime})>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: true,
+  builder: (_) =>
+      _MoveDaySheet(summary: summary, date: date, isCurrent: isCurrent),
+);
+
+class _MoveDaySheet extends StatefulWidget {
+  final UnitSummary summary;
+  final DateTime? date;
+  final bool Function(CalendarDay) isCurrent;
+
+  const _MoveDaySheet({
+    required this.summary,
+    required this.date,
+    required this.isCurrent,
+  });
+
+  @override
+  State<_MoveDaySheet> createState() => _MoveDaySheetState();
+}
+
+class _MoveDaySheetState extends State<_MoveDaySheet> {
+  CalendarDay? _day;
+  bool _keepTime = true;
+  bool _submitted = false;
+
+  String? _originText() {
+    final parts = <String>[];
+    final d = widget.date;
+    if (d != null) {
+      parts.add('${d.month}/${d.day}（${_weekdays[d.weekday - 1]}）');
+    }
+    final t = widget.summary.time;
+    if (t != null) parts.add(formatTimeRange(t));
+    return parts.isEmpty ? null : '原本：${parts.join()}';
+  }
+
+  void _confirm() {
+    final picked = _day;
+    if (_submitted || picked == null) return;
+    setState(() => _submitted = true);
+    Navigator.of(
+      context,
+    ).pop((day: picked, keepTime: widget.summary.time != null && _keepTime));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = widget.summary;
+    final theme = Theme.of(context);
+    final picked = _day;
+    final hasTime = summary.time != null;
+    final keep = hasTime && _keepTime;
+    final carried = [
+      if (summary.detailCount > 0) '說明 ${summary.detailCount} 行',
+      if (summary.expenseCount > 0) '花費 ${summary.expenseCount} 筆',
+      if (summary.departure != null && (!hasTime || keep)) '出門提醒',
+    ];
+    final deleteDeparture = summary.departure != null && hasTime && !keep;
+    final origin = _originText();
+
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.8,
+      child: Column(
+        children: [
+          ListTile(
+            title: Text('移到別天：${summary.title}'),
+            subtitle: origin == null ? null : Text(origin),
+          ),
+          Expanded(
+            child: ListView(
+              children: [
+                DayPickerList(
+                  selected: picked,
+                  onChanged: (v) => setState(() => _day = v),
+                  exclude: widget.isCurrent,
+                  keyPrefix: 'move',
+                ),
+                if (hasTime)
+                  CheckboxListTile(
+                    key: const Key('move-keep-time'),
+                    dense: true,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: _keepTime,
+                    title: Text('保留時間 ${formatTimeRange(summary.time!)}'),
+                    onChanged: (v) => setState(() => _keepTime = v ?? true),
+                  ),
+                if (carried.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                    child: Text(
+                      '會一起搬：${carried.join('、')}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                if (deleteDeparture)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+                    child: Text(
+                      '出門提醒會刪除',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const Key('move-confirm'),
+                  onPressed: picked == null || _submitted ? null : _confirm,
+                  child: Text(
+                    picked == null
+                        ? '移到別天'
+                        : '移到 ${picked.date.month}/${picked.date.day}',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
