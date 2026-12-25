@@ -118,10 +118,7 @@ class SchemaEditorScreen extends ConsumerWidget {
     SchemaNoteKind note,
     int index,
   ) async {
-    final sections = switch (note) {
-      SchemaNoteKind.itinerary => schema.itinerary.sections,
-      SchemaNoteKind.placeList => schema.placeList.sections,
-    };
+    final sections = noteSchemaOf(schema, note).sections;
     final current = sections[index].heading;
     final others = {
       for (final (i, s) in sections.indexed)
@@ -310,9 +307,7 @@ class SchemaEditorScreen extends ConsumerWidget {
     SchemaNoteKind kind,
     String keyPrefix,
   ) sync* {
-    final note = kind == SchemaNoteKind.itinerary
-        ? schema.itinerary
-        : schema.placeList;
+    final note = noteSchemaOf(schema, kind);
     for (var i = 0; i < note.sections.length; i++) {
       final section = note.sections[i];
       yield ListTile(

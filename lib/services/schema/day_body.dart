@@ -492,10 +492,7 @@ class DayBody {
     } else {
       next = box == null ? text : text.substring(box.end);
     }
-    return _with([
-      for (final (i, b) in blocks.indexed)
-        i == index ? b._copy(lines: ['${b.indent}${b.marker}$next']) : b,
-    ]);
+    return setItemText(index, next);
   }
 
   /// 刪除 [index] 時一併刪掉的子項目數
@@ -572,10 +569,7 @@ class DayBody {
       final written = formatTimeRange(time, separator: entryTime.separator);
       text = block.text.isEmpty ? written : '$written ${block.text}';
     }
-    return _with([
-      for (final (i, b) in blocks.indexed)
-        i == index ? b._copy(lines: ['${b.indent}${b.marker}$text']) : b,
-    ]);
+    return setItemText(index, text);
   }
 
   /// 在 [after] 的 block（連同子項目）之後新增一個項目；[after] 為 null 就接在最後。

@@ -1,6 +1,7 @@
 import '../../models/vault_schema.dart';
 import 'day_patcher.dart';
 import 'line_patterns.dart';
+import 'schema_change.dart';
 
 /// 要改的文字區塊已經不在（標題或內容被改過）
 class SectionNotFoundException implements Exception {
@@ -29,25 +30,17 @@ class TextSection {
   });
 }
 
-/// 區塊所屬的筆記種類；決定哪些 H2 放項目（不算文字區塊）
-enum SectionNote { itinerary, placeList }
-
-NoteSchema _noteSchema(VaultSchema schema, SectionNote note) => switch (note) {
-  SectionNote.itinerary => schema.itinerary,
-  SectionNote.placeList => schema.placeList,
-};
-
 /// 指向某個文字區塊；檔案其他地方改了仍然對得上
 class SectionRef {
   final String heading;
   final String raw;
 
-  final SectionNote note;
+  final SchemaNoteKind note;
 
   const SectionRef({
     required this.heading,
     required this.raw,
-    this.note = SectionNote.itinerary,
+    this.note = SchemaNoteKind.itinerary,
   });
 }
 
@@ -56,10 +49,10 @@ class SectionRef {
 List<TextSection> findTextSections(
   String content,
   VaultSchema schema, {
-  SectionNote note = SectionNote.itinerary,
+  SchemaNoteKind note = SchemaNoteKind.itinerary,
 }) {
   final itemHeadings = {
-    for (final section in _noteSchema(schema, note).sections)
+    for (final section in noteSchemaOf(schema, note).sections)
       if (section.hasItems) section.heading,
   };
   final sections = <TextSection>[];
@@ -108,7 +101,7 @@ int countSections(
   String content,
   VaultSchema schema,
   String heading, {
-  SectionNote note = SectionNote.itinerary,
+  SchemaNoteKind note = SchemaNoteKind.itinerary,
 }) => findTextSections(
   content,
   schema,
@@ -121,7 +114,7 @@ SectionRef? locateSection({
   required String content,
   required VaultSchema schema,
   required String heading,
-  SectionNote note = SectionNote.itinerary,
+  SchemaNoteKind note = SchemaNoteKind.itinerary,
 }) {
   final section = findTextSections(
     content,

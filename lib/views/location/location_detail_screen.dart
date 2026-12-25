@@ -1,13 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/services/schema/schema_change.dart';
 import 'package:vault_trip/models/budget.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
-import 'package:vault_trip/services/schema/section_patcher.dart';
 import 'package:vault_trip/views/location/missing_coordinates_screen.dart';
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
 import 'package:vault_trip/views/location/add_place_screen.dart';
@@ -313,7 +313,7 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                                   ref: ref,
                                   filePath: note.filePath,
                                   heading: categoryKey,
-                                  note: SectionNote.placeList,
+                                  note: SchemaNoteKind.placeList,
                                 ),
                               ),
                             ],

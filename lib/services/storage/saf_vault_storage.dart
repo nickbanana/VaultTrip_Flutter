@@ -105,16 +105,6 @@ class SafVaultStorage implements VaultStorage {
   }
 
   @override
-  Future<String?> readStringIfExists(String path) async {
-    try {
-      return await readString(path);
-    } on VaultStorageException catch (e) {
-      if (e.isNotFound) return null;
-      rethrow;
-    }
-  }
-
-  @override
   Future<bool> createIfMissing(String path, String content) async =>
       await _call<bool>('write', normalizeVaultPath(path), {
         'bytes': Uint8List.fromList(utf8.encode(content)),

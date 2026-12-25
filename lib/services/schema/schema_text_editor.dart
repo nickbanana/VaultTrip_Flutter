@@ -26,14 +26,9 @@ String setEntryTimeSeparator(String text, String separator) {
     'entry_time',
     'separator',
   ], yamlDoubleQuoted(separator));
-  final VaultSchema schema;
-  try {
-    schema = SchemaLoader().parse(result);
-  } on FormatException catch (e) {
-    throw SchemaPatchException('改完的 schema.yml 無法載入：${e.message}');
-  }
+  final schema = _loadChecked(result);
   if (schema.dayItem.entryTime.separator != separator) {
-    throw const SchemaPatchException('無法自動修改：schema.yml 的寫法不是預期的樣子，請手動修改');
+    throw const SchemaPatchException(_manual);
   }
   return result;
 }
@@ -53,26 +48,14 @@ String setExpenseRate(String text, double rate) {
     'rate_to',
     'rate',
   ], '$rate');
-  final VaultSchema schema;
-  try {
-    schema = SchemaLoader().parse(result);
-  } on FormatException catch (e) {
-    throw SchemaPatchException('改完的 schema.yml 無法載入：${e.message}');
-  }
+  final schema = _loadChecked(result);
   if (schema.dayItem.expenses.rate != rate) {
-    throw const SchemaPatchException('無法自動修改：schema.yml 的寫法不是預期的樣子，請手動修改');
+    throw const SchemaPatchException(_manual);
   }
   return result;
 }
 
 const String _manual = '無法自動修改：schema.yml 的寫法不是預期的樣子，請手動修改';
-
-int _indentOf(String line) => line.length - line.trimLeft().length;
-
-bool _blankOrComment(String line) {
-  final t = line.trim();
-  return t.isEmpty || t.startsWith('#');
-}
 
 /// 把 `key: 值  # 註解` 後面的部分拆成（值, 註解含前面的空白）
 ({String value, String comment}) _splitValueComment(String rest) {
@@ -116,11 +99,7 @@ bool _blankOrComment(String line) {
 /// 遇到看不懂的寫法（流程式 `{}`／`[]`、`|` 多行、帶引號的 key）就丟 [SchemaPatchException]。
 String setSchemaScalar(String text, List<String> path, String yamlValue) {
   if (path.isEmpty) throw ArgumentError('path 不可為空');
-  final nl = text.contains('\r\n') ? '\r\n' : '\n';
-  final lines = text
-      .split('\n')
-      .map((l) => l.endsWith('\r') ? l.substring(0, l.length - 1) : l)
-      .toList();
+  final (:lines, :nl) = splitYamlLines(text);
 
   // 目前所在的 mapping：它的子行範圍 [from, to)，與它自己的縮排（根是 -1）
   var parentIndent = -1;
@@ -136,9 +115,9 @@ String setSchemaScalar(String text, List<String> path, String yamlValue) {
     int? childIndent;
     var found = -1;
     for (var i = from; i < to; i++) {
-      if (_blankOrComment(lines[i])) continue;
-      childIndent ??= _indentOf(lines[i]);
-      if (_indentOf(lines[i]) != childIndent) continue;
+      if (isBlankOrComment(lines[i])) continue;
+      childIndent ??= yamlIndentOf(lines[i]);
+      if (yamlIndentOf(lines[i]) != childIndent) continue;
       final m = keyPattern.firstMatch(lines[i]);
       if (m != null) {
         found = i;
@@ -176,7 +155,7 @@ String setSchemaScalar(String text, List<String> path, String yamlValue) {
     if (r.value.isNotEmpty) throw const SchemaPatchException(_manual);
     var end = found + 1;
     while (end < lines.length &&
-        (_blankOrComment(lines[end]) || _indentOf(lines[end]) > indent)) {
+        (isBlankOrComment(lines[end]) || yamlIndentOf(lines[end]) > indent)) {
       end++;
     }
     parentIndent = indent;
@@ -190,7 +169,7 @@ String setSchemaScalar(String text, List<String> path, String yamlValue) {
 int _contentEnd(List<String> lines, int from, int to) {
   var end = from;
   for (var i = from; i < to; i++) {
-    if (!_blankOrComment(lines[i])) end = i + 1;
+    if (!isBlankOrComment(lines[i])) end = i + 1;
   }
   return end;
 }
@@ -297,13 +276,8 @@ String _replaceEntryValue(
   required int index,
   required String yamlValue,
 }) {
-  final nl = text.contains('\r\n') ? '\r\n' : '\n';
-  final lines = text
-      .split('\n')
-      .map((l) => l.endsWith('\r') ? l.substring(0, l.length - 1) : l)
-      .toList();
+  final (:lines, :nl) = splitYamlLines(text);
 
-  var parentIndent = -1;
   var from = 0;
   var to = lines.length;
   for (final key in path) {
@@ -311,36 +285,34 @@ String _replaceEntryValue(
     int? childIndent;
     var found = -1;
     for (var i = from; i < to; i++) {
-      if (_blankOrComment(lines[i])) continue;
-      childIndent ??= _indentOf(lines[i]);
-      if (_indentOf(lines[i]) != childIndent) continue;
+      if (isBlankOrComment(lines[i])) continue;
+      childIndent ??= yamlIndentOf(lines[i]);
+      if (yamlIndentOf(lines[i]) != childIndent) continue;
       if (keyPattern.hasMatch(lines[i])) {
         found = i;
         break;
       }
     }
     if (found == -1) throw const SchemaPatchException(_manual);
-    final indent = _indentOf(lines[found]);
+    final indent = yamlIndentOf(lines[found]);
     var end = found + 1;
     while (end < lines.length &&
-        (_blankOrComment(lines[end]) || _indentOf(lines[end]) > indent)) {
+        (isBlankOrComment(lines[end]) || yamlIndentOf(lines[end]) > indent)) {
       end++;
     }
-    parentIndent = indent;
     from = found + 1;
     to = end;
   }
-  if (parentIndent < 0) throw const SchemaPatchException(_manual);
 
   final entryPattern = RegExp('^(\\s*-\\s+${RegExp.escape(entryKey)}:)(.*)\$');
   final starts = <int>[];
   int? dashIndent;
   for (var i = from; i < to; i++) {
-    if (_blankOrComment(lines[i])) continue;
+    if (isBlankOrComment(lines[i])) continue;
     final m = entryPattern.firstMatch(lines[i]);
     if (m == null) continue;
-    dashIndent ??= _indentOf(lines[i]);
-    if (_indentOf(lines[i]) == dashIndent) starts.add(i);
+    dashIndent ??= yamlIndentOf(lines[i]);
+    if (yamlIndentOf(lines[i]) == dashIndent) starts.add(i);
   }
   if (index < 0 || index >= starts.length) {
     throw const SchemaPatchException(_manual);

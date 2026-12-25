@@ -106,16 +106,6 @@ class IoVaultStorage implements VaultStorage {
   }
 
   @override
-  Future<String?> readStringIfExists(String path) async {
-    try {
-      return await readString(path);
-    } on VaultStorageException catch (e) {
-      if (e.isNotFound) return null;
-      rethrow;
-    }
-  }
-
-  @override
   Future<bool> createIfMissing(String path, String content) async {
     final file = File(_absolute(path));
     try {

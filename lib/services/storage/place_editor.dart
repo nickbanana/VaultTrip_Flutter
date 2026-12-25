@@ -1,3 +1,6 @@
+import 'package:path/path.dart' as p;
+import 'package:vault_trip/services/itinerary/shopping_migration.dart';
+import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import '../../models/vault_schema.dart';
 import '../schema/day_body.dart';
 import '../schema/day_patcher.dart';
@@ -204,18 +207,12 @@ Future<void> addClientToRoster({
 Future<String> createShoppingNote({
   required VaultStorage storage,
   required VaultSchema schema,
-  String basePath = '代購清單.md',
 }) async {
-  final heading = schema.itinerary.shoppingHeading;
-  if (heading == null) throw const ShoppingSectionMissingException(null);
-  final stem = basePath.endsWith('.md')
-      ? basePath.substring(0, basePath.length - 3)
-      : basePath;
+  final content = newShoppingNoteContent(schema);
+  final stem = p.withoutExtension(defaultShoppingNotePath);
   for (var n = 1; n < 100; n++) {
-    final path = n == 1 ? basePath : '$stem$n.md';
-    if (await storage.createIfMissing(path, '# $stem\n\n## $heading\n')) {
-      return path;
-    }
+    final path = n == 1 ? defaultShoppingNotePath : '$stem$n.md';
+    if (await storage.createIfMissing(path, content)) return path;
   }
   throw StateError('無法建立代購清單筆記');
 }

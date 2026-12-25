@@ -44,13 +44,8 @@ Future<List<TimeTidyFile>> scanTimeTidies({
 }) async {
   final files = <TimeTidyFile>[];
   for (final note in notes) {
-    final String content;
-    try {
-      content = await storage.readString(note.path);
-    } on VaultStorageException catch (e) {
-      if (e.isNotFound) continue;
-      rethrow;
-    }
+    final content = await storage.readStringIfExists(note.path);
+    if (content == null) continue;
     final changes = findTimeTidies(content, schema);
     if (changes.isNotEmpty) {
       files.add(
