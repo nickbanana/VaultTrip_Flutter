@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:markdown_widget/markdown_widget.dart';
+import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
+import 'package:vault_trip/services/ai/ai_link.dart';
+import 'package:vault_trip/widgets/common/export_menu.dart';
 import 'package:vault_trip/widgets/common/confirm_dialog.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/item_views.dart';
@@ -79,14 +82,13 @@ class ItineraryDetailScreen extends ConsumerWidget {
               icon: const Icon(Icons.shopping_basket_outlined),
               onPressed: () => openShoppingList(context),
             ),
-          IconButton(
-            key: const Key('trip-export'),
-            tooltip: '匯出整份行程',
-            icon: const Icon(Icons.ios_share),
-            onPressed: schema == null
-                ? null
-                : () => openExportTripScreen(context, note: current),
-          ),
+          if (schema != null)
+            ExportMenu(
+              key: const Key('trip-export'),
+              exportLabel: '匯出整份行程',
+              aiRequest: _aiDays(current, schema),
+              onExport: () => openExportTripScreen(context, note: current),
+            ),
           ViewSourceMenu(filePath: current.filePath),
         ],
       ),
@@ -629,4 +631,13 @@ class ItineraryDetailScreen extends ConsumerWidget {
       await reportEditError(ref, messenger, e, '無法刪除');
     }
   }
+}
+
+/// 這份行程的第一天到最後一天（最多 [aiMaxDays] 天）；沒有任何日期為 null
+AiDays? _aiDays(ItineraryNote note, VaultSchema schema) {
+  final days = collectCalendarDays([note], schema);
+  if (days.isEmpty) return null;
+  final from = days.first.date, last = days.last.date;
+  final limit = DateTime(from.year, from.month, from.day + aiMaxDays - 1);
+  return AiDays(from, last.isAfter(limit) ? limit : last);
 }

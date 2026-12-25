@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/ai/ai_link.dart';
+import 'package:vault_trip/views/ai/ai_provide_screen.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/providers/all_vault_files_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
@@ -82,6 +84,13 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
       appBar: AppBar(
         title: const Text('待選行程'),
         actions: [
+          IconButton(
+            key: const Key('wishlist-ai'),
+            tooltip: '提供給 AI',
+            icon: const Icon(Icons.auto_awesome_outlined),
+            onPressed: () =>
+                AiProvideScreen.open(context, const [AiWishlist()]),
+          ),
           IconButton(
             key: const Key('wishlist-pick-folder'),
             tooltip: '選資料夾',

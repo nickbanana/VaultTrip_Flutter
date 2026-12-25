@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/providers/ai_provider.dart';
 import 'package:vault_trip/providers/diagnostics_provider.dart';
 import 'package:vault_trip/providers/note_sharer_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
@@ -9,7 +10,11 @@ import 'package:vault_trip/providers/reminder_provider.dart';
 import 'package:vault_trip/providers/theme_provider.dart';
 import 'package:vault_trip/providers/timeline_zoom_provider.dart';
 import 'package:vault_trip/theme/app_theme.dart';
+import 'package:vault_trip/services/ai/ai_guide.dart';
+import 'package:vault_trip/services/ai/ai_link.dart';
+import 'package:vault_trip/services/ai/ai_segment.dart';
 import 'package:vault_trip/services/storage/vault_location.dart';
+import 'package:vault_trip/views/ai/ai_provide_screen.dart';
 import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
 import 'package:vault_trip/widgets/settings/path_container.dart';
 import 'package:vault_trip/views/settings/schema_editor_screen.dart';
@@ -320,6 +325,7 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
+                _SettingsSection(title: 'AI 協作', children: [_AiTiles()]),
                 _SettingsSection(
                   title: '進階',
                   children: [
@@ -432,4 +438,48 @@ class _SubHeading extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 8),
     child: Text(text, style: Theme.of(context).textTheme.titleMedium),
   );
+}
+
+/// 和 AI 一起改行程：把規則貼給 AI 一次，之後 AI 會給連結要資料
+class _AiTiles extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final schema = ref.watch(activeSchemaProvider);
+    final copied = ref.watch(aiGuideCopiedProvider).value;
+    final outdated =
+        schema != null &&
+        copied != null &&
+        copied != aiVersion(buildAiGuide(schema));
+    return Column(
+      children: [
+        ListTile(
+          key: const Key('ai-guide'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.auto_awesome_outlined),
+          title: const Text('給 AI 的規則'),
+          subtitle: Text(
+            copied == null
+                ? '貼進 Claude 專案的指示，設定一次就好'
+                : outdated
+                ? '規則有更新，請重新複製'
+                : '已複製過，目前是最新的',
+            style: outdated
+                ? TextStyle(color: Theme.of(context).colorScheme.error)
+                : null,
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => AiProvideScreen.open(context, const [AiGuideRequest()]),
+        ),
+        ListTile(
+          key: const Key('ai-index'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.list_alt_outlined),
+          title: const Text('提供旅途總覽'),
+          subtitle: const Text('有哪些天、清單與待選行程，附上連結讓 AI 自己選'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => AiProvideScreen.open(context, const [AiIndex()]),
+        ),
+      ],
+    );
+  }
 }

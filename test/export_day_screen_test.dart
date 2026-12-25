@@ -85,6 +85,8 @@ void main() {
     await settle();
 
     await tester.tap(find.byKey(const Key('day-export')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('匯出這一天'));
     await settle();
     String preview() => tester
         .widget<SelectableText>(find.byKey(const Key('export-preview')))

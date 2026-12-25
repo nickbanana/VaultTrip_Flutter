@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/services/ai/ai_link.dart';
+import 'package:vault_trip/views/ai/ai_provide_screen.dart';
 import 'package:vault_trip/providers/diagnostics_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/theme_provider.dart';
@@ -100,7 +102,16 @@ class MainPageState extends ConsumerState<MainPage> {
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => ShareImportScreen(sharedText: text)),
       );
-    });
+    }, onLink: _openAiLink);
+  }
+
+  /// 點了 AI 給的連結：開「提供給 AI」。和 AI 來回好幾次時換成最新的，不疊起來。
+  void _openAiLink(Uri uri) {
+    final link = parseAiLink(uri);
+    if (!mounted || link == null) return;
+    Navigator.of(context)
+      ..popUntil((route) => route.settings.name != AiProvideScreen.routeName)
+      ..push(AiProvideScreen.route(link));
   }
 
   // 不用 const：切回分頁時第一頁要重建，見 [_Tab.shown]
