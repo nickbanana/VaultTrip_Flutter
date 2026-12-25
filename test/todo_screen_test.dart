@@ -10,6 +10,8 @@ import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
+import 'package:vault_trip/views/itinerary/day_item_actions.dart'
+    show staleReloadedMessage;
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 
 import 'support/sync_vault.dart';
@@ -250,8 +252,10 @@ void main() {
     await tester.tap(find.byKey(const Key('todo-check-0')));
     await tester.pumpAndSettle();
     await settle(tester);
-    expect(find.textContaining('已變更'), findsOneWidget);
+    expect(find.text(staleReloadedMessage), findsOneWidget);
     expect(trip.readAsStringSync(), changed);
+    // 畫面已自動換成最新的內容
+    expect(find.textContaining('別人改過的事'), findsOneWidget);
   });
 
   group('舊的 schema.yml（沒有待辦區塊）', () {

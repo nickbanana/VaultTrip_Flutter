@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -153,7 +154,7 @@ void main() {
 
   testWidgets('標題與涵蓋當天的待辦；前一天、後一天', (tester) async {
     await openDay(tester, 0);
-    expect(find.text('📆 2025/10/18（六）'), findsOneWidget);
+    expect(find.text('10/18（六）'), findsOneWidget);
     expect(find.byKey(const Key('day-todo-box')), findsOneWidget);
     expect(find.textContaining('訂晚餐'), findsOneWidget);
     // 第一天：沒有前一天
@@ -164,14 +165,31 @@ void main() {
 
     await tester.tap(find.byKey(const Key('day-next')));
     await tester.pumpAndSettle();
-    expect(find.text('📆 2025/10/19（日）'), findsOneWidget);
+    expect(find.text('10/19（日）'), findsOneWidget);
     expect(find.textContaining('咖啡'), findsWidgets);
     // 這一天沒有涵蓋它的待辦
     expect(find.byKey(const Key('day-todo-box')), findsNothing);
 
     await tester.tap(find.byKey(const Key('day-prev')));
     await tester.pumpAndSettle();
-    expect(find.text('📆 2025/10/18（六）'), findsOneWidget);
+    expect(find.text('10/18（六）'), findsOneWidget);
+  });
+
+  testWidgets('手機寬度：標題的日期完整顯示，不被右邊的按鈕擠掉', (tester) async {
+    await openDay(tester, 0);
+    tester.view.physicalSize = const Size(411, 914);
+    await tester.pumpAndSettle();
+    final title = find.byKey(const Key('day-screen-title'));
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.descendant(of: title, matching: find.byType(RichText)),
+    );
+    expect(paragraph.text.toPlainText(), '10/18（六）');
+    expect(paragraph.didExceedMaxLines, isFalse);
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getRect(title).right,
+      lessThanOrEqualTo(tester.getRect(find.byKey(const Key('day-prev'))).left),
+    );
   });
 
   testWidgets('左右滑動切換前後一天', (tester) async {
@@ -182,7 +200,7 @@ void main() {
       1500,
     );
     await tester.pumpAndSettle();
-    expect(find.text('📆 2025/10/19（日）'), findsOneWidget);
+    expect(find.text('10/19（日）'), findsOneWidget);
   });
 
   testWidgets('旅途裡別份行程只有一天：也能左右滑到它', (tester) async {
@@ -190,7 +208,7 @@ void main() {
       '# 行程二\n\n## 📋 行程概要\n\n### 📆 2025/10/21（二）\n- 10:00 逛街\n',
     );
     await openDay(tester, 2);
-    expect(find.text('📆 2025/10/20（一）'), findsOneWidget);
+    expect(find.text('10/20（一）'), findsOneWidget);
     expect(
       tester.widget<IconButton>(find.byKey(const Key('day-next'))).onPressed,
       isNotNull,
@@ -201,13 +219,13 @@ void main() {
       1500,
     );
     await tester.pumpAndSettle();
-    expect(find.text('📆 2025/10/21（二）'), findsOneWidget);
+    expect(find.text('10/21（二）'), findsOneWidget);
     expect(find.textContaining('逛街'), findsWidgets);
   });
 
   testWidgets('從第三天進入：標題是那一天，只有前一天、沒有後一天', (tester) async {
     await openDay(tester, 2);
-    expect(find.text('📆 2025/10/20（一）'), findsOneWidget);
+    expect(find.text('10/20（一）'), findsOneWidget);
     expect(
       tester.widget<IconButton>(find.byKey(const Key('day-next'))).onPressed,
       isNull,
@@ -270,7 +288,7 @@ void main() {
     await tester.tap(find.byKey(const Key('open-day-1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('day-screen-title')), findsOneWidget);
-    expect(find.text('📆 2025/10/19（日）'), findsWidgets);
+    expect(find.text('10/19（日）'), findsWidgets);
   });
 
   testWidgets('備案：方塊標數量，modal 列出各備案，「改用」對調後寫回檔案', (tester) async {

@@ -273,7 +273,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
     } on SchemaPatchException catch (e) {
       messenger.showMessage(e.message);
     } catch (e) {
-      showDayEditError(messenger, e, '啟用失敗');
+      await reportEditError(ref, messenger, e, '啟用失敗');
     }
   }
 
@@ -511,7 +511,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
         occurrence: items.take(index).where((d) => mapEquals(d, data)).length,
       );
       if (day == null) {
-        messenger.showMessage(dayNotEditableMessage);
+        await reloadStale(ref, messenger);
         return;
       }
       final block = resolveDay(content, schema, day)!;
@@ -578,7 +578,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
         ),
       );
     } catch (e) {
-      showDayEditError(messenger, e, '無法新增');
+      await reportEditError(ref, messenger, e, '無法新增');
     }
   }
 
@@ -626,7 +626,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
       await reloadParsedNotes(ref);
       messenger.showMessage('已刪除「${_plainTitle(title)}」');
     } catch (e) {
-      showDayEditError(messenger, e, '無法刪除');
+      await reportEditError(ref, messenger, e, '無法刪除');
     }
   }
 }

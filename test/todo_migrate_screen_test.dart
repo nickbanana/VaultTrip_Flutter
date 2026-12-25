@@ -9,6 +9,8 @@ import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
+import 'package:vault_trip/views/itinerary/day_item_actions.dart'
+    show staleReloadedMessage;
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 
 import 'support/sync_vault.dart';
@@ -151,7 +153,7 @@ void main() {
     await tester.tap(find.byKey(const Key('migrate-confirm')));
     await tester.pumpAndSettle();
     await settle(tester);
-    expect(find.textContaining('已變更'), findsOneWidget);
+    expect(find.text(staleReloadedMessage), findsOneWidget);
     expect(trip.readAsStringSync(), changed);
     expect(backups(), isEmpty);
   });

@@ -18,9 +18,7 @@ import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/item_draft.dart';
 import 'package:vault_trip/services/storage/reschedule_files.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart'
-    show reloadParsedNotes, showDayEditError;
-import 'package:vault_trip/views/itinerary/edit_day_screen.dart'
-    show dayNotEditableMessage;
+    show reloadParsedNotes, reloadStale, reportEditError;
 import 'package:vault_trip/widgets/itinerary/move_day_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/wishlist_return_sheet.dart';
 
@@ -65,13 +63,13 @@ class RescheduleActions {
         index: index,
       );
       if (day == null) {
-        messenger.showMessage(dayNotEditableMessage);
+        await reloadStale(ref, messenger);
         return;
       }
       final block = resolveDay(content, schema, day)!;
       final body = DayBody.parse(dayBodyOf(block));
       if (!_sameItem(body, blockIndex, lines)) {
-        messenger.showMessage(dayNotEditableMessage);
+        await reloadStale(ref, messenger);
         return;
       }
       final date = DayItemView(schema.dayItem, items[index]).date;
@@ -105,7 +103,7 @@ class RescheduleActions {
         index: pick.day.index!,
       );
       if (targetDay == null) {
-        messenger.showMessage(dayNotEditableMessage);
+        await reloadStale(ref, messenger);
         return;
       }
 
@@ -131,7 +129,7 @@ class RescheduleActions {
       final suffix = summary.unmatchedDeparture ? '，出門提醒沒有跟著改，請自己確認' : '';
       messenger.showMessage('已移到 $toLabel$suffix');
     } catch (e) {
-      showDayEditError(messenger, e, '移到別天失敗');
+      await reportEditError(ref, messenger, e, '移到別天失敗');
     }
   }
 
@@ -153,13 +151,13 @@ class RescheduleActions {
         index: index,
       );
       if (day == null) {
-        messenger.showMessage(dayNotEditableMessage);
+        await reloadStale(ref, messenger);
         return;
       }
       final block = resolveDay(content, schema, day)!;
       final body = DayBody.parse(dayBodyOf(block));
       if (!_sameItem(body, blockIndex, lines)) {
-        messenger.showMessage(dayNotEditableMessage);
+        await reloadStale(ref, messenger);
         return;
       }
       final date = DayItemView(schema.dayItem, items[index]).date;
@@ -221,7 +219,7 @@ class RescheduleActions {
         '已退回待選：${p.basenameWithoutExtension(returnedPath)}$suffix',
       );
     } catch (e) {
-      showDayEditError(messenger, e, '退回待選失敗');
+      await reportEditError(ref, messenger, e, '退回待選失敗');
     }
   }
 

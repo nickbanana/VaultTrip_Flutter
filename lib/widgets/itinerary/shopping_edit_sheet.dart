@@ -390,7 +390,9 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
             TextField(
               key: const Key('shopping-urls'),
               controller: _urls,
-              keyboardType: TextInputType.url,
+              // 不用 TextInputType.url：那種鍵盤的右下角是「完成」，打不出第二行
+              keyboardType: TextInputType.multiline,
+              autocorrect: false,
               minLines: 1,
               maxLines: 4,
               decoration: const InputDecoration(labelText: '參考網址（一行一個）'),
