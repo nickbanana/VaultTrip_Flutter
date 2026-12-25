@@ -21,8 +21,7 @@ class _FakeSettings extends SettingsNotifier {
   _FakeSettings(this.vaultPath);
 
   @override
-  Future<SettingsState> build() async =>
-      SettingsState(vaultPath: vaultPath, isLoading: false);
+  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
 }
 
 const _shared = '好吃的店\nhttps://maps.app.goo.gl/abc';

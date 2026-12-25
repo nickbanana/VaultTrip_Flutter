@@ -155,7 +155,6 @@ class _FakeNotes extends ParsedNotesNotifier {
       ),
     );
     return ParsedNotesState(
-      isLoading: false,
       notes: [
         parser.parse(
           filePath: 'a/清單A.md',

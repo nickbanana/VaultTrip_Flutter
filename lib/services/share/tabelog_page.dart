@@ -15,10 +15,9 @@ const _maxBytes = 2 * 1024 * 1024;
 Future<TabelogCoordinates?> fetchTabelogCoordinates(
   Uri url, {
   PageFetcher fetch = fetchTabelogPage,
-  Duration timeout = const Duration(seconds: 10),
 }) async {
   try {
-    final html = await fetch(url).timeout(timeout);
+    final html = await fetch(url).timeout(const Duration(seconds: 10));
     return html == null ? null : parseTabelogCoordinates(html);
   } catch (_) {
     return null;

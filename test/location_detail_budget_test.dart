@@ -14,7 +14,7 @@ import 'package:vault_trip/theme/legacy_material_bridge.dart';
 
 class _FakeSettings extends SettingsNotifier {
   @override
-  Future<SettingsState> build() async => const SettingsState(isLoading: false);
+  Future<SettingsState> build() async => const SettingsState();
 }
 
 void main() {

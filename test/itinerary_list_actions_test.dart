@@ -11,14 +11,13 @@ import 'package:vault_trip/views/itinerary/wishlist_screen.dart';
 
 class _FakeNotes extends ParsedNotesNotifier {
   @override
-  Future<ParsedNotesState> build() async =>
-      const ParsedNotesState(isLoading: false, notes: []);
+  Future<ParsedNotesState> build() async => const ParsedNotesState(notes: []);
 }
 
 class _FakeSettings extends SettingsNotifier {
   @override
   Future<SettingsState> build() async =>
-      const SettingsState(isLoading: false, vaultPath: '/trip');
+      const SettingsState(vaultPath: '/trip');
 }
 
 void main() {

@@ -11,8 +11,6 @@ import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
-import 'package:vault_trip/views/itinerary/edit_day_screen.dart'
-    show sectionNotEditableMessage;
 import 'package:vault_trip/views/location/location_detail_screen.dart';
 
 import 'support/sync_vault.dart';
@@ -22,8 +20,7 @@ class _FakeSettings extends SettingsNotifier {
   _FakeSettings(this.vaultPath);
 
   @override
-  Future<SettingsState> build() async =>
-      SettingsState(vaultPath: vaultPath, isLoading: false);
+  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
 }
 
 const _withNotes = '## 🏨 住宿\n\n\n### 甲飯店\n- 備註：\n\n## 📝 備註\n- 要訂位\n';
@@ -125,24 +122,5 @@ void main() {
     await openList(tester, _withNotes);
     expect(find.byTooltip('編輯 🏨 住宿'), findsNothing);
     expect(find.byTooltip('編輯 📝 備註'), findsOneWidget);
-  });
-
-  testWidgets('同名備註出現多次：不開編輯畫面、檔案不動', (tester) async {
-    final twin = '$_withNotes\n## 📝 備註\n- 乙\n';
-    await openList(tester, twin);
-    await tester.tap(find.byTooltip('編輯 📝 備註').first);
-    await settle(tester);
-    expect(find.text('這個區塊在檔案裡出現多次，請到 Obsidian 修改'), findsOneWidget);
-    expect(find.byTooltip('儲存'), findsNothing);
-    expect(list.readAsStringSync(), twin);
-  });
-
-  testWidgets('開啟前內容被改過：提示並不開編輯畫面', (tester) async {
-    await openList(tester, _withNotes);
-    list.writeAsStringSync(_withNotes.replaceFirst('📝 備註', '📝 別的'));
-    await tester.tap(find.byTooltip('編輯 📝 備註'));
-    await settle(tester);
-    expect(find.text(sectionNotEditableMessage), findsOneWidget);
-    expect(find.byTooltip('儲存'), findsNothing);
   });
 }

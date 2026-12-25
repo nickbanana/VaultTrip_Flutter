@@ -46,18 +46,6 @@ class ItemDraft {
     return t.isEmpty ? '[[$p]]' : '$t [[$p]]';
   }
 
-  ItemDraft copyWith({
-    Object? place = _keep,
-    String? title,
-    Object? time = _keep,
-    String? details,
-  }) => ItemDraft(
-    place: identical(place, _keep) ? this.place : place as String?,
-    title: title ?? this.title,
-    time: identical(time, _keep) ? this.time : time as TimeRange?,
-    details: details ?? this.details,
-  );
-
   @override
   bool operator ==(Object other) =>
       other is ItemDraft &&
@@ -69,8 +57,6 @@ class ItemDraft {
   @override
   int get hashCode => Object.hash(place, title, time, details);
 }
-
-const Object _keep = Object();
 
 int _width(String indent) =>
     indent.split('').fold(0, (sum, c) => sum + (c == '\t' ? 4 : 1));

@@ -1,11 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 
-/// noteContentProvider
-/// - `FutureProvider`: 因為讀取檔案是一個非同步操作。
-/// - `.family<String, String>`:
-///   - 第一個 `String`: 代表 Provider 成功時回傳的資料類型 (檔案內容)。
-///   - 第二個 `String`: 代表傳入的參數類型 (筆記路徑，相對於旅途資料夾)。
+/// 筆記的原始內容；參數是相對於旅途資料夾的路徑
 final noteContentProvider = FutureProvider.family<String, String>((
   ref,
   filePath,

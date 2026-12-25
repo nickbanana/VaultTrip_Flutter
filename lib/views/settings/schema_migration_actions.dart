@@ -16,14 +16,14 @@ class SchemaMigrationActions {
   final WidgetRef ref;
   const SchemaMigrationActions(this.ref);
 
-  /// 回傳使用者是否選了「遷移」並已執行。對筆記沒有影響時不打擾。
-  Future<bool> offerAfterSchemaChange(
+  /// 對筆記沒有影響時不打擾
+  Future<void> offerAfterSchemaChange(
     BuildContext context, {
     required VaultSchema before,
     required VaultSchema after,
   }) async {
     var impact = diffSchemas(before, after);
-    if (impact.isEmpty) return false;
+    if (impact.isEmpty) return;
     final messenger = ScaffoldMessenger.of(context);
 
     var files = const <SchemaMigrationFile>[];
@@ -47,7 +47,7 @@ class SchemaMigrationActions {
     } catch (e) {
       // 剛存好的 schema 不受影響，但要讓使用者知道筆記還是舊寫法
       showDayEditError(messenger, e, 'schema 已更新，但無法檢查既有筆記');
-      return false;
+      return;
     }
     if (unreadable.isNotEmpty) {
       impact = SchemaImpact(
@@ -56,14 +56,14 @@ class SchemaMigrationActions {
       );
     }
     if ((files.isEmpty && impact.warnings.isEmpty) || !context.mounted) {
-      return false;
+      return;
     }
 
     final yes = await showDialog<bool>(
       context: context,
       builder: (_) => _MigrationDialog(files: files, impact: impact),
     );
-    if (yes != true || files.isEmpty) return false;
+    if (yes != true || files.isEmpty) return;
 
     try {
       final outcome = await applySchemaMigration(
@@ -85,7 +85,6 @@ class SchemaMigrationActions {
             ),
           ),
         );
-      return true;
     } on SchemaMigrationChangedException catch (e) {
       messenger
         ..hideCurrentSnackBar()
@@ -93,7 +92,6 @@ class SchemaMigrationActions {
     } catch (e) {
       showDayEditError(messenger, e, '遷移失敗');
     }
-    return false;
   }
 }
 

@@ -20,19 +20,18 @@ class _FakeNotes extends ParsedNotesNotifier {
   _FakeNotes(this.notes);
 
   @override
-  Future<ParsedNotesState> build() async =>
-      ParsedNotesState(isLoading: false, notes: notes);
+  Future<ParsedNotesState> build() async => ParsedNotesState(notes: notes);
 }
 
 class _FakeSettings extends SettingsNotifier {
   @override
   Future<SettingsState> build() async =>
-      const SettingsState(isLoading: false, vaultPath: '/trip');
+      const SettingsState(vaultPath: '/trip');
 }
 
 class _NoVaultSettings extends SettingsNotifier {
   @override
-  Future<SettingsState> build() async => const SettingsState(isLoading: false);
+  Future<SettingsState> build() async => const SettingsState();
 }
 
 void main() {

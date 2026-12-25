@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/providers/day_plan_selection_provider.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
-import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 
 /// 採用或取消採用某個方案時的回呼：方案標頭的 block index、當時的原文行，與要不要採用
@@ -19,10 +18,10 @@ class DayPlansView extends ConsumerWidget {
   /// 這一天的識別（檔案路徑、區塊、序號），用來各自記住選到的方案
   final String dayKey;
   final String? sourcePath;
-  final AdoptPlanCallback? onAdopt;
+  final AdoptPlanCallback onAdopt;
 
-  /// 畫選到的方案（共用項目加方案內容）的內容；沒有就用唯讀的 [DayContent]
-  final Widget Function(PlanView view)? contentBuilder;
+  /// 畫選到的方案（共用項目加方案內容）的內容
+  final Widget Function(PlanView view) contentBuilder;
 
   const DayPlansView({
     super.key,
@@ -30,19 +29,14 @@ class DayPlansView extends ConsumerWidget {
     required this.plans,
     required this.dayKey,
     required this.sourcePath,
-    this.onAdopt,
-    this.contentBuilder,
+    required this.onAdopt,
+    required this.contentBuilder,
   });
 
   Widget _content(DayPlan plan, DayPlan? sub) {
     final view = body.planView(plan, sub: sub);
     if (view.body.blocks.isEmpty) return const SizedBox.shrink();
-    return contentBuilder?.call(view) ??
-        DayContent(
-          content: view.body.toText(),
-          body: view.body,
-          sourcePath: sourcePath,
-        );
+    return contentBuilder(view);
   }
 
   @override
@@ -86,8 +80,6 @@ class DayPlansView extends ConsumerWidget {
           body: body,
           plan: sub ?? selected,
           content: _content(selected, sub),
-          label: sub == null ? 'Plan ${selected.id}' : 'Plan ${sub.id}',
-          cardKey: Key('plan-card-${(sub ?? selected).id}'),
           sourcePath: sourcePath,
           onAdopt: onAdopt,
           header: selected.subPlans.isEmpty
@@ -152,18 +144,14 @@ int _itemCount(DayBody body, DayPlan plan) =>
 class _PlanCard extends StatelessWidget {
   final DayBody body;
   final DayPlan plan;
-  final String label;
-  final Key cardKey;
   final String? sourcePath;
-  final AdoptPlanCallback? onAdopt;
+  final AdoptPlanCallback onAdopt;
   final Widget? header;
   final Widget content;
 
   const _PlanCard({
     required this.body,
     required this.plan,
-    required this.label,
-    required this.cardKey,
     required this.sourcePath,
     required this.onAdopt,
     required this.header,
@@ -174,7 +162,7 @@ class _PlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
-      key: cardKey,
+      key: Key('plan-card-${plan.id}'),
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
@@ -185,32 +173,34 @@ class _PlanCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(label, style: theme.textTheme.titleMedium),
-                ),
-                if (onAdopt != null)
-                  InkWell(
-                    key: Key('plan-adopt-${plan.id}'),
-                    onTap: () => onAdopt!(
-                      plan.index,
-                      body.blocks[plan.index].lines,
-                      !plan.adopted,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Checkbox(
-                          value: plan.adopted,
-                          onChanged: (v) => onAdopt!(
-                            plan.index,
-                            body.blocks[plan.index].lines,
-                            v ?? false,
-                          ),
-                        ),
-                        const Text('採用'),
-                        const SizedBox(width: 8),
-                      ],
-                    ),
+                  child: Text(
+                    'Plan ${plan.id}',
+                    style: theme.textTheme.titleMedium,
                   ),
+                ),
+                InkWell(
+                  key: Key('plan-adopt-${plan.id}'),
+                  onTap: () => onAdopt(
+                    plan.index,
+                    body.blocks[plan.index].lines,
+                    !plan.adopted,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Checkbox(
+                        value: plan.adopted,
+                        onChanged: (v) => onAdopt(
+                          plan.index,
+                          body.blocks[plan.index].lines,
+                          v ?? false,
+                        ),
+                      ),
+                      const Text('採用'),
+                      const SizedBox(width: 8),
+                    ],
+                  ),
+                ),
               ],
             ),
             if (plan.condition != null)

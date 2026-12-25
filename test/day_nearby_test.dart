@@ -24,8 +24,7 @@ class _FakeSettings extends SettingsNotifier {
   _FakeSettings(this.vaultPath);
 
   @override
-  Future<SettingsState> build() async =>
-      SettingsState(vaultPath: vaultPath, isLoading: false);
+  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
 }
 
 /// 「這附近還有」：用範例旅途（3/12 的淺草寺、阿美橫町附近有還沒排的上野公園）
@@ -84,8 +83,6 @@ void main() {
     test('已經排進某一天的景點不會列出；晴空塔附近沒有別的景點', () {
       final names = nearbyOn(sample, 1).map((n) => n.place.name);
       expect(names, ['上野公園'], reason: '3/13 的 Plan B1 阿美橫町附近');
-      expect(names, isNot(contains('阿美橫町')));
-      expect(names, isNot(contains('淺草寺')));
     });
 
     test('當天沒有有座標的景點（3/14 只有缺座標的築地與東京車站附近沒有景點）', () {

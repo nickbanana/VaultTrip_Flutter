@@ -99,7 +99,6 @@ SchemaImpact diffSchemas(VaultSchema before, VaultSchema after) {
     final x = oldFields[i], y = newFields[i];
     if (x.label == y.label) continue;
     if (x.type == y.type &&
-        x.keys.length == y.keys.length &&
         !newLabels.contains(x.label) &&
         !oldLabels.contains(y.label)) {
       renames.add(FieldRenamed(type: x.type, from: x.label, to: y.label));

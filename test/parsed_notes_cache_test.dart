@@ -14,8 +14,7 @@ import 'package:vault_trip/services/storage/io_vault_storage.dart';
 
 class _FakeSettings extends SettingsNotifier {
   @override
-  Future<SettingsState> build() async =>
-      SettingsState(vaultPath: '/unused', isLoading: false);
+  Future<SettingsState> build() async => SettingsState(vaultPath: '/unused');
 }
 
 class _CountingStorage extends IoVaultStorage {

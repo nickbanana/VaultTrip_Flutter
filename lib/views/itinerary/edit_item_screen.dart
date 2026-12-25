@@ -123,10 +123,7 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
   Future<void> _pickPlace() async {
     final link = await showPlacePicker(context);
     if (!mounted || link == null) return;
-    final inner = link.startsWith('[[') && link.endsWith(']]')
-        ? link.substring(2, link.length - 2)
-        : link;
-    setState(() => _place = inner);
+    setState(() => _place = link.substring(2, link.length - 2));
   }
 
   Future<void> _pickTime() async {

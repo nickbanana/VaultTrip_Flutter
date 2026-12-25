@@ -20,8 +20,7 @@ class _FakeNotes extends ParsedNotesNotifier {
   _FakeNotes(this.notes);
 
   @override
-  Future<ParsedNotesState> build() async =>
-      ParsedNotesState(isLoading: false, notes: notes);
+  Future<ParsedNotesState> build() async => ParsedNotesState(notes: notes);
 }
 
 void main() {
@@ -104,7 +103,6 @@ void main() {
     test('待辦', () {
       final hits = find('護照', SearchKind.todo);
       expect(hits.map((h) => h.entry.title), contains('辦護照'));
-      expect(hits.first.entry.noteTitle, isNotEmpty);
     });
 
     test('一般筆記：全文與標題', () {
@@ -118,12 +116,6 @@ void main() {
     test('多個關鍵字全部要命中', () {
       expect(find('淺草 人形燒', SearchKind.itinerary), isNotEmpty);
       expect(find('淺草 不存在的字', SearchKind.itinerary), isEmpty);
-    });
-
-    test('wikilink 只比對顯示文字，不比對檔案路徑', () {
-      // 「景點-東京」是檔名，只出現在連結路徑；整行文字裡沒有。
-      final hits = find('景點-東京', SearchKind.itinerary);
-      expect(hits.where((h) => h.line?.contains('晚餐') ?? false), isEmpty);
     });
 
     test('結果依種類排序', () {

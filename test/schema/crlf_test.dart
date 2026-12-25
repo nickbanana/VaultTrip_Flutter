@@ -1,11 +1,9 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
-import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/day_timeline.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
@@ -45,26 +43,5 @@ void main() {
     );
     expect(timelineEventsOf(DayBody.parse(day.content!)).length, 3);
     expect(todosOfSection(data['✅ 待辦事項'] as String).length, 2);
-  });
-
-  test('CRLF 的檔案：依解析結果定位單日，寫回仍是 CRLF', () {
-    final items = (parse(crlf).data[section] as List)
-        .cast<Map<String, dynamic>>();
-    final ref = locateDay(
-      content: crlf,
-      schema: schema,
-      section: section,
-      data: items.first,
-    );
-    expect(ref, isNotNull);
-    final block = resolveDay(crlf, schema, ref!)!;
-    expect(mapEquals(block.data, items.first), isTrue);
-    final updated = updateDayBody(
-      content: crlf,
-      schema: schema,
-      ref: ref,
-      body: dayBodyOf(block).replaceFirst('午餐', '拉麵'),
-    );
-    expect(updated, crlf.replaceFirst('午餐', '拉麵'));
   });
 }

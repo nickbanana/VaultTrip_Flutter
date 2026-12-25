@@ -461,13 +461,9 @@ class DayItemActions {
     }
   }
 
-  /// 把景點（[wikilink]，`[[檔名#景點|景點]]`）加進這一天：加在最後一個最上層項目後面，
-  /// 沒有時間。有方案的天也加在最上層（各方案共用）。
-  /// 「這附近還有」用。
-  Future<void> addPlaceToDay(BuildContext context, String wikilink) =>
-      addLinkToDay(context, wikilink);
-
-  /// 把一行連結 [link] 加進這一天（規則同 [addPlaceToDay]），[children] 縮排在它底下。
+  /// 把一行連結 [link] 加進這一天：加在最後一個最上層項目後面，沒有時間。
+  /// 有方案的天也加在最上層（各方案共用）。[children] 縮排在它底下。
+  /// 「這附近還有」加景點時，[link] 是 `[[檔名#景點|景點]]`。
   /// 待選行程排進某天用：[link] 連回待選檔案，[children] 是勾選要帶的景點。
   /// 成功回傳 true。
   Future<bool> addLinkToDay(

@@ -6,13 +6,12 @@ import 'vault_storage.dart';
 
 /// 與 Android 端（`MainActivity.kt`）溝通的 channel 名稱
 const safChannelName = 'vault_trip/saf';
+const _channel = MethodChannel(safChannelName);
 
 /// Android SAF（Storage Access Framework）：使用者選一個資料夾（tree URI），
 /// App 只能存取那個資料夾，不需要「所有檔案存取」權限。
 class SafPlatform {
-  final MethodChannel _channel;
-
-  const SafPlatform([this._channel = const MethodChannel(safChannelName)]);
+  const SafPlatform();
 
   /// 讓使用者選資料夾並持久化授權。取消時回傳 null。
   Future<String?> pickDirectory() =>
@@ -30,10 +29,7 @@ class SafPlatform {
 /// 以 SAF 實作的 [VaultStorage]。[treeUri] 是 `content://…/tree/…` 開頭的字串。
 class SafVaultStorage implements VaultStorage {
   final String treeUri;
-  final MethodChannel _channel;
-
-  SafVaultStorage(this.treeUri, [MethodChannel? channel])
-    : _channel = channel ?? const MethodChannel(safChannelName);
+  SafVaultStorage(this.treeUri);
 
   Future<T?> _call<T>(
     String method,
@@ -53,7 +49,6 @@ class SafVaultStorage implements VaultStorage {
         kind: e.code == 'notFound'
             ? VaultStorageErrorKind.notFound
             : VaultStorageErrorKind.io,
-        cause: e,
       );
     }
   }
@@ -105,11 +100,7 @@ class SafVaultStorage implements VaultStorage {
     try {
       return utf8.decode(bytes ?? Uint8List(0));
     } on FormatException catch (e) {
-      throw VaultStorageException(
-        path,
-        '不是有效的 UTF-8 文字檔：${e.message}',
-        cause: e,
-      );
+      throw VaultStorageException(path, '不是有效的 UTF-8 文字檔：${e.message}');
     }
   }
 

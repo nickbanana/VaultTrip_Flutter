@@ -208,18 +208,6 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
     );
   }
 
-  /// 回傳 (名稱, 資料夾)；取消時為 null
-  Future<NewListAnswer?> _askNewList(
-    List<String> directories,
-    String initialDirectory,
-  ) => showDialog<NewListAnswer>(
-    context: context,
-    builder: (_) => _NewListDialog(
-      directories: directories,
-      initialDirectory: initialDirectory,
-    ),
-  );
-
   Future<void> _createList(VaultSchema schema) async {
     try {
       final storage = await ref.read(vaultStorageProvider.future);
@@ -240,7 +228,13 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
         extra: [suggested],
       );
       if (!mounted) return;
-      final answer = await _askNewList(directories, suggested);
+      final answer = await showDialog<NewListAnswer>(
+        context: context,
+        builder: (_) => _NewListDialog(
+          directories: directories,
+          initialDirectory: suggested,
+        ),
+      );
       if (answer == null || !mounted) return;
       setState(() => _creating = true);
       final path = await createPlaceList(

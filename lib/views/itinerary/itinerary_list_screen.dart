@@ -124,7 +124,6 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
                         subtitle: Text('共 $dayCount 天行程'),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () {
-                          // 點擊後，導航到詳細頁面，並將整個 note 物件傳過去
                           Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => ItineraryDetailScreen(note: note),

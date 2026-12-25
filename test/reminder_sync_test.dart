@@ -14,16 +14,13 @@ import 'package:vault_trip/states/settings_state.dart';
 import 'reminders/reminder_plan_test.dart' show FakeScheduler;
 
 class FakeBackend extends FakeScheduler implements ReminderBackend {
-  bool grant;
+  bool grant = true;
   int tzRefreshes = 0;
-  FakeBackend({this.grant = true});
 
   @override
   bool get supported => true;
   @override
   Future<void> init(void Function(String path) onOpen) async {}
-  @override
-  Future<bool> permissionGranted() async => grant;
   @override
   Future<bool> requestPermission() async => grant;
   @override
@@ -53,8 +50,7 @@ class _FakeSettings extends SettingsNotifier {
   final String vaultPath;
   _FakeSettings(this.vaultPath);
   @override
-  Future<SettingsState> build() async =>
-      SettingsState(vaultPath: vaultPath, isLoading: false);
+  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
 }
 
 void main() {

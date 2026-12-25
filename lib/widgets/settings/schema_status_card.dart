@@ -57,11 +57,7 @@ class SchemaStatusCard extends StatelessWidget {
               onPressed: onCreate,
             ),
           ],
-          if (hasVault &&
-              !status.fileMissing &&
-              !hasError &&
-              status.origin == SchemaOrigin.folder &&
-              onEdit != null) ...[
+          if (status.origin == SchemaOrigin.folder && onEdit != null) ...[
             const SizedBox(height: 10),
             OutlinedButton.icon(
               key: const Key('schema-edit'),

@@ -152,10 +152,6 @@ void main() {
       expect(routeSegments(11), [(from: 0, to: 10)]);
       expect(routeSegments(12), [(from: 0, to: 10), (from: 10, to: 11)]);
       expect(routeSegments(21), [(from: 0, to: 10), (from: 10, to: 20)]);
-      expect(routeSegments(5, maxStops: 3), [
-        (from: 0, to: 2),
-        (from: 2, to: 4),
-      ]);
     });
 
     test('導航連結可指定出發座標（兩站之間的大眾運輸）', () {

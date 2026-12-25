@@ -28,18 +28,16 @@ class SchemaMigrationChangedException implements Exception {
 
 /// 遷移的結果
 class SchemaMigrationOutcome {
-  final int files, sections, fields;
+  final int files;
 
-  /// 備份資料夾；沒有任何東西要寫時為 null
-  final String? backup;
+  /// 備份資料夾
+  final String backup;
 
   /// 寫入失敗的檔案（路徑 → 原因）。其他份已經寫好，不會回復。
   final Map<String, String> failed;
 
   const SchemaMigrationOutcome({
     required this.files,
-    required this.sections,
-    required this.fields,
     required this.backup,
     this.failed = const {},
   });
@@ -89,14 +87,6 @@ Future<SchemaMigrationOutcome> applySchemaMigration({
   required VaultSchema oldSchema,
   required List<SchemaRename> renames,
 }) async {
-  if (files.isEmpty) {
-    return const SchemaMigrationOutcome(
-      files: 0,
-      sections: 0,
-      fields: 0,
-      backup: null,
-    );
-  }
   String migrate(String content, SchemaMigrationFile file) {
     final result = migrateNoteText(
       content,
@@ -113,7 +103,7 @@ Future<SchemaMigrationOutcome> applySchemaMigration({
     migrate(await storage.readString(file.path), file);
   }
   final backup = await backupFiles(storage, [for (final f in files) f.path]);
-  var written = 0, sections = 0, fields = 0;
+  var written = 0;
   final failed = <String, String>{};
   for (final file in files) {
     try {
@@ -123,8 +113,6 @@ Future<SchemaMigrationOutcome> applySchemaMigration({
         transform: (content) => migrate(content, file),
       );
       written++;
-      sections += file.count.sections;
-      fields += file.count.fields;
     } on SchemaMigrationChangedException catch (e) {
       failed[file.path] = '$e';
     } on VaultEditConflict catch (e) {
@@ -133,11 +121,5 @@ Future<SchemaMigrationOutcome> applySchemaMigration({
       failed[file.path] = e.message;
     }
   }
-  return SchemaMigrationOutcome(
-    files: written,
-    sections: sections,
-    fields: fields,
-    backup: backup,
-    failed: failed,
-  );
+  return SchemaMigrationOutcome(files: written, backup: backup, failed: failed);
 }

@@ -101,7 +101,7 @@ class ShoppingActions {
       messenger,
       path,
       onShoppingItem(item.index, item.line, (b, i) {
-        if (result.delete) return deleteShoppingItem(b, i);
+        if (result.delete) return b.deleteUnit(i);
         final next = setShoppingItem(b, i, result.draft);
         return setShoppingDone(next, i, result.done);
       }),

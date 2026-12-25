@@ -22,7 +22,7 @@ class TimeTidyOutcome {
   final int lines, files;
 
   /// 備份資料夾；沒有任何東西要寫時為 null
-  final String? backup;
+  final String backup;
 
   /// 寫入失敗的檔案（路徑 → 原因）。其他份已經寫好，不會回復。
   final Map<String, String> failed;
@@ -72,25 +72,18 @@ Future<TimeTidyOutcome> applyTimeTidyFiles({
   required List<TimeTidyFile> files,
   required VaultSchema schema,
 }) async {
-  final todo = [
-    for (final file in files)
-      if (file.changes.isNotEmpty) file,
-  ];
-  if (todo.isEmpty) {
-    return const TimeTidyOutcome(lines: 0, files: 0, backup: null);
-  }
-  for (final file in todo) {
+  for (final file in files) {
     applyTimeTidies(
       content: await storage.readString(file.path),
       schema: schema,
       changes: file.changes,
     );
   }
-  final backup = await backupFiles(storage, [for (final f in todo) f.path]);
+  final backup = await backupFiles(storage, [for (final f in files) f.path]);
   var lines = 0;
   var written = 0;
   final failed = <String, String>{};
-  for (final file in todo) {
+  for (final file in files) {
     try {
       await editTextFile(
         storage: storage,

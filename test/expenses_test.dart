@@ -26,8 +26,7 @@ class _FakeSettings extends SettingsNotifier {
   _FakeSettings(this.vaultPath);
 
   @override
-  Future<SettingsState> build() async =>
-      SettingsState(vaultPath: vaultPath, isLoading: false);
+  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
 }
 
 const _day =
@@ -144,21 +143,17 @@ void main() {
       );
       final day = expensesOfBody(body, schema);
       final totals = categoryTotals([day], schema);
-      expect(totals.map((t) => (t.name, t.amount, t.count)), [
-        ('餐飲', 230.0, 2),
-        ('購物', 100.0, 1),
-        ('按摩', 700.0, 1),
-        ('未分類', 50.0, 1),
+      expect(totals.map((t) => (t.name, t.amount)), [
+        ('餐飲', 230.0),
+        ('購物', 100.0),
+        ('按摩', 700.0),
+        ('未分類', 50.0),
       ]);
       expect(totals.last.isUncategorized, isTrue);
       expect(categoryTotals(const [], schema), isEmpty);
     });
 
     test('schema 的 categories：預設清單、可改、可清空、不可重複或含空白', () {
-      expect(
-        ExpenseSchema.defaults.categories,
-        ExpenseSchema.defaultCategories,
-      );
       String withCategories(String line) => schemaSource.replaceFirst(
         RegExp(r'      categories: \[[^\]]*\]\n'),
         line,
@@ -213,7 +208,6 @@ void main() {
         '',
       ]);
       expect(expenses.total, 6580);
-      expect(expenses.count, 5);
     });
 
     test('備案底下與沒有採用的方案裡的花費不計入', () {

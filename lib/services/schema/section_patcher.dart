@@ -42,15 +42,11 @@ class SectionRef {
   final String heading;
   final String raw;
 
-  /// 同標題中 [raw] 相同者的第幾個（從 0 起）
-  final int occurrence;
-
   final SectionNote note;
 
   const SectionRef({
     required this.heading,
     required this.raw,
-    required this.occurrence,
     this.note = SectionNote.itinerary,
   });
 }
@@ -133,12 +129,7 @@ SectionRef? locateSection({
     note: note,
   ).where((s) => s.heading == heading).firstOrNull;
   if (section == null) return null;
-  return SectionRef(
-    heading: heading,
-    raw: section.raw,
-    occurrence: 0,
-    note: note,
-  );
+  return SectionRef(heading: heading, raw: section.raw, note: note);
 }
 
 /// 在最新內容裡找 [ref] 指的區塊；原文已經不同就回傳 null
@@ -146,10 +137,11 @@ TextSection? resolveSection(
   String content,
   VaultSchema schema,
   SectionRef ref,
-) => findTextSections(content, schema, note: ref.note)
-    .where((s) => s.heading == ref.heading && s.raw == ref.raw)
-    .skip(ref.occurrence)
-    .firstOrNull;
+) => findTextSections(
+  content,
+  schema,
+  note: ref.note,
+).where((s) => s.heading == ref.heading && s.raw == ref.raw).firstOrNull;
 
 /// 標題行之後的內容，給編輯框當初始文字
 String sectionBodyOf(TextSection section) => bodyAfterHeader(section.raw);

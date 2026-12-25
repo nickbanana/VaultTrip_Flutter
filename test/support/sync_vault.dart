@@ -35,7 +35,6 @@ class SyncVaultStorage extends IoVaultStorage {
         kind: e is PathNotFoundException
             ? VaultStorageErrorKind.notFound
             : VaultStorageErrorKind.io,
-        cause: e,
       );
     }
   }

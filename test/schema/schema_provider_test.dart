@@ -28,8 +28,7 @@ class _FakeSettings extends SettingsNotifier {
   _FakeSettings(this.vaultPath);
 
   @override
-  Future<SettingsState> build() async =>
-      SettingsState(vaultPath: vaultPath, isLoading: false);
+  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
 }
 
 ProviderContainer _container(String? vaultPath) {
@@ -204,16 +203,11 @@ void main() {
       WidgetTester tester,
       SchemaStatus status, {
       bool hasVault = true,
-      VoidCallback? onCreate,
     }) => tester.pumpWidget(
       MaterialApp(
         builder: legacyMaterialBridge,
         home: Scaffold(
-          body: SchemaStatusCard(
-            status: status,
-            hasVault: hasVault,
-            onCreate: onCreate,
-          ),
+          body: SchemaStatusCard(status: status, hasVault: hasVault),
         ),
       ),
     );
@@ -225,22 +219,6 @@ void main() {
       );
       expect(find.textContaining('版本 1'), findsOneWidget);
       expect(find.text('在資料夾建立 schema.yml'), findsNothing);
-    });
-
-    testWidgets('缺檔：顯示建立按鈕，點了會呼叫 onCreate', (tester) async {
-      var tapped = 0;
-      await pump(
-        tester,
-        SchemaStatus(
-          schema: schema,
-          origin: SchemaOrigin.builtIn,
-          fileMissing: true,
-        ),
-        onCreate: () => tapped++,
-      );
-      expect(find.textContaining('沒有 schema.yml'), findsOneWidget);
-      await tester.tap(find.text('在資料夾建立 schema.yml'));
-      expect(tapped, 1);
     });
 
     testWidgets('格式有誤：顯示原因與「不會覆蓋」，沒有建立按鈕', (tester) async {

@@ -315,12 +315,12 @@ class _DayPage extends ConsumerWidget {
             DayMapBox(
               body: _mapBody(body, plans),
               dayKey: dayKey,
-              onAdd: (link) => actions.addPlaceToDay(context, link),
+              onAdd: (link) => actions.addLinkToDay(context, link),
             ),
             DayNearbyBox(
               body: _mapBody(body, plans),
               dayKey: dayKey,
-              onAdd: (link) => actions.addPlaceToDay(context, link),
+              onAdd: (link) => actions.addLinkToDay(context, link),
             ),
             DayShoppingBox(body: _mapBody(body, plans)),
             if (plans != null)

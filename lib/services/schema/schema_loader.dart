@@ -40,8 +40,6 @@ class SchemaLoader {
     );
   }
 
-  // --- 筆記與區塊 ---
-
   NoteSchema _note(Object? raw, String path) {
     final map = _map(raw, path);
     final sectionsRaw = _list(map['sections'], '$path.sections');
@@ -132,8 +130,6 @@ class SchemaLoader {
 
   String _expectedItems(String notePath) =>
       notePath.endsWith('itinerary') ? 'day_item' : 'place_item';
-
-  // --- 項目 ---
 
   ItemSchema _item(Object? raw, String path, {required bool hasRoles}) {
     final map = _map(raw, path);
@@ -297,8 +293,6 @@ class SchemaLoader {
     return name;
   }
 
-  // --- 單日的角色與時間 ---
-
   /// 單日標題沒有 `roles.date` 時，標題有這三個 key 就當作日期
   static const _defaultDateKeys = (year: '年', month: '月', day: '日');
   static const _defaultWeekdayKey = '星期幾';
@@ -396,8 +390,6 @@ class SchemaLoader {
     if (problem != null) throw FormatException('$path.separator$problem');
     return EntryTimeSchema(separator: separator as String);
   }
-
-  // --- 角色 ---
 
   /// 角色需要的來源與型別
   Map<ItemRole, List<String>> _roles(
@@ -525,8 +517,6 @@ class SchemaLoader {
     }
     return key;
   }
-
-  // --- 基本型別檢查 ---
 
   Map<dynamic, dynamic> _map(Object? raw, String path) {
     if (raw is Map) return raw;

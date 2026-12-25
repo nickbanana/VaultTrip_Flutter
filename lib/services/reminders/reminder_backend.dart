@@ -9,9 +9,6 @@ abstract class ReminderBackend implements ReminderScheduler {
   /// 初始化；[onOpen] 在使用者點通知時收到行程筆記路徑
   Future<void> init(void Function(String path) onOpen);
 
-  /// 通知權限目前是否已授予
-  Future<bool> permissionGranted();
-
   /// 請求通知權限（Android 13 以上會跳系統對話框）。回傳是否已授予
   Future<bool> requestPermission();
 
@@ -48,8 +45,6 @@ class NoopReminderBackend implements ReminderBackend {
   bool get supported => false;
   @override
   Future<void> init(void Function(String path) onOpen) async {}
-  @override
-  Future<bool> permissionGranted() async => false;
   @override
   Future<bool> requestPermission() async => false;
   @override

@@ -12,10 +12,6 @@ class ExpenseEntry {
   /// 花費那一行在 [DayBody.blocks] 的 index
   final int blockIndex;
 
-  /// 花費屬於哪個最上層項目（在 [DayBody.blocks] 的 index）。
-  /// 花費行本身就在最上層時是它自己（當天的雜支）。
-  final int ownerIndex;
-
   /// 花費行本身就在最上層（不屬於任何項目）
   final bool isDayLevel;
   final double amount;
@@ -28,7 +24,6 @@ class ExpenseEntry {
 
   const ExpenseEntry({
     required this.blockIndex,
-    required this.ownerIndex,
     required this.isDayLevel,
     required this.amount,
     required this.label,
@@ -55,11 +50,8 @@ class DayExpenses {
 
   const DayExpenses(this.groups);
 
-  static const DayExpenses empty = DayExpenses([]);
-
   bool get isEmpty => groups.isEmpty;
   double get total => groups.fold(0.0, (sum, g) => sum + g.subtotal);
-  int get count => groups.fold(0, (sum, g) => sum + g.entries.length);
 }
 
 /// 花費行：`花費：1,380 午餐`、`花費：¥1380`、`花費：1380円 午餐`。
@@ -170,7 +162,6 @@ DayExpenses expensesOfBody(DayBody body, ExpenseSchema schema) {
       entries.add(
         ExpenseEntry(
           blockIndex: k,
-          ownerIndex: i,
           isDayLevel: k == i,
           amount: parsed.amount,
           label: parsed.label,
@@ -270,9 +261,8 @@ class CategoryTotal {
   /// 分類名稱；沒標分類是 [uncategorized]
   final String name;
   final double amount;
-  final int count;
 
-  const CategoryTotal(this.name, this.amount, this.count);
+  const CategoryTotal(this.name, this.amount);
 
   bool get isUncategorized => name == uncategorized;
 }
@@ -287,13 +277,11 @@ List<CategoryTotal> categoryTotals(
   ExpenseSchema schema,
 ) {
   final sums = <String, double>{};
-  final counts = <String, int>{};
   for (final day in days) {
     for (final group in day.groups) {
       for (final e in group.entries) {
         final key = e.category ?? uncategorized;
         sums[key] = (sums[key] ?? 0) + e.amount;
-        counts[key] = (counts[key] ?? 0) + 1;
       }
     }
   }
@@ -313,7 +301,7 @@ List<CategoryTotal> categoryTotals(
       ...extra,
       if (sums.containsKey(uncategorized)) uncategorized,
     ])
-      CategoryTotal(k, sums[k]!, counts[k]!),
+      CategoryTotal(k, sums[k]!),
   ];
 }
 

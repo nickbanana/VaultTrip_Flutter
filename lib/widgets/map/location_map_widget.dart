@@ -14,16 +14,14 @@ LatLng? _latLngOf(PlaceItemView item) {
 double _markerHue(bool isDarkMode) =>
     isDarkMode ? BitmapDescriptor.hueOrange : BitmapDescriptor.hueRed;
 
+const double _itemMapHeight = 250;
+const double _listMapHeight = 300;
+
 /// 單一景點地圖 Widget
 class LocationItemMapWidget extends StatefulWidget {
   final PlaceItemView item;
-  final double height;
 
-  const LocationItemMapWidget({
-    super.key,
-    required this.item,
-    this.height = 250,
-  });
+  const LocationItemMapWidget({super.key, required this.item});
 
   @override
   State<LocationItemMapWidget> createState() => _LocationItemMapWidgetState();
@@ -45,13 +43,13 @@ class _LocationItemMapWidgetState extends State<LocationItemMapWidget> {
     final coordinates = _coordinates;
 
     if (coordinates == null) {
-      return MapPlaceholder(message: '無地圖資料', height: widget.height);
+      return MapPlaceholder(message: '無地圖資料', height: _itemMapHeight);
     }
 
     final name = widget.item.name ?? '景點位置';
 
     return SizedBox(
-      height: widget.height,
+      height: _itemMapHeight,
       child: Stack(
         children: [
           GoogleMap(
@@ -101,7 +99,6 @@ class _LocationItemMapWidgetState extends State<LocationItemMapWidget> {
 class LocationListMapWidget extends StatefulWidget {
   final List<PlaceItemView> items;
   final String regionName;
-  final double height;
 
   /// 要對準的景點名稱（例如從景點連結進來）；找不到有座標的同名景點時，照常顯示全部
   final String? focusName;
@@ -110,7 +107,6 @@ class LocationListMapWidget extends StatefulWidget {
     super.key,
     required this.items,
     required this.regionName,
-    this.height = 300,
     this.focusName,
   });
 
@@ -190,13 +186,13 @@ class _LocationListMapWidgetState extends State<LocationListMapWidget> {
     final positions = [for (final place in _places) place.position];
 
     if (positions.isEmpty) {
-      return MapPlaceholder(message: '此區域無地圖資料', height: widget.height);
+      return MapPlaceholder(message: '此區域無地圖資料', height: _listMapHeight);
     }
     final center = _center(positions);
     final focus = _focusIndex;
 
     return SizedBox(
-      height: widget.height,
+      height: _listMapHeight,
       child: Stack(
         children: [
           GoogleMap(

@@ -20,8 +20,7 @@ class _FakeSettings extends SettingsNotifier {
   _FakeSettings(this.vaultPath);
 
   @override
-  Future<SettingsState> build() async =>
-      SettingsState(vaultPath: vaultPath, isLoading: false);
+  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
 }
 
 const _trip =
@@ -80,11 +79,6 @@ void main() {
     return dir.listSync(recursive: true).whereType<File>().toList();
   }
 
-  testWidgets('有其他區塊的核取項目：顯示搬入按鈕與數量', (tester) async {
-    await open(tester);
-    expect(find.text('從其他區塊搬入（3）'), findsOneWidget);
-  });
-
   testWidgets('沒有可搬的項目：不顯示按鈕', (tester) async {
     await open(
       tester,
@@ -97,6 +91,7 @@ void main() {
 
   testWidgets('預設都不選；選到的才搬，先備份原檔；搬完按鈕數量減少', (tester) async {
     await open(tester);
+    expect(find.text('從其他區塊搬入（3）'), findsOneWidget);
     await openSheet(tester);
     expect(
       tester

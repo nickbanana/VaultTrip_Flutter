@@ -137,21 +137,6 @@ void main() {
       expect(result.endsWith('乙\n\n### 📆 2025/10/21（二）\n'), isTrue);
     });
 
-    test('標題含不支援的欄位：丟例外', () {
-      final yaml = File(
-        'assets/schemas/trip_schema_v1.yml',
-      ).readAsStringSync().replaceFirst('{星期幾}', '{天氣}');
-      final schema = SchemaLoader().parse(yaml);
-      expect(
-        () => insertDay(
-          content: _base,
-          schema: schema,
-          date: DateTime(2025, 10, 19),
-        ),
-        throwsA(isA<DayHeaderUnsupportedException>()),
-      );
-    });
-
     test('新增後可以用日期找回，且內容是空的', () {
       final result = _insert(_base, DateTime(2025, 10, 19));
       final ref = dayRefForDate(

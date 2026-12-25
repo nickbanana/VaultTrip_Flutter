@@ -11,7 +11,7 @@ const _channel = MethodChannel('vault_trip/share');
 
 class _NoVaultSettings extends SettingsNotifier {
   @override
-  Future<SettingsState> build() async => const SettingsState(isLoading: false);
+  Future<SettingsState> build() async => const SettingsState();
 }
 
 void main() {

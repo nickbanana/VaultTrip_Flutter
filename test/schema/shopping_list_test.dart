@@ -152,7 +152,7 @@ void main() {
     });
 
     test('刪除連同子行', () {
-      final out = deleteShoppingItem(parse(), 0).toText();
+      final out = parse().deleteUnit(0).toText();
       expect(out.startsWith('- [x] 東京香蕉'), isTrue);
     });
 

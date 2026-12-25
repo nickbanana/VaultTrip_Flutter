@@ -91,15 +91,15 @@ class TimeTidyActions {
   }
 
   /// 改了 schema 的時間設定之後：既有行程有寫法不同的行，才問要不要整理；
-  /// 沒有就不打擾。回傳使用者是否選了「整理」。
-  Future<bool> offerAfterSchemaChange(BuildContext context) async {
+  /// 沒有就不打擾。
+  Future<void> offerAfterSchemaChange(BuildContext context) async {
     final int count;
     try {
       count = await pendingCount();
     } catch (_) {
-      return false; // 掃描失敗不影響剛存好的 schema，需要時可從編輯器手動整理
+      return; // 掃描失敗不影響剛存好的 schema，需要時可從編輯器手動整理
     }
-    if (count == 0 || !context.mounted) return false;
+    if (count == 0 || !context.mounted) return;
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -119,8 +119,7 @@ class TimeTidyActions {
         ],
       ),
     );
-    if (yes != true || !context.mounted) return false;
+    if (yes != true || !context.mounted) return;
     await run(context);
-    return true;
   }
 }

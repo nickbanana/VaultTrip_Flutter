@@ -28,7 +28,6 @@ class IoVaultStorage implements VaultStorage {
         kind: e is PathNotFoundException
             ? VaultStorageErrorKind.notFound
             : VaultStorageErrorKind.io,
-        cause: e,
       );
 
   @override

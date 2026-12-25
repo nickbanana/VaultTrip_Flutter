@@ -55,7 +55,6 @@ class SearchEntry {
 
   /// 所在筆記
   final String filePath;
-  final String noteTitle;
 
   /// 結果的標題（日標題、景點名稱、待辦內容、區塊標題、筆記標題）
   final String title;
@@ -74,7 +73,6 @@ class SearchEntry {
   const SearchEntry({
     required this.kind,
     required this.filePath,
-    required this.noteTitle,
     required this.title,
     this.context,
     this.lines = const [],
@@ -99,7 +97,6 @@ class SearchEntry {
     return SearchEntry(
       kind: kind,
       filePath: note.filePath,
-      noteTitle: note.title,
       title: plainTitle,
       context: context,
       lines: lines,

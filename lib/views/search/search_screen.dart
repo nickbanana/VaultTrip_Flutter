@@ -109,7 +109,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
     final hits = searchEntries(entries, _query);
     if (hits.isEmpty) return const _Hint('沒有找到符合的內容');
-    final terms = _query;
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
@@ -117,7 +116,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ..._group(context, kind, [
             for (final h in hits)
               if (h.entry.kind == kind) h,
-          ], terms),
+          ]),
       ],
     );
   }
@@ -126,7 +125,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     BuildContext context,
     SearchKind kind,
     List<SearchHit> hits,
-    String query,
   ) {
     if (hits.isEmpty) return const [];
     final expanded = _expanded.contains(kind);

@@ -44,7 +44,7 @@ void main() {
       final out = enableTodoSectionInSchemaText(crlf);
       expect(out.contains('\r\n'), isTrue);
       expect(out.replaceAll('\r\n', '').contains('\n'), isFalse);
-      expect(out, contains('# 對應舊版的四份 md 模板'));
+      expect(out, contains('# 景點項目可以沒有「預算」'));
     });
 
     test('已有同標題的區塊（沒寫 todos）：只補一行', () {

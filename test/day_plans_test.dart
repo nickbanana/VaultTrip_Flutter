@@ -19,7 +19,7 @@ void main() {
       expect(plans.plans.map((p) => p.id), ['A', 'B']);
       expect(plans.plans[0].condition, '有抽到票');
       expect(plans.plans[0].title, startsWith('koharanoheya'));
-      expect(plans.plans[0].status, PlanStatus.open);
+      expect(plans.plans[0].adopted, isFalse);
       expect(plans.plans[1].subPlans.map((p) => p.id), ['B1', 'B2']);
       expect(plans.plans[1].subPlans[1].condition, '下雨');
       expect(plans.sharedIndexes, [5]);

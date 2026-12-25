@@ -17,7 +17,6 @@ void main(List<String> args) {
   }
 
   final names = <int, String>{};
-  final hiddenOrLoading = <int>{};
   final printed = <int, StringBuffer>{};
   final failed = <int, String>{}; // testID -> 錯誤訊息
   var passed = 0;
@@ -36,9 +35,6 @@ void main(List<String> args) {
         final t = e['test'] as Map<String, dynamic>;
         final id = t['id'] as int;
         names[id] = t['name'] as String;
-        if ((t['name'] as String).startsWith('loading ')) {
-          hiddenOrLoading.add(id);
-        }
       case 'print':
         final id = e['testID'] as int;
         (printed[id] ??= StringBuffer()).writeln(e['message']);
@@ -87,9 +83,8 @@ void main(List<String> args) {
 }
 
 /// widget 測試的錯誤只有一句「See exception logs above」，真正的內容在 print 事件裡
-String _detail(String error, StringBuffer? output) => output == null
-    ? error
-    : '$error\n\n${'$output'.trim()}';
+String _detail(String error, StringBuffer? output) =>
+    output == null ? error : '$error\n\n${'$output'.trim()}';
 
 String _esc(String s) =>
     s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');

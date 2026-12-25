@@ -42,9 +42,6 @@ class DayAlternative {
   const DayAlternative(this.index, this.time, this.title);
 }
 
-/// 方案是否已採用
-enum PlanStatus { open, adopted }
-
 /// 單日內容裡的一個方案（最上層的 `Plan A（條件）：標題`，或它底下的子方案 `Plan B1：`）
 @immutable
 class DayPlan {
@@ -59,7 +56,7 @@ class DayPlan {
 
   /// 拿掉核取方塊、Plan、代號與條件之後的文字
   final String title;
-  final PlanStatus status;
+  final bool adopted;
 
   /// 子方案（只有最上層方案有，只認一層）
   final List<DayPlan> subPlans;
@@ -69,11 +66,9 @@ class DayPlan {
     required this.id,
     required this.condition,
     required this.title,
-    required this.status,
+    required this.adopted,
     this.subPlans = const [],
   });
-
-  bool get adopted => status == PlanStatus.adopted;
 }
 
 /// 一天的方案結構：最上層方案與共用項目
@@ -214,8 +209,7 @@ class DayBody {
   int depthOf(int index) {
     final block = blocks[index];
     if (!block.isItem) return 0;
-    final unit = _width(indentUnit);
-    return unit == 0 ? 0 : _width(block.indent) ~/ unit;
+    return _width(block.indent) ~/ _width(indentUnit);
   }
 
   /// [index] 的 block 連同它的子項目佔到哪裡（不含）。
@@ -335,9 +329,7 @@ class DayBody {
       id: m.group(2)!.toUpperCase(),
       condition: m.group(3),
       title: block.text.substring(m.end),
-      status: mark != null && mark.toLowerCase() == 'x'
-          ? PlanStatus.adopted
-          : PlanStatus.open,
+      adopted: mark?.toLowerCase() == 'x',
     );
   }
 
@@ -370,7 +362,7 @@ class DayBody {
             id: plan.id,
             condition: plan.condition,
             title: plan.title,
-            status: plan.status,
+            adopted: plan.adopted,
             subPlans: _subPlans(i + 1, unitEnd(i)),
           ),
         );
@@ -399,10 +391,7 @@ class DayBody {
   ]);
 
   static String _dedent(List<String> lines) {
-    final indents = [
-      for (final l in lines)
-        if (l.trim().isNotEmpty) l.length - l.trimLeft().length,
-    ];
+    final indents = [for (final l in lines) l.length - l.trimLeft().length];
     if (indents.isEmpty) return lines.join('\n');
     final cut = indents.reduce((a, b) => a < b ? a : b);
     return lines.map((l) => l.length >= cut ? l.substring(cut) : l).join('\n');

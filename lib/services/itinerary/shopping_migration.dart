@@ -56,9 +56,7 @@ String newShoppingNoteContent(VaultSchema schema, {String stem = '代購清單'}
     }
     final end = body.unitEnd(item.index);
     for (var i = item.index; i < end; i++) {
-      for (final l in body.blocks[i].lines) {
-        lines.add(l.endsWith('\r') ? l.substring(0, l.length - 1) : l);
-      }
+      lines.addAll(body.blocks[i].lines);
     }
   }
   // 由後往前刪，前面的編號不受影響

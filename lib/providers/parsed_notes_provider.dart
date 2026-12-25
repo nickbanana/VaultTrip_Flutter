@@ -13,24 +13,11 @@ import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/schema/template_file_detector.dart';
 
 class ParsedNotesState {
-  final bool isLoading;
   final List<ParsedNote> notes;
 
   /// 讀不出來而略過的筆記（路徑），例如不是 UTF-8 的檔案；首頁會列出來
   final List<String> unreadable;
-  const ParsedNotesState({
-    this.isLoading = true,
-    this.notes = const [],
-    this.unreadable = const [],
-  });
-
-  ParsedNotesState copyWith({bool? isLoading, List<ParsedNote>? notes}) {
-    return ParsedNotesState(
-      isLoading: isLoading ?? this.isLoading,
-      notes: notes ?? this.notes,
-      unreadable: unreadable,
-    );
-  }
+  const ParsedNotesState({this.notes = const [], this.unreadable = const []});
 }
 
 /// 在背景 isolate 解析所有筆記。檔案已經在主 isolate 透過儲存層讀好，
@@ -154,7 +141,6 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
       );
     }
     return ParsedNotesState(
-      isLoading: false,
       notes: parsedNotes,
       unreadable: unreadable.keys.toList()..sort(),
     );
@@ -177,7 +163,7 @@ final parsedNotesProvider =
       ParsedNotesNotifier.new,
     );
 
-/// 依檔案的絕對路徑取得已解析的筆記；模板、非 markdown 等未解析的檔案回傳 null
+/// 依檔案路徑（相對於旅途資料夾）取得已解析的筆記；模板、非 markdown 等未解析的檔案回傳 null
 final noteByPathProvider = FutureProvider.family<ParsedNote?, String>((
   ref,
   filePath,

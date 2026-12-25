@@ -294,10 +294,9 @@ ShoppingItem? _itemAt(DayBody body, int index) {
         if (t.isNotEmpty) notes.add(t);
     }
   }
-  final first = block.lines.first;
   return ShoppingItem(
     index: index,
-    line: first.endsWith('\r') ? first.substring(0, first.length - 1) : first,
+    line: block.lines.first,
     hasCheckbox: box != null,
     done: box != null && box.group(1)!.toLowerCase() == 'x',
     name: _cleanLinks(rawName),
@@ -549,27 +548,9 @@ DayBody setShoppingItem(DayBody body, int index, ShoppingDraft draft) {
   final name = draft.name.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
   var result = body.insertItemAfter(after, '[ ] $name');
   final index = body.insertedIndex(after);
-  result = setShoppingItem(
-    result,
-    index,
-    ShoppingDraft(
-      name: name,
-      client: draft.client,
-      quantity: draft.quantity,
-      budget: draft.budget,
-      paid: draft.paid,
-      place: draft.place,
-      date: draft.date,
-      urls: draft.urls,
-      received: draft.received,
-      remark: draft.remark,
-    ),
-  );
+  result = setShoppingItem(result, index, draft);
   return (body: result, index: index);
 }
-
-/// 刪除一筆（連同底下的子行）
-DayBody deleteShoppingItem(DayBody body, int index) => body.deleteUnit(index);
 
 /// 確認 [index] 的那一行還是 [line]（畫面上看到的），才套用 [edit]；否則丟 [ShoppingChangedException]
 DayBody Function(DayBody) onShoppingItem(

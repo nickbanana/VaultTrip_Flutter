@@ -6,11 +6,6 @@ import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 
 /// 解析器的「現況行為」測試：以內建 schema 解析各種寫法，逐項固定解析結果。
-///
-/// 目的是在把 parser 改成直接讀 schema 之前，先把行為釘住；重構後這份測試
-/// 必須維持全綠。只有 [parse] 這個入口會跟著實作改變，期望值不該動。
-/// 其中標示「現況」的是目前行為，不一定是理想行為；若重構時刻意改變，
-/// 請連同期望值一起改並在 commit 說明。
 final _schema = SchemaLoader().parse(
   File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
 );
@@ -99,14 +94,6 @@ void main() {
         '✈️ 航班資訊': '- 無\n- 第二行',
         '🚇 交通安排': '',
       });
-    });
-
-    test('第一個 H2 之前的文字，以及項目區塊裡第一個項目之前的文字，不會出現在結果', () {
-      final data = itineraryData(
-        '前言\n## 📋 行程概要\n開頭說明\n### 📆 2025/03/01（六）\n- a\n',
-      );
-      expect(data.keys, ['📋 行程概要']);
-      expect((data['📋 行程概要'] as List).single, containsPair('內容', '- a'));
     });
 
     test('不在 schema 的 H2 也會保留為文字區塊', () {

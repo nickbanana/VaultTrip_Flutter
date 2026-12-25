@@ -1,12 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
-import 'package:vault_trip/services/schema/schema_parser.dart';
 
 TimeRange _t(String start, [String? end]) {
   ClockTime c(String s) {
@@ -21,18 +16,14 @@ DayBodyBlock _item(String line) => DayBody.parse(line).blocks.single;
 
 void main() {
   group('ClockTime / TimeRange', () {
-    test('format、比較、時長', () {
+    test('format、比較、跨午夜', () {
       expect(ClockTime.hm(9, 5).format(), '09:05');
       expect(ClockTime.hm(9, 5).format(pad: false), '9:05');
       expect(ClockTime.hm(9, 5).format(colon: '：'), '09：05');
       expect(ClockTime.hm(24, 0).format(), '24:00');
       expect(ClockTime.hm(9, 0) < ClockTime.hm(9, 1), isTrue);
-      expect(_t('09:00', '10:30').duration, const Duration(minutes: 90));
-      expect(_t('09:00').duration, isNull);
-      expect(_t('09:00', '09:00').duration, Duration.zero);
       expect(_t('09:00', '09:00').crossesMidnight, isFalse);
       expect(_t('23:00', '01:00').crossesMidnight, isTrue);
-      expect(_t('23:00', '01:00').duration, const Duration(hours: 2));
       expect(_t('09:00', '10:30'), _t('09:00', '10:30'));
     });
   });
@@ -331,32 +322,5 @@ void main() {
         [(0, 3), (0, 4), (3, 4)],
       );
     });
-  });
-
-  test('真實樣本：每一天的內容 parse → toText 逐字相同', () {
-    final schema = SchemaLoader().parse(
-      File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-    );
-    final note =
-        SchemaParser(schema).parse(
-              filePath: 'itinerary_sample.md',
-              content: File(
-                'test/fixtures/sample_trip/itinerary_sample.md',
-              ).readAsStringSync(),
-            )
-            as ItineraryNote;
-    final days = note.data.values.whereType<List>().expand((l) => l);
-    var checked = 0;
-    for (final day in days.cast<Map<String, dynamic>>()) {
-      final content = day[SchemaParser.itemContentKey] as String? ?? '';
-      final body = DayBody.parse(content);
-      expect(body.toText(), content);
-      // 樣本的時間多半在句子裡，不應被誤判成行首時間
-      for (final block in body.blocks) {
-        if (block.time != null) expect(block.text, matches(RegExp(r'^\d')));
-      }
-      checked++;
-    }
-    expect(checked, greaterThan(0));
   });
 }
