@@ -133,7 +133,11 @@ bool hasAiReply(String text) => text.split('\n').any((line) {
 });
 
 /// 取出 AI 回覆裡的所有段落；段落以外的聊天文字、參考內容都略過
-List<AiReplySegment> parseAiReply(String text) {
+List<AiReplySegment> parseAiReply(String text) =>
+    markDuplicates(parseAiReplyParts(text));
+
+/// 同 [parseAiReply]，但還沒標出重複的段落
+List<AiReplySegment> parseAiReplyParts(String text) {
   final found = <({String mark, List<String> lines, bool complete})>[];
   String? open;
   var lines = <String>[];
@@ -162,7 +166,6 @@ List<AiReplySegment> parseAiReply(String text) {
   final parsed = [
     for (final f in found) (f: f, m: _header.firstMatch(f.mark)!),
   ];
-  final names = [for (final p in parsed) p.m.group(1)!];
   return [
     for (final (:f, :m) in parsed)
       AiReplySegment(
@@ -177,11 +180,24 @@ List<AiReplySegment> parseAiReply(String text) {
         ),
         problem: !f.complete
             ? '內容不完整：少了「$aiSegmentMark end」，請 AI 重新輸出這一段'
-            : names.where((n) => n == m.group(1)).length > 1
-            ? '同一段重複出現，分不出要用哪一個'
             : _parseTarget(m.group(1)!) == null
             ? '看不懂的段落名稱'
             : null,
       ),
   ];
 }
+
+/// 把同名的段落標成不能用。使用者移除其中一個之後要重新判斷，所以和解析分開。
+List<AiReplySegment> markDuplicates(List<AiReplySegment> segments) => [
+  for (final s in segments)
+    s.problem == null && segments.where((o) => o.name == s.name).length > 1
+        ? AiReplySegment(
+            name: s.name,
+            target: s.target,
+            version: s.version,
+            isNew: s.isNew,
+            body: s.body,
+            problem: '同一段重複出現，分不出要用哪一個；移除不要的就可以套用',
+          )
+        : s,
+];

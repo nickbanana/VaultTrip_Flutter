@@ -155,6 +155,62 @@ void main() {
     expect(updated, contains('⏰ 2027-03-12 14:30'));
   });
 
+  testWidgets('垃圾桶把一段從清單移除，可以復原；不動筆記', (tester) async {
+    await open(tester, _fixture('淺草寺延後'));
+    final original = file(_trip).readAsStringSync();
+    // 移除前改過的勾選，移除別段之後還是跟著原本那段
+    await tester.tap(find.byKey(const Key('ai-change-1')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('ai-remove-0')));
+    await settle(tester);
+    expect(find.text('3/12（五）'), findsNothing);
+    expect(checkbox(tester, 1).value, isFalse);
+    expect(file(_trip).readAsStringSync(), original);
+
+    await tester.tap(find.text('復原'));
+    await settle(tester);
+    expect(find.text('3/12（五）'), findsOneWidget);
+    expect(find.text('套用 1 段'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('ai-remove-1')));
+    await settle(tester);
+    await tester.tap(apply);
+    await settle(tester, 20);
+    final updated = file(_trip).readAsStringSync();
+    expect(updated, contains('- 16:00-18:00'));
+    expect(updated, contains('⏰ 2027-03-12 14:30'));
+  });
+
+  testWidgets('全部移除：說明沒有要套用的，仍可復原', (tester) async {
+    await open(tester, _fixture('住宿取消期限'));
+    await tester.tap(find.byKey(const Key('ai-remove-0')));
+    await settle(tester);
+    expect(find.textContaining('都移除了'), findsOneWidget);
+    expect(apply, findsNothing);
+    await tester.tap(find.text('復原'));
+    await settle(tester);
+    expect(find.text('套用 1 段'), findsOneWidget);
+  });
+
+  testWidgets('同一段重複出現：移除一個，另一個就能套用', (tester) async {
+    final reply = _fixture('住宿取消期限');
+    await open(
+      tester,
+      '$reply\n${reply.replaceAll('2027-03-09', '2027-03-08')}',
+    );
+    expect(find.textContaining('重複'), findsNWidgets(2));
+    expect(tester.widget<FilledButton>(apply).onPressed, isNull);
+    await tester.tap(find.byKey(const Key('ai-remove-0')));
+    await settle(tester);
+    expect(find.textContaining('重複'), findsNothing);
+    await tester.tap(apply);
+    await settle(tester, 20);
+    expect(
+      file(_trip).readAsStringSync(),
+      contains('取消期限：2027-03-08 23:59 JST'),
+    );
+  });
+
   testWidgets('代碼不出現在畫面上，寫進檔案的是原值', (tester) async {
     await open(tester, _fixture('住宿取消期限'));
     expect(find.textContaining('DEMO-12345'), findsNothing);

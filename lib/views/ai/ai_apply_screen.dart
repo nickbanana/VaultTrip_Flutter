@@ -40,7 +40,17 @@ class AiApplyScreen extends ConsumerStatefulWidget {
 }
 
 class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
-  late final List<AiReplySegment> _segments = parseAiReply(widget.reply);
+  late final List<AiReplySegment> _all = parseAiReplyParts(widget.reply);
+
+  /// 使用者從清單移除的段落（[_all] 的位置）
+  final _removed = <int>{};
+
+  /// 還在清單上的段落在 [_all] 的位置。下面各個以段落為 key 的狀態都用這個位置，
+  /// 移除別段時不會跟錯。
+  List<int> get _ids => [
+    for (var i = 0; i < _all.length; i++)
+      if (!_removed.contains(i)) i,
+  ];
 
   /// 使用者自己改過的勾選，與當時看到的警告；警告變了就不算數
   final _chosen = <int, (bool, String)>{};
@@ -61,10 +71,11 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
     super.dispose();
   }
 
-  Set<int> _selectedOf(List<AiChange> changes) => {
+  /// 勾選的段落（在 [changes] 的位置）
+  Set<int> _selectedOf(List<int> ids, List<AiChange> changes) => {
     for (var i = 0; i < changes.length; i++)
       if (changes[i].state == AiChangeState.ready &&
-          (_choiceOf(i, changes[i]) ?? changes[i].selectedByDefault))
+          (_choiceOf(ids[i], changes[i]) ?? changes[i].selectedByDefault))
         i,
   };
 
@@ -77,7 +88,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_segments.isEmpty) {
+    if (_all.isEmpty) {
       return _scaffold(
         CenteredMessage(
           widget.reply.trim().isEmpty
@@ -85,6 +96,10 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
               : '找不到 AI 的修改。\n請複製「$aiSegmentMark」開頭到「$aiSegmentMark end」的內容，複製整則回覆也可以。',
         ),
       );
+    }
+    final ids = _ids;
+    if (ids.isEmpty) {
+      return _scaffold(const CenteredMessage('都移除了，沒有要套用的。'));
     }
     final settings = ref.watch(settingsProvider).value;
     if (settings != null && (settings.vaultPath ?? '').isEmpty) {
@@ -101,12 +116,14 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
       );
     }
 
-    final defaults = reviewAiReply(data, _segments, placements: _placements);
-    final selected = _selectedOf(defaults);
+    final segments = markDuplicates([for (final id in ids) _all[id]]);
+    final placements = {for (final (i, id) in ids.indexed) i: ?_placements[id]};
+    final defaults = reviewAiReply(data, segments, placements: placements);
+    final selected = _selectedOf(ids, defaults);
     final changes = reviewAiReply(
       data,
-      _segments,
-      placements: _placements,
+      segments,
+      placements: placements,
       selected: selected,
     );
     // 筆記正在重新讀取時，畫面上可能是舊內容，先不能套用
@@ -127,7 +144,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
                 ),
               ),
             for (var i = 0; i < changes.length; i++)
-              _card(i, changes[i], selected.contains(i)),
+              _card(ids[i], changes[i], selected.contains(i)),
           ],
         ),
         bottom: SafeArea(
@@ -137,7 +154,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
               key: const Key('ai-apply'),
               onPressed: busy || selected.isEmpty
                   ? null
-                  : () => _apply(data, selected),
+                  : () => _apply(data, segments, placements, selected),
               child: Text(
                 _saving
                     ? '寫入中…'
@@ -158,6 +175,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
     bottomNavigationBar: bottom,
   );
 
+  /// [index] 是段落在 [_all] 的位置
   Widget _card(int index, AiChange change, bool selected) {
     final theme = Theme.of(context);
     final ready = change.state == AiChangeState.ready;
@@ -199,6 +217,14 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
                         ),
                     ],
                   ),
+                ),
+                IconButton(
+                  key: Key('ai-remove-$index'),
+                  tooltip: '從清單移除（不會刪筆記）',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: _saving
+                      ? null
+                      : () => _remove(index, change.title),
                 ),
               ],
             ),
@@ -386,7 +412,30 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
     );
   }
 
-  Future<void> _apply(AiVaultData data, Set<int> selected) async {
+  /// 從清單移除一段；不動筆記，可以復原
+  void _remove(int id, String title) {
+    setState(() => _removed.add(id));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('已從清單移除「$title」'),
+          action: SnackBarAction(
+            label: '復原',
+            onPressed: () {
+              if (mounted) setState(() => _removed.remove(id));
+            },
+          ),
+        ),
+      );
+  }
+
+  Future<void> _apply(
+    AiVaultData data,
+    List<AiReplySegment> segments,
+    Map<int, AiPlacement> placements,
+    Set<int> selected,
+  ) async {
     if (_saving) return;
     setState(() {
       _saving = true;
@@ -399,9 +448,9 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
     try {
       final files = buildAiFiles(
         data,
-        _segments,
+        segments,
         selected: selected,
-        placements: _placements,
+        placements: placements,
       );
       await writeAiFiles(
         storage: await ref.read(vaultStorageProvider.future),
