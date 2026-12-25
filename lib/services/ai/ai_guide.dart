@@ -54,9 +54,9 @@ String buildAiGuide(VaultSchema schema) {
 我點了會開蕉遊，再把內容貼回來。網址是 `$aiLinkBase#` 加上：
 
 - `index`：總覽，有哪些天、區塊、清單，附各自的連結。不知道有什麼就先要這個
-- `day=2027-02-20`、`day=2027-02-20..2027-02-22`：一天或連續幾天，最多 $aiMaxDays 天
+- `day=2027-02-20`、`day=2027-02-20..2027-02-22`：一天或連續幾天，最多 $aiMaxDays 天，會附上當天的住宿、航班、交通供參考
 - `section=筆記%23區塊標題`：一個文字區塊
-- `todos`、`shopping`：全部待辦、全部代購
+- `todos`、`shopping`、`stays`：全部待辦、代購、住宿
 - `places`、`places=清單`：景點列表；加 `&unscheduled` 只列還沒排的
 - `place=清單%23景點`：一個景點的完整欄位
 - `wishlist`、`wish=名稱`：待選行程列表、一個待選行程
@@ -127,8 +127,8 @@ $aiSegmentMark end
 - `${aiHiddenToken(1)}` 是隱藏的資料，原樣保留，跟著原本那一項走。
 - 新增一天、景點或待選行程時，把 `v=…` 換成 new，例如 `$aiSegmentMark day/2027-02-23 new`。
 - 把項目移到別天，兩天都要回傳。
-- `$aiReferenceMark` 的內容只供參考，不能回傳修改。
-
+- `$aiReferenceMark` 的內容只供參考，不能回傳修改；要改就用裡面的連結請我提供。
+${todo == null ? '' : '- 改了項目的時間或日期，提醒我檢查「出門：」開頭的待辦；需要就用 `todos` 要資料，一起改好。\n'}
 ## 4. 不要做
 
 - 不改花費、已完成（`[x]`）的項目，除非我要求。

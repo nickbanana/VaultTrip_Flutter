@@ -38,6 +38,7 @@ void main() {
         'section=',
         'todos',
         'shopping',
+        'stays',
         'places',
         'unscheduled',
         'place=',
@@ -48,6 +49,7 @@ void main() {
       '@@蕉遊 end',
       '〔已隱藏',
       ' new',
+      '「出門：」',
       '### 📆 2027/02/20（六）',
     ]) {
       expect(guide, contains(text));
@@ -91,6 +93,7 @@ void main() {
             '',
           ),
     );
+    expect(guide, isNot(contains('「出門：」')));
     expect(guide, isNot(contains('⏰')));
     expect(guide, isNot(contains('取消期限')));
     expect(guide, isNot(contains('委託')));

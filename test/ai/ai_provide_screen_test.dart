@@ -152,8 +152,12 @@ void main() {
 
   testWidgets('單日可以選擇附不附景點', (tester) async {
     await open(tester, 'day=2027-03-12');
-    expect(preview(tester), contains('@@參考'));
+    expect(preview(tester), contains('@@參考 景點'));
     await tester.tap(find.text('附上引用景點的地址與備註'));
+    await settle(tester);
+    expect(preview(tester), isNot(contains('@@參考 景點')));
+    expect(preview(tester), contains('@@參考 當天的其他資訊'));
+    await tester.tap(find.text('附上當天的住宿、航班與交通'));
     await settle(tester);
     expect(preview(tester), isNot(contains('@@參考')));
   });

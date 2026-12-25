@@ -134,6 +134,13 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
           ),
         if (wantsDays)
           SwitchListTile(
+            title: const Text('附上當天的住宿、航班與交通'),
+            value: _options.includeDayInfo,
+            onChanged: (v) =>
+                setState(() => _options = _options.copyWith(includeDayInfo: v)),
+          ),
+        if (wantsDays)
+          SwitchListTile(
             title: const Text('附上引用景點的地址與備註'),
             value: _options.includePlaceRefs,
             onChanged: (v) => setState(

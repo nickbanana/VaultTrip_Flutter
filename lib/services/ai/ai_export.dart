@@ -5,13 +5,16 @@ import '../../models/parsed_notes.dart';
 import '../../models/vault_schema.dart';
 import '../../providers/wikilink_index_provider.dart';
 import '../itinerary/day_places.dart';
+import '../itinerary/day_sections.dart';
 import '../itinerary/note_shopping.dart';
 import '../itinerary/wishlist.dart';
+import '../schema/day_body.dart';
 import '../schema/day_patcher.dart';
 import '../schema/day_structure.dart';
 import '../schema/place_locator.dart';
 import '../schema/schema_change.dart';
 import '../schema/section_patcher.dart';
+import '../schema/stay_list.dart';
 import '../wikilink/wikilink_resolver.dart';
 import 'ai_link.dart';
 import 'ai_mask.dart';
@@ -51,20 +54,26 @@ class AiExportOptions {
   /// 附上單日引用景點的地址與備註（只供參考）
   final bool includePlaceRefs;
 
+  /// 附上當天的住宿與寫到那天的航班、交通等區塊（只供參考）
+  final bool includeDayInfo;
+
   const AiExportOptions({
     this.hideBookingCodes = true,
     this.hideClients = true,
     this.includePlaceRefs = true,
+    this.includeDayInfo = true,
   });
 
   AiExportOptions copyWith({
     bool? hideBookingCodes,
     bool? hideClients,
     bool? includePlaceRefs,
+    bool? includeDayInfo,
   }) => AiExportOptions(
     hideBookingCodes: hideBookingCodes ?? this.hideBookingCodes,
     hideClients: hideClients ?? this.hideClients,
     includePlaceRefs: includePlaceRefs ?? this.includePlaceRefs,
+    includeDayInfo: includeDayInfo ?? this.includeDayInfo,
   );
 }
 
@@ -132,6 +141,12 @@ class _Builder {
   /// 各天引用的景點，全部的天都輸出後才附上，同一個只寫一次
   final _placeRefs = <String, ListedPlace>{};
 
+  /// 要了哪些天（有內容的）
+  final _sentDays = <DateTime>{};
+
+  /// 已經整段輸出的區塊（段落名稱），參考裡不再重複
+  final _sentSections = <String>{};
+
   _Builder(this.data, this.options);
 
   VaultSchema get _schema => data.schema;
@@ -198,6 +213,10 @@ class _Builder {
   }
 
   AiExport build(String reminder) {
+    if (options.includeDayInfo && _sentDays.isNotEmpty) {
+      final info = _dayInfo();
+      if (info.isNotEmpty) _parts.add(wrapReference('當天的其他資訊', info));
+    }
     if (options.includePlaceRefs && _placeRefs.isNotEmpty) {
       _parts.add(
         wrapReference('景點', _placeRefs.values.map(_placeLine).join('\n')),
@@ -224,6 +243,8 @@ class _Builder {
         _addAll('待辦事項', _todoNotes, _schema.itinerary.todoHeading);
       case AiShopping():
         _addAll('代購', _shoppingNotes, _schema.itinerary.shoppingHeading);
+      case AiStays():
+        _addAll('住宿', _stayNotes, _schema.itinerary.stayHeading);
       case AiPlaces(:final list, :final unscheduled):
         _addPlaces(list, unscheduled);
       case AiPlace(:final list, :final name):
@@ -288,6 +309,7 @@ class _Builder {
     ) {
       final found = _days.where((d) => d.date == date).toList();
       if (found.isEmpty) _notFound(aiDate(date), '還沒有這天');
+      if (found.isNotEmpty) _sentDays.add(date);
       for (final day in found) {
         _segment(day.note, dayTarget(date), day.block.raw);
         for (final place in _placesIn(day)) {
@@ -296,6 +318,68 @@ class _Builder {
       }
     }
   }
+
+  /// 各行程筆記的文字區塊裡和要的那幾天有關的項目（待辦與代購另外要）。
+  /// 住宿看入住到退房，其他看有沒有寫到日期。整份筆記都在要的日期內時
+  /// （一天一個檔案），沒寫日期的區塊也算。
+  String _dayInfo() {
+    final skipped = {
+      _schema.itinerary.todoHeading,
+      _schema.itinerary.shoppingHeading,
+    };
+    final parts = <String>[];
+    for (final note in _notes.whereType<ItineraryNote>()) {
+      final noteDays = _days.where((d) => d.note == note);
+      final wholeNote =
+          noteDays.isNotEmpty &&
+          noteDays.every((d) => _sentDays.contains(d.date));
+      for (final section in _sectionsOf(note)) {
+        final heading = section.heading;
+        final target = sectionTarget(note.filePath, heading);
+        if (skipped.contains(heading) || _sentSections.contains(target)) {
+          continue;
+        }
+        final body = sectionBodyOf(section).trim();
+        final text = _relevant(
+          body,
+          isStay: heading == _schema.itinerary.stayHeading,
+        );
+        final shown = text.isEmpty && wholeNote ? body : text;
+        if (shown.isEmpty) continue;
+        final name = aiNoteName(note.filePath);
+        parts.add(
+          '${_link(heading, AiSection(name, heading))}｜筆記：$name\n'
+          '${_mask(shown)}',
+        );
+      }
+    }
+    return parts.join('\n\n');
+  }
+
+  /// 區塊 [body] 裡和要的那幾天有關的最上層項目（連同子項目）
+  String _relevant(String body, {required bool isStay}) {
+    final parsed = DayBody.parse(body);
+    final picked = <String>[];
+    for (var i = 0; i < parsed.blocks.length; i++) {
+      if (!parsed.blocks[i].isItem || parsed.depthOf(i) != 0) continue;
+      final unit = [
+        for (var j = i; j < parsed.unitEnd(i); j++) ...parsed.blocks[j].lines,
+      ].join('\n').trimRight();
+      final stays = isStay ? staysOfSection(unit) : const <Stay>[];
+      // 有入住日的住宿只看住不住，不看取消期限等其他日期
+      final dated = stays.any((s) => s.checkIn != null);
+      final related = _sentDays.any(
+        (date) => dated
+            ? stays.any((s) => s.coversNight(date) || _isDay(s.checkOut, date))
+            : linesMentioning(unit, date) != null,
+      );
+      if (related) picked.add(unit);
+    }
+    return picked.join('\n');
+  }
+
+  bool _isDay(DateTime? at, DateTime date) =>
+      at != null && DateTime(at.year, at.month, at.day) == date;
 
   // ---- 文字區塊 ----
 
@@ -335,6 +419,7 @@ class _Builder {
         return _notFound('$noteName#$wanted', '同名的有兩個以上，分不出是哪一個');
       }
       _titles.add(wanted);
+      _sentSections.add(sectionTarget(note.filePath, wanted));
       return _segment(
         note,
         sectionTarget(note.filePath, wanted),
@@ -355,6 +440,11 @@ class _Builder {
   List<ParsedNote> get _todoNotes => _notesWithSection(
     _notes.whereType<ItineraryNote>(),
     _schema.itinerary.todoHeading,
+  );
+
+  List<ParsedNote> get _stayNotes => _notesWithSection(
+    _notes.whereType<ItineraryNote>(),
+    _schema.itinerary.stayHeading,
   );
 
   List<ParsedNote> get _shoppingNotes => _notesWithSection([
@@ -521,6 +611,7 @@ class _Builder {
           '- ${aiNoteName(note.filePath)}：'
               '${headings.where((h) => _countOf(note, h) == 1).map((h) => _link(h, AiSection(aiNoteName(note.filePath), h))).join('、')}',
       if (_todoNotes.isNotEmpty) '- ${_link('全部待辦', const AiTodos())}',
+      if (_stayNotes.isNotEmpty) '- ${_link('全部住宿', const AiStays())}',
       if (_shoppingNotes.isNotEmpty) '- ${_link('全部代購', const AiShopping())}',
     ]);
 

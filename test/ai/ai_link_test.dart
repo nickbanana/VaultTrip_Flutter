@@ -14,6 +14,7 @@ void main() {
     const AiSection('行程-東京', '航班 #1'),
     const AiTodos(),
     const AiShopping(),
+    const AiStays(),
     const AiPlaces(),
     const AiPlaces(unscheduled: true),
     const AiPlaces(list: '景點-東京'),

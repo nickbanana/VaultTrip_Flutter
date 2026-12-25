@@ -94,9 +94,9 @@
 | 功能 | 在哪裡看 |
 | --- | --- |
 | 旅途總覽，每項附連結 | [總覽](https://nickbanana.github.io/trip#index) |
-| 一天加待辦合併成一個連結，附引用景點的地址與備註 | [3/12 與待辦](https://nickbanana.github.io/trip#day=2027-03-12&todos) |
+| 一天加待辦合併成一個連結，附引用景點的地址與備註，以及當天的住宿、航班、交通 | [3/12 與待辦](https://nickbanana.github.io/trip#day=2027-03-12&todos) |
 | 連續幾天、跨檔案 | [3/12–3/16](https://nickbanana.github.io/trip#day=2027-03-12..2027-03-16) |
-| 隱藏委託人與訂房代碼（換成 `〔已隱藏1〕`，可以取消） | [代購](https://nickbanana.github.io/trip#shopping)：小明、媽媽、阿姨；住宿區塊的 DEMO-12345（從總覽點「🛏️ 住宿」） |
+| 隱藏委託人與訂房代碼（換成 `〔已隱藏1〕`，可以取消） | [代購](https://nickbanana.github.io/trip#shopping)：小明、媽媽、阿姨；[全部住宿](https://nickbanana.github.io/trip#stays)的 DEMO-12345 |
 | 只列還沒排的景點 | [還沒排的](https://nickbanana.github.io/trip#places&unscheduled)：上野公園 |
 | 待選行程 | [待選行程](https://nickbanana.github.io/trip#wishlist) |
 

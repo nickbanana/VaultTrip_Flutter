@@ -66,6 +66,13 @@ class AiShopping extends AiRequest {
   String get _param => 'shopping';
 }
 
+/// 所有住宿區塊
+class AiStays extends AiRequest {
+  const AiStays();
+  @override
+  String get _param => 'stays';
+}
+
 /// 景點精簡列表；[list] 為 null 是所有清單
 class AiPlaces extends AiRequest {
   final String? list;
@@ -174,6 +181,7 @@ AiRequest? _parseParam(String param, {required bool unscheduled}) {
     'index' => const AiIndex(),
     'todos' => const AiTodos(),
     'shopping' => const AiShopping(),
+    'stays' => const AiStays(),
     'wishlist' => const AiWishlist(),
     'guide' => const AiGuideRequest(),
     'places' => AiPlaces(

@@ -91,10 +91,80 @@ void main() {
   });
 
   test('單日：可以不附景點', () {
-    final result = _export([
-      _days(12),
-    ], options: const AiExportOptions(includePlaceRefs: false));
+    final result = _export(
+      [_days(12)],
+      options: const AiExportOptions(
+        includePlaceRefs: false,
+        includeDayInfo: false,
+      ),
+    );
     expect(result.text, isNot(contains('@@參考')));
+  });
+
+  /// 「當天的其他資訊」那一塊；沒有為 null
+  String? dayInfo(AiExport result) => RegExp(
+    r'@@參考 當天的其他資訊（不能修改）\n([\s\S]*?)\n@@參考 end',
+  ).firstMatch(result.text)?.group(1);
+
+  test('單日：附上當天的住宿、航班與交通，只有寫到那天的', () {
+    final result = _export([_days(12)]);
+    final info = dayInfo(result)!;
+    expect(info, contains('示範飯店'));
+    expect(info, contains('去程：3/12'));
+    expect(info, isNot(contains('回程')));
+    expect(info, contains('成田機場 → 京成電鐵'));
+    expect(info, isNot(contains('東京車站 → 成田機場')));
+    expect(info, isNot(contains('自己想吃的零食')));
+    expect(info, contains('訂房代碼：〔已隱藏1〕'));
+    expect(result.text, isNot(contains('DEMO-12345')));
+    expect(result.bookingCodes, 1);
+    // 只供參考，不能修改；附連結讓 AI 拿可以改的版本
+    expect(_segments(result.text).keys, ['day/2027-03-12']);
+    final links = RegExp(r'\]\((https://[^)]+)\)').allMatches(info).toList();
+    expect(links, hasLength(3));
+    for (final m in links) {
+      expect(
+        _export(parseAiLink(Uri.parse(m.group(1)!))!.requests).missing,
+        isEmpty,
+      );
+    }
+  });
+
+  test('住宿：中間的晚上沒寫日期也算，退房當天也算，之後就沒有', () {
+    expect(dayInfo(_export([_days(13)])), contains('示範飯店'));
+    expect(dayInfo(_export([_days(15)])), contains('示範飯店'));
+    expect(dayInfo(_export([_days(16)])) ?? '', isNot(contains('示範飯店')));
+  });
+
+  test('連續幾天：同一項只列一次', () {
+    final info = dayInfo(_export([_days(12, 15)]))!;
+    expect('- 示範飯店'.allMatches(info), hasLength(1));
+    expect('Suica 通用'.allMatches(info), hasLength(1));
+    expect(info, contains('回程'));
+  });
+
+  test('住宿寫在別的筆記也找得到；一天一檔的區塊沒寫日期也附上', () {
+    final data = _vault({
+      '0401.md':
+          '## 📋 行程概要\n\n### 📆 2027/04/01（四）\n\n- 甲\n\n## 🚇 交通安排\n\n- 搭公車去\n',
+      '0402.md':
+          '## 📋 行程概要\n\n### 📆 2027/04/02（五）\n\n- 乙\n\n## 🛏️ 住宿\n\n- 京都旅館\n  - 入住：2027-04-01\n  - 退房：2027-04-03\n',
+    });
+    final info = dayInfo(
+      _export([AiDays(DateTime(2027, 4, 1), DateTime(2027, 4, 1))], data: data),
+    )!;
+    expect(info, contains('京都旅館'));
+    expect(info, contains('搭公車去'));
+  });
+
+  test('同時要了全部住宿，就不在參考裡重複', () {
+    final result = _export([_days(12), const AiStays()]);
+    expect(
+      _segments(result.text).keys,
+      containsAll(['day/2027-03-12', 'section/行程-東京春遊#🛏️ 住宿']),
+    );
+    expect(dayInfo(result), isNot(contains('示範飯店')));
+    expect(result.titles, ['3/12（五）', '住宿']);
   });
 
   test('多天：列出還沒有的日期', () {
