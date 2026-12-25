@@ -2,7 +2,7 @@ name: vault_trip
 description: "Reading Obsidian vault contents and visualize markdown contents to trip plan"
 publish_to: 'none'
 
-version: 0.20.2+52
+version: 0.21.0+53
 
 environment:
   sdk: ^3.8.1
