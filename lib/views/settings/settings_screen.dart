@@ -40,7 +40,7 @@ class _ReminderTile extends ConsumerWidget {
           title: const Text('待辦提醒'),
           subtitle: const Text(
             '待辦寫了 ⏰ 時間，就在那個時間跳出通知。'
-            '提醒依手機目前的時區計算，每次打開 app 會重新排程；'
+            '沒標 JST 的提醒依手機目前的時區計算，換時區會自動重排；'
             '在 Obsidian 改了待辦，要打開 app 才會更新通知。',
           ),
           value: enabled,

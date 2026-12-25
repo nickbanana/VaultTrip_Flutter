@@ -12,8 +12,9 @@ abstract class ReminderBackend implements ReminderScheduler {
   /// 請求通知權限（Android 13 以上會跳系統對話框）。回傳是否已授予
   Future<bool> requestPermission();
 
-  /// 讓排程用手機「現在」的時區。每次對帳前呼叫，才會跟著換時區
-  Future<void> refreshTimezone();
+  /// 讓排程用手機「現在」的時區，回傳排程實際用的時區代碼（查不到為 null）。
+  /// 每次對帳前呼叫；和上次不同時，已排的提醒要重排。
+  Future<String?> refreshTimezone();
 
   /// 是否可以排「精確」提醒（Android 12 以上要使用者在系統設定開啟「鬧鐘與提醒」）。
   /// 不行時提醒會退回不精確模式，可能晚幾分鐘。
@@ -48,7 +49,7 @@ class NoopReminderBackend implements ReminderBackend {
   @override
   Future<bool> requestPermission() async => false;
   @override
-  Future<void> refreshTimezone() async {}
+  Future<String?> refreshTimezone() async => null;
   @override
   Future<String?> launchPath() async => null;
   @override

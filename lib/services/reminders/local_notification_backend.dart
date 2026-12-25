@@ -96,7 +96,7 @@ class LocalNotificationBackend implements ReminderBackend {
   }
 
   @override
-  Future<void> refreshTimezone() async {
+  Future<String?> refreshTimezone() async {
     ensureTimezonesLoaded();
     final info = await FlutterTimezone.getLocalTimezone();
     try {
@@ -104,6 +104,7 @@ class LocalNotificationBackend implements ReminderBackend {
     } on tz.LocationNotFoundException {
       // 認不得的時區代碼：沿用上一次的設定
     }
+    return tz.local.name;
   }
 
   @override

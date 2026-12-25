@@ -71,6 +71,14 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
+        <!-- 手機換時區（例如落地）時，把沒標時區的待辦提醒改成當地時間 -->
+        <receiver
+            android:name=".TimezoneChangedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+            </intent-filter>
+        </receiver>
         <!-- 桌面小工具「下一個行程」：畫面由 Dart 畫好，provider 依時間挑圖 -->
         <receiver
             android:name=".NextItemWidgetProvider"
