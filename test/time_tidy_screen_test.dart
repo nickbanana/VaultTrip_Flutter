@@ -6,19 +6,11 @@ import 'package:path/path.dart' as p;
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/settings/schema_editor_screen.dart';
 
 import 'support/sync_vault.dart';
-
-class _FakeSettings extends SettingsNotifier {
-  final String vaultPath;
-  _FakeSettings(this.vaultPath);
-
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
+import 'support/fakes.dart';
 
 const _messy =
     '# 行程\n\n## 📋 行程概要\n\n### 📆 2025/10/18（六）\n\n'
@@ -31,14 +23,13 @@ const _messy =
     '## 📎 備註\n\n手寫\n';
 
 void main() {
-  final builtIn = File('assets/schemas/trip_schema_v1.yml').readAsStringSync();
   late Directory vault;
   late File trip;
 
   setUp(() async {
     vault = await Directory.systemTemp.createTemp('vault_trip_time_tidy');
     addTearDown(() => vault.delete(recursive: true));
-    File('${vault.path}/schema.yml').writeAsStringSync(builtIn);
+    File('${vault.path}/schema.yml').writeAsStringSync(builtInSchemaSource);
     trip = File('${vault.path}/trip.md')..writeAsStringSync(_messy);
   });
 
@@ -47,8 +38,10 @@ void main() {
       ProviderScope(
         overrides: [
           syncVaultOverride,
-          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-          builtInSchemaSourceProvider.overrideWith((ref) async => builtIn),
+          settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith(
+            (ref) async => builtInSchemaSource,
+          ),
         ],
         child: MaterialApp(
           builder: legacyMaterialBridge,

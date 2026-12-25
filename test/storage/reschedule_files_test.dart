@@ -5,11 +5,12 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/services/itinerary/reschedule.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/storage/io_vault_storage.dart';
 import 'package:vault_trip/services/storage/migration_backup.dart';
 import 'package:vault_trip/services/storage/reschedule_files.dart';
+
+import '../support/fakes.dart';
 
 late final VaultSchema _schema;
 
@@ -76,9 +77,7 @@ class _SpyStorage extends IoVaultStorage {
 
 void main() {
   setUpAll(() {
-    _schema = SchemaLoader().parse(
-      File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-    );
+    _schema = builtInSchema;
   });
 
   late Directory vault;

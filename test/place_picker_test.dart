@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,16 +7,14 @@ import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/itinerary/place_reference.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/widgets/itinerary/place_picker_sheet.dart';
 
+import 'support/fakes.dart';
+
 void main() {
-  final schemaSource = File(
-    'assets/schemas/trip_schema_v1.yml',
-  ).readAsStringSync();
-  final schema = SchemaLoader().parse(schemaSource);
+  final schema = builtInSchema;
   final parser = SchemaParser(schema);
 
   ParsedNote parse(String path, String content) =>
@@ -149,11 +145,7 @@ void main() {
 class _FakeNotes extends ParsedNotesNotifier {
   @override
   Future<ParsedNotesState> build() async {
-    final parser = SchemaParser(
-      SchemaLoader().parse(
-        File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-      ),
-    );
+    final parser = SchemaParser(builtInSchema);
     return ParsedNotesState(
       notes: [
         parser.parse(

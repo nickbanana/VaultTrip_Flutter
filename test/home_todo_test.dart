@@ -5,19 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/home/home_screen.dart';
 
 import 'support/sync_vault.dart';
-
-class _FakeSettings extends SettingsNotifier {
-  final String vaultPath;
-  _FakeSettings(this.vaultPath);
-
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
+import 'support/fakes.dart';
 
 String _note(String title, String todos, {String day = '2025/10/18（六）'}) =>
     '# $title\n\n## 📋 行程概要\n\n\n### 📆 $day\n- 早餐\n\n'
@@ -31,7 +23,6 @@ const _todosA =
 const _todosB = '- [ ] 買票 🛫 2025-10-15 📅 2025-10-20\n';
 
 void main() {
-  final builtIn = File('assets/schemas/trip_schema_v1.yml').readAsStringSync();
   late Directory vault;
 
   setUp(() async {
@@ -58,8 +49,10 @@ void main() {
       ProviderScope(
         overrides: [
           syncVaultOverride,
-          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-          builtInSchemaSourceProvider.overrideWith((ref) async => builtIn),
+          settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith(
+            (ref) async => builtInSchemaSource,
+          ),
         ],
         child: MaterialApp(
           builder: legacyMaterialBridge,
@@ -190,7 +183,7 @@ void main() {
   });
 
   testWidgets('旅途資料夾的舊 schema 沒有待辦區塊：首頁不顯示待辦', (tester) async {
-    final old = builtIn.replaceFirst(
+    final old = builtInSchemaSource.replaceFirst(
       RegExp(r'      # 待辦事項.*?        todos: true\n', dotAll: true),
       '',
     );

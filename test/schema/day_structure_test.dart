@@ -1,15 +1,12 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/day_structure.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 
-final _schema = SchemaLoader().parse(
-  File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-);
+import '../support/fakes.dart';
+
+final _schema = builtInSchema;
 const _section = '📋 行程概要';
 
 // 18、19 日之間空一行；最後一天後面緊接 H2（沒有空行）

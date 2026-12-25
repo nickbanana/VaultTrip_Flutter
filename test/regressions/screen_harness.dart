@@ -9,18 +9,13 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 
 import '../support/sync_vault.dart';
-
-final schemaSource = File(
-  'assets/schemas/trip_schema_v1.yml',
-).readAsStringSync();
-final builtInSchema = SchemaLoader().parse(schemaSource);
+import '../support/fakes.dart';
 
 ItineraryNote itineraryOf(String content, [String path = 'trip.md']) =>
     SchemaParser(builtInSchema).parse(filePath: path, content: content)
@@ -95,7 +90,9 @@ class Vault {
 
   List<Override> get overrides => [
     settingsProvider.overrideWith(() => _Settings(dir.path)),
-    builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+    builtInSchemaSourceProvider.overrideWith(
+      (ref) async => builtInSchemaSource,
+    ),
     vaultStorageProvider.overrideWith((ref) async => storage),
   ];
 

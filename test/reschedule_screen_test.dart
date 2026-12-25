@@ -10,28 +10,16 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/wishlist_provider.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
 import 'package:vault_trip/views/itinerary/wishlist_screen.dart';
 
 import 'support/sync_vault.dart';
-
-class _FakeSettings extends SettingsNotifier {
-  final String vaultPath;
-  _FakeSettings(this.vaultPath);
-
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
+import 'support/fakes.dart';
 
 void main() {
   const sample = 'docs/sample-trip';
-  final schemaSource = File(
-    'assets/schemas/trip_schema_v1.yml',
-  ).readAsStringSync();
   late Directory vault;
 
   setUp(() async {
@@ -60,7 +48,7 @@ void main() {
     tester.view.physicalSize = const Size(900, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    final schema = SchemaLoader().parse(schemaSource);
+    final schema = builtInSchema;
     final tripFile = File('${vault.path}/行程-東京春遊.md');
     final note =
         SchemaParser(schema).parse(
@@ -72,8 +60,10 @@ void main() {
       ProviderScope(
         overrides: <Override>[
           syncVaultOverride,
-          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+          settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith(
+            (ref) async => builtInSchemaSource,
+          ),
         ],
         child: MaterialApp(
           builder: legacyMaterialBridge,
@@ -280,9 +270,9 @@ void main() {
         ProviderScope(
           overrides: <Override>[
             syncVaultOverride,
-            settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
+            settingsProvider.overrideWith(() => FakeSettings(vault.path)),
             builtInSchemaSourceProvider.overrideWith(
-              (ref) async => schemaSource,
+              (ref) async => builtInSchemaSource,
             ),
           ],
           child: MaterialApp(

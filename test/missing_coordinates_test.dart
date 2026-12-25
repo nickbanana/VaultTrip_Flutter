@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -14,9 +13,7 @@ import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
 import 'package:vault_trip/views/location/location_detail_screen.dart';
@@ -25,29 +22,11 @@ import 'package:vault_trip/views/location/missing_coordinates_screen.dart';
 import 'package:vault_trip/views/location/place_coordinates_actions.dart';
 
 import 'support/sync_vault.dart';
+import 'support/fakes.dart';
 
 /// 測試環境的預設實作沒有地面覆蓋層；地圖重建時會呼叫到
-class _FakeMaps extends MethodChannelGoogleMapsFlutter {
-  @override
-  Future<void> updateGroundOverlays(
-    GroundOverlayUpdates updates, {
-    required int mapId,
-  }) async {}
-}
-
-class _FakeSettings extends SettingsNotifier {
-  final String vaultPath;
-  _FakeSettings(this.vaultPath);
-
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
-
 void main() {
-  final schemaSource = File(
-    'assets/schemas/trip_schema_v1.yml',
-  ).readAsStringSync();
-  final schema = SchemaLoader().parse(schemaSource);
+  final schema = builtInSchema;
   final parser = SchemaParser(schema);
   const sample = 'docs/sample-trip';
   final places =
@@ -108,26 +87,7 @@ void main() {
     late Directory vault;
 
     setUp(() async {
-      final maps = GoogleMapsFlutterPlatform.instance;
-      GoogleMapsFlutterPlatform.instance = _FakeMaps();
-      addTearDown(() => GoogleMapsFlutterPlatform.instance = maps);
-      final messenger =
-          TestWidgetsFlutterBinding.instance.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(
-        SystemChannels.platform_views,
-        (call) async => call.method == 'create' ? 0 : null,
-      );
-      addTearDown(
-        () => messenger.setMockMethodCallHandler(
-          SystemChannels.platform_views,
-          null,
-        ),
-      );
-      for (var id = 0; id < 100; id++) {
-        final map = MethodChannel('plugins.flutter.io/google_maps_$id');
-        messenger.setMockMethodCallHandler(map, (call) async => null);
-        addTearDown(() => messenger.setMockMethodCallHandler(map, null));
-      }
+      useFakeGoogleMaps();
       vault = await Directory.systemTemp.createTemp('vault_trip_missing');
       addTearDown(() => vault.delete(recursive: true));
       for (final name in ['景點-東京.md', '行程-東京春遊.md', 'schema.yml']) {
@@ -141,8 +101,10 @@ void main() {
       addTearDown(tester.view.reset);
       final overrides = <Override>[
         syncVaultOverride,
-        settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-        builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+        settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+        builtInSchemaSourceProvider.overrideWith(
+          (ref) async => builtInSchemaSource,
+        ),
       ];
       await tester.pumpWidget(
         ProviderScope(

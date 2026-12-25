@@ -6,24 +6,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/views/location/location_detail_screen.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 
-class _FakeSettings extends SettingsNotifier {
-  @override
-  Future<SettingsState> build() async => const SettingsState();
-}
+import 'support/fakes.dart';
 
 void main() {
-  final schemaSource = File(
-    'assets/schemas/trip_schema_v1.yml',
-  ).readAsStringSync();
   // 示範飯店 12000（已預約）、示範神社（無預算）、舊格式景點（無預算）
   final note =
-      SchemaParser(SchemaLoader().parse(schemaSource)).parse(
+      SchemaParser(builtInSchema).parse(
             filePath: 'location_list_budget_sample.md',
             content: File(
               'test/fixtures/sample_trip/location_list_budget_sample.md',
@@ -38,8 +30,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          settingsProvider.overrideWith(() => _FakeSettings()),
-          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+          settingsProvider.overrideWith(() => FakeSettings()),
+          builtInSchemaSourceProvider.overrideWith(
+            (ref) async => builtInSchemaSource,
+          ),
         ],
         child: MaterialApp(
           builder: legacyMaterialBridge,

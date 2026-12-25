@@ -1,12 +1,11 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/services/itinerary/shopping_migration.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
+
+import '../support/fakes.dart';
 
 const _trip =
     '# 行程\n\n## 📋 行程概要\n\n### 📆 2025/10/18（六）\n- 早餐\n\n'
@@ -20,9 +19,7 @@ const _trip =
     '## 📎 備註\n\n手寫\n';
 
 void main() {
-  final schema = SchemaLoader().parse(
-    File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-  );
+  final schema = builtInSchema;
   final trip =
       SchemaParser(schema).parse(filePath: 'trip.md', content: _trip)
           as ItineraryNote;

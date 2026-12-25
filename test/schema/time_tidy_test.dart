@@ -1,14 +1,13 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/time_tidy.dart';
 
+import '../support/fakes.dart';
+
 void main() {
-  final builtIn = File('assets/schemas/trip_schema_v1.yml').readAsStringSync();
-  final schema = SchemaLoader().parse(builtIn);
+  final schema = builtInSchema;
   final tilde = SchemaLoader().parse(
-    builtIn.replaceFirst('separator: "-"', 'separator: " ~ "'),
+    builtInSchemaSource.replaceFirst('separator: "-"', 'separator: " ~ "'),
   );
 
   String note(String dayBody) =>

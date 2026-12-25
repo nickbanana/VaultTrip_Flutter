@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/services/schema/schema_change.dart';
@@ -8,14 +6,15 @@ import 'package:vault_trip/services/schema/schema_migration.dart';
 import 'package:vault_trip/services/schema/schema_text_editor.dart';
 import 'package:vault_trip/services/schema/schema_text_patcher.dart';
 
+import '../support/fakes.dart';
+
 void main() {
-  final builtIn = File('assets/schemas/trip_schema_v1.yml').readAsStringSync();
   VaultSchema load(String text) => SchemaLoader().parse(text);
-  final base = load(builtIn);
+  final base = load(builtInSchemaSource);
 
   group('renameSectionHeading / renamePlaceFieldLabel（改 schema.yml）', () {
     test('改行程區塊標題：只換那一行，行尾註解保留', () {
-      final text = builtIn.replaceFirst(
+      final text = builtInSchemaSource.replaceFirst(
         'heading: "📎 備註"',
         'heading: "📎 備註"   # 最後一個',
       );
@@ -37,7 +36,7 @@ void main() {
 
     test('景點清單的同名標題（📝 備註）不會改到行程那一個', () {
       final result = renameSectionHeading(
-        builtIn,
+        builtInSchemaSource,
         note: 'place_list',
         index: 6,
         heading: '📝 筆記',
@@ -50,7 +49,7 @@ void main() {
     test('標題空白、重複：丟 SchemaPatchException，不改', () {
       expect(
         () => renameSectionHeading(
-          builtIn,
+          builtInSchemaSource,
           note: 'itinerary',
           index: 0,
           heading: '  ',
@@ -59,7 +58,7 @@ void main() {
       );
       expect(
         () => renameSectionHeading(
-          builtIn,
+          builtInSchemaSource,
           note: 'itinerary',
           index: 0,
           heading: '🛏️ 住宿',
@@ -69,8 +68,15 @@ void main() {
     });
 
     test('改欄位標籤：只換 label，key 與型別不動', () {
-      final result = renamePlaceFieldLabel(builtIn, index: 1, label: '住址');
-      expect(result, builtIn.replaceFirst('label: 地址', 'label: "住址"'));
+      final result = renamePlaceFieldLabel(
+        builtInSchemaSource,
+        index: 1,
+        label: '住址',
+      );
+      expect(
+        result,
+        builtInSchemaSource.replaceFirst('label: 地址', 'label: "住址"'),
+      );
       final field = load(result).placeItem.fields[1];
       expect(field.label, '住址');
       expect(field.keys, ['地址']);
@@ -79,7 +85,8 @@ void main() {
     test('欄位標籤不合規則', () {
       for (final bad in ['', 'a：b', 'a:b', 'a{b}', '網址']) {
         expect(
-          () => renamePlaceFieldLabel(builtIn, index: 1, label: bad),
+          () =>
+              renamePlaceFieldLabel(builtInSchemaSource, index: 1, label: bad),
           throwsA(isA<SchemaPatchException>()),
           reason: '「$bad」',
         );
@@ -87,7 +94,7 @@ void main() {
     });
 
     test('CRLF 保留', () {
-      final crlf = builtIn.replaceAll('\n', '\r\n');
+      final crlf = builtInSchemaSource.replaceAll('\n', '\r\n');
       final result = renameSectionHeading(
         crlf,
         note: 'itinerary',
@@ -101,13 +108,13 @@ void main() {
   group('diffSchemas', () {
     test('完全一樣、只改分隔符號：沒有影響', () {
       expect(diffSchemas(base, base).isEmpty, isTrue);
-      final sep = load(setEntryTimeSeparator(builtIn, ' ~ '));
+      final sep = load(setEntryTimeSeparator(builtInSchemaSource, ' ~ '));
       expect(diffSchemas(base, sep).isEmpty, isTrue);
     });
 
     test('區塊改名、欄位改名：列為可遷移的改名', () {
       var text = renameSectionHeading(
-        builtIn,
+        builtInSchemaSource,
         note: 'place_list',
         index: 3,
         heading: '🍣 美食',
@@ -124,7 +131,7 @@ void main() {
     });
 
     test('只新增區塊、欄位：不影響既有筆記', () {
-      final text = builtIn.replaceFirst(
+      final text = builtInSchemaSource.replaceFirst(
         '      - heading: "📎 備註"\n',
         '      - heading: "📎 備註"\n      - heading: "🎫 票券"\n',
       );
@@ -132,7 +139,7 @@ void main() {
     });
 
     test('刪除區塊、刪除欄位、改型別、改標題行：只提醒，不列為改名', () {
-      var text = builtIn.replaceFirst(
+      var text = builtInSchemaSource.replaceFirst(
         '      - heading: "🧳 行李寄放"\n        items: place_item\n',
         '',
       );
@@ -159,7 +166,7 @@ void main() {
     });
 
     test('改順序、對調標題：不會被誤判成改名', () {
-      final swapped = builtIn
+      final swapped = builtInSchemaSource
           .replaceFirst('"🏨 住宿"', '"@@"')
           .replaceFirst('"🗺️ 周邊地點"', '"🏨 住宿"')
           .replaceFirst('"@@"', '"🗺️ 周邊地點"');
@@ -249,7 +256,7 @@ void main() {
       );
       // 新 schema 下再跑一次（舊 schema 換成改名後的），不會再有變化
       var text = renameSectionHeading(
-        builtIn,
+        builtInSchemaSource,
         note: 'place_list',
         index: 3,
         heading: '🍣 美食',

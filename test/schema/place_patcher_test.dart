@@ -1,14 +1,11 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/services/schema/place_inserter.dart';
 import 'package:vault_trip/services/schema/place_locator.dart';
 import 'package:vault_trip/services/schema/place_patcher.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 
-final _schema = SchemaLoader().parse(
-  File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-);
+import '../support/fakes.dart';
+
+final _schema = builtInSchema;
 
 PlaceRef _ref(String content, [int index = 0]) {
   final blocks = findPlaceBlocks(content, _schema);

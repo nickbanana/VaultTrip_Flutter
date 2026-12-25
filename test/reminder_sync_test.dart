@@ -9,9 +9,9 @@ import 'package:vault_trip/providers/reminder_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/services/reminders/reminder_backend.dart';
-import 'package:vault_trip/states/settings_state.dart';
 
 import 'reminders/reminder_plan_test.dart' show FakeScheduler;
+import 'support/fakes.dart';
 
 class FakeBackend extends FakeScheduler implements ReminderBackend {
   bool grant = true;
@@ -46,15 +46,7 @@ class FakeBackend extends FakeScheduler implements ReminderBackend {
   }
 }
 
-class _FakeSettings extends SettingsNotifier {
-  final String vaultPath;
-  _FakeSettings(this.vaultPath);
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
-
 void main() {
-  final builtIn = File('assets/schemas/trip_schema_v1.yml').readAsStringSync();
   late Directory vault;
   late File trip;
   late FakeBackend backend;
@@ -79,8 +71,10 @@ void main() {
   ProviderContainer container() {
     final c = ProviderContainer(
       overrides: [
-        settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-        builtInSchemaSourceProvider.overrideWith((ref) async => builtIn),
+        settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+        builtInSchemaSourceProvider.overrideWith(
+          (ref) async => builtInSchemaSource,
+        ),
         reminderBackendProvider.overrideWithValue(backend),
       ],
     );

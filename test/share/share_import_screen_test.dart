@@ -10,19 +10,11 @@ import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/share_provider.dart';
 import 'package:vault_trip/services/share/short_link_resolver.dart';
 import 'package:vault_trip/services/share/tabelog_page.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/share/share_import_screen.dart';
 
 import '../support/sync_vault.dart';
-
-class _FakeSettings extends SettingsNotifier {
-  final String? vaultPath;
-  _FakeSettings(this.vaultPath);
-
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
+import '../support/fakes.dart';
 
 const _shared = '好吃的店\nhttps://maps.app.goo.gl/abc';
 const _shop =
@@ -30,9 +22,6 @@ const _shop =
 const _pin = 'https://www.google.com/maps/search/35.7001,+139.7';
 
 void main() {
-  final schemaSource = File(
-    'assets/schemas/trip_schema_v1.yml',
-  ).readAsStringSync();
   late Directory vault;
 
   void write(String name, String latitude) =>
@@ -68,9 +57,11 @@ void main() {
         overrides: [
           syncVaultOverride,
           settingsProvider.overrideWith(
-            () => _FakeSettings(hasVault ? vault.path : null),
+            () => FakeSettings(hasVault ? vault.path : null),
           ),
-          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+          builtInSchemaSourceProvider.overrideWith(
+            (ref) async => builtInSchemaSource,
+          ),
           redirectFetcherProvider.overrideWithValue(fetch),
           if (fetchPage != null)
             tabelogPageFetcherProvider.overrideWithValue(fetchPage),

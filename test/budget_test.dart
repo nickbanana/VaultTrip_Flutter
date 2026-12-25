@@ -1,14 +1,11 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/budget.dart';
 import 'package:vault_trip/models/item_views.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
+
+import 'support/fakes.dart';
 
 void main() {
-  final schema = SchemaLoader().parse(
-    File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-  );
+  final schema = builtInSchema;
   PlaceItemView item({String? budget, bool reserved = false}) => PlaceItemView(
     schema.placeItem,
     {'預算': ?budget, '已預約': reserved ? 'x' : ''},

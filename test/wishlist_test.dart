@@ -5,14 +5,13 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/itinerary/wishlist.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
+
+import 'support/fakes.dart';
 
 void main() {
   const sample = 'docs/sample-trip';
-  final schema = SchemaLoader().parse(
-    File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-  );
+  final schema = builtInSchema;
   final parser = SchemaParser(schema);
   const files = ['行程-東京春遊.md', '景點-東京.md', '待選行程/谷根千散步.md', '待選行程/川越一日.md'];
   ParsedNote parse(String name, [String? content]) => parser.parse(

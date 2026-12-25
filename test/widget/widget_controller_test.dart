@@ -8,8 +8,9 @@ import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/widget_provider.dart';
 import 'package:vault_trip/services/widget/next_item_plan.dart';
 import 'package:vault_trip/services/widget/widget_backend.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/widgets/home_widget/next_item_card.dart';
+
+import '../support/fakes.dart';
 
 class _FakeBackend implements WidgetBackend {
   bool hasWidget = true;
@@ -22,15 +23,7 @@ class _FakeBackend implements WidgetBackend {
   Future<void> publish(List<WidgetFrame> frames) async => published.add(frames);
 }
 
-class _FakeSettings extends SettingsNotifier {
-  final String vaultPath;
-  _FakeSettings(this.vaultPath);
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
-
 void main() {
-  final builtIn = File('assets/schemas/trip_schema_v1.yml').readAsStringSync();
   late Directory vault;
   late _FakeBackend backend;
 
@@ -47,8 +40,10 @@ void main() {
   ProviderContainer container() {
     final c = ProviderContainer(
       overrides: [
-        settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-        builtInSchemaSourceProvider.overrideWith((ref) async => builtIn),
+        settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+        builtInSchemaSourceProvider.overrideWith(
+          (ref) async => builtInSchemaSource,
+        ),
         widgetBackendProvider.overrideWithValue(backend),
       ],
     );

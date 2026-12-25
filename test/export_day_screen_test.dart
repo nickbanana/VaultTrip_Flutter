@@ -10,23 +10,14 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/note_sharer_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/share/note_sharer.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/export/export_day_screen.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
 
 import 'support/sync_vault.dart';
-
-class _FakeSettings extends SettingsNotifier {
-  final String vaultPath;
-  _FakeSettings(this.vaultPath);
-
-  @override
-  Future<SettingsState> build() async => SettingsState(vaultPath: vaultPath);
-}
+import 'support/fakes.dart';
 
 class _FakeSharer implements NoteSharer {
   final texts = <String>[];
@@ -55,10 +46,6 @@ const _trip =
     '## 📎 備註\n\n手寫\n';
 
 void main() {
-  final schemaSource = File(
-    'assets/schemas/trip_schema_v1.yml',
-  ).readAsStringSync();
-
   testWidgets('單日頁匯出：預覽、切換欄位、分享與記住選項', (tester) async {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
@@ -66,9 +53,7 @@ void main() {
     addTearDown(() => vault.delete(recursive: true));
     File('${vault.path}/trip.md').writeAsStringSync(_trip);
     final note =
-        SchemaParser(
-              SchemaLoader().parse(schemaSource),
-            ).parse(filePath: 'trip.md', content: _trip)
+        SchemaParser(builtInSchema).parse(filePath: 'trip.md', content: _trip)
             as ItineraryNote;
     final sharer = _FakeSharer();
     tester.view.physicalSize = const Size(900, 2400);
@@ -85,8 +70,10 @@ void main() {
       ProviderScope(
         overrides: [
           syncVaultOverride,
-          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+          settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith(
+            (ref) async => builtInSchemaSource,
+          ),
           noteSharerProvider.overrideWithValue(sharer),
         ],
         child: MaterialApp(
@@ -145,9 +132,7 @@ void main() {
     addTearDown(() => vault.delete(recursive: true));
     File('${vault.path}/trip.md').writeAsStringSync(trip);
     final note =
-        SchemaParser(
-              SchemaLoader().parse(schemaSource),
-            ).parse(filePath: 'trip.md', content: trip)
+        SchemaParser(builtInSchema).parse(filePath: 'trip.md', content: trip)
             as ItineraryNote;
     tester.view.physicalSize = const Size(900, 2400);
     tester.view.devicePixelRatio = 1.0;
@@ -156,8 +141,10 @@ void main() {
       ProviderScope(
         overrides: [
           syncVaultOverride,
-          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+          settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith(
+            (ref) async => builtInSchemaSource,
+          ),
           noteSharerProvider.overrideWithValue(_FakeSharer()),
         ],
         child: MaterialApp(
@@ -218,7 +205,7 @@ void main() {
     files.forEach(
       (name, text) => File('${vault.path}/$name').writeAsStringSync(text),
     );
-    final parser = SchemaParser(SchemaLoader().parse(schemaSource));
+    final parser = SchemaParser(builtInSchema);
     ItineraryNote note(String name) =>
         parser.parse(filePath: name, content: files[name]!) as ItineraryNote;
     tester.view.physicalSize = const Size(900, 2400);
@@ -228,8 +215,10 @@ void main() {
       ProviderScope(
         overrides: [
           syncVaultOverride,
-          settingsProvider.overrideWith(() => _FakeSettings(vault.path)),
-          builtInSchemaSourceProvider.overrideWith((ref) async => schemaSource),
+          settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+          builtInSchemaSourceProvider.overrideWith(
+            (ref) async => builtInSchemaSource,
+          ),
           noteSharerProvider.overrideWithValue(_FakeSharer()),
         ],
         child: MaterialApp(

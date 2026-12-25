@@ -4,15 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/services/onboarding/trip_onboarding.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/storage/io_vault_storage.dart';
 
+import 'support/fakes.dart';
+
 void main() {
-  final schemaSource = File(
-    'assets/schemas/trip_schema_v1.yml',
-  ).readAsStringSync();
-  final schema = SchemaLoader().parse(schemaSource);
+  final schema = builtInSchema;
 
   late Directory dir;
   late IoVaultStorage storage;
@@ -38,7 +36,7 @@ void main() {
     });
 
     test('有 schema.yml', () async {
-      File('${dir.path}/schema.yml').writeAsStringSync(schemaSource);
+      File('${dir.path}/schema.yml').writeAsStringSync(builtInSchemaSource);
       expect(await inspectFolder(storage), FolderKind.hasSchema);
     });
   });
@@ -49,11 +47,11 @@ void main() {
     test('建立 schema.yml 與兩份範例', () async {
       final created = await createTripScaffold(
         storage,
-        schemaSource: schemaSource,
+        schemaSource: builtInSchemaSource,
         now: now,
       );
       expect(created, ['schema.yml', sampleItineraryPath, samplePlacesPath]);
-      expect(await storage.readString('schema.yml'), schemaSource);
+      expect(await storage.readString('schema.yml'), builtInSchemaSource);
       expect(await inspectFolder(storage), FolderKind.hasSchema);
     });
 
@@ -61,7 +59,7 @@ void main() {
       await storage.writeString(samplePlacesPath, '我的內容');
       final created = await createTripScaffold(
         storage,
-        schemaSource: schemaSource,
+        schemaSource: builtInSchemaSource,
         now: now,
       );
       expect(created, isNot(contains(samplePlacesPath)));
@@ -69,7 +67,11 @@ void main() {
     });
 
     test('範例能被內建 schema 正確解析（行程 2 天、景點含預算與預約）', () async {
-      await createTripScaffold(storage, schemaSource: schemaSource, now: now);
+      await createTripScaffold(
+        storage,
+        schemaSource: builtInSchemaSource,
+        now: now,
+      );
       final parser = SchemaParser(schema);
 
       final itinerary = parser.parse(

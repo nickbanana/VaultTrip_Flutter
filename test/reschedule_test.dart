@@ -1,13 +1,12 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/services/itinerary/reschedule.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
+
+import 'support/fakes.dart';
 
 late final VaultSchema _schema;
 
@@ -37,9 +36,7 @@ DayRef _refOf(String content, int dayIndex) {
 
 void main() {
   setUpAll(() {
-    _schema = SchemaLoader().parse(
-      File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-    );
+    _schema = builtInSchema;
   });
 
   final baseNote =

@@ -2,22 +2,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
-import 'package:vault_trip/states/settings_state.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/export/export_day_screen.dart';
 import 'package:vault_trip/views/itinerary/itinerary_list_screen.dart';
 import 'package:vault_trip/views/itinerary/wishlist_screen.dart';
 
+import 'support/fakes.dart';
+
 class _FakeNotes extends ParsedNotesNotifier {
   @override
   Future<ParsedNotesState> build() async => const ParsedNotesState(notes: []);
-}
-
-class _FakeSettings extends SettingsNotifier {
-  @override
-  Future<SettingsState> build() async =>
-      const SettingsState(vaultPath: '/trip');
 }
 
 void main() {
@@ -25,7 +20,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          settingsProvider.overrideWith(() => _FakeSettings()),
+          settingsProvider.overrideWith(() => FakeSettings('/trip')),
           parsedNotesProvider.overrideWith(() => _FakeNotes()),
         ],
         child: MaterialApp(

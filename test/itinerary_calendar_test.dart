@@ -4,15 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 
+import 'support/fakes.dart';
+
 void main() {
-  final schema = SchemaLoader().parse(
-    File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-  );
+  final schema = builtInSchema;
   final parser = SchemaParser(schema);
 
   Future<ItineraryNote> sample() async {

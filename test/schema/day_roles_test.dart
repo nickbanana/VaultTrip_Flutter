@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
@@ -8,6 +6,8 @@ import 'package:vault_trip/services/schema/day_structure.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
+
+import '../support/fakes.dart';
 
 String _yaml({
   String dayHeader = '### 📆 {年}/{月}/{日}（{星期幾}）',
@@ -66,9 +66,7 @@ void main() {
     });
 
     test('內建 schema：日期角色與時間格式', () {
-      final day = _load(
-        File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-      ).dayItem;
+      final day = _load(builtInSchemaSource).dayItem;
       expect(day.dateKeys, (year: '年', month: '月', day: '日'));
       expect(day.weekdayKey, '星期幾');
       expect(day.entryTime.separator, '-');

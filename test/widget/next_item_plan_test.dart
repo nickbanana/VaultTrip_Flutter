@@ -1,16 +1,13 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
-import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/widget/next_item_plan.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
 
+import '../support/fakes.dart';
+
 void main() {
-  final schema = SchemaLoader().parse(
-    File('assets/schemas/trip_schema_v1.yml').readAsStringSync(),
-  );
+  final schema = builtInSchema;
   final parser = SchemaParser(schema);
 
   List<WidgetEntry> entriesOf(String markdown) {

@@ -8,10 +8,10 @@ import 'package:vault_trip/services/schema/todo_list.dart';
 import 'package:vault_trip/services/storage/io_vault_storage.dart';
 import 'package:vault_trip/services/storage/migration_backup.dart';
 
-final _builtIn = File('assets/schemas/trip_schema_v1.yml').readAsStringSync();
+import '../support/fakes.dart';
 
 /// 內建 schema 去掉待辦區塊，當成「舊的 schema.yml」
-final _old = _builtIn.replaceFirst(
+final _old = builtInSchemaSource.replaceFirst(
   RegExp(r'      # 待辦事項.*?        todos: true\n', dotAll: true),
   '',
 );
@@ -59,7 +59,7 @@ void main() {
 
     test('已經有待辦區塊、或版面看不懂：丟例外，不改', () {
       expect(
-        () => enableTodoSectionInSchemaText(_builtIn),
+        () => enableTodoSectionInSchemaText(builtInSchemaSource),
         throwsA(isA<SchemaPatchException>()),
       );
       expect(
@@ -71,7 +71,7 @@ void main() {
   });
 
   group('待辦區塊依 schema 順序建立', () {
-    final schema = SchemaLoader().parse(_builtIn);
+    final schema = builtInSchema;
     DayBody add(DayBody b) => addTodo(b, '買票').body;
 
     test('插在排在它後面的第一個區塊之前', () {
