@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
@@ -68,9 +69,7 @@ Future<void> pickAndSaveCoordinates(
     ),
   );
   if (picked == null) return;
-  void say(String message) => messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+  void say(String message) => messenger.showMessage(message);
   try {
     await saveCoordinates(ref, target, picked);
     say('已把座標寫進「${target.name}」');

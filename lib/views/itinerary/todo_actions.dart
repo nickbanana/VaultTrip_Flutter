@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/pending_todo_provider.dart';
@@ -61,10 +62,6 @@ class TodoActions {
       );
       await reloadParsedNotes(ref);
       return true;
-    } on TodoChangedException catch (e) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e.toString())));
     } catch (e) {
       showDayEditError(messenger, e, '儲存失敗');
     }
@@ -127,9 +124,7 @@ class TodoActions {
     final heading = schema.itinerary.todoHeading;
     final candidates = migratable;
     if (heading == null || candidates.isEmpty) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('沒有可以搬入的核取項目')));
+      messenger.showMessage('沒有可以搬入的核取項目');
       return;
     }
     final choice = await showTodoMigrationSheet(
@@ -159,17 +154,7 @@ class TodoActions {
         ),
       );
       await reloadParsedNotes(ref);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('已搬入 ${choice.moves.length} 項待辦，原檔備份在 $backup'),
-          ),
-        );
-    } on TodoChangedException catch (e) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e.toString())));
+      messenger.showMessage('已搬入 ${choice.moves.length} 項待辦，原檔備份在 $backup');
     } catch (e) {
       showDayEditError(messenger, e, '搬入失敗');
     }
@@ -216,9 +201,7 @@ class TodoActions {
   }) async {
     final messenger = ScaffoldMessenger.of(context);
     if (!reminder.isAfter(DateTime.now())) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('這個出門時間已經過了，沒有加提醒')));
+      messenger.showMessage('這個出門時間已經過了，沒有加提醒');
       return;
     }
     final saved = await _write(
@@ -232,8 +215,6 @@ class TodoActions {
       create: true,
     );
     if (!saved) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('已加入出門提醒待辦')));
+    messenger.showMessage('已加入出門提醒待辦');
   }
 }

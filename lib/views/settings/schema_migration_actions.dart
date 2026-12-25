@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/all_vault_files_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
@@ -76,19 +77,9 @@ class SchemaMigrationActions {
       final failed = outcome.failed.isEmpty
           ? ''
           : '；${outcome.failed.length} 份筆記寫入失敗（${outcome.failed.values.first}）';
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              '已更新 ${outcome.files} 份筆記，原檔備份在 ${outcome.backup}$failed',
-            ),
-          ),
-        );
-    } on SchemaMigrationChangedException catch (e) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showMessage(
+        '已更新 ${outcome.files} 份筆記，原檔備份在 ${outcome.backup}$failed',
+      );
     } catch (e) {
       showDayEditError(messenger, e, '遷移失敗');
     }

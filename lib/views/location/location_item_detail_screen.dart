@@ -1,3 +1,5 @@
+import 'package:vault_trip/widgets/common/confirm_dialog.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/widgets/location/place_shopping_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,9 +49,8 @@ class _LocationItemDetailScreenState
     extends ConsumerState<LocationItemDetailScreen> {
   bool _busy = false;
 
-  void _showMessage(String message) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+  void _showMessage(String message) =>
+      ScaffoldMessenger.of(context).showMessage(message);
 
   /// 在最新的檔案內容裡定位這個景點後執行 [action]；執行中不接受第二次
   Future<void> _withPlace(
@@ -107,23 +108,12 @@ class _LocationItemDetailScreenState
   Future<void> _delete() =>
       _withPlace('無法刪除', (storage, schema, content, place) async {
         final name = widget.item.name ?? '無名稱';
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (dialog) => AlertDialog(
-            title: Text('刪除「$name」？'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialog, false),
-                child: const Text('取消'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(dialog, true),
-                child: const Text('刪除'),
-              ),
-            ],
-          ),
+        final confirmed = await confirmDialog(
+          context,
+          title: '刪除「$name」？',
+          confirmLabel: '刪除',
         );
-        if (confirmed != true || !mounted) return;
+        if (!confirmed || !mounted) return;
         final notes = ref.read(parsedNotesProvider.notifier);
         await removePlace(
           storage: storage,

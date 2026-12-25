@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
@@ -17,6 +18,14 @@ import 'package:vault_trip/services/schema/day_timeline.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/services/storage/reschedule_files.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
+import 'package:vault_trip/services/schema/shopping_list.dart'
+    show ShoppingChangedException;
+import 'package:vault_trip/services/schema/time_tidy.dart'
+    show TimeTidyChangedException;
+import 'package:vault_trip/services/schema/todo_list.dart'
+    show TodoChangedException;
+import 'package:vault_trip/services/storage/schema_migration_files.dart'
+    show SchemaMigrationChangedException;
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart'
     show dayNotEditableMessage;
 import 'package:vault_trip/views/itinerary/edit_item_screen.dart';
@@ -47,14 +56,16 @@ void showDayEditError(
     DayHeaderUnsupportedException() ||
     DaySectionNotFoundException() ||
     SourceNotRemovedException() ||
-    WishlistFileMissingException() => error.toString(),
+    WishlistFileMissingException() ||
+    TodoChangedException() ||
+    ShoppingChangedException() ||
+    SchemaMigrationChangedException() ||
+    TimeTidyChangedException() => error.toString(),
     DayNotFoundException() => dayNotEditableMessage,
     VaultEditConflict() => '檔案剛被修改，請再試一次',
     _ => '$what：$error',
   };
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+  messenger.showMessage(message);
 }
 
 /// 對某一份行程筆記裡的某一天做項目層級的編輯（點項目編輯、點空白新增、拖曳換時間、
@@ -195,9 +206,7 @@ class DayItemActions {
       index: index,
     );
     if (day == null) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text(dayNotEditableMessage)));
+      messenger.showMessage(dayNotEditableMessage);
       return null;
     }
     final block = resolveDay(content, schema, day)!;
@@ -216,9 +225,8 @@ class DayItemActions {
       body.blocks[blockIndex].isItem &&
       listEquals(body.blocks[blockIndex].lines, lines);
 
-  void _changed(ScaffoldMessengerState messenger) => messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(const SnackBar(content: Text(dayNotEditableMessage)));
+  void _changed(ScaffoldMessengerState messenger) =>
+      messenger.showMessage(dayNotEditableMessage);
 
   /// 開單項目編輯頁（景點、標題、時間、說明）。[index] 是要編輯的項目的 block 位置；
   /// [newItemStartMinutes] 是新增一個從這個時間開始的項目。儲存由編輯頁自己做，
@@ -316,11 +324,7 @@ class DayItemActions {
       final time = loaded.body.blocks[blockIndex].time;
       final date = DayItemView(schema.dayItem, items[index]).date;
       if (time == null || date == null) {
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(content: Text('出門提醒需要項目有開始時間，這一天也要有日期')),
-          );
+        messenger.showMessage('出門提醒需要項目有開始時間，這一天也要有日期');
         return;
       }
       if (!context.mounted) return;

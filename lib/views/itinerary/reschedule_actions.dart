@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
@@ -44,12 +45,6 @@ class RescheduleActions {
       body.blocks[blockIndex].isItem &&
       listEquals(body.blocks[blockIndex].lines, lines);
 
-  void _show(ScaffoldMessengerState messenger, String message) {
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
   /// 把第 [blockIndex] 個項目（連同說明、備案、花費、出門提醒）移到別天。
   Future<void> moveToDay(
     BuildContext context,
@@ -68,13 +63,13 @@ class RescheduleActions {
         index: index,
       );
       if (day == null) {
-        _show(messenger, dayNotEditableMessage);
+        messenger.showMessage(dayNotEditableMessage);
         return;
       }
       final block = resolveDay(content, schema, day)!;
       final body = DayBody.parse(dayBodyOf(block));
       if (!_sameItem(body, blockIndex, lines)) {
-        _show(messenger, dayNotEditableMessage);
+        messenger.showMessage(dayNotEditableMessage);
         return;
       }
       final date = DayItemView(schema.dayItem, items[index]).date;
@@ -108,7 +103,7 @@ class RescheduleActions {
         index: pick.day.index!,
       );
       if (targetDay == null) {
-        _show(messenger, dayNotEditableMessage);
+        messenger.showMessage(dayNotEditableMessage);
         return;
       }
 
@@ -127,12 +122,12 @@ class RescheduleActions {
         );
       } on SourceNotRemovedException {
         await reloadParsedNotes(ref);
-        _show(messenger, '已加進 $toLabel，但 $fromLabel 的那一份沒拿掉，現在兩天都有');
+        messenger.showMessage('已加進 $toLabel，但 $fromLabel 的那一份沒拿掉，現在兩天都有');
         return;
       }
       await reloadParsedNotes(ref);
       final suffix = summary.unmatchedDeparture ? '，出門提醒沒有跟著改，請自己確認' : '';
-      _show(messenger, '已移到 $toLabel$suffix');
+      messenger.showMessage('已移到 $toLabel$suffix');
     } catch (e) {
       showDayEditError(messenger, e, '移到別天失敗');
     }
@@ -156,13 +151,13 @@ class RescheduleActions {
         index: index,
       );
       if (day == null) {
-        _show(messenger, dayNotEditableMessage);
+        messenger.showMessage(dayNotEditableMessage);
         return;
       }
       final block = resolveDay(content, schema, day)!;
       final body = DayBody.parse(dayBodyOf(block));
       if (!_sameItem(body, blockIndex, lines)) {
-        _show(messenger, dayNotEditableMessage);
+        messenger.showMessage(dayNotEditableMessage);
         return;
       }
       final date = DayItemView(schema.dayItem, items[index]).date;
@@ -215,12 +210,12 @@ class RescheduleActions {
         final targetName = choice.existingPath == null
             ? stem
             : _fileTitle(choice.existingPath!);
-        _show(messenger, '已加進 $targetName，但 $fromLabel 的那一份沒拿掉，現在兩邊都有');
+        messenger.showMessage('已加進 $targetName，但 $fromLabel 的那一份沒拿掉，現在兩邊都有');
         return;
       }
       await reloadParsedNotes(ref);
       final suffix = summary.unmatchedDeparture ? '，出門提醒沒有跟著改，請自己確認' : '';
-      _show(messenger, '已退回待選：${_fileTitle(returnedPath)}$suffix');
+      messenger.showMessage('已退回待選：${_fileTitle(returnedPath)}$suffix');
     } catch (e) {
       showDayEditError(messenger, e, '退回待選失敗');
     }

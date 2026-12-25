@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/providers/all_vault_files_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
@@ -61,15 +62,9 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
       children: [for (final p in pick.points) p.text],
     );
     if (!ok || !mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            '已把「${trip.title}」排進 ${day.date.month}/${day.date.day}',
-          ),
-        ),
-      );
+    ScaffoldMessenger.of(
+      context,
+    ).showMessage('已把「${trip.title}」排進 ${day.date.month}/${day.date.day}');
   }
 
   @override
