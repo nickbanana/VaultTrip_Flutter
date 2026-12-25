@@ -53,7 +53,8 @@ jobs:
         run: |
           .github/scripts/test-shard.sh ${{ matrix.shard }} ${{ strategy.job-total }} > shard.txt
           mapfile -t files < shard.txt
-          flutter test --no-pub --reporter github --file-reporter json:test-results.json "${files[@]}"
+          # 預設只用一半核心，但測試多半在等待，用滿 4 核
+          flutter test --no-pub -j 4 --reporter github --file-reporter json:test-results.json "${files[@]}"
 
       # 失敗時也要產生摘要（if: always()），job 本身仍依測試結果成敗
       - name: 測試摘要
