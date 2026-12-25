@@ -1,13 +1,17 @@
 import 'dart:io';
 
+import 'package:flutter_local_notifications/flutter_local_notifications.dart'
+    show AndroidScheduleMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/reminder_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/services/reminders/local_notification_backend.dart';
 import 'package:vault_trip/services/reminders/reminder_backend.dart';
 
 import 'reminders/reminder_plan_test.dart' show FakeScheduler;
@@ -148,6 +152,35 @@ void main() {
     backend.log.clear();
     await ctl.sync();
     expect(backend.log, isEmpty);
+  });
+
+  test('有精確鬧鐘權限就用鬧鐘等級排程；沒有就退回不精確', () {
+    expect(reminderScheduleMode(exact: true), AndroidScheduleMode.alarmClock);
+    expect(
+      reminderScheduleMode(exact: false),
+      AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+  });
+
+  test('從舊版更新：用舊方式排好的精確提醒會重排一次', () async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    backend.exact = true;
+    final c = container();
+    final ctl = c.read(reminderControllerProvider);
+    await ctl.setEnabled(true);
+    final id = backend.store.keys.single;
+
+    // 舊版留下的狀態：只記了「已用精確模式排程」，沒有鬧鐘等級的記錄
+    final prefs = SharedPreferencesAsync();
+    await prefs.clear();
+    await prefs.setBool('todo_reminders_scheduled_exact', true);
+    backend.log.clear();
+    await ctl.sync();
+    expect(backend.log, ['cancel $id', 'schedule $id']);
+    backend.log.clear();
+    await ctl.sync();
+    expect(backend.log, isEmpty, reason: '只重排一次');
   });
 
   test('加到手機鬧鐘：24 小時內送出時和分；超過或已過去不送', () async {

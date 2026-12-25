@@ -45,7 +45,7 @@
 2. **Android 端**——已實作，待實機驗證：
    - `flutter_local_notifications` **22.3.3**（不用 23：它要求 `compileSdk` 37，Flutter 預設是 36，又無法在雲端環境建置確認，所以先用 22 系列）、`timezone`、`flutter_timezone`。
    - Gradle 開啟 core library desugaring；Manifest 加 `POST_NOTIFICATIONS`、`RECEIVE_BOOT_COMPLETED` 與兩個 receiver（顯示排程通知、開機與更新後重排）；`res/raw/keep.xml` 避免通知圖示被資源縮減移除。
-   - `ReminderBackend`（`LocalNotificationBackend` 是 Android 實作，其他平台與測試是不做事的版本）。排程用 `inexactAllowWhileIdle`，不需要精確鬧鐘權限。
+   - `ReminderBackend`（`LocalNotificationBackend` 是 Android 實作，其他平台與測試是不做事的版本）。排程用 `inexactAllowWhileIdle`，不需要精確鬧鐘權限。（後來改為：有精確鬧鐘權限時用 `alarmClock`，因為 ASUS 手機螢幕關閉時會扣住一般的精確鬧鐘；沒有權限才用不精確。）
    - 待發通知的 payload 是 JSON（行程路徑＋排程的當地時間），對帳才比對得出時間變了；不是我們排的待發通知會被取消。
    - `ReminderController.sync()`：重新算出該有的提醒並對帳，多次呼叫排隊依序做。`ReminderSync`（最外層）在筆記重新解析、開關改變時對帳；回到 app 時重新讀檔（所以手機換了時區、Obsidian 同步來的待辦變動都在這時更新）；點通知開對應的行程，也處理點通知冷啟動。
    - 設定頁「提醒」開關：開啟時請求通知權限，沒授予就不開，並說明取捨。預設關閉。

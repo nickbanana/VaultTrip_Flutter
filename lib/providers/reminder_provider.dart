@@ -15,8 +15,10 @@ import 'package:vault_trip/services/reminders/reminder_time.dart';
 
 const String _enabledKey = 'todo_reminders_enabled';
 
-/// 上一次排程用的是不是精確模式；變了（使用者開或關了精確鬧鐘權限）就要全部重排
-const String _exactKey = 'todo_reminders_scheduled_exact';
+/// 上一次排程用的是不是精確模式；變了（使用者開或關了精確鬧鐘權限）就要全部重排。
+/// 精確模式的排程方式改了就換一個 key：舊版排好的提醒查不到記錄，更新後會重排一次。
+/// （舊的 `todo_reminders_scheduled_exact` 是改用鬧鐘等級之前的記錄。）
+const String _exactKey = 'todo_reminders_scheduled_alarm_clock';
 
 /// 「加到手機鬧鐘」的結果
 enum PhoneAlarmResult { added, outOfRange, unavailable }
