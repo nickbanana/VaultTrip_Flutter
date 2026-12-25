@@ -957,7 +957,9 @@ void main() {
       parse('待選行程/谷根千散步.md'),
       parse('待選行程/川越一日.md'),
     ];
-    final index = VaultLinkIndex(filePaths: [for (final n in notes) n.filePath]);
+    final index = VaultLinkIndex(
+      filePaths: [for (final n in notes) n.filePath],
+    );
     final trips = collectWishlist(
       notes: notes,
       schema: schema,
