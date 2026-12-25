@@ -200,6 +200,9 @@ const double defaultTimelineHourHeight = 56;
 const double _gutterWidth = 44;
 const double _minEventHeight = 22;
 
+/// 短項目蓋住下一個項目多少以內不用並排
+const double _overlapTolerance = 4;
+
 /// 單日時間軸：上方是全日（沒有時間）的內容，下面是依時間排列的項目，
 /// 時間重疊的項目並排；沒有結束時間的項目畫 30 分鐘。
 /// 點項目（含全日區的項目）：有 [onEditItem] 就交給它編輯，否則顯示完整內容；
@@ -240,7 +243,11 @@ class DayTimeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final slots = layoutTimeline(timelineEventsOf(body));
+    final slots = layoutTimeline(
+      timelineEventsOf(body),
+      // 蓋住下一個項目一點點邊緣還看得清楚，不必為此並排
+      minMinutes: (_minEventHeight - _overlapTolerance) / hourHeight * 60,
+    );
     final allDay = allDayUnitsOf(body);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

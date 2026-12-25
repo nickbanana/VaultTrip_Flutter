@@ -192,6 +192,24 @@ void main() {
     );
   });
 
+  testWidgets('間隔只有幾分鐘的項目並排，不會疊在一起', (tester) async {
+    trip.writeAsStringSync(
+      '# 行程\n\n## 📋 行程概要\n\n### 📆 2025/10/18（六）\n'
+      '- 09:00-09:02 買票\n- 09:02-09:05 換月台\n- 09:07-09:10 上車\n'
+      '- 12:00-12:15 甲\n- 12:15-12:30 乙\n',
+    );
+    await openDay(tester, 0);
+    Rect rect(int i) => tester.getRect(find.byKey(Key('timeline-event-$i')));
+    for (var a = 0; a < 3; a++) {
+      for (var b = a + 1; b < 3; b++) {
+        expect(rect(a).overlaps(rect(b)), isFalse, reason: '$a 和 $b 疊在一起');
+      }
+    }
+    // 頭尾相接的 15 分鐘項目仍然上下排，不並排
+    expect(rect(3).left, rect(4).left);
+    expect(rect(3).width, rect(4).width);
+  });
+
   testWidgets('左右滑動切換前後一天', (tester) async {
     await openDay(tester, 0);
     await tester.fling(

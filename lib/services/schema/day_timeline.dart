@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:flutter/foundation.dart';
 
 import 'day_body.dart';
@@ -46,7 +48,15 @@ class TimelineSlot {
 
 /// 把項目排到時間軸上。時間有重疊的項目（直接或透過其他項目連在一起）算同一群，
 /// 群內並排；頭尾相接不算重疊。回傳依開始時間排序。
-List<TimelineSlot> layoutTimeline(Iterable<TimelineEvent> events) {
+///
+/// 很短的項目畫出來比實際時間高，間隔很近時會蓋住下一個。[minMinutes] 是方塊至少佔的
+/// 長度（分鐘），分欄時當作它有這麼長。
+List<TimelineSlot> layoutTimeline(
+  Iterable<TimelineEvent> events, {
+  double minMinutes = 0,
+}) {
+  double drawnEnd(TimelineEvent e) =>
+      max(e.endMinutes.toDouble(), e.startMinutes + minMinutes);
   final sorted = [...events]
     ..sort((a, b) {
       final byStart = a.startMinutes.compareTo(b.startMinutes);
@@ -57,8 +67,8 @@ List<TimelineSlot> layoutTimeline(Iterable<TimelineEvent> events) {
 
   final result = <TimelineSlot>[];
   var cluster = <(TimelineEvent, int)>[];
-  var columnEnds = <int>[];
-  var clusterEnd = 0;
+  var columnEnds = <double>[];
+  var clusterEnd = 0.0;
 
   void flush() {
     for (final (event, column) in cluster) {
@@ -75,10 +85,10 @@ List<TimelineSlot> layoutTimeline(Iterable<TimelineEvent> events) {
       column = columnEnds.length;
       columnEnds.add(0);
     }
-    columnEnds[column] = event.endMinutes;
+    columnEnds[column] = drawnEnd(event);
     clusterEnd = cluster.isEmpty
-        ? event.endMinutes
-        : (event.endMinutes > clusterEnd ? event.endMinutes : clusterEnd);
+        ? drawnEnd(event)
+        : max(drawnEnd(event), clusterEnd);
     cluster.add((event, column));
   }
   flush();
