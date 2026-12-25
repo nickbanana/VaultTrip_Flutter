@@ -167,13 +167,12 @@ class DayItemActions {
   _loadDay(ScaffoldMessengerState messenger) async {
     final storage = await ref.read(vaultStorageProvider.future);
     final content = await storage.readString(note.filePath);
-    final data = items[index];
-    final day = locateDay(
+    final day = locateDayAt(
       content: content,
       schema: schema,
       section: section,
-      data: data,
-      occurrence: items.take(index).where((d) => mapEquals(d, data)).length,
+      items: items,
+      index: index,
     );
     if (day == null) {
       messenger
