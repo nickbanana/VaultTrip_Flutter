@@ -59,6 +59,10 @@ class DayContent extends StatefulWidget {
   /// 檢視 modal 上改用某個備案時呼叫；沒有就只列出備案
   final UseAlternativeCallback? onUseAlternative;
 
+  /// 檢視 modal「⋮」選單的「移到別天」與「退回待選」；都是 null 時不顯示選單
+  final EditItemCallback? onMoveToDay;
+  final EditItemCallback? onReturnToWishlist;
+
   /// 縮小版（唯讀）：點時間軸（項目、全日區）時呼叫，通常是開單日頁；
   /// 沒有編輯回呼時才使用
   final VoidCallback? onOpenDay;
@@ -81,6 +85,8 @@ class DayContent extends StatefulWidget {
     this.onMoveItem,
     this.onResizeItem,
     this.onUseAlternative,
+    this.onMoveToDay,
+    this.onReturnToWishlist,
     this.onOpenDay,
     this.hourHeight = defaultTimelineHourHeight,
   });
@@ -129,6 +135,8 @@ class _DayContentState extends State<DayContent> {
             onMoveItem: widget.onMoveItem,
             onResizeItem: widget.onResizeItem,
             onUseAlternative: widget.onUseAlternative,
+            onMoveToDay: widget.onMoveToDay,
+            onReturnToWishlist: widget.onReturnToWishlist,
             onOpenDay: widget.onOpenDay,
             hourHeight: widget.hourHeight,
           )
@@ -201,6 +209,8 @@ class DayTimeline extends StatelessWidget {
   final MoveItemCallback? onMoveItem;
   final ResizeItemCallback? onResizeItem;
   final UseAlternativeCallback? onUseAlternative;
+  final EditItemCallback? onMoveToDay;
+  final EditItemCallback? onReturnToWishlist;
 
   /// 縮小版：點項目或全日區時呼叫（沒有 [onEditItem] 時才用）
   final VoidCallback? onOpenDay;
@@ -217,6 +227,8 @@ class DayTimeline extends StatelessWidget {
     this.onMoveItem,
     this.onResizeItem,
     this.onUseAlternative,
+    this.onMoveToDay,
+    this.onReturnToWishlist,
     this.onOpenDay,
     this.hourHeight = defaultTimelineHourHeight,
   });
@@ -236,6 +248,8 @@ class DayTimeline extends StatelessWidget {
             onEditItem: onEditItem,
             onAddTodo: onAddTodo,
             onUseAlternative: onUseAlternative,
+            onMoveToDay: onMoveToDay,
+            onReturnToWishlist: onReturnToWishlist,
             onOpenDay: onOpenDay,
           ),
         if (slots.isNotEmpty)
@@ -250,6 +264,8 @@ class DayTimeline extends StatelessWidget {
             onMoveItem: onMoveItem,
             onResizeItem: onResizeItem,
             onUseAlternative: onUseAlternative,
+            onMoveToDay: onMoveToDay,
+            onReturnToWishlist: onReturnToWishlist,
             onOpenDay: onOpenDay,
             hourHeight: hourHeight,
           ),
@@ -265,6 +281,8 @@ class _AllDay extends StatelessWidget {
   final EditItemCallback? onEditItem;
   final EditItemCallback? onAddTodo;
   final UseAlternativeCallback? onUseAlternative;
+  final EditItemCallback? onMoveToDay;
+  final EditItemCallback? onReturnToWishlist;
   final VoidCallback? onOpenDay;
 
   const _AllDay({
@@ -274,6 +292,8 @@ class _AllDay extends StatelessWidget {
     required this.onEditItem,
     required this.onAddTodo,
     required this.onUseAlternative,
+    required this.onMoveToDay,
+    required this.onReturnToWishlist,
     required this.onOpenDay,
   });
 
@@ -325,6 +345,20 @@ class _AllDay extends StatelessWidget {
                           unit.markdown,
                           offset,
                         ),
+                  onMoveToDay:
+                      onMoveToDay == null || body.isPlanLine(unit.index)
+                      ? null
+                      : () => onMoveToDay!(
+                          unit.index,
+                          body.blocks[unit.index].lines,
+                        ),
+                  onReturnToWishlist:
+                      onReturnToWishlist == null || body.isPlanLine(unit.index)
+                      ? null
+                      : () => onReturnToWishlist!(
+                          unit.index,
+                          body.blocks[unit.index].lines,
+                        ),
                 ),
                 child: SizedBox(
                   width: double.infinity,
@@ -361,6 +395,8 @@ class _Grid extends StatelessWidget {
   final MoveItemCallback? onMoveItem;
   final ResizeItemCallback? onResizeItem;
   final UseAlternativeCallback? onUseAlternative;
+  final EditItemCallback? onMoveToDay;
+  final EditItemCallback? onReturnToWishlist;
   final VoidCallback? onOpenDay;
   final double hourHeight;
 
@@ -375,6 +411,8 @@ class _Grid extends StatelessWidget {
     required this.onMoveItem,
     required this.onResizeItem,
     required this.onUseAlternative,
+    required this.onMoveToDay,
+    required this.onReturnToWishlist,
     required this.onOpenDay,
     required this.hourHeight,
   });
@@ -521,6 +559,22 @@ class _Grid extends StatelessWidget {
                                 slot.event.index,
                                 body.blocks[slot.event.index].lines,
                               ),
+                        onMoveToDay:
+                            onMoveToDay == null ||
+                                body.isPlanLine(slot.event.index)
+                            ? null
+                            : () => onMoveToDay!(
+                                slot.event.index,
+                                body.blocks[slot.event.index].lines,
+                              ),
+                        onReturnToWishlist:
+                            onReturnToWishlist == null ||
+                                body.isPlanLine(slot.event.index)
+                            ? null
+                            : () => onReturnToWishlist!(
+                                slot.event.index,
+                                body.blocks[slot.event.index].lines,
+                              ),
                         onOpen: onEditItem == null ? onOpenDay : null,
                       ),
                     ),
@@ -552,6 +606,8 @@ class _EventBox extends StatelessWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onAddTodo;
   final VoidCallback? onAddDeparture;
+  final VoidCallback? onMoveToDay;
+  final VoidCallback? onReturnToWishlist;
 
   /// 備案數；有備案時在標題後面標示
   final int alternatives;
@@ -570,6 +626,8 @@ class _EventBox extends StatelessWidget {
     this.onUseAlternative,
     this.onAddTodo,
     this.onAddDeparture,
+    this.onMoveToDay,
+    this.onReturnToWishlist,
     this.onOpen,
   });
 
@@ -596,6 +654,8 @@ class _EventBox extends StatelessWidget {
                 onEdit: onEdit,
                 onAddTodo: onAddTodo,
                 onAddDeparture: onAddDeparture,
+                onMoveToDay: onMoveToDay,
+                onReturnToWishlist: onReturnToWishlist,
                 onUseAlternative: onUseAlternative,
               ),
         child: Padding(
@@ -808,11 +868,16 @@ Future<void> showItemViewDialog(
   VoidCallback? onEdit,
   VoidCallback? onAddTodo,
   VoidCallback? onAddDeparture,
+  VoidCallback? onMoveToDay,
+  VoidCallback? onReturnToWishlist,
   void Function(int offset)? onUseAlternative,
 }) {
   final body = DayBody.parse(markdown);
   final head = body.blocks.isEmpty ? null : body.blocks.first;
   final isItem = head != null && head.isItem;
+  final allowMenu =
+      !(isItem && body.isPlanLine(0)) &&
+      (onMoveToDay != null || onReturnToWishlist != null);
   final split = isItem
       ? splitTitleAndPlace(head.body)
       : (title: markdown, place: null);
@@ -851,6 +916,33 @@ Future<void> showItemViewDialog(
                   Navigator.of(dialogContext).pop();
                   onEdit();
                 },
+              ),
+            if (allowMenu)
+              PopupMenuButton<String>(
+                key: const Key('item-view-more'),
+                tooltip: '更多操作',
+                onSelected: (value) {
+                  Navigator.of(dialogContext).pop();
+                  if (value == 'move') {
+                    onMoveToDay?.call();
+                  } else if (value == 'return') {
+                    onReturnToWishlist?.call();
+                  }
+                },
+                itemBuilder: (_) => [
+                  if (onMoveToDay != null)
+                    const PopupMenuItem(
+                      key: Key('item-view-move-day'),
+                      value: 'move',
+                      child: Text('移到別天'),
+                    ),
+                  if (onReturnToWishlist != null)
+                    const PopupMenuItem(
+                      key: Key('item-view-return-wishlist'),
+                      value: 'return',
+                      child: Text('退回待選'),
+                    ),
+                ],
               ),
           ],
         ),

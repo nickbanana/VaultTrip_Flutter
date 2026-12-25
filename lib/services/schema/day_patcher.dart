@@ -133,6 +133,25 @@ DayRef? locateDay({
   );
 }
 
+/// 找出 [section] 裡第 [index] 個單日段落（同資料出現多次時自動算 [occurrence]）。
+/// 找不到回傳 null。
+DayRef? locateDayAt({
+  required String content,
+  required VaultSchema schema,
+  required String section,
+  required List<Map<String, dynamic>> items,
+  required int index,
+}) {
+  final data = items[index];
+  return locateDay(
+    content: content,
+    schema: schema,
+    section: section,
+    data: data,
+    occurrence: items.take(index).where((d) => mapEquals(d, data)).length,
+  );
+}
+
 /// 在最新內容裡找 [ref] 指的段落；原文已經不同就回傳 null
 DayBlock? resolveDay(String content, VaultSchema schema, DayRef ref) =>
     findDayBlocks(content, schema)
