@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/utils/date_format.dart';
 import 'package:vault_trip/services/schema/todo_migration.dart';
 
 /// 搬入面板的結果：要搬的項目，與替它們（沒有日期的）加上的截止日
@@ -7,9 +8,6 @@ class TodoMigrationChoice {
   final DateTime? due;
   const TodoMigrationChoice(this.moves, this.due);
 }
-
-String _ymd(DateTime d) =>
-    '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
 
 /// 搬入既有核取項目的預覽面板：依來源區塊分組，逐項勾選（預設都不選，可整個區塊全選），
 /// 可替沒有日期的待辦加上一個截止日。按「搬入」才回傳；取消回傳 null。
@@ -154,7 +152,7 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                     label: Text(
                       _due == null
                           ? '替沒有日期的加上截止日：不加'
-                          : '替沒有日期的加上截止日：${_ymd(_due!)}',
+                          : '替沒有日期的加上截止日：${formatDate(_due!)}',
                     ),
                     style: OutlinedButton.styleFrom(
                       alignment: Alignment.centerLeft,

@@ -1,13 +1,12 @@
 import 'package:yaml/yaml.dart';
 
 import '../../models/vault_schema.dart';
+import 'line_patterns.dart';
 
 /// 讀取並驗證 `schema.yml`。格式有誤時丟出 [FormatException]，
 /// 訊息包含出錯的位置（例如 `items.place_item.fields[2].type`）。
 class SchemaLoader {
   static const int supportedVersion = 1;
-
-  static final RegExp _placeholder = RegExp(r'\{([^{}]*)\}');
 
   VaultSchema parse(String source) {
     final Object? root;
@@ -496,14 +495,14 @@ class SchemaLoader {
   /// 取出標題中的 `{key}`，並確認沒有殘留的大括號
   List<String> _placeholderKeys(String text, String path) {
     final keys = <String>[];
-    for (final match in _placeholder.allMatches(text)) {
+    for (final match in placeholderPattern.allMatches(text)) {
       final key = match.group(1)!.trim();
       if (key.isEmpty) {
         throw FormatException('$path：不可以有空的 {}');
       }
       keys.add(key);
     }
-    final rest = text.replaceAll(_placeholder, '');
+    final rest = text.replaceAll(placeholderPattern, '');
     if (rest.contains('{') || rest.contains('}')) {
       throw FormatException('$path：大括號沒有成對');
     }

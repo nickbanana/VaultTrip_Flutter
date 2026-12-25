@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -33,17 +34,12 @@ class SharePlusNoteSharer implements NoteSharer {
       .share(ShareParams(text: markdownForShare(markdown), subject: title));
 
   @override
-  Future<void> shareFile(String markdown, {required String fileName}) async {
-    final dir = await getTemporaryDirectory();
-    final file = File(p.join(dir.path, fileName));
-    await file.writeAsString(markdownForShare(markdown));
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path, mimeType: 'text/markdown')],
-        subject: fileName,
-      ),
-    );
-  }
+  Future<void> shareFile(String markdown, {required String fileName}) =>
+      shareBytes(
+        utf8.encode(markdownForShare(markdown)),
+        fileName: fileName,
+        mimeType: 'text/markdown',
+      );
 
   @override
   Future<void> shareBytes(

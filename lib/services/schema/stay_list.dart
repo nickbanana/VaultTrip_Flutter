@@ -1,3 +1,4 @@
+import 'shopping_list.dart';
 import 'day_body.dart';
 import 'reminder_zones.dart';
 
@@ -109,14 +110,6 @@ const confirmationKeys = ['訂房代碼', '預約代碼', '訂單編號', '確�
 const _cancelKeys = ['取消期限', '免費取消', 'cancel by', 'cancellation'];
 
 final RegExp _field = RegExp(r'^([^:：]+)[:：]\s*(.*)$');
-final RegExp _wikilink = RegExp(r'\[\[([^\[\]|]*)(?:\|([^\[\]]*))?\]\]');
-
-String _cleanName(String text) => text.replaceAllMapped(_wikilink, (m) {
-  final alias = m.group(2);
-  if (alias != null && alias.isNotEmpty) return alias;
-  final target = m.group(1)!;
-  return target.contains('#') ? target.split('#').last : target;
-}).trim();
 
 /// 住宿區塊 [body]（標題之後的文字）裡的住宿，依原文順序。
 List<Stay> staysOfSection(String body) {
@@ -150,7 +143,7 @@ List<Stay> staysOfSection(String body) {
         notes.add(text);
       }
     }
-    final name = _cleanName(block.text);
+    final name = cleanLinks(block.text);
     if (name.isEmpty) continue;
     stays.add(
       Stay(

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/services/schema/section_patcher.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
@@ -27,7 +28,7 @@ import 'package:vault_trip/services/schema/todo_list.dart'
 import 'package:vault_trip/services/storage/schema_migration_files.dart'
     show SchemaMigrationChangedException;
 import 'package:vault_trip/views/itinerary/edit_day_screen.dart'
-    show dayNotEditableMessage;
+    show dayNotEditableMessage, sectionNotEditableMessage;
 import 'package:vault_trip/views/itinerary/edit_item_screen.dart';
 import 'package:vault_trip/views/itinerary/reschedule_actions.dart';
 import 'package:vault_trip/views/itinerary/todo_actions.dart';
@@ -36,14 +37,9 @@ import 'package:vault_trip/widgets/itinerary/expense_dialog.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
 import 'package:vault_trip/widgets/itinerary/departure_lead_sheet.dart';
 
-/// 重新載入解析結果；寫入已經成功，失敗只記錄（行程頁可以下拉重整）
-Future<void> reloadParsedNotes(WidgetRef ref) async {
-  try {
-    await ref.read(parsedNotesProvider.notifier).updateNotes();
-  } catch (e) {
-    debugPrint('重新載入筆記失敗: $e');
-  }
-}
+/// 寫入成功後重新載入解析結果
+Future<void> reloadParsedNotes(WidgetRef ref) =>
+    ref.read(parsedNotesProvider.notifier).updateAfterWrite();
 
 /// 把編輯單日時的例外轉成給使用者看的說明
 void showDayEditError(
@@ -62,6 +58,7 @@ void showDayEditError(
     SchemaMigrationChangedException() ||
     TimeTidyChangedException() => error.toString(),
     DayNotFoundException() => dayNotEditableMessage,
+    SectionNotFoundException() => sectionNotEditableMessage,
     VaultEditConflict() => '檔案剛被修改，請再試一次',
     _ => '$what：$error',
   };

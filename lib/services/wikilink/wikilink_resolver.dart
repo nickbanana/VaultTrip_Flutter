@@ -4,6 +4,9 @@
 /// 已知差異：Dart 沒有內建 Unicode NFC 正規化，因此不處理 NFC/NFD 差異。
 library;
 
+/// `[[…]]`；捕獲組是括號裡的文字（含 `#標題` 與 `|別名`）
+final RegExp wikilinkPattern = RegExp(r'\[\[([^\[\]]+)\]\]');
+
 /// `[[路徑#標題|顯示文字]]` 拆解後的結果
 class WikiLinkTarget {
   /// 目標路徑，不含 `#` 之後的部分；`[[#標題]]` 時為空字串

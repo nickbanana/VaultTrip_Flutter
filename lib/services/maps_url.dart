@@ -52,17 +52,10 @@ Uri? googleMapsDirectionsUri({
   }
 
   final id = clean(placeId);
-  final nameText = clean(name);
-  final addressText = clean(address);
-  final String? destination;
-  if (coordinates != null) {
-    destination = '${coordinates.latitude},${coordinates.longitude}';
-  } else if (nameText != null || addressText != null) {
-    destination = [nameText, addressText].whereType<String>().join(' ');
-  } else {
-    destination = null;
-  }
-  if (destination == null) return null;
+  final destination = coordinates != null
+      ? '${coordinates.latitude},${coordinates.longitude}'
+      : [?clean(name), ?clean(address)].join(' ');
+  if (destination.isEmpty) return null;
   return Uri.https('www.google.com', '/maps/dir/', {
     'api': '1',
     if (origin != null) 'origin': '${origin.latitude},${origin.longitude}',

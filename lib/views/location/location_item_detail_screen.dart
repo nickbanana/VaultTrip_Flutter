@@ -121,22 +121,11 @@ class _LocationItemDetailScreenState
           schema: schema,
           ref: place,
         );
-        try {
-          await notes.updateNotes();
-        } catch (e) {
-          debugPrint('重新載入筆記失敗: $e');
-        }
+        await notes.updateAfterWrite();
         if (!mounted) return;
         _showMessage('已刪除「$name」');
         Navigator.of(context).pop();
       });
-
-  Future<void> _navigate(Uri uri) async {
-    if (await openDirections(uri) || !mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('無法開啟 Google 地圖')));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -154,7 +143,7 @@ class _LocationItemDetailScreenState
             IconButton(
               tooltip: '導航（大眾運輸）',
               icon: const Icon(Icons.directions_transit),
-              onPressed: () => _navigate(uri),
+              onPressed: () => openDirectionsOrTell(context, uri),
             ),
           IconButton(
             tooltip: '編輯',
@@ -183,10 +172,10 @@ class _LocationItemDetailScreenState
                     return const SizedBox.shrink();
                   }
                   // 核取方塊欄位：方框內的 x 是資料，顯示成勾選圖示
-                  final isCheckbox = item.schema.fields.any(
-                    (f) => f.type == FieldType.checkbox && f.keys.contains(key),
-                  );
-                  if (isCheckbox) {
+                  final field = item.schema.fields
+                      .where((f) => f.keys.contains(key))
+                      .firstOrNull;
+                  if (field?.type == FieldType.checkbox) {
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8.0),
                       child: Row(
@@ -206,16 +195,8 @@ class _LocationItemDetailScreenState
                     );
                   }
                   // 數字欄位：附上 schema 設定的單位（單位不寫入檔案）
-                  final unit = item.schema.fields
-                      .where(
-                        (f) =>
-                            f.type == FieldType.number && f.keys.contains(key),
-                      )
-                      .map((f) => f.unit)
-                      .firstOrNull;
-                  final isNumber = item.schema.fields.any(
-                    (f) => f.type == FieldType.number && f.keys.contains(key),
-                  );
+                  final isNumber = field?.type == FieldType.number;
+                  final unit = isNumber ? field?.unit : null;
                   final shown = isNumber
                       ? formatThousands(value.toString())
                       : value.toString();

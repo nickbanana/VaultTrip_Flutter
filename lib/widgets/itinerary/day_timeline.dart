@@ -597,11 +597,6 @@ class _Grid extends StatelessWidget {
   }
 }
 
-String _rangeLabel(TimeRange time) {
-  final end = time.end;
-  return end == null ? '${time.start}' : '${time.start}–$end';
-}
-
 class _EventBox extends StatelessWidget {
   final TimelineEvent event;
   final String title;
@@ -639,7 +634,7 @@ class _EventBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final label = _rangeLabel(event.time);
+    final label = formatTimeRange(event.time, separator: '–');
     return Material(
       color: scheme.primaryContainer,
       borderRadius: BorderRadius.circular(6),
@@ -1086,7 +1081,7 @@ class _AlternativeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final time = alternative.time;
-    final details = _dedent([
+    final details = DayBody.dedent([
       for (
         var i = alternative.index + 1;
         i < body.unitEnd(alternative.index);
@@ -1102,7 +1097,10 @@ class _AlternativeTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (time != null)
-              Text(_rangeLabel(time), style: theme.textTheme.labelMedium),
+              Text(
+                formatTimeRange(time, separator: '–'),
+                style: theme.textTheme.labelMedium,
+              ),
             VaultMarkdownBlock(data: alternative.title, sourcePath: sourcePath),
             if (details.isNotEmpty)
               VaultMarkdownBlock(data: details, sourcePath: sourcePath),
@@ -1129,20 +1127,8 @@ String _detailMarkdown(DayBody body, List<DayAlternative> alternatives) {
     for (final a in alternatives)
       for (var i = a.index; i < body.unitEnd(a.index); i++) i,
   };
-  return _dedent([
+  return DayBody.dedent([
     for (var i = 1; i < body.blocks.length; i++)
       if (!skip.contains(i)) ...body.blocks[i].lines,
   ]);
-}
-
-String _dedent(List<String> lines) {
-  if (lines.isEmpty) return '';
-  final indents = [
-    for (final l in lines)
-      if (l.trim().isNotEmpty) l.length - l.trimLeft().length,
-  ];
-  final cut = indents.isEmpty ? 0 : indents.reduce((a, b) => a < b ? a : b);
-  return lines
-      .map((l) => l.length >= cut ? l.substring(cut) : l.trimLeft())
-      .join('\n');
 }

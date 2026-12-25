@@ -1,7 +1,6 @@
+import 'package:vault_trip/services/itinerary/shopping_summary.dart';
 import '../../models/item_views.dart';
-import '../../models/parsed_notes.dart';
 import '../../models/vault_schema.dart';
-import '../../providers/wikilink_index_provider.dart';
 import '../itinerary/day_places.dart';
 import '../itinerary/day_sections.dart';
 import '../itinerary/expenses.dart';
@@ -12,31 +11,6 @@ import '../schema/stay_list.dart' show confirmationKeys;
 import '../wikilink/wikilink_resolver.dart';
 import 'export_options.dart';
 
-/// 把 `[[…]]` 裡的文字對到景點清單裡的景點；對不到回傳 null
-typedef PlaceLookup = ListedPlace? Function(WikiLinkTarget target);
-
-/// 依旅途所有景點清單建立 [PlaceLookup]
-PlaceLookup buildPlaceLookup({
-  required List<ParsedNote> notes,
-  required VaultSchema schema,
-  required VaultLinkIndex index,
-}) {
-  final byFile = <String, List<ListedPlace>>{
-    for (final note in notes.whereType<LocationNote>())
-      note.filePath: listedPlacesOf(note, schema),
-  };
-  return (target) {
-    if (!target.subpath.startsWith('#')) return null;
-    final file = index.resolve(target.path);
-    if (file == null) return null;
-    final heading = target.subpath.substring(1);
-    return byFile[file]
-        ?.where((p) => headingMatches(p.name, heading))
-        .firstOrNull;
-  };
-}
-
-final RegExp _wikilink = RegExp(r'\[\[([^\[\]]+)\]\]');
 final RegExp _mdLink = RegExp(r'\[([^\[\]]*)\]\((https?://[^)\s]+)\)');
 final RegExp _otherMdLink = RegExp(r'\[([^\[\]]+)\]\([^)\s]*\)');
 final RegExp _checkbox = RegExp(r'^\[[ xX]\][ \t]+');
@@ -100,17 +74,11 @@ String exportShoppingText(
       if (i.hasCheckbox) i,
   ];
   if (shown.isEmpty) return '';
-  final byClient = <String, List<ShoppingItem>>{};
-  for (final i in shown) {
-    byClient.putIfAbsent(i.client ?? '自己', () => []).add(i);
-  }
-  final keys = byClient.keys.where((k) => k != '自己').toList();
-  if (byClient.containsKey('自己')) keys.add('自己');
   String yen(double v) => '¥${formatAmount(v)}';
   final lines = <String>['代購清單'];
-  for (final k in keys) {
-    lines.add(k);
-    for (final i in byClient[k]!) {
+  for (final group in groupShopping(shown, ShoppingGrouping.client)) {
+    lines.add(group.title);
+    for (final i in group.items) {
       final extras = [
         ?i.placeName,
         if (showDate && i.date != null) '${i.date!.month}/${i.date!.day}',
@@ -246,7 +214,7 @@ class _Renderer {
   String _clean(String raw) {
     var text = raw.trim().replaceFirst(_checkbox, '');
     final extras = <String>[];
-    text = text.replaceAllMapped(_wikilink, (m) {
+    text = text.replaceAllMapped(wikilinkPattern, (m) {
       final target = parseLinktext(m.group(1)!);
       final place = lookup?.call(target);
       final name =

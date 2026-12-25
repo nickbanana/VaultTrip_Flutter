@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/widgets/common/centered_message.dart';
 import 'package:vault_trip/widgets/common/search_fab.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -34,94 +35,77 @@ class _LocationListScreenState extends ConsumerState<LocationListScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('景點導覽')),
       floatingActionButton: const SearchFab(),
-      body: Builder(
-        builder: (context) {
-          return parsedNotesAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            data: (states) {
-              final locationNotes = states.notes
-                  .whereType<LocationNote>()
-                  .toList();
-              if (locationNotes.isEmpty) {
-                return const Center(
+      body: parsedNotesAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        data: (states) {
+          final locationNotes = states.notes.whereType<LocationNote>().toList();
+          if (locationNotes.isEmpty) {
+            return const CenteredMessage(
+              '沒有找到景點筆記。\n請確保您的筆記符合景點清單模板的結構。',
+              padding: 16,
+            );
+          }
+          locationNotes.sort(
+            (a, b) => p.basename(a.filePath).compareTo(p.basename(b.filePath)),
+          );
+          return Column(
+            children: [
+              if (missing.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: 8,
+                      children: [
+                        ChoiceChip(
+                          key: const Key('filter-all'),
+                          label: const Text('全部'),
+                          selected: !showMissing,
+                          onSelected: (_) =>
+                              setState(() => _onlyMissing = false),
+                        ),
+                        ChoiceChip(
+                          key: const Key('filter-noCoordinates'),
+                          label: Text('沒座標 (${missing.length})'),
+                          selected: showMissing,
+                          onSelected: (_) =>
+                              setState(() => _onlyMissing = true),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (showMissing)
+                Align(
+                  alignment: Alignment.centerLeft,
                   child: Padding(
-                    padding: EdgeInsets.all(16.0),
-                    child: Text(
-                      '沒有找到景點筆記。\n請確保您的筆記符合景點清單模板的結構。',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                );
-              }
-              locationNotes.sort(
-                (a, b) =>
-                    p.basename(a.filePath).compareTo(p.basename(b.filePath)),
-              );
-              return Column(
-                children: [
-                  if (missing.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Wrap(
-                          spacing: 8,
-                          children: [
-                            ChoiceChip(
-                              key: const Key('filter-all'),
-                              label: const Text('全部'),
-                              selected: !showMissing,
-                              onSelected: (_) =>
-                                  setState(() => _onlyMissing = false),
-                            ),
-                            ChoiceChip(
-                              key: const Key('filter-noCoordinates'),
-                              label: Text('沒座標 (${missing.length})'),
-                              selected: showMissing,
-                              onSelected: (_) =>
-                                  setState(() => _onlyMissing = true),
-                            ),
-                          ],
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: TextButton.icon(
+                      key: const Key('open-missing-coordinates'),
+                      icon: const Icon(Icons.add_location_alt_outlined),
+                      label: const Text('逐個補座標'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const MissingCoordinatesScreen(),
                         ),
                       ),
                     ),
-                  if (showMissing)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: TextButton.icon(
-                          key: const Key('open-missing-coordinates'),
-                          icon: const Icon(Icons.add_location_alt_outlined),
-                          label: const Text('逐個補座標'),
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const MissingCoordinatesScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  Expanded(
-                    child: RefreshIndicator(
-                      onRefresh: () =>
-                          ref.read(parsedNotesProvider.notifier).updateNotes(),
-                      child: showMissing
-                          ? _missingList(context, missing, locationNotes)
-                          : _noteList(context, locationNotes),
-                    ),
                   ),
-                ],
-              );
-            },
-            error: (e, s) => Center(
-              child: Padding(
-                padding: EdgeInsets.all(16.0),
-                child: Text('發生錯誤：$e', textAlign: TextAlign.center),
+                ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () =>
+                      ref.read(parsedNotesProvider.notifier).updateNotes(),
+                  child: showMissing
+                      ? _missingList(context, missing, locationNotes)
+                      : _noteList(context, locationNotes),
+                ),
               ),
-            ),
+            ],
           );
         },
+        error: (e, s) => CenteredMessage('發生錯誤：$e', padding: 16),
       ),
     );
   }

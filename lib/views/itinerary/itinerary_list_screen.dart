@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/widgets/common/centered_message.dart';
 import 'package:vault_trip/widgets/common/search_fab.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
@@ -51,99 +52,84 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
         ],
       ),
       floatingActionButton: const SearchFab(),
-      body: Builder(
-        builder: (context) {
-          return parsedNotesAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            data: (states) {
-              final itineraryNotes = states.notes
-                  .whereType<ItineraryNote>()
-                  .toList();
-              if (itineraryNotes.isEmpty) {
-                return const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(16.0),
-                    child: Text(
-                      '沒有找到行程筆記。\n請確保您的筆記符合行程模板的結構。',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                );
-              }
-              itineraryNotes.sort(
-                (a, b) =>
-                    p.basename(a.filePath).compareTo(p.basename(b.filePath)),
-              );
-              if (_calendarMode) {
-                final schema = ref.watch(activeSchemaProvider);
-                if (schema == null) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                if (schema.dayItem.dateKeys == null) {
-                  return const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(noDayDateMessage),
-                    ),
-                  );
-                }
-                return ItineraryCalendar(
-                  days: collectCalendarDays(itineraryNotes, schema),
-                  todos: collectTodos(itineraryNotes, schema),
-                );
-              }
-              return RefreshIndicator(
-                onRefresh: () =>
-                    ref.read(parsedNotesProvider.notifier).updateNotes(),
-                child: ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 88),
-                  itemCount: itineraryNotes.length,
-                  itemBuilder: (context, index) {
-                    final ItineraryNote note = itineraryNotes[index];
-                    // 放單日項目的區塊解析成 List；自訂 schema 可以有好幾個
-                    final dayCount = note.data.values
-                        .whereType<List<dynamic>>()
-                        .fold(0, (sum, days) => sum + days.length);
-
-                    return Card(
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 4,
-                      ),
-                      child: ListTile(
-                        dense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        leading: const Icon(Icons.flight_takeoff, size: 24),
-                        title: Text(
-                          note.title,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Text('共 $dayCount 天行程'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ItineraryDetailScreen(note: note),
-                            ),
-                          );
-                        },
-                      ),
-                    );
-                  },
+      body: parsedNotesAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        data: (states) {
+          final itineraryNotes = states.notes
+              .whereType<ItineraryNote>()
+              .toList();
+          if (itineraryNotes.isEmpty) {
+            return const CenteredMessage(
+              '沒有找到行程筆記。\n請確保您的筆記符合行程模板的結構。',
+              padding: 16,
+            );
+          }
+          itineraryNotes.sort(
+            (a, b) => p.basename(a.filePath).compareTo(p.basename(b.filePath)),
+          );
+          if (_calendarMode) {
+            final schema = ref.watch(activeSchemaProvider);
+            if (schema == null) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (schema.dayItem.dateKeys == null) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text(noDayDateMessage),
                 ),
               );
-            },
-            error: (e, s) => Center(
-              child: Padding(
-                padding: EdgeInsets.all(16.0),
-                child: Text('發生錯誤：$e', textAlign: TextAlign.center),
-              ),
+            }
+            return ItineraryCalendar(
+              days: collectCalendarDays(itineraryNotes, schema),
+              todos: collectTodos(itineraryNotes, schema),
+            );
+          }
+          return RefreshIndicator(
+            onRefresh: () =>
+                ref.read(parsedNotesProvider.notifier).updateNotes(),
+            child: ListView.builder(
+              padding: const EdgeInsets.only(bottom: 88),
+              itemCount: itineraryNotes.length,
+              itemBuilder: (context, index) {
+                final ItineraryNote note = itineraryNotes[index];
+                // 放單日項目的區塊解析成 List；自訂 schema 可以有好幾個
+                final dayCount = note.data.values
+                    .whereType<List<dynamic>>()
+                    .fold(0, (sum, days) => sum + days.length);
+
+                return Card(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    leading: const Icon(Icons.flight_takeoff, size: 24),
+                    title: Text(
+                      note.title,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text('共 $dayCount 天行程'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ItineraryDetailScreen(note: note),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
             ),
           );
         },
+        error: (e, s) => CenteredMessage('發生錯誤：$e', padding: 16),
       ),
     );
   }

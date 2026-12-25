@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/widgets/common/centered_message.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
@@ -65,15 +66,9 @@ class ShowModeScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('出示模式', key: Key('show-mode-title'))),
       body: cards.isEmpty
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  '這一天沒有可出示的資料。\n住宿、引用的景點與航班會出現在這裡。',
-                  key: Key('show-mode-empty'),
-                  textAlign: TextAlign.center,
-                ),
-              ),
+          ? const CenteredMessage(
+              '這一天沒有可出示的資料。\n住宿、引用的景點與航班會出現在這裡。',
+              key: Key('show-mode-empty'),
             )
           : ListView(
               padding: const EdgeInsets.all(12),

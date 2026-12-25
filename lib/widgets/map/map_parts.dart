@@ -1,3 +1,6 @@
+import 'dart:math';
+
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
@@ -28,6 +31,22 @@ Future<bool> openDirections(Uri uri) async {
   } catch (_) {
     return false;
   }
+}
+
+/// 同 [openDirections]，打不開時顯示提示
+Future<void> openDirectionsOrTell(BuildContext context, Uri uri) async {
+  final messenger = ScaffoldMessenger.of(context);
+  if (!await openDirections(uri)) messenger.showMessage('無法開啟 Google 地圖');
+}
+
+/// 包含 [points] 所有點的範圍（不可以是空的）
+LatLngBounds boundsOf(List<LatLng> points) {
+  final lats = points.map((p) => p.latitude);
+  final lngs = points.map((p) => p.longitude);
+  return LatLngBounds(
+    southwest: LatLng(lats.reduce(min), lngs.reduce(min)),
+    northeast: LatLng(lats.reduce(max), lngs.reduce(max)),
+  );
 }
 
 /// 沒有座標時取代地圖的提示區塊

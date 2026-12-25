@@ -95,9 +95,7 @@ String expenseLineText(
   String label, {
   String? category,
 }) {
-  final number = amount == amount.roundToDouble()
-      ? amount.round().toString()
-      : amount.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+  final number = plainAmount(amount);
   final tag = category == null || category.trim().isEmpty
       ? ''
       : '#${category.trim().replaceAll(RegExp(r'[\s#]+'), '')}';
@@ -170,13 +168,9 @@ DayExpenses expensesOfBody(DayBody body, ExpenseSchema schema) {
       );
     }
     if (entries.isNotEmpty) {
-      final dayLevel = entries.first.isDayLevel;
-      if (dayLevel) {
-        // 最上層的花費行不屬於任何項目：合成一組「當天雜支」，它底下的子行算在裡面
-        groups.add(ExpenseGroup(null, entries));
-      } else {
-        groups.add(ExpenseGroup(_ownerTitle(head), entries));
-      }
+      // 最上層的花費行不屬於任何項目：合成一組「當天雜支」，它底下的子行算在裡面
+      final title = entries.first.isDayLevel ? null : _ownerTitle(head);
+      groups.add(ExpenseGroup(title, entries));
     }
     i = end;
   }

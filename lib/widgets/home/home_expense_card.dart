@@ -20,9 +20,6 @@ class HomeExpenseCard extends ConsumerWidget {
     this.clock = DateTime.now,
   });
 
-  static bool _sameDay(DateTime? a, DateTime b) =>
-      a != null && a.year == b.year && a.month == b.month && a.day == b.day;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final days = collectCalendarDays(notes, schema);
@@ -39,7 +36,7 @@ class HomeExpenseCard extends ConsumerWidget {
     final expense = schema.dayItem.expenses;
     final tripTotal = all.fold(0.0, (s, d) => s + d.expenses.total);
     final todayTotal = all
-        .where((d) => _sameDay(d.date, today))
+        .where((d) => DateUtils.isSameDay(d.date, today))
         .fold(0.0, (s, d) => s + d.expenses.total);
     final editable = {
       for (final d in days)

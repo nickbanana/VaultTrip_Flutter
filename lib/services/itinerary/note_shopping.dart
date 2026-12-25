@@ -121,8 +121,6 @@ List<({String placeName, NoteShopping shopping})> shoppingOnRoute(
   ];
 }
 
-final RegExp _wikilink = RegExp(r'\[\[([^\[\]]+)\]\]');
-
 bool _pointsAt(
   String? place,
   String filePath,
@@ -130,7 +128,7 @@ bool _pointsAt(
   VaultLinkIndex index,
 ) {
   if (place == null) return false;
-  for (final m in _wikilink.allMatches(place)) {
+  for (final m in wikilinkPattern.allMatches(place)) {
     final target = parseLinktext(m.group(1)!);
     if (!target.subpath.startsWith('#')) continue;
     if (index.resolve(target.path) != filePath) continue;

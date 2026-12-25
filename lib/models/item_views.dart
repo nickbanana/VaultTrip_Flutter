@@ -1,5 +1,6 @@
 import 'vault_schema.dart';
 import '../services/maps_url.dart';
+import '../services/schema/line_patterns.dart';
 import '../services/schema/schema_parser.dart';
 
 /// 經緯度
@@ -69,12 +70,10 @@ class DayItemView {
 
   const DayItemView(this.schema, this.data);
 
-  static final RegExp _placeholder = RegExp(r'\{([^{}]*)\}');
-
   /// 依 schema 的標題格式組出標題行，例如 `### 📆 2025/03/01（六）`；
   /// 缺資料的欄位以 `?` 代替。
   String get title => schema.header.replaceAllMapped(
-    _placeholder,
+    placeholderPattern,
     (m) => data[m.group(1)!.trim()]?.toString() ?? '?',
   );
 

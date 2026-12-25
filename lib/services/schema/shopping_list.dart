@@ -112,7 +112,8 @@ String composePlace(List<String> links, String plain) => [
   if (plain.trim().isNotEmpty) plain.trim(),
 ].join('、');
 
-String _cleanLinks(String text) => text.replaceAllMapped(_wikilink, (m) {
+/// 把 [text] 裡的景點連結換成名稱
+String cleanLinks(String text) => text.replaceAllMapped(_wikilink, (m) {
   final alias = m.group(2);
   if (alias != null && alias.isNotEmpty) return alias;
   final target = m.group(1)!;
@@ -299,13 +300,13 @@ ShoppingItem? _itemAt(DayBody body, int index) {
     line: block.lines.first,
     hasCheckbox: box != null,
     done: box != null && box.group(1)!.toLowerCase() == 'x',
-    name: _cleanLinks(rawName),
+    name: cleanLinks(rawName),
     client: client,
     quantity: quantity,
     budget: budget,
     paid: paid,
     place: place,
-    placeName: place == null ? null : _cleanLinks(place),
+    placeName: place == null ? null : cleanLinks(place),
     date: date,
     urls: urls,
     received: received,
@@ -624,7 +625,7 @@ List<String> parseClientRoster(String text) {
     var name = bullet.group(1)!.replaceFirst(RegExp(r'^\[[ xX]\]\s*'), '');
     final colon = name.indexOf(RegExp(r'[:：]'));
     if (colon >= 0) name = name.substring(0, colon);
-    name = _cleanLinks(name);
+    name = cleanLinks(name);
     if (name.isNotEmpty && !names.contains(name)) names.add(name);
   }
   return names;

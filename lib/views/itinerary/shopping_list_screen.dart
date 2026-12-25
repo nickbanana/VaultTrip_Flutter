@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:vault_trip/utils/date_format.dart';
 import 'package:vault_trip/models/budget.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
@@ -324,7 +325,7 @@ class _ItemTile extends StatelessWidget {
       ?price,
       if (item.client != null) item.client!,
       if (item.placeName != null) item.placeName!,
-      if (item.date != null) shoppingDateLabel(item.date!),
+      if (item.date != null) formatDate(item.date!),
       ?item.remark,
     ].join('　');
     return Card(

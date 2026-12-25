@@ -24,7 +24,7 @@ final RegExp _planHead = RegExp(
 );
 
 /// 縮排寬度；tab 算 4（與 Obsidian 預設相同）
-int _width(String indent) =>
+int indentWidth(String indent) =>
     indent.split('').fold(0, (sum, c) => sum + (c == '\t' ? 4 : 1));
 
 /// 項目的一個備案（直接子項目 `備案 13:24-15:49 名稱`），例如同一段路的另一班車
@@ -209,7 +209,7 @@ class DayBody {
   int depthOf(int index) {
     final block = blocks[index];
     if (!block.isItem) return 0;
-    return _width(block.indent) ~/ _width(indentUnit);
+    return indentWidth(block.indent) ~/ indentWidth(indentUnit);
   }
 
   /// [index] 的 block 連同它的子項目佔到哪裡（不含）。
@@ -220,7 +220,7 @@ class DayBody {
     var end = index + 1;
     while (end < blocks.length &&
         blocks[end].isItem &&
-        _width(blocks[end].indent) > _width(block.indent)) {
+        indentWidth(blocks[end].indent) > indentWidth(block.indent)) {
       end++;
     }
     return end;
@@ -353,7 +353,7 @@ class DayBody {
     final seen = <String>{};
     var i = 0;
     while (i < blocks.length) {
-      final top = blocks[i].isItem && _width(blocks[i].indent) == 0;
+      final top = blocks[i].isItem && indentWidth(blocks[i].indent) == 0;
       final plan = top ? _planAt(i) : null;
       if (plan != null && seen.add(plan.id)) {
         plans.add(
@@ -382,15 +382,15 @@ class DayBody {
     final lines = [
       for (var i = plan.index + 1; i < planEnd(plan); i++) ...blocks[i].lines,
     ];
-    return _dedent(lines);
+    return dedent(lines);
   }
 
   /// 共用項目（[plansOf] 的 sharedIndexes 之一）連同子項目的原文
-  String unitContent(int index) => _dedent([
-    for (var i = index; i < unitEnd(index); i++) ...blocks[i].lines,
-  ]);
+  String unitContent(int index) =>
+      dedent([for (var i = index; i < unitEnd(index); i++) ...blocks[i].lines]);
 
-  static String _dedent(List<String> lines) {
+  /// 拿掉各行共同的縮排
+  static String dedent(List<String> lines) {
     final indents = [for (final l in lines) l.length - l.trimLeft().length];
     if (indents.isEmpty) return lines.join('\n');
     final cut = indents.reduce((a, b) => a < b ? a : b);
@@ -664,14 +664,15 @@ class DayBody {
   int attachedEnd(int index) {
     final head = blocks[index];
     if (!head.isItem) return index + 1;
-    final base = _width(head.indent);
+    final base = indentWidth(head.indent);
     bool deeper(String line) =>
-        _width(line.substring(0, line.length - line.trimLeft().length)) > base;
+        indentWidth(line.substring(0, line.length - line.trimLeft().length)) >
+        base;
     var end = index + 1;
     while (end < blocks.length) {
       final block = blocks[end];
       final belongs = block.isItem
-          ? _width(block.indent) > base
+          ? indentWidth(block.indent) > base
           : blocks[end - 1].gap.isEmpty && block.lines.every(deeper);
       if (!belongs) break;
       end++;
@@ -713,10 +714,11 @@ class DayBody {
         blocks[at - 1].gap.isNotEmpty) {
       return this;
     }
-    final base = _width(blocks[index].indent);
+    final base = indentWidth(blocks[index].indent);
     final lines = blocks[at].lines;
     final split = lines.indexWhere(
-      (l) => _width(l.substring(0, l.length - l.trimLeft().length)) <= base,
+      (l) =>
+          indentWidth(l.substring(0, l.length - l.trimLeft().length)) <= base,
     );
     if (split <= 0) return this;
     return DayBody._(preamble, [
@@ -794,7 +796,7 @@ class DayBody {
     // 項目不能移出父層
     return !(block.isItem &&
         blocks[end].isItem &&
-        _width(blocks[end].indent) < _width(block.indent));
+        indentWidth(blocks[end].indent) < indentWidth(block.indent));
   }
 
   DayBody moveUp(int index) {
@@ -831,7 +833,8 @@ class DayBody {
       blocks[index].isItem &&
       index > 0 &&
       blocks[index - 1].isItem &&
-      _width(blocks[index].indent) <= _width(blocks[index - 1].indent);
+      indentWidth(blocks[index].indent) <=
+          indentWidth(blocks[index - 1].indent);
 
   bool canOutdent(int index) {
     final unit = indentUnit;
@@ -879,6 +882,9 @@ class DayBody {
     return units;
   }
 
+  /// 最上層單位（項目連同子項目、或原文 block）的起點，依 block 順序
+  List<int> get topLevelStarts => [for (final u in _units()) u.start];
+
   /// 有時間的單位，依開始時間排序後的順序（相同開始時間維持原本順序）
   List<int> _timedOrder(List<({int start, int end, TimeRange? time})> units) {
     final timed = [
@@ -909,26 +915,10 @@ class DayBody {
 
   /// 最後一個最上層單位（項目連同子項目、或原文 block）的第一個 block；沒有內容為 null。
   /// 在它之後新增項目，新項目一定是最上層。
-  int? get lastUnitStart {
-    int? last;
-    var i = 0;
-    while (i < blocks.length) {
-      last = i;
-      i = unitEnd(i);
-    }
-    return last;
-  }
+  int? get lastUnitStart => topLevelStarts.lastOrNull;
 
   /// 有時間的項目是否已依開始時間排好
-  bool isSortedByTime() {
-    final units = _units();
-    final order = _timedOrder(units);
-    final timed = [
-      for (final (k, u) in units.indexed)
-        if (u.time != null) k,
-    ];
-    return listEquals(order, timed);
-  }
+  bool isSortedByTime() => identical(sortByTime(), this);
 
   /// 有時間的最上層項目（連同子項目）依開始時間排序。
   ///

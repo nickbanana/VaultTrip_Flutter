@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/day_nearby_on_map_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
@@ -59,13 +58,6 @@ class _DayMapBoxState extends ConsumerState<DayMapBox> {
         builder: (_) => LocationDetailScreen(note: note, focusName: place.name),
       ),
     );
-  }
-
-  Future<void> _open(Uri uri) async {
-    final messenger = ScaffoldMessenger.of(context);
-    if (!await openDirections(uri)) {
-      messenger.showMessage('無法開啟 Google 地圖');
-    }
   }
 
   @override
@@ -188,7 +180,7 @@ class _DayMapBoxState extends ConsumerState<DayMapBox> {
                               longitude: s.position.longitude,
                             ),
                         ], travelMode: _mode);
-                        if (uri != null) _open(uri);
+                        if (uri != null) openDirectionsOrTell(context, uri);
                       },
                     ),
                 ],
@@ -224,7 +216,7 @@ class _DayMapBoxState extends ConsumerState<DayMapBox> {
                             longitude: stops[i + 1].position.longitude,
                           ),
                         );
-                        if (uri != null) _open(uri);
+                        if (uri != null) openDirectionsOrTell(context, uri);
                       },
                     ),
                   ),

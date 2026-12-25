@@ -10,14 +10,13 @@ double? parseAmount(String? text) {
   return double.tryParse(cleaned);
 }
 
-/// 金額顯示：整數不帶小數，其餘最多兩位，並加千分位
-String formatAmount(double value) {
-  if (value == value.roundToDouble()) {
-    return formatThousands(value.round().toString());
-  }
-  final text = value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
-  return formatThousands(text);
-}
+/// 金額的數字：整數不帶小數，其餘最多兩位，不加千分位
+String plainAmount(double value) => value == value.roundToDouble()
+    ? value.round().toString()
+    : value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+
+/// 金額顯示：[plainAmount] 加上千分位
+String formatAmount(double value) => formatThousands(plainAmount(value));
 
 /// 預算欄位在 schema 裡設定的單位（例如「円」）；沒有預算角色或沒設單位時為 null
 String? budgetUnit(ItemSchema schema) {

@@ -1,3 +1,4 @@
+import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
 import 'package:vault_trip/services/schema/day_timeline.dart';
@@ -73,14 +74,13 @@ const int maxWidgetFrames = 40;
 /// 往後算幾天（含今天）
 const int widgetHorizonDays = 5;
 
-final RegExp _wikilink = RegExp(r'\[\[([^\[\]]+)\]\]');
 final RegExp _mdLink = RegExp(r'\[([^\[\]]*)\]\((?:[^()]|\([^()]*\))*\)');
 
 /// 項目文字拿掉 Markdown 記號：`[[檔案#景點|別名]]` 留別名（沒有別名就留 `#` 後面的景點名，
 /// 連到整份筆記的留檔名），
 /// `[文字](網址)` 留文字，粗體、斜體、刪除線、行內程式碼的記號去掉
 String plainItemTitle(String markdown) {
-  var text = markdown.replaceAllMapped(_wikilink, (m) {
+  var text = markdown.replaceAllMapped(wikilinkPattern, (m) {
     final inner = m.group(1)!;
     final bar = inner.indexOf('|');
     if (bar >= 0) return inner.substring(bar + 1);

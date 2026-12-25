@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/utils/date_format.dart';
 import 'package:vault_trip/widgets/common/confirm_dialog.dart';
 import 'package:vault_trip/services/reminders/reminder_time.dart';
 import 'package:vault_trip/services/schema/reminder_zones.dart';
@@ -30,9 +31,6 @@ class TodoEditResult {
       reminder = null,
       reminderZone = null;
 }
-
-String _ymd(DateTime d) =>
-    '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
 
 /// 開待辦編輯面板：內容、開始日、截止日（日期都可清除）。
 /// [existing] 為 false 是新增（沒有刪除鈕）；[childCount] > 0 時刪除前先確認。
@@ -283,7 +281,9 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
         child: OutlinedButton.icon(
           key: key,
           icon: const Icon(Icons.event, size: 18),
-          label: Text(value == null ? '$label：沒有' : '$label：${_ymd(value)}'),
+          label: Text(
+            value == null ? '$label：沒有' : '$label：${formatDate(value)}',
+          ),
           style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft),
           onPressed: () async {
             final picked = await _pick(value);

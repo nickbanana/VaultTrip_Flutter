@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/widgets/common/confirm_dialog.dart';
-import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
@@ -118,9 +118,6 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
   bool get _dirty => _draft != _original;
   bool get _canSave => !_saving && !_draft.isEmpty && (_isNew || _dirty);
 
-  void _showMessage(String message) =>
-      ScaffoldMessenger.of(context).showMessage(message);
-
   Future<void> _pickPlace() async {
     final link = await showPlacePicker(context);
     if (!mounted || link == null) return;
@@ -186,12 +183,7 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
       ref: widget.day,
       body: body,
     );
-    // 已經寫入成功；重新載入失敗不算儲存失敗（行程頁可以下拉重整）
-    try {
-      await notes.updateNotes();
-    } catch (e) {
-      debugPrint('重新載入筆記失敗: $e');
-    }
+    await notes.updateAfterWrite();
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -201,12 +193,10 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
       await action();
       if (!mounted) return;
       Navigator.of(context).pop(true);
-    } on DayNotFoundException {
-      if (mounted) _showMessage(dayNotEditableMessage);
-    } on VaultEditConflict {
-      if (mounted) _showMessage('檔案剛被修改，請再試一次');
     } catch (e) {
-      if (mounted) _showMessage('儲存失敗：$e');
+      if (mounted) {
+        showDayEditError(ScaffoldMessenger.of(context), e, '儲存失敗');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -246,13 +236,6 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) Navigator.of(context).pop();
     });
-  }
-
-  String _timeLabel(TimeRange time) {
-    final end = time.end;
-    return end == null
-        ? time.start.format()
-        : '${time.start.format()}–${end.format()}';
   }
 
   @override
@@ -348,7 +331,7 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
                 key: const Key('item-edit-time'),
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.schedule),
-                title: Text(_timeLabel(time)),
+                title: Text(formatTimeRange(time, separator: '–')),
                 subtitle: time.end == null ? const Text('結束時間未設定') : null,
                 trailing: const Icon(Icons.chevron_right),
                 onTap: _pickTime,

@@ -69,7 +69,6 @@ String insertDay({
   required DateTime date,
 }) {
   final dayItem = schema.dayItem;
-  final header = dayItem.header;
   final dateKeys = dayItem.dateKeys;
   if (dateKeys == null) throw const DayHeaderUnsupportedException();
   final supportedKeys = {
@@ -78,10 +77,7 @@ String insertDay({
     dateKeys.day,
     ?dayItem.weekdayKey,
   };
-  final keys = [
-    for (final m in placeholderPattern.allMatches(header)) m.group(1)!.trim(),
-  ];
-  if (keys.any((key) => !supportedKeys.contains(key))) {
+  if (dayItem.headerKeys.any((key) => !supportedKeys.contains(key))) {
     throw const DayHeaderUnsupportedException();
   }
   final heading = schema.itinerary.sections

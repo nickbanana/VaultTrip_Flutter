@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/widgets/common/centered_message.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
@@ -22,11 +23,11 @@ class MissingCoordinatesScreen extends ConsumerWidget {
             return const Center(child: CircularProgressIndicator());
           }
           if (!canWriteCoordinates(schema)) {
-            return const _Message('這份 schema 的景點沒有經緯度欄位，無法補座標。');
+            return const CenteredMessage('這份 schema 的景點沒有經緯度欄位，無法補座標。');
           }
           final missing = placesMissingCoordinates(notes, schema);
           if (missing.isEmpty) {
-            return const _Message(
+            return const CenteredMessage(
               '所有景點都有座標了。',
               key: Key('missing-coordinates-empty'),
             );
@@ -67,17 +68,4 @@ class MissingCoordinatesScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-class _Message extends StatelessWidget {
-  final String text;
-  const _Message(this.text, {super.key});
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Text(text, textAlign: TextAlign.center),
-    ),
-  );
 }

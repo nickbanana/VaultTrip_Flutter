@@ -85,20 +85,9 @@ List<TimelineSlot> layoutTimeline(Iterable<TimelineEvent> events) {
   return result;
 }
 
-/// 單日內容裡的最上層單位（項目連同子項目、或原文 block）的起點，依 block 順序
-List<int> _topLevelStarts(DayBody body) {
-  final starts = <int>[];
-  var i = 0;
-  while (i < body.blocks.length) {
-    starts.add(i);
-    i = body.unitEnd(i);
-  }
-  return starts;
-}
-
 /// 單日內容裡有行首時間的最上層項目
 List<TimelineEvent> timelineEventsOf(DayBody body) => [
-  for (final i in _topLevelStarts(body))
+  for (final i in body.topLevelStarts)
     if (body.blocks[i].isItem &&
         body.depthOf(i) == 0 &&
         body.blocks[i].time != null)
@@ -120,7 +109,7 @@ class AllDayUnit {
 
 /// 沒有行首時間的最上層單位（全日項目與原文 block），依原本順序
 List<AllDayUnit> allDayUnitsOf(DayBody body) => [
-  for (final i in _topLevelStarts(body))
+  for (final i in body.topLevelStarts)
     if (!(body.blocks[i].isItem &&
         body.depthOf(i) == 0 &&
         body.blocks[i].time != null))
