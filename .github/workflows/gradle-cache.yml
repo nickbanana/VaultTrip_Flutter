@@ -1,0 +1,48 @@
+name: Gradle cache
+
+# 預熱 Gradle 依賴快取給 release.yml 讀取（tag 只能讀 master 的快取）。
+# 快取內容只隨 Android 設定、套件與 Flutter 版本改變，所以只在這些檔案變動時跑。
+# 每週兩次的排程：GitHub 會刪除 7 天沒讀取的快取。
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'android/**'
+      - 'pubspec.lock'
+      - '.github/workflows/gradle-cache.yml'
+  schedule:
+    - cron: '0 17 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gradle-cache
+  # 不中途取消，否則快取不會寫入
+  cancel-in-progress: false
+
+jobs:
+  gradle-cache:
+    name: warm Gradle cache
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # 與 checks.yml、release.yml 一致
+          flutter-version: 3.50.1
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build apk --debug
