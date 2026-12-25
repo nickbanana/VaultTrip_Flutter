@@ -5,6 +5,11 @@ const String backupRoot = '.vault_trip/backups';
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
+/// 備份資料夾名稱用的時間：`20261225-153000`
+String backupStamp(DateTime t) =>
+    '${t.year}${_two(t.month)}${_two(t.day)}-'
+    '${_two(t.hour)}${_two(t.minute)}${_two(t.second)}';
+
 /// 批次修改使用者的檔案之前，先把 [paths] 的原檔複製到 `.vault_trip/backups/<時間>/`
 /// （保留原本的相對路徑）。不存在的檔案略過；回傳備份資料夾的路徑。
 /// 絕不覆蓋既有備份：同一秒重複備份會換成 `<時間>-2`。
@@ -13,10 +18,7 @@ Future<String> backupFiles(
   List<String> paths, {
   DateTime? now,
 }) async {
-  final t = now ?? DateTime.now();
-  final stamp =
-      '${t.year}${_two(t.month)}${_two(t.day)}-'
-      '${_two(t.hour)}${_two(t.minute)}${_two(t.second)}';
+  final stamp = backupStamp(now ?? DateTime.now());
   final contents = <String, String>{};
   for (final path in paths) {
     final content = await storage.readStringIfExists(path);
