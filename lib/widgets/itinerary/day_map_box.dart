@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/day_nearby_on_map_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
@@ -63,9 +64,7 @@ class _DayMapBoxState extends ConsumerState<DayMapBox> {
   Future<void> _open(Uri uri) async {
     final messenger = ScaffoldMessenger.of(context);
     if (!await openDirections(uri)) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('無法開啟 Google 地圖')));
+      messenger.showMessage('無法開啟 Google 地圖');
     }
   }
 

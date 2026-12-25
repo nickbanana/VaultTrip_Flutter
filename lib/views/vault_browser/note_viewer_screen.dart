@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/providers/note_provider.dart';
 import 'package:vault_trip/providers/note_sharer_provider.dart';
 import 'package:path/path.dart' as p;
@@ -42,9 +43,7 @@ class NoteViewerScreen extends ConsumerWidget {
       switch (mode) {
         case _ShareMode.copy:
           await Clipboard.setData(ClipboardData(text: content));
-          messenger
-            ..hideCurrentSnackBar()
-            ..showSnackBar(const SnackBar(content: Text('已複製 Markdown')));
+          messenger.showMessage('已複製 Markdown');
         case _ShareMode.text:
           await sharer.shareText(
             content,

@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/widgets/common/confirm_dialog.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
-import 'package:vault_trip/services/schema/time_tidy.dart';
 import 'package:vault_trip/services/storage/time_tidy_files.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart'
     show reloadParsedNotes, showDayEditError;
@@ -46,11 +47,7 @@ class TimeTidyActions {
     try {
       final scan = await _scan();
       if (scan.files.isEmpty) {
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(content: Text('沒有需要整理的時間：都已是 ${scan.standard}')),
-          );
+        messenger.showMessage('沒有需要整理的時間：都已是 ${scan.standard}');
         return;
       }
       if (!context.mounted) return;
@@ -71,20 +68,10 @@ class TimeTidyActions {
       final failed = outcome.failed.isEmpty
           ? ''
           : '；${outcome.failed.length} 份行程寫入失敗（${outcome.failed.values.first}）';
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              '已整理 ${outcome.lines} 行（${outcome.files} 份行程），'
-              '原檔備份在 ${outcome.backup}$failed',
-            ),
-          ),
-        );
-    } on TimeTidyChangedException catch (e) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showMessage(
+        '已整理 ${outcome.lines} 行（${outcome.files} 份行程），'
+        '原檔備份在 ${outcome.backup}$failed',
+      );
     } catch (e) {
       showDayEditError(messenger, e, '整理失敗');
     }
@@ -100,26 +87,17 @@ class TimeTidyActions {
       return; // 掃描失敗不影響剛存好的 schema，需要時可從編輯器手動整理
     }
     if (count == 0 || !context.mounted) return;
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('整理既有行程的時間？'),
-        content: Text('既有行程有 $count 行時間的寫法和標準格式不同。要現在預覽並整理嗎？（可以略過，之後從編輯器也能整理）'),
-        actions: [
-          TextButton(
-            key: const Key('tidy-later'),
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('稍後'),
-          ),
-          FilledButton(
-            key: const Key('tidy-now'),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('預覽並整理'),
-          ),
-        ],
-      ),
+    final yes = await confirmDialog(
+      context,
+      title: '整理既有行程的時間？',
+      message: '既有行程有 $count 行時間的寫法和標準格式不同。要現在預覽並整理嗎？（可以略過，之後從編輯器也能整理）',
+      cancelLabel: '稍後',
+      cancelKey: const Key('tidy-later'),
+      confirmLabel: '預覽並整理',
+      confirmKey: const Key('tidy-now'),
+      filled: true,
     );
-    if (yes != true || !context.mounted) return;
+    if (!yes || !context.mounted) return;
     await run(context);
   }
 }

@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:markdown_widget/markdown_widget.dart';
+import 'package:vault_trip/widgets/common/confirm_dialog.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
@@ -255,37 +257,21 @@ class ItineraryDetailScreen extends ConsumerWidget {
 
   Future<void> _enableTodos(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('啟用待辦事項'),
-        content: const Text(
+    final ok = await confirmDialog(
+      context,
+      title: '啟用待辦事項',
+      message:
           '會在旅途資料夾的 schema.yml 加入「✅ 待辦事項」區塊（只加兩行，其餘不動）。'
           '修改前會先把原檔備份到 .vault_trip/backups/ 底下。',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            key: const Key('enable-todos-confirm'),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('啟用'),
-          ),
-        ],
-      ),
+      confirmLabel: '啟用',
+      confirmKey: const Key('enable-todos-confirm'),
     );
-    if (ok != true) return;
+    if (!ok) return;
     try {
       final backup = await ref.read(schemaActionsProvider).enableTodos();
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('已啟用待辦事項，原檔備份在 $backup')));
+      messenger.showMessage('已啟用待辦事項，原檔備份在 $backup');
     } on SchemaPatchException catch (e) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e.message)));
+      messenger.showMessage(e.message);
     } catch (e) {
       showDayEditError(messenger, e, '啟用失敗');
     }
@@ -525,9 +511,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
         occurrence: items.take(index).where((d) => mapEquals(d, data)).length,
       );
       if (day == null) {
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text(dayNotEditableMessage)));
+        messenger.showMessage(dayNotEditableMessage);
         return;
       }
       final block = resolveDay(content, schema, day)!;
@@ -542,9 +526,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
         ),
       );
     } catch (e) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('無法讀取：$e')));
+      messenger.showMessage('無法讀取：$e');
     }
   }
 
@@ -561,9 +543,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     if (schema.dayItem.dateKeys == null) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text(noDayDateMessage)));
+      messenger.showMessage(noDayDateMessage);
       return;
     }
     final date = await showDatePicker(
@@ -618,24 +598,13 @@ class ItineraryDetailScreen extends ConsumerWidget {
         .split('\n')
         .where((line) => line.trim().isNotEmpty)
         .length;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text('刪除「${_plainTitle(title)}」？'),
-        content: Text(lines == 0 ? '這一天沒有內容。' : '會一併刪除底下 $lines 行內容，無法復原。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('刪除'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDialog(
+      context,
+      title: '刪除「${_plainTitle(title)}」？',
+      message: lines == 0 ? '這一天沒有內容。' : '會一併刪除底下 $lines 行內容，無法復原。',
+      confirmLabel: '刪除',
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     try {
       final storage = await ref.read(vaultStorageProvider.future);
       final content = await storage.readString(current.filePath);
@@ -655,9 +624,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
         ref: day,
       );
       await reloadParsedNotes(ref);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('已刪除「${_plainTitle(title)}」')));
+      messenger.showMessage('已刪除「${_plainTitle(title)}」');
     } catch (e) {
       showDayEditError(messenger, e, '無法刪除');
     }

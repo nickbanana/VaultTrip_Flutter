@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/widgets/common/confirm_dialog.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/place_proximity.dart';
@@ -222,9 +224,8 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
     super.dispose();
   }
 
-  void _showMessage(String message) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+  void _showMessage(String message) =>
+      ScaffoldMessenger.of(context).showMessage(message);
 
   /// 表單內容轉成以 schema key 為索引的值；座標認不出時丟例外
   Map<String, String> _values(ItemSchema item) {
@@ -278,25 +279,6 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
     );
   }
 
-  Future<bool> _confirmDuplicate() async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: const Text('清單裡已經有這個地點'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('取消'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('仍要新增'),
-            ),
-          ],
-        ),
-      ) ??
-      false;
-
   Future<void> _save(VaultSchema schema, String section) async {
     if (_saving) return;
     setState(() => _saving = true);
@@ -310,7 +292,12 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
       final error = validatePlaceValues(item, values);
       if (error != null) throw PlaceInsertException(error);
 
-      if (_isDuplicate(item, values) && !await _confirmDuplicate()) {
+      if (_isDuplicate(item, values) &&
+          !await confirmDialog(
+            context,
+            title: '清單裡已經有這個地點',
+            confirmLabel: '仍要新增',
+          )) {
         return;
       }
       if (!mounted) return;

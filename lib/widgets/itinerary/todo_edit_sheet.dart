@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/widgets/common/confirm_dialog.dart';
 import 'package:vault_trip/services/reminders/reminder_time.dart';
 import 'package:vault_trip/services/schema/reminder_zones.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
@@ -260,23 +261,12 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
 
   Future<void> _confirmDelete() async {
     if (widget.childCount > 0) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          content: Text('刪除這個待辦與它的 ${widget.childCount} 個子項目？'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('取消'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('刪除'),
-            ),
-          ],
-        ),
+      final ok = await confirmDialog(
+        context,
+        message: '刪除這個待辦與它的 ${widget.childCount} 個子項目？',
+        confirmLabel: '刪除',
       );
-      if (ok != true) return;
+      if (!ok) return;
     }
     if (mounted) Navigator.pop(context, const TodoEditResult.delete());
   }

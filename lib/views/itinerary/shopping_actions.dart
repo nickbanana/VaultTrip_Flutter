@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
@@ -39,10 +40,6 @@ class ShoppingActions {
         change: change,
       );
       await reloadParsedNotes(ref);
-    } on ShoppingChangedException catch (e) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e.toString())));
     } catch (e) {
       showDayEditError(messenger, e, '儲存失敗');
     }
@@ -152,9 +149,7 @@ class ShoppingActions {
   }) async {
     final messenger = ScaffoldMessenger.of(context);
     if (candidates.isEmpty) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('行程筆記裡沒有可以搬的代購項目')));
+      messenger.showMessage('行程筆記裡沒有可以搬的代購項目');
       return;
     }
     final picked = await showShoppingMigrationSheet(
@@ -219,17 +214,7 @@ class ShoppingActions {
         );
       }
       await reloadParsedNotes(ref);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('已搬 ${picked.length} 項到 $target，原檔備份在 $backup'),
-          ),
-        );
-    } on ShoppingChangedException catch (e) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e.toString())));
+      messenger.showMessage('已搬 ${picked.length} 項到 $target，原檔備份在 $backup');
     } catch (e) {
       showDayEditError(messenger, e, '搬移失敗');
     }

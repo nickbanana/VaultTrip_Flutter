@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 
 /// 在地圖 App 開啟指定座標；沒有地圖 App 時改開網頁版，都打不開時回傳 false。
 ///
@@ -71,9 +72,7 @@ class OpenMapButton extends StatelessWidget {
   Future<void> _open(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     if (await onOpen()) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('無法開啟地圖')));
+    messenger.showMessage('無法開啟地圖');
   }
 
   @override

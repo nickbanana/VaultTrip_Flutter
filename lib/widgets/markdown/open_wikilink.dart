@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/widgets/map/map_parts.dart';
@@ -38,9 +39,7 @@ Future<void> openWikiLink(
   if (!context.mounted) return;
 
   if (path == null) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('找不到筆記：${target.displayText}')));
+    ScaffoldMessenger.of(context).showMessage('找不到筆記：${target.displayText}');
     return;
   }
 
@@ -84,9 +83,7 @@ Future<void> openPlaceDirections(
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final messenger = ScaffoldMessenger.of(context);
-  void tell(String text) => messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
+  void tell(String text) => messenger.showMessage(text);
 
   Uri? uri;
   try {

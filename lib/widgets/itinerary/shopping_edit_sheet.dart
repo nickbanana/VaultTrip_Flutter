@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/widgets/common/confirm_dialog.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
@@ -223,24 +224,13 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
 
   Future<void> _confirmDelete() async {
     final extra = widget.item!.notes.isEmpty ? '' : '，連同底下的說明';
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('刪除這筆代購？'),
-        content: Text('「${widget.item!.name}」會從筆記刪除$extra。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('刪除'),
-          ),
-        ],
-      ),
+    final ok = await confirmDialog(
+      context,
+      title: '刪除這筆代購？',
+      message: '「${widget.item!.name}」會從筆記刪除$extra。',
+      confirmLabel: '刪除',
     );
-    if (ok == true && mounted) {
+    if (ok && mounted) {
       Navigator.pop(context, const ShoppingEditResult.delete());
     }
   }

@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/widgets/common/confirm_dialog.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
@@ -100,9 +102,8 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
     super.dispose();
   }
 
-  void _showMessage(String message) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+  void _showMessage(String message) =>
+      ScaffoldMessenger.of(context).showMessage(message);
 
   void _toggleRaw() => setState(() {
     if (_rawMode) {
@@ -189,23 +190,12 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
   Future<void> _delete(int index) async {
     final children = _body.childCount(index);
     if (children > 0) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: Text('刪除這個項目與它的 $children 個子項目？'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('取消'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('刪除'),
-            ),
-          ],
-        ),
+      final confirmed = await confirmDialog(
+        context,
+        title: '刪除這個項目與它的 $children 個子項目？',
+        confirmLabel: '刪除',
       );
-      if (confirmed != true || !mounted) return;
+      if (!confirmed || !mounted) return;
     }
     _update(_body.deleteUnit(index));
   }
@@ -258,23 +248,8 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
   }
 
   Future<void> _confirmDiscard() async {
-    final discard = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('放棄修改？'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('繼續編輯'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('放棄'),
-          ),
-        ],
-      ),
-    );
-    if (discard != true || !mounted) return;
+    final discard = await confirmDiscardDialog(context);
+    if (!discard || !mounted) return;
     setState(() => _discarded = true);
     // 等 PopScope 以 canPop: true 重建之後再返回
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -767,9 +742,7 @@ Future<void> openSectionEditor({
 }) async {
   final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context);
-  void say(String message) => messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+  void say(String message) => messenger.showMessage(message);
   try {
     final schema = ref.read(activeSchemaProvider);
     if (schema == null) return;
