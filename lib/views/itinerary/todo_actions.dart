@@ -5,6 +5,7 @@ import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/pending_todo_provider.dart';
 import 'package:vault_trip/providers/reminder_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
+import 'package:vault_trip/services/itinerary/departure_todo.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
 import 'package:vault_trip/services/schema/todo_migration.dart';
@@ -14,10 +15,6 @@ import 'package:vault_trip/views/itinerary/day_item_actions.dart'
     show reloadParsedNotes, showDayEditError;
 import 'package:vault_trip/widgets/itinerary/todo_edit_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/todo_migration_sheet.dart';
-
-/// 出門提醒待辦的內容前綴與標籤
-const String departureTodoPrefix = '出門：';
-const String departureTag = '#出門';
 
 /// 行程筆記裡待辦區塊的編輯：勾選、編輯（內容、日期、刪除）、新增。
 /// 都是在最新的檔案內容裡重新找到待辦區塊，確認那一行沒被改過，才只改那一行寫回。
@@ -225,7 +222,7 @@ class TodoActions {
       messenger,
       (b) => addTodo(
         b,
-        '$departureTodoPrefix$title $departureTag',
+        departureTodoText(title),
         due: due,
         reminder: reminder,
       ).body,
