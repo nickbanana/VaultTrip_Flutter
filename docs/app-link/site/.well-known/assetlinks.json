@@ -1,6 +1,22 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.nickbanana.vaulttrip",
+      "sha256_cert_fingerprints": [
+        "FE:C0:A4:3F:37:6B:C0:0B:7D:F7:1B:AE:F7:0F:B8:6F:84:36:2F:AA:F7:34:C4:41:CD:26:DF:5A:93:08:CA:9F",
+        "55:58:5B:6A:D6:07:A1:61:8E:54:A3:E4:85:CC:92:DB:C1:46:5D:1D:6B:AE:7C:0A:2E:E2:4A:A8:0B:C6:0D:CF",
+        "60:6A:88:F5:B8:CD:27:E5:67:B9:AE:90:4A:D7:22:E6:6E:6C:16:5F:68:4B:09:FA:DA:64:85:CB:05:AD:AE:4C"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "io.github.nickbanana.vaulttrip.e2e",
