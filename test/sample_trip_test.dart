@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
+import 'package:vault_trip/services/ai/ai_export.dart';
+import 'package:vault_trip/services/ai/ai_guide.dart';
+import 'package:vault_trip/services/ai/ai_link.dart';
 import 'package:vault_trip/services/export/day_text_export.dart';
 import 'package:vault_trip/services/export/export_options.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
@@ -976,5 +979,54 @@ void main() {
     );
     expect(found.linked, isFalse);
     expect(found.trips.map((t) => t.title), ['谷根千散步']);
+  });
+
+  group('提供給 AI', () {
+    const files = [
+      '行程-東京春遊.md',
+      '行程-0316加碼一天.md',
+      '景點-東京.md',
+      '代購清單.md',
+      '委託人.md',
+      '候選行程-東京.md',
+      '待選行程/谷根千散步.md',
+      '待選行程/川越一日.md',
+    ];
+    final data = AiVaultData(
+      notes: [for (final f in files) parse(f)],
+      contents: {for (final f in files) f: _read('$_dir/$f')},
+      schema: schema,
+      index: VaultLinkIndex(filePaths: files),
+      wishlistFolder: '待選行程',
+    );
+    AiExport export(List<AiRequest> requests) =>
+        buildAiExport(data: data, requests: requests, reminder: aiReminder());
+
+    test('總覽的每個連結都拿得到內容', () {
+      final links = RegExp(
+        r'\]\((https://[^)]+)\)',
+      ).allMatches(export(const [AiIndex()]).text).toList();
+      expect(links, isNotEmpty);
+      for (final m in links) {
+        final link = parseAiLink(Uri.parse(m.group(1)!))!;
+        expect(link.unknown, isEmpty);
+        expect(export(link.requests).missing, isEmpty, reason: m.group(1));
+      }
+    });
+
+    test('3/12–3/16 每天都有；訂房代碼與委託人預設隱藏', () {
+      final result = export([
+        AiDays(DateTime(2027, 3, 12), DateTime(2027, 3, 16)),
+        const AiSection('行程-東京春遊', '🛏️ 住宿'),
+        const AiShopping(),
+      ]);
+      expect(result.missing, isEmpty);
+      for (var day = 12; day <= 16; day++) {
+        expect(result.text, contains('@@蕉遊 day/2027-03-$day v='));
+      }
+      expect(result.text, contains('〔已隱藏1〕'));
+      expect(result.text, isNot(contains('DEMO-12345')));
+      expect(result.text, isNot(contains('小明')));
+    });
   });
 }

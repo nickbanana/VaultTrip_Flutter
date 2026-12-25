@@ -87,6 +87,19 @@
 | 空的區塊 | `🧳 行李寄放` |
 | 還沒排進行程的景點（候選行程會用到） | 上野公園、阿美橫町 |
 
+### 和 AI 一起改行程（提供給 AI）
+
+設定頁「AI 協作」的「給 AI 的規則」貼進 Claude 專案一次，之後 AI 會給 `https://nickbanana.github.io/trip#…` 連結；點了開「提供給 AI」，看過內容再複製或分享。單日頁與行程頁的匯出選單、待選行程頁也有入口。AI 改好的內容目前要自己貼進編輯畫面。
+
+| 功能 | 在哪裡看 |
+| --- | --- |
+| 旅途總覽，每項附連結 | [總覽](https://nickbanana.github.io/trip#index) |
+| 一天加待辦合併成一個連結，附引用景點的地址與備註 | [3/12 與待辦](https://nickbanana.github.io/trip#day=2027-03-12&todos) |
+| 連續幾天、跨檔案 | [3/12–3/16](https://nickbanana.github.io/trip#day=2027-03-12..2027-03-16) |
+| 隱藏委託人與訂房代碼（換成 `〔已隱藏1〕`，可以取消） | [代購](https://nickbanana.github.io/trip#shopping)：小明、媽媽、阿姨；住宿區塊的 DEMO-12345（從總覽點「🛏️ 住宿」） |
+| 只列還沒排的景點 | [還沒排的](https://nickbanana.github.io/trip#places&unscheduled)：上野公園 |
+| 待選行程 | [待選行程](https://nickbanana.github.io/trip#wishlist) |
+
 ### 全域搜尋（首頁、行程導覽頁、景點導覽頁右下角的搜尋鈕，點一下搜尋）
 
 | 功能 | 在哪裡看 |
