@@ -149,13 +149,14 @@ class SchemaActions {
     required String from,
     required String heading,
   }) => editSchemaText((text) {
-    _expectAt(text, index, from, (schema) {
-      final sections = switch (note) {
-        SchemaNoteKind.itinerary => schema.itinerary.sections,
-        SchemaNoteKind.placeList => schema.placeList.sections,
-      };
-      return [for (final s in sections) s.heading];
-    });
+    _expectAt(
+      text,
+      index,
+      from,
+      (schema) => [
+        for (final s in noteSchemaOf(schema, note).sections) s.heading,
+      ],
+    );
     return schema_editor.renameSectionHeading(
       text,
       note: switch (note) {

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../models/budget.dart';
 import '../../models/vault_schema.dart';
+import '../../utils/date_format.dart';
 import 'day_body.dart';
 import 'day_patcher.dart';
 import 'section_patcher.dart';
@@ -24,54 +25,28 @@ class ShoppingSectionMissingException implements Exception {
       heading == null ? '這個 schema 沒有代購區塊' : '找不到代購區塊「$heading」';
 }
 
-/// 代購項目底下的欄位名稱（小寫）。第一版寫死，不放進 schema。
-const _clientKeys = ['委託', '委託人'];
-const _quantityKeys = ['數量'];
-const _budgetKeys = ['預算'];
-const _paidKeys = ['實付'];
-const _placeKeys = ['地點'];
-const _dateKeys = ['日期', '預計購買日'];
-const _urlKeys = ['網址', '參考網址'];
-const _receivedKeys = ['已收款', '收款'];
-const _remarkKeys = ['備註'];
-
+/// 代購項目底下的欄位，依寫入時的順序。第一版寫死，不放進 schema。
 enum _Field {
-  client,
-  quantity,
-  budget,
-  paid,
-  place,
-  date,
-  url,
-  received,
-  remark,
-}
+  client(['委託', '委託人']),
+  quantity(['數量']),
+  budget(['預算']),
+  paid(['實付']),
+  place(['地點']),
+  date(['日期', '預計購買日']),
+  url(['網址', '參考網址']),
+  received(['已收款', '收款']),
+  remark(['備註']);
 
-/// 欄位寫入時的標準名稱與順序
-const Map<_Field, String> _canonical = {
-  _Field.client: '委託',
-  _Field.quantity: '數量',
-  _Field.budget: '預算',
-  _Field.paid: '實付',
-  _Field.place: '地點',
-  _Field.date: '日期',
-  _Field.url: '網址',
-  _Field.received: '已收款',
-  _Field.remark: '備註',
-};
+  /// 讀檔時認得的名稱（小寫）；第一個是寫入時的標準名稱
+  final List<String> names;
+  const _Field(this.names);
+
+  String get label => names.first;
+}
 
 _Field? _fieldOf(String key) {
   final k = key.trim().toLowerCase();
-  if (_clientKeys.contains(k)) return _Field.client;
-  if (_quantityKeys.contains(k)) return _Field.quantity;
-  if (_budgetKeys.contains(k)) return _Field.budget;
-  if (_paidKeys.contains(k)) return _Field.paid;
-  if (_placeKeys.contains(k)) return _Field.place;
-  if (_dateKeys.contains(k)) return _Field.date;
-  if (_urlKeys.contains(k)) return _Field.url;
-  if (_receivedKeys.contains(k)) return _Field.received;
-  if (_remarkKeys.contains(k)) return _Field.remark;
-  return null;
+  return _Field.values.where((f) => f.names.contains(k)).firstOrNull;
 }
 
 final RegExp _checkbox = RegExp(r'^\[([ xX])\]([ \t]+|$)');
@@ -130,19 +105,8 @@ final RegExp _isoDate = RegExp(r'^(\d{4})[-/](\d{1,2})[-/](\d{1,2})');
 /// `2027-03-12`（也接受 `/`）；不是有效日期回傳 null
 DateTime? _parseDate(String value) {
   final m = _isoDate.firstMatch(value.trim());
-  if (m == null) return null;
-  final y = int.parse(m.group(1)!);
-  final mo = int.parse(m.group(2)!);
-  final d = int.parse(m.group(3)!);
-  final date = DateTime(y, mo, d);
-  if (date.year != y || date.month != mo || date.day != d) return null;
-  return date;
+  return m == null ? null : validDate(m.group(1)!, m.group(2)!, m.group(3)!);
 }
-
-String _isoOf(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-'
-    '${d.month.toString().padLeft(2, '0')}-'
-    '${d.day.toString().padLeft(2, '0')}';
 
 /// 明確寫「還沒收款」的值；「是」與這些以外的（例如 `部分`）不認得
 bool _isNo(String value) {
@@ -396,7 +360,7 @@ Map<_Field, List<String>> _wanted(ShoppingDraft d) {
     if (d.budget != null) _Field.budget: [_yen(d.budget!)],
     if (d.paid != null) _Field.paid: [_yen(d.paid!)],
     if (clean(d.place) != null) _Field.place: [clean(d.place)!],
-    if (d.date != null) _Field.date: [_isoOf(d.date!)],
+    if (d.date != null) _Field.date: [isoDate(d.date!)],
     if (d.urls.isNotEmpty) _Field.url: [for (final u in d.urls) _withScheme(u)],
     if (d.received) _Field.received: ['是'],
     if (clean(d.remark) != null) _Field.remark: [clean(d.remark)!],
@@ -523,7 +487,7 @@ DayBody setShoppingItem(DayBody body, int index, ShoppingDraft draft) {
     out.add(
       _sameValue(f, l.value, want.first)
           ? l.line
-          : '$childIndent$marker${_canonical[f]}：${want.first}',
+          : '$childIndent$marker${f.label}：${want.first}',
     );
     lastFieldAt = out.length - 1;
   }
@@ -533,7 +497,7 @@ DayBody setShoppingItem(DayBody body, int index, ShoppingDraft draft) {
       if (wanted[f] != null && (f == _Field.url || !written.contains(f)))
         for (final v in (f == _Field.url ? wanted[f]! : [wanted[f]!.first]))
           if (f != _Field.url || v.isNotEmpty)
-            '$childIndent$marker${_canonical[f]}：$v',
+            '$childIndent$marker${f.label}：$v',
   ];
   out.insertAll(lastFieldAt + 1, pending);
 

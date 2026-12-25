@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../models/vault_schema.dart';
+import '../../utils/date_format.dart';
 import 'day_body.dart';
 import 'day_patcher.dart';
 import 'line_patterns.dart';
@@ -41,19 +42,6 @@ final RegExp _dateDigits = RegExp(r'\d{4}-\d{1,2}-\d{1,2}$');
 const String _startEmoji = '🛫';
 const String _dueEmoji = '📅';
 
-DateTime? _validDate(String y, String m, String d) {
-  final year = int.parse(y), month = int.parse(m), day = int.parse(d);
-  final date = DateTime(year, month, day);
-  // 2025-02-30 這種會被進位成別的日子，視為不是日期
-  if (date.year != year || date.month != month || date.day != day) return null;
-  return date;
-}
-
-String _iso(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-'
-    '${d.month.toString().padLeft(2, '0')}-'
-    '${d.day.toString().padLeft(2, '0')}';
-
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
 String _hm(DateTime d) =>
@@ -64,7 +52,7 @@ const int defaultReminderHour = 9;
 
 /// 提醒記號（[_dateToken] 的群組 5–9）讀出的時間；日期或時間不合法就是 null
 DateTime? _reminderOf(RegExpMatch m) {
-  final date = _validDate(m.group(5)!, m.group(6)!, m.group(7)!);
+  final date = validDate(m.group(5)!, m.group(6)!, m.group(7)!);
   if (date == null) return null;
   final hour = m.group(8) == null
       ? defaultReminderHour
@@ -238,7 +226,7 @@ Todo? _todoAt(DayBody body, int index) {
       }
       continue;
     }
-    final date = _validDate(m.group(2)!, m.group(3)!, m.group(4)!);
+    final date = validDate(m.group(2)!, m.group(3)!, m.group(4)!);
     if (date == null) continue;
     if (m.group(1) == _startEmoji) {
       start ??= date;
@@ -336,13 +324,13 @@ DayBody setTodoDates(
         }
         return text.replaceRange(cut, to, '');
       }
-      final existing = _validDate(m.group(2)!, m.group(3)!, m.group(4)!);
+      final existing = validDate(m.group(2)!, m.group(3)!, m.group(4)!);
       if (existing != null && _day(existing) == _day(value)) return text;
       final prefix = m.group(0)!.replaceFirst(_dateDigits, '');
-      return text.replaceRange(from, to, '$prefix${_iso(value)}');
+      return text.replaceRange(from, to, '$prefix${isoDate(value)}');
     }
     if (value == null) return text;
-    final token = '$emoji ${_iso(value)}';
+    final token = '$emoji ${isoDate(value)}';
     // 新加的日期放在後面的記號之前：開始日 → 截止日 → 提醒
     final all = _dateToken.allMatches(rest);
     final before = emoji == _startEmoji
@@ -401,13 +389,13 @@ DayBody setTodoReminder(
       text = old.replaceRange(
         from,
         to,
-        '$prefix${_iso(value)} ${_hm(value)}${_zoneSuffix(zone)}',
+        '$prefix${isoDate(value)} ${_hm(value)}${_zoneSuffix(zone)}',
       );
     }
   } else {
     if (value == null) return body;
     text =
-        '${old.trimRight()} ⏰ ${_iso(value)} ${_hm(value)}${_zoneSuffix(zone)}';
+        '${old.trimRight()} ⏰ ${isoDate(value)} ${_hm(value)}${_zoneSuffix(zone)}';
   }
   if (text == old) return body;
   return body.setItemText(index, text);

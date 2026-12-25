@@ -1,3 +1,4 @@
+import '../../utils/date_format.dart';
 import 'shopping_list.dart';
 import 'day_body.dart';
 import 'reminder_zones.dart';
@@ -84,18 +85,15 @@ typedef _Parsed = ({DateTime at, bool hasTime, String? zone});
 _Parsed? _parseDateTime(String value) {
   final m = _dateTime.firstMatch(value.trim());
   if (m == null) return null;
-  final y = int.parse(m.group(1)!);
-  final mo = int.parse(m.group(2)!);
-  final d = int.parse(m.group(3)!);
-  final date = DateTime(y, mo, d);
-  if (date.year != y || date.month != mo || date.day != d) return null;
+  final date = validDate(m.group(1)!, m.group(2)!, m.group(3)!);
+  if (date == null) return null;
   final hasTime = m.group(4) != null;
   final h = hasTime ? int.parse(m.group(4)!) : 0;
   final min = hasTime ? int.parse(m.group(5)!) : 0;
   if (h > 23 || min > 59) return null;
   final zone = m.group(6);
   return (
-    at: DateTime(y, mo, d, h, min),
+    at: DateTime(date.year, date.month, date.day, h, min),
     hasTime: hasTime,
     zone: zone == null ? null : reminderZoneIdOf(zone),
   );

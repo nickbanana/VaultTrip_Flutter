@@ -179,17 +179,6 @@ class ShoppingActions {
         ?standalonePath,
       ]);
       // 先寫目標、再從來源移除：中途失敗時項目重複，不會遺失
-      final lines = [
-        for (final entry in sources.entries)
-          ...takeShoppingItems(
-            content: entry.value,
-            schema: schema,
-            items: [
-              for (final m in picked)
-                if (m.path == entry.key) m.item,
-            ],
-          ).lines,
-      ];
       final target =
           standalonePath ??
           await createShoppingNote(storage: storage, schema: schema);
@@ -197,7 +186,7 @@ class ShoppingActions {
         storage: storage,
         path: target,
         transform: (c) =>
-            appendShoppingLines(content: c, schema: schema, lines: lines),
+            appendShoppingLines(content: c, schema: schema, lines: plan.lines),
       );
       for (final entry in plan.sources.entries) {
         await editTextFile(

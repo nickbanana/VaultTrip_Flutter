@@ -23,10 +23,10 @@ List<ShoppingMoveCandidate> findMovableShopping(Iterable<NoteShopping> all) => [
 ];
 
 /// 獨立代購清單筆記的初始內容（只有標題與代購區塊標題）
-String newShoppingNoteContent(VaultSchema schema, {String stem = '代購清單'}) {
+String newShoppingNoteContent(VaultSchema schema) {
   final heading = schema.itinerary.shoppingHeading;
   if (heading == null) throw const ShoppingSectionMissingException(null);
-  return '# $stem\n\n## $heading\n';
+  return '# 代購清單\n\n## $heading\n';
 }
 
 /// 把 [items]（畫面上看到的項目）連同子行從 [content] 的代購區塊取出，其餘字元不動。
@@ -97,9 +97,9 @@ String appendShoppingLines({
 class ShoppingMigrationPlan {
   final Map<String, String> sources;
   final String target;
-  final int count;
+  final List<String> lines;
 
-  const ShoppingMigrationPlan(this.sources, this.target, this.count);
+  const ShoppingMigrationPlan(this.sources, this.target, this.lines);
 }
 
 /// 在記憶體裡算一遍搬移：[moves] 搬進 [targetContent]（目標檔的目前內容；
@@ -131,6 +131,6 @@ ShoppingMigrationPlan planShoppingMigration({
   return ShoppingMigrationPlan(
     sources,
     appendShoppingLines(content: targetContent, schema: schema, lines: lines),
-    moves.length,
+    lines,
   );
 }

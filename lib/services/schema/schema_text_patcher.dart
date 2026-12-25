@@ -15,9 +15,18 @@ const String todoSectionHeading = '✅ 待辦事項';
 
 final RegExp _entryStart = RegExp(r'^(\s*)-\s+heading:\s*(.*?)\s*$');
 
-int _indentOf(String line) => line.length - line.trimLeft().length;
+/// 拆成行（去掉行尾的 `\r`），連同原本的換行字元
+({List<String> lines, String nl}) splitYamlLines(String text) => (
+  lines: [
+    for (final l in text.split('\n'))
+      l.endsWith('\r') ? l.substring(0, l.length - 1) : l,
+  ],
+  nl: text.contains('\r\n') ? '\r\n' : '\n',
+);
 
-bool _blankOrComment(String line) {
+int yamlIndentOf(String line) => line.length - line.trimLeft().length;
+
+bool isBlankOrComment(String line) {
   final t = line.trim();
   return t.isEmpty || t.startsWith('#');
 }
@@ -48,52 +57,48 @@ String _unquote(String s) {
 /// 版面看不懂（例如整份寫成一行的流程式 YAML）、已經有待辦區塊、或改完載入不了
 /// 就丟 [SchemaPatchException]，不改任何東西。
 String enableTodoSectionInSchemaText(String text) {
-  final nl = text.contains('\r\n') ? '\r\n' : '\n';
-  final lines = text
-      .split('\n')
-      .map((l) => l.endsWith('\r') ? l.substring(0, l.length - 1) : l)
-      .toList();
+  final (:lines, :nl) = splitYamlLines(text);
 
   // notes: → itinerary: → sections:
   final itinerary = lines.indexWhere(
     (l) => RegExp(r'^\s*itinerary:\s*(#.*)?$').hasMatch(l),
   );
   if (itinerary == -1) throw const SchemaPatchException(_manual);
-  final itineraryIndent = _indentOf(lines[itinerary]);
+  final itineraryIndent = yamlIndentOf(lines[itinerary]);
   var sectionsLine = -1;
   for (var i = itinerary + 1; i < lines.length; i++) {
-    if (_blankOrComment(lines[i])) continue;
-    if (_indentOf(lines[i]) <= itineraryIndent) break;
+    if (isBlankOrComment(lines[i])) continue;
+    if (yamlIndentOf(lines[i]) <= itineraryIndent) break;
     if (RegExp(r'^\s*sections:\s*(#.*)?$').hasMatch(lines[i])) {
       sectionsLine = i;
       break;
     }
   }
   if (sectionsLine == -1) throw const SchemaPatchException(_manual);
-  final sectionsIndent = _indentOf(lines[sectionsLine]);
+  final sectionsIndent = yamlIndentOf(lines[sectionsLine]);
 
   // 區塊清單的各項
   final starts = <int>[];
   var blockEnd = lines.length;
   for (var i = sectionsLine + 1; i < lines.length; i++) {
     final line = lines[i];
-    if (_blankOrComment(line)) continue;
+    if (isBlankOrComment(line)) continue;
     if (_entryStart.hasMatch(line)) {
       starts.add(i);
       continue;
     }
-    final indent = _indentOf(line);
+    final indent = yamlIndentOf(line);
     final isEntryBody =
-        starts.isNotEmpty && indent > _indentOf(lines[starts.last]);
+        starts.isNotEmpty && indent > yamlIndentOf(lines[starts.last]);
     if (!isEntryBody) {
       blockEnd = i;
       break;
     }
   }
-  if (starts.isEmpty || _indentOf(lines[starts.first]) < sectionsIndent) {
+  if (starts.isEmpty || yamlIndentOf(lines[starts.first]) < sectionsIndent) {
     throw const SchemaPatchException(_manual);
   }
-  final dash = _indentOf(lines[starts.first]);
+  final dash = yamlIndentOf(lines[starts.first]);
   final pad = ' ' * dash;
 
   int contentEnd(int k) {
@@ -101,7 +106,7 @@ String enableTodoSectionInSchemaText(String text) {
     final to = k + 1 < starts.length ? starts[k + 1] : blockEnd;
     var end = from + 1;
     for (var i = from + 1; i < to; i++) {
-      if (!_blankOrComment(lines[i])) end = i + 1;
+      if (!isBlankOrComment(lines[i])) end = i + 1;
     }
     return end;
   }

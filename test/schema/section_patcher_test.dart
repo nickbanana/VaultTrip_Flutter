@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vault_trip/services/schema/schema_change.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/section_patcher.dart';
 
@@ -120,7 +121,7 @@ void main() {
         findTextSections(
           list,
           _schema,
-          note: SectionNote.placeList,
+          note: SchemaNoteKind.placeList,
         ).map((s) => s.heading),
         ['📝 備註'],
       );
@@ -137,9 +138,9 @@ void main() {
         content: list,
         schema: _schema,
         heading: '📝 備註',
-        note: SectionNote.placeList,
+        note: SchemaNoteKind.placeList,
       )!;
-      expect(ref.note, SectionNote.placeList);
+      expect(ref.note, SchemaNoteKind.placeList);
       expect(
         updateSectionBody(
           content: list,
@@ -164,11 +165,11 @@ void main() {
     test('同名區塊數得出來；放景點的區塊不算', () {
       const twin = '## 📝 備註\n- 甲\n\n## 📝 備註\n- 乙\n';
       expect(
-        countSections(twin, _schema, '📝 備註', note: SectionNote.placeList),
+        countSections(twin, _schema, '📝 備註', note: SchemaNoteKind.placeList),
         2,
       );
       expect(
-        countSections(list, _schema, '🏨 住宿', note: SectionNote.placeList),
+        countSections(list, _schema, '🏨 住宿', note: SchemaNoteKind.placeList),
         0,
       );
     });

@@ -116,9 +116,6 @@ abstract class VaultStorage {
   /// 讀取文字檔。檔案不存在時丟出 [VaultStorageException]（`isNotFound`）。
   Future<String> readString(String path);
 
-  /// 讀取文字檔；檔案不存在時回傳 null。
-  Future<String?> readStringIfExists(String path);
-
   /// 檔案不存在時才建立並寫入 [content]，回傳 true；
   /// 已存在則什麼都不做並回傳 false，**絕不覆蓋**。會一併建立缺少的上層資料夾。
   Future<bool> createIfMissing(String path, String content);
@@ -160,9 +157,6 @@ class NoVaultStorage implements VaultStorage {
   Future<String> readString(String path) => Future.error(_notFound(path));
 
   @override
-  Future<String?> readStringIfExists(String path) async => null;
-
-  @override
   Future<bool> createIfMissing(String path, String content) =>
       Future.error(_notFound(path));
 
@@ -172,4 +166,16 @@ class NoVaultStorage implements VaultStorage {
 
   @override
   Future<VaultFileStat?> stat(String path) async => null;
+}
+
+extension ReadIfExists on VaultStorage {
+  /// 讀取文字檔；檔案不存在時回傳 null。
+  Future<String?> readStringIfExists(String path) async {
+    try {
+      return await readString(path);
+    } on VaultStorageException catch (e) {
+      if (e.isNotFound) return null;
+      rethrow;
+    }
+  }
 }

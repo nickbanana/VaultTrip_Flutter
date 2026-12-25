@@ -71,7 +71,6 @@ void main() {
       sourceContents: {'trip.md': _trip},
       targetContent: target,
     );
-    expect(plan.count, 2);
     expect(
       plan.target,
       '# 代購清單\n\n## 🛍️ 購物/代購事項\n\n- [ ] 護手霜\n'

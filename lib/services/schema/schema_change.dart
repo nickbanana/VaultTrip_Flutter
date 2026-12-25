@@ -3,6 +3,13 @@ import '../../models/vault_schema.dart';
 /// 區塊屬於哪一種筆記
 enum SchemaNoteKind { itinerary, placeList }
 
+/// [schema] 裡這一種筆記的設定
+NoteSchema noteSchemaOf(VaultSchema schema, SchemaNoteKind kind) =>
+    switch (kind) {
+      SchemaNoteKind.itinerary => schema.itinerary,
+      SchemaNoteKind.placeList => schema.placeList,
+    };
+
 /// 改了 schema 之後，筆記要跟著改的一處：既有筆記裡的文字可以自動搬過去
 sealed class SchemaRename {
   const SchemaRename();

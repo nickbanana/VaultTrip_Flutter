@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/schema/schema_change.dart';
 import 'package:vault_trip/widgets/itinerary/details_input.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/widgets/common/confirm_dialog.dart';
@@ -716,7 +717,7 @@ Future<void> openSectionEditor({
   required WidgetRef ref,
   required String filePath,
   required String heading,
-  SectionNote note = SectionNote.itinerary,
+  SchemaNoteKind note = SchemaNoteKind.itinerary,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context);

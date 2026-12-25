@@ -65,6 +65,14 @@ void showDayEditError(
   messenger.showMessage(message);
 }
 
+/// 從最新的檔案內容讀出的一天
+typedef _LoadedDay = ({
+  VaultStorage storage,
+  DayRef day,
+  DayBody body,
+  String title,
+});
+
 /// 對某一份行程筆記裡的某一天做項目層級的編輯（點項目編輯、點空白新增、拖曳換時間、
 /// 調整時長）。行程頁與月曆模式的日卡共用：兩邊都是在最新的檔案內容裡重新定位那一天、
 /// 確認內容沒被改過，才只改那一天寫回。
@@ -191,8 +199,7 @@ class DayItemActions {
 
   /// 在最新的檔案內容裡找到這一天，連同它標題之後的內容；
   /// 找不到（檔案已被改過）時顯示說明並回傳 null
-  Future<({VaultStorage storage, DayRef day, DayBody body, String title})?>
-  _loadDay(ScaffoldMessengerState messenger) async {
+  Future<_LoadedDay?> _loadDay(ScaffoldMessengerState messenger) async {
     final storage = await ref.read(vaultStorageProvider.future);
     final content = await storage.readString(note.filePath);
     final day = locateDayAt(
@@ -216,21 +223,43 @@ class DayItemActions {
     );
   }
 
-  /// 檔案裡 [blockIndex] 的項目要和畫面上點的是同一行，否則內容已經變了
-  bool _sameItem(DayBody body, int blockIndex, List<String> lines) =>
-      blockIndex < body.blocks.length &&
-      body.blocks[blockIndex].isItem &&
-      listEquals(body.blocks[blockIndex].lines, lines);
+  /// [_loadDay]，再確認檔案裡 [blockIndex] 的項目和畫面上點的是同一行；
+  /// 內容已經變了就顯示說明並回傳 null
+  Future<_LoadedDay?> _loadItem(
+    ScaffoldMessengerState messenger,
+    int blockIndex,
+    List<String> lines,
+  ) async {
+    final loaded = await _loadDay(messenger);
+    if (loaded == null) return null;
+    final blocks = loaded.body.blocks;
+    if (blockIndex < blocks.length &&
+        blocks[blockIndex].isItem &&
+        listEquals(blocks[blockIndex].lines, lines)) {
+      return loaded;
+    }
+    messenger.showMessage(dayNotEditableMessage);
+    return null;
+  }
 
-  void _changed(ScaffoldMessengerState messenger) =>
-      messenger.showMessage(dayNotEditableMessage);
+  /// 把 [edited] 寫回這一天並重新載入
+  Future<void> _save(_LoadedDay loaded, DayBody edited) async {
+    await editDayBody(
+      storage: loaded.storage,
+      path: note.filePath,
+      schema: schema,
+      ref: loaded.day,
+      body: edited.toText(),
+    );
+    await reloadParsedNotes(ref);
+  }
 
   /// 開單項目編輯頁（景點、標題、時間、說明）。[index] 是要編輯的項目的 block 位置；
   /// [newItemStartMinutes] 是新增一個從這個時間開始的項目。儲存由編輯頁自己做，
   /// 成功後它會重新載入筆記。
   Future<void> _openEditor(
     BuildContext context,
-    ({VaultStorage storage, DayRef day, DayBody body, String title}) loaded, {
+    _LoadedDay loaded, {
     int? index,
     int? newItemStartMinutes,
   }) async {
@@ -258,12 +287,8 @@ class DayItemActions {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final loaded = await _loadDay(messenger);
+      final loaded = await _loadItem(messenger, blockIndex, lines);
       if (loaded == null) return;
-      if (!_sameItem(loaded.body, blockIndex, lines)) {
-        _changed(messenger);
-        return;
-      }
       if (!context.mounted) return;
       await _openEditor(context, loaded, index: blockIndex);
     } catch (e) {
@@ -290,12 +315,8 @@ class DayItemActions {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final loaded = await _loadDay(messenger);
+      final loaded = await _loadItem(messenger, blockIndex, lines);
       if (loaded == null) return;
-      if (!_sameItem(loaded.body, blockIndex, lines)) {
-        _changed(messenger);
-        return;
-      }
       if (!context.mounted) return;
       await addTodoForDraft(context, draftFromItem(loaded.body, blockIndex));
     } catch (e) {
@@ -312,12 +333,8 @@ class DayItemActions {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final loaded = await _loadDay(messenger);
+      final loaded = await _loadItem(messenger, blockIndex, lines);
       if (loaded == null) return;
-      if (!_sameItem(loaded.body, blockIndex, lines)) {
-        _changed(messenger);
-        return;
-      }
       final time = loaded.body.blocks[blockIndex].time;
       final date = DayItemView(schema.dayItem, items[index]).date;
       if (time == null || date == null) {
@@ -357,13 +374,9 @@ class DayItemActions {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final loaded = await _loadDay(messenger);
+      final loaded = await _loadItem(messenger, blockIndex, lines);
       if (loaded == null) return;
       final body = loaded.body;
-      if (!_sameItem(body, blockIndex, lines)) {
-        _changed(messenger);
-        return;
-      }
       final time = body.blocks[blockIndex].time;
       final moved = time == null ? null : change(time);
       if (moved == null || moved == time) return;
@@ -372,14 +385,7 @@ class DayItemActions {
         moved,
         entryTime: schema.dayItem.entryTime,
       );
-      await editDayBody(
-        storage: loaded.storage,
-        path: note.filePath,
-        schema: schema,
-        ref: loaded.day,
-        body: edited.toText(),
-      );
-      await reloadParsedNotes(ref);
+      await _save(loaded, edited);
     } catch (e) {
       showDayEditError(messenger, e, '儲存失敗');
     }
@@ -399,17 +405,10 @@ class DayItemActions {
       final body = loaded.body;
       if (blockIndex >= body.blocks.length ||
           unitMarkdownOf(body, blockIndex) != unitMarkdown) {
-        _changed(messenger);
+        messenger.showMessage(dayNotEditableMessage);
         return;
       }
-      await editDayBody(
-        storage: loaded.storage,
-        path: note.filePath,
-        schema: schema,
-        ref: loaded.day,
-        body: body.useAlternative(blockIndex, blockIndex + offset).toText(),
-      );
-      await reloadParsedNotes(ref);
+      await _save(loaded, body.useAlternative(blockIndex, blockIndex + offset));
     } catch (e) {
       showDayEditError(messenger, e, '儲存失敗');
     }
@@ -425,25 +424,14 @@ class DayItemActions {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final loaded = await _loadDay(messenger);
+      final loaded = await _loadItem(messenger, blockIndex, lines);
       if (loaded == null) return;
       final body = loaded.body;
-      if (!_sameItem(body, blockIndex, lines)) {
-        _changed(messenger);
-        return;
-      }
       final edited = adopt
           ? body.adoptPlan(blockIndex)
           : body.clearAdoption(blockIndex);
       if (edited.toText() == body.toText()) return;
-      await editDayBody(
-        storage: loaded.storage,
-        path: note.filePath,
-        schema: schema,
-        ref: loaded.day,
-        body: edited.toText(),
-      );
-      await reloadParsedNotes(ref);
+      await _save(loaded, edited);
     } catch (e) {
       showDayEditError(messenger, e, '儲存失敗');
     }
@@ -477,14 +465,7 @@ class DayItemActions {
       final loaded = await _loadDay(messenger);
       if (loaded == null) return false;
       final edited = addWishlistToDayBody(loaded.body, link, children);
-      await editDayBody(
-        storage: loaded.storage,
-        path: note.filePath,
-        schema: schema,
-        ref: loaded.day,
-        body: edited.toText(),
-      );
-      await reloadParsedNotes(ref);
+      await _save(loaded, edited);
       return true;
     } catch (e) {
       showDayEditError(messenger, e, '加入失敗');
@@ -512,14 +493,7 @@ class DayItemActions {
           category: entered.category,
         ),
       );
-      await editDayBody(
-        storage: loaded.storage,
-        path: note.filePath,
-        schema: schema,
-        ref: loaded.day,
-        body: edited.toText(),
-      );
-      await reloadParsedNotes(ref);
+      await _save(loaded, edited);
     } catch (e) {
       showDayEditError(messenger, e, '儲存失敗');
     }

@@ -441,7 +441,6 @@ void main() {
         },
         targetContent: _read('$_dir/${sharedNote.filePath}'),
       );
-      expect(plan.count, movable.length);
       expect(plan.sources[itinerary.filePath], isNot(contains('自己想吃的零食')));
       expect(plan.target, contains('自己想吃的零食'));
     });
