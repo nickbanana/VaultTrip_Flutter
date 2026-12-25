@@ -115,7 +115,13 @@ String returnFileStem(String itemBody) {
   if (raw.isEmpty && split.place != null) {
     raw = plainEventTitle('[[${split.place!}]]');
   }
-  var clean = raw
+  return safeFileStem(raw);
+}
+
+/// 把任意文字變成可以當檔名的字（不含 `.md`）：拿掉路徑分隔與特殊符號、
+/// 開頭的點，太長就截短；什麼都不剩時用預設名稱
+String safeFileStem(String text) {
+  var clean = text
       .replaceAll(_badFilenameChars, ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim()
