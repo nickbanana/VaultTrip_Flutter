@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,6 +60,34 @@ void main() {
     await tester.tap(find.byKey(const Key('day-list-note-箱根.md')));
     await settle(tester);
     expect(find.byType(ItineraryDetailScreen), findsOneWidget);
+  });
+
+  testWidgets('一天一份的筆記名稱在日期下面、項目上面，不會被截斷', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    const name = 'Day3 淺草寺與上野公園一日散步加晴空塔看夜景';
+    vault.write('$name.md', _trip([20]));
+    vault.write('箱根.md', _trip([21, 22]));
+    await vault.pump(tester, const ItineraryListScreen());
+
+    final title = find.text(name);
+    expect(title, findsOneWidget);
+    expect(
+      tester.renderObject<RenderParagraph>(title).didExceedMaxLines,
+      isFalse,
+    );
+    final date = find.textContaining('2/20', findRichText: true);
+    expect(
+      tester.getTopLeft(title).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(date).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('早餐20')).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(title).dy),
+    );
+    // 寫了好幾天的筆記，名稱只在自己的標題
+    expect(find.text('箱根'), findsOneWidget);
   });
 
   testWidgets('認不出日期的筆記仍進得去；旅途花費在清單最上面', (tester) async {

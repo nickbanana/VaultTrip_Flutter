@@ -299,23 +299,28 @@ class _DayCard extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-              if (noteName != null)
-                TextSpan(
-                  text: '　$noteName',
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 13,
-                  ),
-                ),
             ],
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        subtitle: Text(
-          titles.isEmpty ? '還沒有項目' : titles.join('、'),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 自己一行：和日期同一行時，名稱稍長就被截斷
+            if (noteName != null)
+              Text(
+                noteName!,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+              ),
+            Text(
+              titles.isEmpty ? '還沒有項目' : titles.join('、'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => openDayScreen(
