@@ -156,6 +156,10 @@ class DayItemActions {
         _reschedule.returnToWishlist(context, blockIndex, lines),
     onPostpone: (blockIndex, lines) =>
         _reschedule.postpone(context, from: (index: blockIndex, lines: lines)),
+    pickOneOf: (blockIndex, lines) =>
+        _reschedule.canPickOne(DayBody.parse(content), blockIndex)
+        ? () => _reschedule.pickOne(context, blockIndex, lines)
+        : null,
     onMoveItem: (blockIndex, lines, startMinutes) => retimeItem(
       context,
       blockIndex,
@@ -211,6 +215,9 @@ class DayItemActions {
           _reschedule.returnToWishlist(context, at(i), lines(i)),
       onPostpone: (i, _) =>
           _reschedule.postpone(context, from: (index: at(i), lines: lines(i))),
+      pickOneOf: (i, _) => _reschedule.canPickOne(original, at(i))
+          ? () => _reschedule.pickOne(context, at(i), lines(i))
+          : null,
       onMoveItem: (i, _, start) => retimeItem(
         context,
         at(i),

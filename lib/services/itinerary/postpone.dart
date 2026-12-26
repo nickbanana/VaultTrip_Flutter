@@ -84,23 +84,10 @@ PostponeDay postponeDay(
           index: origin[e.index],
           title: plainEventTitle(shown.blocks[e.index].body),
           time: e.time,
-          tentative: _isTentative(shown, e.index),
+          tentative: detailsMention(shown, e.index, tentativeMark),
           alternatives: [for (final a in shown.alternativesOf(e.index)) a.time],
         ),
   ]);
-}
-
-/// 第一層說明有沒有寫「時間暫定」；備案那行說的是備案，不算
-bool _isTentative(DayBody body, int index) {
-  final alternatives = {for (final a in body.alternativesOf(index)) a.index};
-  final end = body.unitEnd(index);
-  for (var i = index + 1; i < end; i = body.unitEnd(i)) {
-    if (!alternatives.contains(i) &&
-        body.blocks[i].text.contains(tentativeMark)) {
-      return true;
-    }
-  }
-  return false;
 }
 
 /// 延後 [minutes] 分鐘的時間；不能延時 [reason] 說明原因

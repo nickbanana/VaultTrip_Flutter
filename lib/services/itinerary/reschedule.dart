@@ -65,6 +65,18 @@ TextSection? uniqueTodoSection(String content, VaultSchema schema) {
   return sections.length == 1 ? sections.single : null;
 }
 
+/// 第一層說明有沒有寫 [mark]；備案那行說的是備案，不算
+bool detailsMention(DayBody body, int index, String mark) {
+  final alternatives = {for (final a in body.alternativesOf(index)) a.index};
+  final end = body.unitEnd(index);
+  for (var i = index + 1; i < end; i = body.unitEnd(i)) {
+    if (!alternatives.contains(i) && body.blocks[i].text.contains(mark)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 (DayBlock, DayBody) _resolveUnit(
   String content,
   VaultSchema schema,
@@ -170,6 +182,59 @@ UnitSummary summarizeUnit({
   return (
     content: updated,
     unit: TakenUnit(lines: lines, departure: departure),
+  );
+}
+
+/// 從一個檔案一次拿掉好幾項（可以在同一天），對得上的出門提醒也刪掉。
+/// 任何一項所在的那天已經不同就丟 [DayNotFoundException]。
+String dropUnitsInFile({
+  required String content,
+  required VaultSchema schema,
+  required List<UnitRef> units,
+}) {
+  final found = [
+    for (final unit in units)
+      if (_resolveUnit(content, schema, unit) case (final block, final body))
+        (unit: unit, block: block, body: body),
+  ];
+  // 從檔案後面往前改，前面的位置才不會跑掉；同一天的幾項一次改完
+  final starts = {for (final f in found) f.block.start}.toList()
+    ..sort((a, b) => b.compareTo(a));
+  var updated = content;
+  for (final start in starts) {
+    final sameDay = found.where((f) => f.block.start == start).toList()
+      ..sort((a, b) => b.unit.index.compareTo(a.unit.index));
+    final block = sameDay.first.block;
+    updated = replaceBodyAfterHeader(
+      content: updated,
+      start: block.start,
+      end: block.end,
+      raw: block.raw,
+      body: sameDay
+          .fold(sameDay.first.body, (b, f) => b.removeUnit(f.unit.index))
+          .toText(),
+    );
+  }
+
+  final section = uniqueTodoSection(updated, schema);
+  if (section == null) return updated;
+  final before = DayBody.parse(sectionBodyOf(section));
+  var todos = before;
+  for (final f in found) {
+    final match = findDeparture(
+      todos,
+      title: draftFromItem(f.body, f.unit.index).bodyText,
+      date: f.unit.date,
+    ).match;
+    if (match != null) todos = todos.removeUnit(match.index);
+  }
+  if (identical(todos, before)) return updated;
+  return replaceBodyAfterHeader(
+    content: updated,
+    start: section.start,
+    end: section.end,
+    raw: section.raw,
+    body: todos.toText(),
   );
 }
 

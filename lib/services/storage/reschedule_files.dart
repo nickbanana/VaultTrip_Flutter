@@ -117,6 +117,64 @@ Future<void> moveUnitToDay({
   );
 }
 
+/// 有幾個檔案已經改好，後面的沒改成
+class PartlyDroppedException implements Exception {
+  /// 已經改好的檔案
+  final Set<String> done;
+  final Object cause;
+
+  const PartlyDroppedException(this.done, this.cause);
+
+  @override
+  String toString() => '只改好一部分：$cause';
+}
+
+/// 「就選這天」：從每個檔案（[drops] 的 key）拿掉別天的項目，留下 [keep] 那天的。
+///
+/// 先全部試算，都可以才備份、逐一寫入。每次寫入前都確認 [keep] 那天還是原樣，
+/// 免得它剛在別處被刪掉，結果每一天都沒有。第一個檔案就失敗時直接拋出（什麼都沒改），
+/// 之後才失敗丟 [PartlyDroppedException]。
+Future<void> dropUnits({
+  required VaultStorage storage,
+  required VaultSchema schema,
+  required String keepPath,
+  required DayRef keep,
+  required Map<String, List<UnitRef>> drops,
+}) async {
+  Future<void> checkKeep() async {
+    if (resolveDay(await storage.readString(keepPath), schema, keep) == null) {
+      throw const DayNotFoundException();
+    }
+  }
+
+  await checkKeep();
+  for (final MapEntry(key: path, value: units) in drops.entries) {
+    dropUnitsInFile(
+      content: await storage.readString(path),
+      schema: schema,
+      units: units,
+    );
+  }
+  await backupFiles(storage, [...drops.keys]);
+
+  final done = <String>{};
+  for (final MapEntry(key: path, value: units) in drops.entries) {
+    try {
+      await checkKeep();
+      await editTextFile(
+        storage: storage,
+        path: path,
+        transform: (content) =>
+            dropUnitsInFile(content: content, schema: schema, units: units),
+      );
+      done.add(path);
+    } catch (e) {
+      if (done.isEmpty) rethrow;
+      throw PartlyDroppedException(done, e);
+    }
+  }
+}
+
 /// 把一個行程項目退回待選行程；回傳實際寫入（或對應）的待選檔案路徑。
 ///
 /// 先對來源試算 [takeUnit] 確認項目還在，再走 [writeThenRemove]：

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
+import 'package:vault_trip/services/itinerary/pick_one.dart';
 import 'package:vault_trip/services/itinerary/postpone.dart';
 import 'package:vault_trip/services/ai/ai_apply.dart';
 import 'package:vault_trip/services/ai/ai_diff.dart';
@@ -919,6 +920,30 @@ void main() {
     expect(text.indexOf('2027/03/15'), lessThan(text.indexOf('2027/03/16')));
     expect(text, contains('築地場外市場'));
     expect(text, isNot(contains('[[')));
+  });
+
+  test('擇一：築地場外市場寫在 3/14 與 3/16，兩邊都找得到對方', () {
+    const files = ['行程-東京春遊.md', '行程-0316加碼一天.md', '景點-東京.md'];
+    final notes = [for (final f in files) parse(f)];
+    final days = collectCalendarDays(notes.whereType<ItineraryNote>(), schema);
+    List<int> others(int from) {
+      final day = days.firstWhere((d) => d.date.day == from);
+      return [
+        for (final m in findPickOne(
+          notes: notes,
+          schema: schema,
+          linkIndex: VaultLinkIndex(filePaths: files),
+          body: DayBody.parse(day.view.content!),
+          index: 0,
+          sourcePath: day.note.filePath,
+          isCurrent: (d) => d.date == day.date,
+        ))
+          m.day.date.day,
+      ];
+    }
+
+    expect(others(14), [16]);
+    expect(others(16), [14]);
   });
 
   test('順延：3/13 午餐預設勾選，延 60 分和 teamLab 重疊，夜景跨午夜不能延', () {
