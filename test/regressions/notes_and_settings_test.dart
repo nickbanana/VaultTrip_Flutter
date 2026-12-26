@@ -196,7 +196,11 @@ void main() {
       await vault.pump(tester, launcher(pickFolderWithOnboarding));
       await tester.tap(find.text('go'));
       await settle(tester);
-      await tester.tap(find.byType(FilledButton));
+      await tester.tap(
+        hasNote
+            ? find.byType(FilledButton)
+            : find.byKey(const Key('new-trip-sample')),
+      );
       await settle(tester);
       expect(find.textContaining('無法建立檔案'), findsOneWidget);
     });

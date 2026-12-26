@@ -234,7 +234,7 @@ class _Welcome extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(
                 '先選一個旅途資料夾：可以是你的 Obsidian 旅途資料夾，'
-                '也可以選一個空資料夾，由我們建立範例。',
+                '也可以選一個空資料夾，填好日期就幫你建好新的旅途。',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,

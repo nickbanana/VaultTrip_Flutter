@@ -9,6 +9,9 @@ import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/providers/wishlist_provider.dart';
 import 'package:vault_trip/services/itinerary/wishlist.dart';
+import 'package:vault_trip/services/itinerary/wishlist_return.dart'
+    show defaultWishlistFolder;
+import 'package:vault_trip/views/itinerary/new_wish_screen.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/views/vault_browser/note_viewer_screen.dart';
 import 'package:vault_trip/widgets/itinerary/wishlist_folder_sheet.dart';
@@ -47,6 +50,12 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
     } catch (e) {
       messenger.showMessage('沒有換成：$e');
     }
+  }
+
+  Future<void> _add() async {
+    final path = await openNewWishScreen(context);
+    if (path == null || !mounted) return;
+    ScaffoldMessenger.of(context).showMessage('已新增 $path');
   }
 
   Future<void> _schedule(WishlistTrip trip) async {
@@ -105,6 +114,12 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        key: const Key('wishlist-add'),
+        icon: const Icon(Icons.add),
+        label: const Text('新增'),
+        onPressed: _add,
+      ),
       body: Builder(
         builder: (context) {
           if (loading && trips.isEmpty) {
@@ -112,13 +127,14 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
           }
           if (folder == null) {
             return _Empty(
-              message: '還沒選待選行程的資料夾。\n一個檔案就是一個待選行程，選一次就好。',
+              message:
+                  '還沒有待選行程的資料夾。\n可以直接新增，會建立「$defaultWishlistFolder」；\n或選一個現有的資料夾，一個檔案就是一個待選行程。',
               onPick: _pickFolder,
             );
           }
           if (trips.isEmpty) {
             return _Empty(
-              message: '「$folder」裡沒有待選行程。\n把筆記放進這個資料夾，或換一個資料夾。',
+              message: '「$folder」裡沒有待選行程。\n可以直接新增，或換一個資料夾。',
               onPick: _pickFolder,
             );
           }
@@ -126,7 +142,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
             onRefresh: () =>
                 ref.read(parsedNotesProvider.notifier).updateNotes(),
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 24),
+              padding: const EdgeInsets.only(bottom: 88),
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
