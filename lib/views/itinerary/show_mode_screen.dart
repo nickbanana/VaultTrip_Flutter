@@ -84,7 +84,8 @@ class ShowModeScreen extends ConsumerWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        // 整列都可以點，不只有字的地方
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
                             card.kind,
@@ -93,18 +94,21 @@ class ShowModeScreen extends ConsumerWidget {
                             ),
                           ),
                           if (card.kind != '航班')
-                            Text(
-                              card.title,
-                              style: theme.textTheme.headlineSmall,
+                            InkWell(
+                              key: Key('show-title-$i'),
+                              onTap: () => _openFull(
+                                context,
+                                ShowEntry(card.kind, card.title),
+                              ),
+                              child: Text(
+                                card.title,
+                                style: theme.textTheme.headlineSmall,
+                              ),
                             ),
                           for (final (j, e) in card.entries.indexed)
                             InkWell(
                               key: Key('show-entry-$i-$j'),
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => _FullScreenText(entry: e),
-                                ),
-                              ),
+                              onTap: () => _openFull(context, e),
                               child: Padding(
                                 padding: const EdgeInsets.only(top: 12),
                                 child: Column(
@@ -141,6 +145,10 @@ class ShowModeScreen extends ConsumerWidget {
     );
   }
 }
+
+void _openFull(BuildContext context, ShowEntry entry) => Navigator.of(
+  context,
+).push(MaterialPageRoute<void>(builder: (_) => _FullScreenText(entry: entry)));
 
 /// 全螢幕顯示一段文字，盡量放大
 class _FullScreenText extends StatelessWidget {

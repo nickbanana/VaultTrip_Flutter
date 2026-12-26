@@ -3,6 +3,7 @@ import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/reminders/reminder_time.dart';
 import 'package:vault_trip/services/schema/reminder_zones.dart';
 import 'package:vault_trip/services/schema/stay_list.dart';
+import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 
 /// 單日頁上方的「今晚住宿」卡片：名稱、入住退房、地址、訂房代碼、取消期限。
 /// 沒有住宿就不佔空間；地址與訂房代碼可以選取複製。
@@ -48,7 +49,12 @@ class DayStayBox extends StatelessWidget {
           ),
           for (final (i, s) in stays.indexed) ...[
             if (i > 0) const Divider(height: 16),
-            _StayRow(stay: s.stay, now: current, index: i),
+            _StayRow(
+              stay: s.stay,
+              sourcePath: s.note.filePath,
+              now: current,
+              index: i,
+            ),
           ],
         ],
       ),
@@ -60,7 +66,15 @@ class _StayRow extends StatelessWidget {
   final Stay stay;
   final DateTime now;
   final int index;
-  const _StayRow({required this.stay, required this.now, required this.index});
+
+  /// 住宿所在的筆記（解析連結用）
+  final String sourcePath;
+  const _StayRow({
+    required this.stay,
+    required this.sourcePath,
+    required this.now,
+    required this.index,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +103,13 @@ class _StayRow extends StatelessWidget {
               Icon(icon, size: 16, color: theme.colorScheme.onSurfaceVariant),
               const SizedBox(width: 6),
               Expanded(
-                child: SelectableText(text, key: key, style: style),
+                child: hasLink(text)
+                    ? VaultMarkdownBlock(
+                        key: key,
+                        data: text,
+                        sourcePath: sourcePath,
+                      )
+                    : SelectableText(text, key: key, style: style),
               ),
             ],
           ),
@@ -97,11 +117,18 @@ class _StayRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          stay.name,
-          key: Key('day-stay-name-$index'),
-          style: theme.textTheme.titleMedium,
-        ),
+        if (stay.linkedName case final linked?)
+          VaultMarkdownBlock(
+            key: Key('day-stay-name-$index'),
+            data: linked,
+            sourcePath: sourcePath,
+          )
+        else
+          Text(
+            stay.name,
+            key: Key('day-stay-name-$index'),
+            style: theme.textTheme.titleMedium,
+          ),
         if (inAt != null || outAt != null)
           line(
             Icons.login,

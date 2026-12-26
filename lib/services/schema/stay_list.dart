@@ -16,7 +16,11 @@ import 'reminder_zones.dart';
 ///
 /// 日期一律寫完整的 `YYYY-MM-DD`（可接 `HH:mm` 與時區簡稱）。不認得的子項目放進 [notes]。
 class Stay {
+  /// 名稱，連結已換成顯示的文字
   final String name;
+
+  /// 名稱原文裡有連結（`[[景點-東京#示範飯店]]`）才有，畫面用它做成可以點的連結
+  final String? linkedName;
 
   /// 入住、退房的日期與時間。時間沒寫時，牆上時間為 00:00，用 [checkInHasTime] 判斷。
   final DateTime? checkIn;
@@ -38,6 +42,7 @@ class Stay {
 
   const Stay({
     required this.name,
+    this.linkedName,
     this.checkIn,
     this.checkInHasTime = false,
     this.checkOut,
@@ -109,6 +114,9 @@ const _cancelKeys = ['取消期限', '免費取消', 'cancel by', 'cancellation'
 
 final RegExp _field = RegExp(r'^([^:：]+)[:：]\s*(.*)$');
 
+/// [text] 裡有沒有連結：`[[…]]`、`[文字](網址)` 或直接寫的網址
+bool hasLink(String text) => RegExp(r'\[\[|\]\(|https?://').hasMatch(text);
+
 /// 住宿區塊 [body]（標題之後的文字）裡的住宿，依原文順序。
 List<Stay> staysOfSection(String body) {
   final day = DayBody.parse(body);
@@ -146,6 +154,7 @@ List<Stay> staysOfSection(String body) {
     stays.add(
       Stay(
         name: name,
+        linkedName: hasLink(block.text) ? block.text.trim() : null,
         checkIn: checkIn?.at,
         checkInHasTime: checkIn?.hasTime ?? false,
         checkOut: checkOut?.at,

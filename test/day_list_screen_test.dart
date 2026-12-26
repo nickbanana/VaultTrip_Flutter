@@ -8,8 +8,11 @@ import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 import 'package:vault_trip/views/itinerary/itinerary_list_screen.dart';
 import 'package:vault_trip/views/itinerary/reschedule_actions.dart';
 import 'package:vault_trip/views/itinerary/shopping_list_screen.dart';
+import 'package:vault_trip/views/itinerary/show_mode_screen.dart';
+import 'package:vault_trip/views/location/location_detail_screen.dart';
 
 import 'regressions/screen_harness.dart';
+import 'support/fakes.dart';
 import 'support/sync_vault.dart';
 
 String _trip(List<int> days, {String item = '早餐', String extra = ''}) =>
@@ -173,5 +176,78 @@ void main() {
       matching: find.text('🛍️ 購物/代購事項'),
     );
     expect(tester.getTopLeft(heading).dx, closeTo(title, 1));
+  });
+
+  testWidgets('今晚住宿：名稱、地址與說明裡的連結顯示名稱、點得開', (tester) async {
+    useFakeGoogleMaps();
+    final content = _trip(
+      [22],
+      extra:
+          '## 🛏️ 住宿\n\n- [[景點-箱根#甲]]（含早餐）\n  - 入住：2027-02-22\n'
+          '  - 地址：[[景點-箱根#甲|甲的地址]]\n  - 附近有 [[景點-箱根#乙]]\n'
+          '  - 櫃檯 24 小時\n',
+    );
+    vault.write('22.md', content);
+    vault.write('景點-箱根.md', '## 🏨 住宿\n\n### 甲\n- 備註：\n\n### 乙\n- 備註：\n');
+    await vault.pump(
+      tester,
+      DayScreen(
+        note: itineraryOf(content, '22.md'),
+        section: '📋 行程概要',
+        index: 0,
+      ),
+    );
+    final box = find.byKey(const Key('day-stay-box'));
+    expect(
+      find.descendant(
+        of: box,
+        matching: find.textContaining('[[', findRichText: true),
+      ),
+      findsNothing,
+    );
+    expect(find.text('櫃檯 24 小時'), findsWidgets);
+    for (final text in ['甲的地址', '乙']) {
+      await tester.tapOnText(
+        find.textRange.ofSubstring(text, descendentOf: box),
+      );
+      await settle(tester);
+      expect(find.byType(LocationDetailScreen), findsOneWidget, reason: text);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+    }
+    await tester.tapOnText(
+      find.textRange.ofSubstring(
+        '甲',
+        descendentOf: find.byKey(const Key('day-stay-name-0')),
+      ),
+    );
+    await settle(tester);
+    expect(find.byType(LocationDetailScreen), findsOneWidget);
+  });
+
+  testWidgets('出示模式：沒有地址的景點，點名稱也能全螢幕放大', (tester) async {
+    const content = '## 📋 行程概要\n\n### 📆 2027/02/22（一）\n\n- [[景點-箱根#甲]]\n';
+    vault.write('22.md', content);
+    vault.write('景點-箱根.md', '## 🏨 住宿\n\n### 甲\n- 備註：\n');
+    final note = itineraryOf(content, '22.md');
+    await vault.pump(
+      tester,
+      ShowModeScreen(
+        note: note,
+        schema: builtInSchema,
+        dayItem: (note.data['📋 行程概要'] as List).single as Map<String, dynamic>,
+      ),
+    );
+    // 點在名稱右邊的空白也可以
+    final title = tester.getRect(find.byKey(const Key('show-title-0')));
+    await tester.tapAt(title.centerRight - const Offset(8, 0));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(find.byKey(const Key('show-full-text'))).data,
+      '甲',
+    );
+    await tester.tap(find.byKey(const Key('show-full')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('show-title-0')), findsOneWidget);
   });
 }
