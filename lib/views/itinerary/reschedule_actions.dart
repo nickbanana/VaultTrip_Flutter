@@ -7,22 +7,31 @@ import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/providers/day_plan_selection_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/itinerary/place_reference.dart';
+import 'package:vault_trip/services/itinerary/postpone.dart';
 import 'package:vault_trip/services/itinerary/reschedule.dart';
 import 'package:vault_trip/services/itinerary/wishlist_return.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/item_draft.dart';
+import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/services/storage/reschedule_files.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart'
     show reloadParsedNotes, reloadStale, reportEditError;
 import 'package:vault_trip/widgets/itinerary/move_day_sheet.dart';
+import 'package:vault_trip/widgets/itinerary/postpone_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/wishlist_return_sheet.dart';
 
-/// 行程項目的改期操作：移到別天、退回待選。
+/// 現在時間；測試用固定的取代
+final postponeClockProvider = Provider<DateTime Function()>(
+  (ref) => DateTime.now,
+);
+
+/// 行程項目的改期操作：移到別天、退回待選、順延。
 class RescheduleActions {
   final WidgetRef ref;
   final ItineraryNote note;
@@ -220,6 +229,93 @@ class RescheduleActions {
       );
     } catch (e) {
       await reportEditError(ref, messenger, e, '退回待選失敗');
+    }
+  }
+
+  /// 把這一天後面的項目往後延：[from] 是從哪一項開始；沒給的話，今天列還沒開始的，
+  /// 其他天全部列出。只改一個檔案裡的時間，不備份。
+  Future<void> postpone(
+    BuildContext context, {
+    ({int index, List<String> lines})? from,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final storage = await ref.read(vaultStorageProvider.future);
+      final content = await storage.readString(note.filePath);
+      final day = locateDayAt(
+        content: content,
+        schema: schema,
+        section: section,
+        items: items,
+        index: index,
+      );
+      if (day == null) {
+        await reloadStale(ref, messenger);
+        return;
+      }
+      final text = dayBodyOf(resolveDay(content, schema, day)!);
+      final body = DayBody.parse(text);
+      if (from != null && !_sameItem(body, from.index, from.lines)) {
+        await reloadStale(ref, messenger);
+        return;
+      }
+      final date = DayItemView(schema.dayItem, items[index]).date;
+      final now = ref.read(postponeClockProvider)();
+      final isToday = date != null && DateUtils.isSameDay(date, now);
+      final plans = body.plansOf();
+      final selected = plans == null
+          ? null
+          : selectedDayPlan(
+              plans,
+              ref.read(dayPlanSelectionProvider),
+              '${note.filePath}|$section|$index',
+            );
+      final list = postponeDay(
+        body,
+        plan: selected?.plan,
+        sub: selected?.sub,
+        from: from?.index,
+        notBefore: from == null && isToday ? now.hour * 60 + now.minute : null,
+      );
+      if (list.items.isEmpty) {
+        messenger.showMessage(isToday ? '今天沒有還沒開始的項目' : '這一天沒有寫時間的項目');
+        return;
+      }
+      if (!context.mounted) return;
+      final choice = await showPostponeSheet(
+        context,
+        day: list,
+        dateLabel: date == null
+            ? '這一天'
+            : '${date.month}/${date.day}（${'一二三四五六日'[date.weekday - 1]}）',
+      );
+      if (choice == null) return;
+
+      var unmatched = false;
+      await editTextFile(
+        storage: storage,
+        path: note.filePath,
+        transform: (latest) {
+          final result = postponeInFile(
+            content: latest,
+            schema: schema,
+            day: day,
+            date: date,
+            expectedBody: text,
+            picked: choice.picked,
+            minutes: choice.minutes,
+          );
+          unmatched = result.unmatchedDeparture;
+          return result.content;
+        },
+      );
+      await reloadParsedNotes(ref);
+      final suffix = unmatched ? '，有出門提醒沒有跟著改，請自己確認' : '';
+      messenger.showMessage(
+        '已把 ${choice.picked.length} 項延後 ${choice.minutes} 分鐘$suffix',
+      );
+    } catch (e) {
+      await reportEditError(ref, messenger, e, '順延失敗');
     }
   }
 

@@ -16,6 +16,16 @@ String departureTodoText(String title) =>
 bool _sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 
+/// [date] 那天還沒完成的出門提醒（含 `#出門`、截止日是那天），不管對不對得上項目
+List<Todo> departuresOn(DayBody todos, DateTime date) => [
+  for (final todo in todosOf(todos))
+    if (!todo.done &&
+        todo.due != null &&
+        _sameDay(todo.due!, date) &&
+        _departureTagPattern.hasMatch(todo.text))
+      todo,
+];
+
 /// 在待辦區塊裡找和 [title]（`draftFromItem(body, i).bodyText`）與 [date] 完全對得上的出門提醒。
 ///
 /// 只有未完成、截止日是 [date]、有提醒時間、內容完全等於 [departureTodoText]，且剛好一筆時
@@ -26,14 +36,7 @@ bool _sameDay(DateTime a, DateTime b) =>
   required DateTime? date,
 }) {
   if (date == null) return (match: null, unmatched: false);
-  final onDay = [
-    for (final todo in todosOf(todos))
-      if (!todo.done &&
-          todo.due != null &&
-          _sameDay(todo.due!, date) &&
-          _departureTagPattern.hasMatch(todo.text))
-        todo,
-  ];
+  final onDay = departuresOn(todos, date);
   if (onDay.isEmpty) return (match: null, unmatched: false);
   final expected = departureTodoText(title);
   final matches = [

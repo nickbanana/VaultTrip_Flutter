@@ -280,7 +280,7 @@ class SettingsScreen extends ConsumerWidget {
                     const Divider(height: 28),
                     const _SubHeading('時間軸大小'),
                     Text(
-                      '單日頁時間軸每小時的高度，會記住上次的選擇。單日頁右上角的放大鏡也能切換。',
+                      '單日頁時間軸每小時的高度，會記住上次的選擇。單日頁右上角的「⋮」也能切換。',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 10),

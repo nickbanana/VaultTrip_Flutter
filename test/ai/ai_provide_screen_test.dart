@@ -301,6 +301,26 @@ void main() {
     expect(find.text('隱藏訂房代碼（1 處）'), findsOneWidget);
   });
 
+  testWidgets('關掉再打開「附上…」：開關位置不變，不會按到隱藏訂房代碼', (tester) async {
+    await open(tester, 'day=2027-03-12');
+    final info = find.text('附上當天的住宿、航班與交通');
+    final at = tester.getCenter(info);
+    expect(find.text('隱藏訂房代碼（1 處）'), findsOneWidget);
+    await tester.tapAt(at);
+    await settle(tester);
+    expect(tester.getCenter(info), at);
+    final hide = tester.widget<SwitchListTile>(
+      find.widgetWithText(SwitchListTile, '隱藏訂房代碼（0 處）'),
+    );
+    expect((hide.value, hide.onChanged), (true, null));
+    // 同一個位置再按一次：打開的是同一個開關，代碼仍然隱藏
+    await tester.tapAt(at);
+    await settle(tester);
+    expect(tester.getCenter(info), at);
+    expect(preview(tester), contains('@@參考 當天的其他資訊'));
+    expect(preview(tester), isNot(contains('DEMO-12345')));
+  });
+
   testWidgets('單日可以選擇附不附景點', (tester) async {
     await open(tester, 'day=2027-03-12');
     expect(preview(tester), contains('@@參考 景點'));
