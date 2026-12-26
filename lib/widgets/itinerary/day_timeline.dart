@@ -30,6 +30,11 @@ typedef ResizeItemCallback =
 typedef UseAlternativeCallback =
     Future<void> Function(int blockIndex, String unitMarkdown, int offset);
 
+/// 點開項目時才問：這一項能不能「就選這天」，不能回傳 null。
+/// 要看別天的內容，所以不在畫時間軸時每一項都算
+typedef PickOneResolver =
+    VoidCallback? Function(int blockIndex, List<String> lines);
+
 /// 單日的內容：有行首時間的項目時預設以時間軸顯示，可切換成原本的清單（Markdown）；
 /// 沒有任何時間的項目就只顯示 Markdown，不出現切換。唯讀。
 class DayContent extends StatefulWidget {
@@ -64,6 +69,7 @@ class DayContent extends StatefulWidget {
   final EditItemCallback? onMoveToDay;
   final EditItemCallback? onReturnToWishlist;
   final EditItemCallback? onPostpone;
+  final PickOneResolver? pickOneOf;
 
   /// 縮小版（唯讀）：點時間軸（項目、全日區）時呼叫，通常是開單日頁；
   /// 沒有編輯回呼時才使用
@@ -90,6 +96,7 @@ class DayContent extends StatefulWidget {
     this.onMoveToDay,
     this.onReturnToWishlist,
     this.onPostpone,
+    this.pickOneOf,
     this.onOpenDay,
     this.hourHeight = defaultTimelineHourHeight,
   });
@@ -141,6 +148,7 @@ class _DayContentState extends State<DayContent> {
             onMoveToDay: widget.onMoveToDay,
             onReturnToWishlist: widget.onReturnToWishlist,
             onPostpone: widget.onPostpone,
+            pickOneOf: widget.pickOneOf,
             onOpenDay: widget.onOpenDay,
             hourHeight: widget.hourHeight,
           )
@@ -224,6 +232,7 @@ class DayTimeline extends StatelessWidget {
   final EditItemCallback? onMoveToDay;
   final EditItemCallback? onReturnToWishlist;
   final EditItemCallback? onPostpone;
+  final PickOneResolver? pickOneOf;
 
   /// 縮小版：點項目或全日區時呼叫（沒有 [onEditItem] 時才用）
   final VoidCallback? onOpenDay;
@@ -243,6 +252,7 @@ class DayTimeline extends StatelessWidget {
     this.onMoveToDay,
     this.onReturnToWishlist,
     this.onPostpone,
+    this.pickOneOf,
     this.onOpenDay,
     this.hourHeight = defaultTimelineHourHeight,
   });
@@ -268,6 +278,7 @@ class DayTimeline extends StatelessWidget {
             onUseAlternative: onUseAlternative,
             onMoveToDay: onMoveToDay,
             onReturnToWishlist: onReturnToWishlist,
+            pickOneOf: pickOneOf,
             onOpenDay: onOpenDay,
           ),
         if (slots.isNotEmpty)
@@ -285,6 +296,7 @@ class DayTimeline extends StatelessWidget {
             onMoveToDay: onMoveToDay,
             onReturnToWishlist: onReturnToWishlist,
             onPostpone: onPostpone,
+            pickOneOf: pickOneOf,
             onOpenDay: onOpenDay,
             hourHeight: hourHeight,
           ),
@@ -302,6 +314,7 @@ class _AllDay extends StatelessWidget {
   final UseAlternativeCallback? onUseAlternative;
   final EditItemCallback? onMoveToDay;
   final EditItemCallback? onReturnToWishlist;
+  final PickOneResolver? pickOneOf;
   final VoidCallback? onOpenDay;
 
   const _AllDay({
@@ -313,6 +326,7 @@ class _AllDay extends StatelessWidget {
     required this.onUseAlternative,
     required this.onMoveToDay,
     required this.onReturnToWishlist,
+    required this.pickOneOf,
     required this.onOpenDay,
   });
 
@@ -378,6 +392,12 @@ class _AllDay extends StatelessWidget {
                           unit.index,
                           body.blocks[unit.index].lines,
                         ),
+                  onPickOne: body.isPlanLine(unit.index)
+                      ? null
+                      : pickOneOf?.call(
+                          unit.index,
+                          body.blocks[unit.index].lines,
+                        ),
                 ),
                 child: SizedBox(
                   width: double.infinity,
@@ -417,6 +437,7 @@ class _Grid extends StatelessWidget {
   final EditItemCallback? onMoveToDay;
   final EditItemCallback? onReturnToWishlist;
   final EditItemCallback? onPostpone;
+  final PickOneResolver? pickOneOf;
   final VoidCallback? onOpenDay;
   final double hourHeight;
 
@@ -434,6 +455,7 @@ class _Grid extends StatelessWidget {
     required this.onMoveToDay,
     required this.onReturnToWishlist,
     required this.onPostpone,
+    required this.pickOneOf,
     required this.onOpenDay,
     required this.hourHeight,
   });
@@ -603,6 +625,14 @@ class _Grid extends StatelessWidget {
                                 slot.event.index,
                                 body.blocks[slot.event.index].lines,
                               ),
+                        pickOneOf:
+                            pickOneOf == null ||
+                                body.isPlanLine(slot.event.index)
+                            ? null
+                            : () => pickOneOf!(
+                                slot.event.index,
+                                body.blocks[slot.event.index].lines,
+                              ),
                         onOpen: onEditItem == null ? onOpenDay : null,
                       ),
                     ),
@@ -632,6 +662,7 @@ class _EventBox extends StatelessWidget {
   final VoidCallback? onMoveToDay;
   final VoidCallback? onReturnToWishlist;
   final VoidCallback? onPostpone;
+  final VoidCallback? Function()? pickOneOf;
 
   /// 備案數；有備案時在標題後面標示
   final int alternatives;
@@ -653,6 +684,7 @@ class _EventBox extends StatelessWidget {
     this.onMoveToDay,
     this.onReturnToWishlist,
     this.onPostpone,
+    this.pickOneOf,
     this.onOpen,
   });
 
@@ -682,6 +714,7 @@ class _EventBox extends StatelessWidget {
                 onMoveToDay: onMoveToDay,
                 onReturnToWishlist: onReturnToWishlist,
                 onPostpone: onPostpone,
+                onPickOne: pickOneOf?.call(),
                 onUseAlternative: onUseAlternative,
               ),
         child: Padding(
@@ -892,12 +925,16 @@ Future<void> showItemViewDialog(
   VoidCallback? onMoveToDay,
   VoidCallback? onReturnToWishlist,
   VoidCallback? onPostpone,
+  VoidCallback? onPickOne,
   void Function(int offset)? onUseAlternative,
 }) {
   final body = DayBody.parse(markdown);
   final allowMenu =
       !body.isPlanLine(0) &&
-      (onMoveToDay != null || onReturnToWishlist != null || onPostpone != null);
+      (onMoveToDay != null ||
+          onReturnToWishlist != null ||
+          onPostpone != null ||
+          onPickOne != null);
   final split = splitTitleAndPlace(body.blocks.first.body);
   final text = split.title;
   final place = split.place;
@@ -945,6 +982,8 @@ Future<void> showItemViewDialog(
                     onReturnToWishlist?.call();
                   } else if (value == 'postpone') {
                     onPostpone?.call();
+                  } else if (value == 'pick-one') {
+                    onPickOne?.call();
                   }
                 },
                 itemBuilder: (_) => [
@@ -965,6 +1004,12 @@ Future<void> showItemViewDialog(
                       key: Key('item-view-postpone'),
                       value: 'postpone',
                       child: Text('從這一項開始順延'),
+                    ),
+                  if (onPickOne != null)
+                    const PopupMenuItem(
+                      key: Key('item-view-pick-one'),
+                      value: 'pick-one',
+                      child: Text('就選這天，拿掉其他天的'),
                     ),
                 ],
               ),

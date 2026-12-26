@@ -1,0 +1,135 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/itinerary/reschedule.dart';
+import 'package:vault_trip/services/schema/day_time.dart';
+
+/// 面板上別天的一項
+typedef PickOneRow = ({DateTime date, String noteTitle, UnitSummary summary});
+
+/// `3/14（日）`
+String _dayLabel(DateTime d) =>
+    '${d.month}/${d.day}（${'一二三四五六日'[d.weekday - 1]}）';
+
+String _withTime(String label, TimeRange? time) =>
+    time == null ? label : '$label ${formatTimeRange(time)}';
+
+/// 「就選這天」面板：選要從哪幾天拿掉；取消回傳 null。回傳的是 [rows] 的位置。
+/// 有花費的預設不勾。
+Future<Set<int>?> showPickOneSheet(
+  BuildContext context, {
+  required UnitSummary keep,
+  required DateTime? date,
+  required List<PickOneRow> rows,
+}) => showModalBottomSheet<Set<int>>(
+  context: context,
+  useRootNavigator: true,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: true,
+  builder: (_) => _PickOneSheet(keep: keep, date: date, rows: rows),
+);
+
+class _PickOneSheet extends StatefulWidget {
+  final UnitSummary keep;
+  final DateTime? date;
+  final List<PickOneRow> rows;
+
+  const _PickOneSheet({
+    required this.keep,
+    required this.date,
+    required this.rows,
+  });
+
+  @override
+  State<_PickOneSheet> createState() => _PickOneSheetState();
+}
+
+class _PickOneSheetState extends State<_PickOneSheet> {
+  late final Set<int> _picked = {
+    for (final (i, row) in widget.rows.indexed)
+      if (row.summary.expenseCount == 0) i,
+  };
+  bool _submitted = false;
+
+  void _confirm() {
+    if (_submitted) return;
+    setState(() => _submitted = true);
+    Navigator.of(context).pop(_picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final date = widget.date;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ListTile(
+          title: Text('就選這天：${widget.keep.title}'),
+          subtitle: Text(
+            '留下：${_withTime(date == null ? '這一天' : _dayLabel(date), widget.keep.time)}',
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 4, 16, 4),
+          child: Text('從其他天拿掉：'),
+        ),
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final (i, row) in widget.rows.indexed)
+                CheckboxListTile(
+                  key: Key('pick-one-$i'),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: _picked.contains(i),
+                  onChanged: (v) =>
+                      setState(() => v! ? _picked.add(i) : _picked.remove(i)),
+                  title: Text(_withTime(_dayLabel(row.date), row.summary.time)),
+                  subtitle: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: [
+                            row.summary.title,
+                            row.noteTitle,
+                            if (row.summary.detailCount > 0)
+                              '說明 ${row.summary.detailCount} 行',
+                          ].join('・'),
+                        ),
+                        for (final warning in [
+                          if (row.summary.expenseCount > 0)
+                            '有 ${row.summary.expenseCount} 筆花費，拿掉後不算進旅途合計',
+                          if (row.summary.departure != null) '出門提醒會一起刪除',
+                        ])
+                          TextSpan(
+                            text: '\n$warning',
+                            style: TextStyle(color: theme.colorScheme.error),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const Key('pick-one-confirm'),
+                onPressed: _picked.isEmpty || _submitted ? null : _confirm,
+                child: Text(
+                  _picked.isEmpty ? '沒有要拿掉的' : '拿掉其他天的 ${_picked.length} 項',
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
