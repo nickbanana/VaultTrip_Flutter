@@ -118,15 +118,16 @@ void main() {
     expect(info, contains('訂房代碼：〔已隱藏1〕'));
     expect(result.text, isNot(contains('DEMO-12345')));
     expect(result.bookingCodes, 1);
-    // 只供參考，不能修改；附連結讓 AI 拿可以改的版本
+    // 只供參考，不能修改；附代號讓 AI 拿可以改的版本
     expect(_segments(result.text).keys, ['day/2027-03-12']);
-    final links = RegExp(r'\]\((https://[^)]+)\)').allMatches(info).toList();
-    expect(links, hasLength(3));
-    for (final m in links) {
-      expect(
-        _export(parseAiLink(Uri.parse(m.group(1)!))!.requests).missing,
-        isEmpty,
-      );
+    expect(info, contains('接在 $aiLinkBase# 後面'));
+    expect(info, isNot(contains('%')));
+    final codes = RegExp(r'k=([0-9a-f]{6})').allMatches(info).toList();
+    expect(codes, hasLength(3));
+    for (final m in codes) {
+      final section = _export([AiCode(m.group(1)!)]);
+      expect(section.missing, isEmpty);
+      expect(_segments(section.text), hasLength(1));
     }
   });
 

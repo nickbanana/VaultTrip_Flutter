@@ -257,7 +257,14 @@ class _Builder {
   AiExport build(String reminder) {
     if (options.includeDayInfo && _sentDays.isNotEmpty) {
       final info = _dayInfo();
-      if (info.isNotEmpty) _parts.add(wrapReference('當天的其他資訊', info));
+      if (info.isNotEmpty) {
+        _parts.add(
+          wrapReference(
+            '當天的其他資訊',
+            '要修改某一塊：把它的 `k=…` 接在 $aiLinkBase# 後面，給我連結。\n\n$info',
+          ),
+        );
+      }
     }
     if (options.includePlaceRefs && _placeRefs.isNotEmpty) {
       _parts.add(
@@ -392,7 +399,7 @@ class _Builder {
         if (shown.isEmpty) continue;
         final name = aiNoteName(note.filePath);
         parts.add(
-          '${_link(heading, AiSection(name, heading))}｜筆記：$name\n'
+          '${_coded(heading, AiSection(name, heading))}｜筆記：$name\n'
           '${_mask(shown)}',
         );
       }
