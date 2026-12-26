@@ -36,7 +36,11 @@ final aiVaultDataProvider = FutureProvider.autoDispose<AiVaultData>((
     contents: contents,
     schema: schema,
     index: index,
-    wishlistFolder: effectiveWishlistFolder(configured, directories),
+    wishlistFolder: effectiveWishlistFolder(
+      configured,
+      directories,
+      fromSchema: schema.folders.wishlist,
+    ),
   );
 }, retry: (_, _) => null);
 

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/providers/wishlist_provider.dart';
 import 'package:vault_trip/services/currency/exchange_rate.dart';
 import 'package:vault_trip/services/schema/schema_change.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
@@ -107,6 +108,31 @@ class SchemaEditorScreen extends ConsumerWidget {
       context,
       ref,
       () => ref.read(schemaActionsProvider).setExpenseRate(value),
+      before: schema,
+    );
+  }
+
+  Future<void> _editFolder(
+    BuildContext context,
+    WidgetRef ref,
+    VaultSchema schema,
+    NoteFolderKind kind,
+  ) async {
+    final directories = await ref.read(vaultDirectoriesProvider.future);
+    if (!context.mounted) return;
+    final value = await showDialog<String>(
+      context: context,
+      builder: (_) => _FolderDialog(
+        kind: kind,
+        initial: schema.folders.of(kind),
+        directories: directories,
+      ),
+    );
+    if (value == null || !context.mounted) return;
+    await _save(
+      context,
+      ref,
+      () => ref.read(schemaActionsProvider).setNoteFolder(kind, value),
       before: schema,
     );
   }
@@ -258,6 +284,20 @@ class SchemaEditorScreen extends ConsumerWidget {
                 onTap: () => _editRate(context, ref, schema),
               ),
               const SizedBox(height: 8),
+              _heading(context, '新筆記的位置'),
+              for (final kind in NoteFolderKind.values)
+                ListTile(
+                  key: Key('schema-folder-${kind.yamlName}'),
+                  title: Text(kind.label),
+                  subtitle: Text(switch (schema.folders.of(kind)) {
+                    null => '沒有設定，依現有的筆記判斷',
+                    '' => '最上層',
+                    final folder => '$folder/',
+                  }),
+                  trailing: const Icon(Icons.edit_outlined),
+                  onTap: () => _editFolder(context, ref, schema, kind),
+                ),
+              const SizedBox(height: 8),
               _heading(context, '行程筆記的區塊'),
               ..._sections(
                 context,
@@ -334,6 +374,92 @@ class SchemaEditorScreen extends ConsumerWidget {
     FieldType.number => '數字',
     FieldType.checkbox => '核取方塊',
   };
+}
+
+/// 輸入新筆記的資料夾，或從旅途現有的資料夾選
+class _FolderDialog extends StatefulWidget {
+  final NoteFolderKind kind;
+  final String? initial;
+  final List<String> directories;
+  const _FolderDialog({
+    required this.kind,
+    required this.initial,
+    required this.directories,
+  });
+
+  @override
+  State<_FolderDialog> createState() => _FolderDialogState();
+}
+
+class _FolderDialogState extends State<_FolderDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial ?? '',
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final problem = SchemaLoader.folderProblem(widget.kind, _controller.text);
+    return AlertDialog(
+      title: Text('新的${widget.kind.label}放哪裡'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              key: const Key('schema-folder-input'),
+              controller: _controller,
+              decoration: InputDecoration(
+                labelText: '資料夾',
+                helperText: widget.kind == NoteFolderKind.wishlist
+                    ? '還不存在的，第一次新增時會建立'
+                    : '空白是最上層；還不存在的，第一次新增時會建立',
+                helperMaxLines: 2,
+                errorText: problem,
+                errorMaxLines: 2,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final d in widget.directories)
+                  ActionChip(
+                    label: Text(d),
+                    onPressed: () => setState(() => _controller.text = d),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '只影響之後新增的，現有的筆記不會搬動。',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          key: const Key('schema-folder-save'),
+          onPressed: problem != null
+              ? null
+              : () => Navigator.pop(context, _controller.text),
+          child: const Text('儲存'),
+        ),
+      ],
+    );
+  }
 }
 
 class _RateDialog extends StatefulWidget {

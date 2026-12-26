@@ -11,6 +11,7 @@ import 'package:vault_trip/services/ai/ai_export.dart';
 import 'package:vault_trip/services/ai/ai_reply.dart';
 import 'package:vault_trip/services/ai/ai_segment.dart';
 import 'package:vault_trip/services/storage/ai_apply_files.dart';
+import 'package:vault_trip/services/storage/new_note.dart';
 import 'package:vault_trip/widgets/common/centered_message.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 
@@ -299,20 +300,38 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
   /// 新的一天放哪份筆記、新景點放哪個類別
   Widget _placementPicker(int index, AiChange change, AiPlacement placement) {
     void set(AiPlacement value) => setState(() => _placements[index] = value);
+    const createNew = '';
     if (change.sectionOptions.isNotEmpty) {
-      return _dropdown(
-        index,
-        label: '類別',
-        value: placement.placeSection!,
-        options: {for (final s in change.sectionOptions) s: s},
-        onChanged: (v) => set(AiPlacement(placeSection: v)),
+      final target = change.segment.target! as AiPlaceTarget;
+      return Column(
+        children: [
+          // 清單還不存在才問：建立新的，或改放進既有的
+          if (change.noteOptions.isNotEmpty || placement.newFileStem != null)
+            _dropdown(
+              index,
+              name: 'ai-list',
+              label: '放進',
+              value: placement.notePath ?? createNew,
+              options: {
+                createNew: '建立新清單：${target.list.split('/').last}',
+                for (final path in change.noteOptions) path: aiNoteName(path),
+              },
+              onChanged: (v) =>
+                  set(AiPlacement(notePath: v == createNew ? null : v)),
+            ),
+          _dropdown(
+            index,
+            label: '類別',
+            value: placement.placeSection!,
+            options: {for (final s in change.sectionOptions) s: s},
+            onChanged: (v) =>
+                set(AiPlacement(placeSection: v, notePath: placement.notePath)),
+          ),
+        ],
       );
     }
-    const createNew = '';
     final date = (change.segment.target! as AiDayTarget).date;
-    final stem =
-        '行程-${date.month.toString().padLeft(2, '0')}'
-        '${date.day.toString().padLeft(2, '0')}';
+    final stem = itineraryStem(date);
     final isNew = placement.newFileStem != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -352,6 +371,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
     int index, {
     required String label,
     required String value,
+    String name = 'ai-place',
     required Map<String, String> options,
     required ValueChanged<String> onChanged,
   }) => Row(
@@ -359,7 +379,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
       Text('$label：'),
       Expanded(
         child: DropdownButton<String>(
-          key: Key('ai-place-$index'),
+          key: Key('$name-$index'),
           isExpanded: true,
           value: value,
           items: [

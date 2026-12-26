@@ -17,12 +17,14 @@ const String wishlistNoRegion = '未分區';
 /// 沒有設定時，自動認得的待選行程資料夾名稱（依序找第一個存在的）
 const List<String> wishlistFolderNames = ['待選行程', '待選', '候選行程'];
 
-/// 設定的資料夾 [configured]，沒設定就找名稱符合 [wishlistFolderNames] 的資料夾
-/// （[directories] 是旅途裡所有資料夾的路徑）。都沒有為 null。
+/// 依序用：`schema.yml` 寫的 [fromSchema]、手機上選過的 [configured]、名稱符合
+/// [wishlistFolderNames] 的資料夾（[directories] 是旅途裡所有資料夾的路徑）。都沒有為 null。
 String? effectiveWishlistFolder(
   String? configured,
-  Iterable<String> directories,
-) {
+  Iterable<String> directories, {
+  String? fromSchema,
+}) {
+  if (fromSchema != null) return fromSchema;
   if (configured != null && configured.isNotEmpty) return configured;
   final dirs = directories.toSet();
   for (final name in wishlistFolderNames) {

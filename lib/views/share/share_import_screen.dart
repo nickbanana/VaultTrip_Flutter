@@ -17,6 +17,7 @@ import 'package:vault_trip/services/share/maps_share.dart';
 import 'package:vault_trip/services/share/short_link_resolver.dart';
 import 'package:vault_trip/services/share/tabelog_page.dart';
 import 'package:vault_trip/services/share/tabelog_share.dart';
+import 'package:vault_trip/services/storage/new_note.dart';
 import 'package:vault_trip/services/storage/place_list_creator.dart';
 import 'package:vault_trip/views/location/add_place_screen.dart';
 
@@ -208,7 +209,8 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
       final storage = await ref.read(vaultStorageProvider.future);
       final defaultExists = await storage.isDirectory(placeListDirectory);
       if (!mounted) return;
-      final suggested = directoryForNewPlaceList(
+      final suggested = folderForPlaceList(
+        schema,
         ref
                 .read(parsedNotesProvider)
                 .value

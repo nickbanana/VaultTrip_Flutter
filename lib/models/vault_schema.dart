@@ -260,11 +260,44 @@ class VaultSchema {
   final ItemSchema dayItem;
   final ItemSchema placeItem;
 
+  /// 新增筆記時放哪個資料夾
+  final NoteFolders folders;
+
   const VaultSchema({
     required this.version,
     required this.itinerary,
     required this.placeList,
     required this.dayItem,
     required this.placeItem,
+    this.folders = const NoteFolders(),
   });
+}
+
+/// 哪一種新筆記
+enum NoteFolderKind {
+  itinerary('itinerary', '行程'),
+  places('places', '景點清單'),
+  wishlist('wishlist', '待選行程');
+
+  /// 在 schema.yml 的 `folders:` 底下的 key
+  final String yamlName;
+  final String label;
+  const NoteFolderKind(this.yamlName, this.label);
+}
+
+/// 新增筆記時放哪個資料夾（相對於旅途資料夾，空字串是最上層）；
+/// null 是沒寫，依現有的筆記判斷。只影響新增，不影響辨識。
+@immutable
+class NoteFolders {
+  final String? itinerary;
+  final String? places;
+  final String? wishlist;
+
+  const NoteFolders({this.itinerary, this.places, this.wishlist});
+
+  String? of(NoteFolderKind kind) => switch (kind) {
+    NoteFolderKind.itinerary => itinerary,
+    NoteFolderKind.places => places,
+    NoteFolderKind.wishlist => wishlist,
+  };
 }

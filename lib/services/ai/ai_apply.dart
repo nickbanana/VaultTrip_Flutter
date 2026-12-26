@@ -18,6 +18,8 @@ import '../schema/schema_change.dart';
 import '../schema/schema_parser.dart';
 import '../schema/section_patcher.dart';
 import '../schema/todo_list.dart';
+import '../storage/new_note.dart';
+import '../storage/place_list_creator.dart';
 import 'ai_diff.dart';
 import 'ai_export.dart';
 import 'ai_mask.dart';
@@ -38,10 +40,10 @@ enum AiChangeState {
 /// 新增的內容放哪裡；沒選的部分用預設
 @immutable
 class AiPlacement {
-  /// 新的一天：放進這份行程筆記
+  /// 放進這份行程筆記或景點清單
   final String? notePath;
 
-  /// 新的一天：或建立新筆記（檔名，不含 `.md`）
+  /// 或建立新筆記（檔名，不含 `.md`）
   final String? newFileStem;
 
   /// 新景點的類別（區塊標題）
@@ -75,7 +77,8 @@ class AiChange {
   /// 新增的內容目前放哪裡；不是新增為 null
   final AiPlacement? placement;
 
-  /// 新的一天可以放進哪些筆記、新景點可以放哪些類別
+  /// 新的一天可以放進哪些行程筆記；新景點的清單還不存在時，可以改放進哪些清單。
+  /// [sectionOptions] 是新景點可以放哪些類別
   final List<String> noteOptions, sectionOptions;
 
   const AiChange({
@@ -141,6 +144,8 @@ AiFiles buildAiFiles(
   final planner = _Planner.of(data);
   final updated = <String, String>{};
   final created = <String, String>{};
+  // 要放在同一份新筆記的幾段：預定的路徑 → 實際建立的路徑
+  final shared = <String, String>{};
   for (var i = 0; i < segments.length; i++) {
     if (!selected.contains(i)) continue;
     final plan = planner.plan(segments[i], placements[i]);
@@ -153,12 +158,15 @@ AiFiles buildAiFiles(
         break;
     }
     final path = plan.change.notePath!;
-    if (plan.creates) {
+    if (plan.creates && shared[path] != null) {
+      created[shared[path]!] = plan.edit(created[shared[path]!]!);
+    } else if (plan.creates) {
       final free = availablePath(path, {
         ...planner.existingPaths,
         ...created.keys,
       }, separator: plan.separator);
       created[free] = plan.edit('');
+      if (plan.joins) shared[path] = free;
     } else {
       updated[path] = plan.edit(updated[path] ?? planner.contentAt(path)!);
     }
@@ -203,6 +211,9 @@ class _Plan {
   final bool creates;
   final String separator;
 
+  /// 路徑相同的幾段放進同一份新檔案（同一份新景點清單的幾個景點），而不是各建一份
+  final bool joins;
+
   /// 單日修改前後的內容，檢查出門提醒用；不是單日為 null
   final ({ParsedNote note, DateTime date, String before, String after})? day;
 
@@ -214,6 +225,7 @@ class _Plan {
     this.edit, {
     this.creates = false,
     this.separator = '',
+    this.joins = false,
     this.day,
     this.todos,
   });
@@ -558,15 +570,8 @@ class _Planner {
   }
 
   /// 日期最接近 [date] 的行程筆記
-  ItineraryNote? _nearest(DateTime date) {
-    final days = [..._days]
-      ..sort((a, b) {
-        final x = a.date.difference(date).abs();
-        return x.compareTo(b.date.difference(date).abs());
-      });
-    return days.firstOrNull?.note ??
-        data.notes.whereType<ItineraryNote>().firstOrNull;
-  }
+  ItineraryNote? _nearest(DateTime date) =>
+      nearestItinerary(data.notes.whereType<ItineraryNote>(), _schema, date);
 
   String _addDay(String content, DateTime date, String body) {
     final String added;
@@ -613,26 +618,21 @@ class _Planner {
     final options = [
       for (final n in data.notes.whereType<ItineraryNote>()) n.filePath,
     ]..sort();
-    final month = date.month.toString().padLeft(2, '0');
-    final day = date.day.toString().padLeft(2, '0');
     final stem =
         placement?.newFileStem ??
-        (placement?.notePath == null && nearest == null
-            ? '行程-$month$day'
+        (placement?.notePath == null &&
+                newDayGetsOwnFile(data.notes.whereType<ItineraryNote>())
+            ? itineraryStem(date)
             : null);
 
-    final heading = _schema.itinerary.sections
-        .where((s) => s.hasItems)
-        .firstOrNull
-        ?.heading;
-    if (heading == null) throw const _Blocked('schema 沒有放單日的區塊');
-    final fresh = _addDay('## $heading\n', date, body);
+    final fresh = _addDay(newItineraryContent(_schema), date, body);
     final shown = findDayBlocks(fresh, _schema).single.raw;
 
     if (stem != null) {
-      final folder = nearest == null ? '' : p.posix.dirname(nearest.filePath);
-      final name = '${safeFileStem(stem)}.md';
-      final path = folder.isEmpty || folder == '.' ? name : '$folder/$name';
+      final path = pathIn(
+        folderForItinerary(_schema, nearest),
+        '${safeFileStem(stem)}.md',
+      );
       return _Plan(
         _changeOf(
           segment,
@@ -839,9 +839,27 @@ class _Planner {
     AiPlaceTarget target,
     AiPlacement? placement,
   ) {
-    final note = noteAt('${target.list}.md');
-    final content = note is LocationNote ? data.contentOf(note) : null;
+    final lists = data.notes.whereType<LocationNote>().toList();
+    final listName = p.posix.basename(target.list);
+    // 名稱完全一樣的優先；AI 少寫資料夾時，檔名只對得上一份就是它
+    final sameName = lists.where(
+      (n) => p.posix.basename(aiNoteName(n.filePath)) == listName,
+    );
+    final chosen = placement?.notePath;
+    final note = chosen != null
+        ? lists.where((n) => n.filePath == chosen).firstOrNull
+        : lists
+                  .where((n) => aiNoteName(n.filePath) == target.list)
+                  .firstOrNull ??
+              (sameName.length == 1 ? sameName.single : null);
+    if (note == null && (chosen != null || sameName.length > 1)) {
+      throw const _Blocked('找不到這份景點清單');
+    }
+    if (note == null) return _newPlaceInNewList(segment, target, placement);
+    final content = data.contentOf(note);
     if (content == null) throw const _Blocked('找不到這份景點清單');
+    // 清單本來不存在、改放進既有的：還可以改回建立新的
+    final moved = chosen != null;
     final text = _newBody(segment);
     final given = _placeValues(text, target.name);
     final values = {
@@ -856,7 +874,7 @@ class _Planner {
         for (final e in values.entries) e.key: e.value.trim(),
       })) {
         return _Plan(
-          _changeOf(segment, path: note!.filePath, before: text, after: text),
+          _changeOf(segment, path: note.filePath, before: text, after: text),
           (content) => content,
         );
       }
@@ -894,15 +912,93 @@ class _Planner {
     return _Plan(
       _changeOf(
         segment,
-        path: note!.filePath,
+        path: note.filePath,
         before: '',
         after: result,
         warnings: _droppedWarning(_dropped(text, result)),
-        notes: [if (_hasLocation(given)) '座標與地圖 ID 先留空，之後用「沒座標」逐個補'],
-        placement: AiPlacement(placeSection: section),
+        notes: [if (_hasLocation(given)) _locationLater],
+        placement: AiPlacement(placeSection: section, notePath: chosen),
+        noteOptions: moved ? _listPaths : const [],
         sectionOptions: options,
       ),
       edit,
+    );
+  }
+
+  static const String _locationLater = '座標與地圖 ID 先留空，之後用「沒座標」逐個補';
+
+  List<String> get _listPaths =>
+      [for (final n in data.notes.whereType<LocationNote>()) n.filePath]
+        ..sort();
+
+  /// 清單還不存在：連清單一起建立。AI 也可能只是寫錯名稱，所以加警告（預設不勾），
+  /// 並可以改放進既有的清單
+  _Plan _newPlaceInNewList(
+    AiReplySegment segment,
+    AiPlaceTarget target,
+    AiPlacement? placement,
+  ) {
+    final title = safeFileStem(p.posix.basename(target.list));
+    final text = _newBody(segment);
+    final given = _placeValues(text, target.name);
+    final values = {
+      for (final MapEntry(:key, :value) in given.entries)
+        key: _locationKeys.contains(key) ? '' : value,
+    };
+    final options = [
+      for (final s in _schema.placeList.sections)
+        if (s.hasItems) s.heading,
+    ];
+    final section = placement?.placeSection ?? options.first;
+    String edit(String content) {
+      final base = content.isEmpty
+          ? newPlaceListContent(title, _schema)
+          : content;
+      final exists = findPlaceBlocks(
+        base,
+        _schema,
+      ).any((b) => '${b.data[_nameKey] ?? ''}'.trim() == target.name.trim());
+      if (exists) throw StateError('「${target.name}」重複了，請只留一段');
+      return insertPlaceItem(
+        content: base,
+        schema: _schema,
+        sectionHeading: section,
+        values: values,
+      );
+    }
+
+    final String result;
+    try {
+      result = findPlaceBlocks(edit(''), _schema).single.raw;
+    } on PlaceInsertException catch (e) {
+      throw _Blocked('$e');
+    }
+    final folder = folderForPlaceList(
+      _schema,
+      _listPaths,
+      defaultDirectoryExists: existingPaths.any(
+        (path) => path.startsWith('$placeListDirectory/'),
+      ),
+    );
+    return _Plan(
+      _changeOf(
+        segment,
+        path: pathIn(folder, '$title.md'),
+        before: '',
+        after: result,
+        warnings: [
+          '還沒有「$title」這份景點清單，會建立新的',
+          ..._droppedWarning(_dropped(text, result)),
+        ],
+        notes: [if (_hasLocation(given)) _locationLater],
+        placement: AiPlacement(placeSection: section, newFileStem: title),
+        noteOptions: _listPaths,
+        sectionOptions: options,
+      ),
+      edit,
+      creates: true,
+      separator: ' ',
+      joins: true,
     );
   }
 

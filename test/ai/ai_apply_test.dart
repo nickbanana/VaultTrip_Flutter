@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/ai/ai_apply.dart';
 import 'package:vault_trip/services/ai/ai_diff.dart';
@@ -558,6 +559,19 @@ void main() {
       expect(days.single.raw, body);
     });
 
+    test('新筆記有所有行程區塊；多半一天一份時預設建立新筆記', () {
+      String day(int d) => '## 📋 行程概要\n\n### 📆 2027/03/$d（一）\n\n- 甲\n';
+      final data = _vault(
+        extra: {'日/22.md': day(22), '日/23.md': day(23), '日/25.md': day(25)},
+      );
+      final files = _apply(
+        data,
+        _segment('day/2027-03-24', '### 📆 2027/03/24（三）\n\n- 甲'),
+      );
+      expect(files.created.keys, ['日/行程-0324.md']);
+      expect(files.created.values.single, contains('## 🛏️ 住宿'));
+    });
+
     test('那天已經有了：內容相同是沒有變動，不同就不能套用', () {
       final data = _vault();
       final same = _out(data, [
@@ -618,6 +632,68 @@ void main() {
   });
 
   group('景點', () {
+    group('清單還不存在', () {
+      String add(String target, String name) =>
+          _segment('place/$target#$name', '### $name\n- 備註：甲');
+
+      test('提醒會建立新的、預設不勾；幾個景點放進同一份', () {
+        final data = _vault();
+        final reply = '${add('景點-橫濱', '紅磚倉庫')}\n${add('景點-橫濱', '山下公園')}';
+        final changes = reviewAiReply(data, parseAiReply(reply));
+        for (final c in changes) {
+          expect(c.state, AiChangeState.ready);
+          expect(c.selectedByDefault, isFalse);
+          expect(c.warnings.single, contains('會建立新的'));
+          expect(c.notePath, '景點-橫濱.md');
+          expect(c.noteOptions, [_places]);
+        }
+        final files = buildAiFiles(
+          data,
+          parseAiReply(reply),
+          selected: {0, 1},
+          placements: {1: const AiPlacement(placeSection: '🍜 美食推薦')},
+        );
+        expect(files.updated, isEmpty);
+        expect(files.created.keys, ['景點-橫濱.md']);
+        final text = files.created.values.single;
+        expect(text, startsWith('# 景點-橫濱\n'));
+        final parsed = SchemaParser(
+          _schema,
+        ).parse(filePath: '景點-橫濱.md', content: text);
+        expect(parsed, isA<LocationNote>());
+        expect(text.indexOf('### 紅磚倉庫'), lessThan(text.indexOf('## 🍜 美食推薦')));
+        expect(
+          text.indexOf('### 山下公園'),
+          greaterThan(text.indexOf('## 🍜 美食推薦')),
+        );
+      });
+
+      test('改放進既有的清單', () {
+        final data = _vault();
+        final files = _apply(
+          data,
+          add('景點-東亰', '藏前咖啡'),
+          placements: {0: const AiPlacement(notePath: _places)},
+        );
+        expect(files.created, isEmpty);
+        expect(files.updated.keys, [_places]);
+      });
+
+      test('只是少寫資料夾：放進檔名相同的那份', () {
+        final data = _vault(
+          extra: {'地點/景點-箱根.md': '## 🏨 住宿\n\n### 甲\n- 備註：\n'},
+        );
+        final change = _single(data, add('景點-箱根', '乙'));
+        expect(change.notePath, '地點/景點-箱根.md');
+        expect(change.warnings, isEmpty);
+      });
+
+      test('名稱想跳出旅途資料夾：只取最後一段', () {
+        final change = _single(_vault(), add('../../外面', '甲'));
+        expect(change.notePath, '外面.md');
+      });
+    });
+
     String place(AiVaultData data, String name) =>
         _out(data, [AiPlace('景點-東京', name)]);
 

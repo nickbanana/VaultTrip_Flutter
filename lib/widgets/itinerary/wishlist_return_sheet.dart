@@ -11,6 +11,7 @@ import 'package:vault_trip/services/itinerary/wishlist.dart';
 import 'package:vault_trip/services/itinerary/wishlist_return.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/widgets/itinerary/wishlist_folder_sheet.dart';
 
 const List<String> _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
@@ -109,8 +110,14 @@ class _WishlistReturnSheetState extends ConsumerState<_WishlistReturnSheet> {
       directories: dirs,
       current: current,
     );
-    if (chosen == null) return;
-    await ref.read(wishlistFolderProvider.notifier).set(chosen);
+    if (chosen == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await saveWishlistFolder(ref, chosen);
+    } catch (e) {
+      messenger.showMessage('沒有換成：$e');
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _choice = null;
@@ -148,7 +155,7 @@ class _WishlistReturnSheetState extends ConsumerState<_WishlistReturnSheet> {
             sourcePath: widget.sourcePath,
           );
 
-    final newPath = availableWishlistPath(
+    final newPath = availableNotePath(
       folder: folder,
       stem: widget.stem,
       existingFiles: files,

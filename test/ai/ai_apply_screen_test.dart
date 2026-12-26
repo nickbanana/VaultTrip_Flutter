@@ -375,6 +375,30 @@ void main() {
     expect(text.indexOf('### 藏前咖啡'), greaterThan(text.indexOf('## 🍜 美食推薦')));
   });
 
+  testWidgets('新景點的清單還不存在：可以改放進既有的，或建立新的', (tester) async {
+    await open(
+      tester,
+      '@@蕉遊 place/景點-橫濱#紅磚倉庫 new\n### 紅磚倉庫\n- 備註：安靜\n@@蕉遊 end',
+    );
+    expect(checkbox(tester, 0).value, isFalse);
+    await tester.tap(find.byKey(const Key('ai-list-0')));
+    await settle(tester);
+    await tester.tap(find.text('景點-東京').last);
+    await settle(tester);
+    expect(find.textContaining('會建立新的'), findsNothing);
+    await tester.tap(find.byKey(const Key('ai-list-0')));
+    await settle(tester);
+    await tester.tap(find.text('建立新清單：景點-橫濱').last);
+    await settle(tester);
+    if (checkbox(tester, 0).value != true) {
+      await tester.tap(find.byType(Checkbox).first);
+      await settle(tester);
+    }
+    await tester.tap(apply);
+    await settle(tester, 20);
+    expect(file('景點-橫濱.md').readAsStringSync(), contains('### 紅磚倉庫'));
+  });
+
   testWidgets('看的時候檔案被改：什麼都不寫，差異換成新的', (tester) async {
     await open(tester, _fixture('淺草寺延後'));
     final changed = file(_trip).readAsStringSync().replaceFirst('雷門拍照', '電腦改的');
