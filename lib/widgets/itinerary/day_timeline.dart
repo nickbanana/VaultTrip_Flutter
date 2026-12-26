@@ -59,9 +59,11 @@ class DayContent extends StatefulWidget {
   /// 檢視 modal 上改用某個備案時呼叫；沒有就只列出備案
   final UseAlternativeCallback? onUseAlternative;
 
-  /// 檢視 modal「⋮」選單的「移到別天」與「退回待選」；都是 null 時不顯示選單
+  /// 檢視 modal「⋮」選單的「移到別天」「退回待選」「從這一項開始順延」（有時間的項目才有）；
+  /// 都是 null 時不顯示選單
   final EditItemCallback? onMoveToDay;
   final EditItemCallback? onReturnToWishlist;
+  final EditItemCallback? onPostpone;
 
   /// 縮小版（唯讀）：點時間軸（項目、全日區）時呼叫，通常是開單日頁；
   /// 沒有編輯回呼時才使用
@@ -87,6 +89,7 @@ class DayContent extends StatefulWidget {
     this.onUseAlternative,
     this.onMoveToDay,
     this.onReturnToWishlist,
+    this.onPostpone,
     this.onOpenDay,
     this.hourHeight = defaultTimelineHourHeight,
   });
@@ -137,6 +140,7 @@ class _DayContentState extends State<DayContent> {
             onUseAlternative: widget.onUseAlternative,
             onMoveToDay: widget.onMoveToDay,
             onReturnToWishlist: widget.onReturnToWishlist,
+            onPostpone: widget.onPostpone,
             onOpenDay: widget.onOpenDay,
             hourHeight: widget.hourHeight,
           )
@@ -219,6 +223,7 @@ class DayTimeline extends StatelessWidget {
   final UseAlternativeCallback? onUseAlternative;
   final EditItemCallback? onMoveToDay;
   final EditItemCallback? onReturnToWishlist;
+  final EditItemCallback? onPostpone;
 
   /// 縮小版：點項目或全日區時呼叫（沒有 [onEditItem] 時才用）
   final VoidCallback? onOpenDay;
@@ -237,6 +242,7 @@ class DayTimeline extends StatelessWidget {
     this.onUseAlternative,
     this.onMoveToDay,
     this.onReturnToWishlist,
+    this.onPostpone,
     this.onOpenDay,
     this.hourHeight = defaultTimelineHourHeight,
   });
@@ -278,6 +284,7 @@ class DayTimeline extends StatelessWidget {
             onUseAlternative: onUseAlternative,
             onMoveToDay: onMoveToDay,
             onReturnToWishlist: onReturnToWishlist,
+            onPostpone: onPostpone,
             onOpenDay: onOpenDay,
             hourHeight: hourHeight,
           ),
@@ -409,6 +416,7 @@ class _Grid extends StatelessWidget {
   final UseAlternativeCallback? onUseAlternative;
   final EditItemCallback? onMoveToDay;
   final EditItemCallback? onReturnToWishlist;
+  final EditItemCallback? onPostpone;
   final VoidCallback? onOpenDay;
   final double hourHeight;
 
@@ -425,6 +433,7 @@ class _Grid extends StatelessWidget {
     required this.onUseAlternative,
     required this.onMoveToDay,
     required this.onReturnToWishlist,
+    required this.onPostpone,
     required this.onOpenDay,
     required this.hourHeight,
   });
@@ -586,6 +595,14 @@ class _Grid extends StatelessWidget {
                                 slot.event.index,
                                 body.blocks[slot.event.index].lines,
                               ),
+                        onPostpone:
+                            onPostpone == null ||
+                                body.isPlanLine(slot.event.index)
+                            ? null
+                            : () => onPostpone!(
+                                slot.event.index,
+                                body.blocks[slot.event.index].lines,
+                              ),
                         onOpen: onEditItem == null ? onOpenDay : null,
                       ),
                     ),
@@ -614,6 +631,7 @@ class _EventBox extends StatelessWidget {
   final VoidCallback? onAddDeparture;
   final VoidCallback? onMoveToDay;
   final VoidCallback? onReturnToWishlist;
+  final VoidCallback? onPostpone;
 
   /// 備案數；有備案時在標題後面標示
   final int alternatives;
@@ -634,6 +652,7 @@ class _EventBox extends StatelessWidget {
     this.onAddDeparture,
     this.onMoveToDay,
     this.onReturnToWishlist,
+    this.onPostpone,
     this.onOpen,
   });
 
@@ -662,6 +681,7 @@ class _EventBox extends StatelessWidget {
                 onAddDeparture: onAddDeparture,
                 onMoveToDay: onMoveToDay,
                 onReturnToWishlist: onReturnToWishlist,
+                onPostpone: onPostpone,
                 onUseAlternative: onUseAlternative,
               ),
         child: Padding(
@@ -871,12 +891,13 @@ Future<void> showItemViewDialog(
   VoidCallback? onAddDeparture,
   VoidCallback? onMoveToDay,
   VoidCallback? onReturnToWishlist,
+  VoidCallback? onPostpone,
   void Function(int offset)? onUseAlternative,
 }) {
   final body = DayBody.parse(markdown);
   final allowMenu =
       !body.isPlanLine(0) &&
-      (onMoveToDay != null || onReturnToWishlist != null);
+      (onMoveToDay != null || onReturnToWishlist != null || onPostpone != null);
   final split = splitTitleAndPlace(body.blocks.first.body);
   final text = split.title;
   final place = split.place;
@@ -922,6 +943,8 @@ Future<void> showItemViewDialog(
                     onMoveToDay?.call();
                   } else if (value == 'return') {
                     onReturnToWishlist?.call();
+                  } else if (value == 'postpone') {
+                    onPostpone?.call();
                   }
                 },
                 itemBuilder: (_) => [
@@ -936,6 +959,12 @@ Future<void> showItemViewDialog(
                       key: Key('item-view-return-wishlist'),
                       value: 'return',
                       child: Text('退回待選'),
+                    ),
+                  if (onPostpone != null)
+                    const PopupMenuItem(
+                      key: Key('item-view-postpone'),
+                      value: 'postpone',
+                      child: Text('從這一項開始順延'),
                     ),
                 ],
               ),

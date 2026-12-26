@@ -154,6 +154,8 @@ class DayItemActions {
         _reschedule.moveToDay(context, blockIndex, lines),
     onReturnToWishlist: (blockIndex, lines) =>
         _reschedule.returnToWishlist(context, blockIndex, lines),
+    onPostpone: (blockIndex, lines) =>
+        _reschedule.postpone(context, from: (index: blockIndex, lines: lines)),
     onMoveItem: (blockIndex, lines, startMinutes) => retimeItem(
       context,
       blockIndex,
@@ -207,6 +209,8 @@ class DayItemActions {
       onMoveToDay: (i, _) => _reschedule.moveToDay(context, at(i), lines(i)),
       onReturnToWishlist: (i, _) =>
           _reschedule.returnToWishlist(context, at(i), lines(i)),
+      onPostpone: (i, _) =>
+          _reschedule.postpone(context, from: (index: at(i), lines: lines(i))),
       onMoveItem: (i, _, start) => retimeItem(
         context,
         at(i),

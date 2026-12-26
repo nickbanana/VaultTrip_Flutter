@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
+import 'package:vault_trip/services/itinerary/postpone.dart';
 import 'package:vault_trip/services/ai/ai_apply.dart';
 import 'package:vault_trip/services/ai/ai_diff.dart';
 import 'package:vault_trip/services/ai/ai_export.dart';
@@ -897,6 +898,30 @@ void main() {
     expect(text.indexOf('2027/03/15'), lessThan(text.indexOf('2027/03/16')));
     expect(text, contains('築地場外市場'));
     expect(text, isNot(contains('[[')));
+  });
+
+  test('順延：3/13 午餐預設勾選，延 60 分和 teamLab 重疊，夜景跨午夜不能延', () {
+    final trip = parse('行程-東京春遊.md') as ItineraryNote;
+    final body = DayBody.parse(
+      DayItemView(
+        schema.dayItem,
+        (trip.data['📋 行程概要'] as List)[1] as Map<String, dynamic>,
+      ).content!,
+    );
+    final day = postponeDay(body, plan: body.plansOf()!.plans.first);
+    final tentative = day.items.where((i) => i.tentative).toList();
+    expect(tentative.map((i) => i.title), ['午餐']);
+    final preview = previewPostpone(
+      day,
+      picked: {tentative.single.index},
+      minutes: 60,
+    );
+    expect(
+      preview.overlaps[tentative.single.index]!.single.title,
+      contains('teamLab'),
+    );
+    final night = day.items.firstWhere((i) => i.title.contains('繞去看夜景'));
+    expect(preview.blocked[night.index], contains('午夜'));
   });
 
   test('改期：3/13 午餐有時間暫定；移到別天連出門提醒一起改；晚餐退回對得到谷根千散步', () {

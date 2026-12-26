@@ -44,14 +44,8 @@ class DayPlansView extends ConsumerWidget {
     final selection = ref.watch(dayPlanSelectionProvider);
     final notifier = ref.read(dayPlanSelectionProvider.notifier);
     final all = plans.plans;
-    final selected =
-        all.where((p) => p.id == selection[dayKey]).firstOrNull ??
-        all.where((p) => p.adopted).firstOrNull ??
-        all.first;
+    final (plan: selected, :sub) = selectedDayPlan(plans, selection, dayKey);
     final subKey = '$dayKey#sub';
-    final sub = selected.subPlans
-        .where((p) => p.id == selection[subKey])
-        .firstOrNull;
     final theme = Theme.of(context);
 
     return Column(

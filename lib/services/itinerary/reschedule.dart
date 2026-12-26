@@ -54,7 +54,8 @@ class TakenUnit {
   const TakenUnit({required this.lines, this.departure});
 }
 
-TextSection? _uniqueTodoSection(String content, VaultSchema schema) {
+/// 筆記裡唯一的待辦區塊；沒有、或有兩個以上（分不出是哪個）為 null
+TextSection? uniqueTodoSection(String content, VaultSchema schema) {
   final heading = schema.itinerary.todoHeading;
   if (heading == null) return null;
   final sections = findTextSections(
@@ -99,7 +100,7 @@ UnitSummary summarizeUnit({
       body.unitLines(source.index).where((l) => l.trim().isNotEmpty).length -
       1 -
       countedExpenses.length;
-  final todoSection = _uniqueTodoSection(content, schema);
+  final todoSection = uniqueTodoSection(content, schema);
   final dep = todoSection == null
       ? (match: null, unmatched: false)
       : findDeparture(
@@ -143,7 +144,7 @@ UnitSummary summarizeUnit({
   );
 
   List<String>? departure;
-  final todoSection = _uniqueTodoSection(updated, schema);
+  final todoSection = uniqueTodoSection(updated, schema);
   if (todoSection != null) {
     final todos = DayBody.parse(sectionBodyOf(todoSection));
     final dep = findDeparture(todos, title: title, date: source.date);
@@ -259,7 +260,7 @@ String moveUnitInFile({
     }
   }
 
-  final todoSection = _uniqueTodoSection(updated, schema);
+  final todoSection = uniqueTodoSection(updated, schema);
   if (todoSection != null) {
     final todos = DayBody.parse(sectionBodyOf(todoSection));
     final dep = findDeparture(todos, title: title, date: source.date);

@@ -19,6 +19,7 @@ import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart'
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/views/export/export_day_screen.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
+import 'package:vault_trip/views/itinerary/reschedule_actions.dart';
 import 'package:vault_trip/views/itinerary/show_mode_screen.dart';
 import 'package:vault_trip/widgets/itinerary/day_map_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_nearby_box.dart';
@@ -232,15 +233,34 @@ class _DayScreenState extends ConsumerState<DayScreen> {
           ),
           PopupMenuButton<int>(
             key: const Key('day-zoom'),
-            tooltip: '時間軸大小',
-            icon: const Icon(Icons.zoom_in),
-            initialValue: ref.watch(timelineZoomProvider),
-            onSelected: (v) =>
-                ref.read(timelineZoomProvider.notifier).select(v),
+            tooltip: '更多',
+            icon: const Icon(Icons.more_vert),
+            onSelected: (v) {
+              if (v >= 0) {
+                ref.read(timelineZoomProvider.notifier).select(v);
+                return;
+              }
+              final slot = slots[page];
+              RescheduleActions(
+                ref: ref,
+                note: slot.note,
+                section: slot.section,
+                items: slot.items,
+                index: slot.index,
+                schema: schema,
+              ).postpone(context);
+            },
             itemBuilder: (_) => [
+              const PopupMenuItem(
+                key: Key('day-postpone'),
+                value: -1,
+                child: Text('順延後面的行程'),
+              ),
+              const PopupMenuDivider(),
               for (final (i, level) in timelineZoomLevels.indexed)
-                PopupMenuItem(
+                CheckedPopupMenuItem(
                   key: Key('day-zoom-$i'),
+                  checked: i == ref.read(timelineZoomProvider),
                   value: i,
                   child: Text('時間軸：${level.label}'),
                 ),

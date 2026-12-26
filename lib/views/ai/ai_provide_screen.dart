@@ -44,6 +44,10 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
   // 不記住：每次都從預設（隱藏）開始
   var _options = const AiExportOptions();
 
+  /// 出現過訂房代碼、委託人的開關就一直留著（沒有時停用）。關掉「附上…」後
+  /// 它要是消失，下面的開關會往上跳，再按一次就按到別的。
+  var _showCodes = false, _showClients = false;
+
   /// 送出過；送出後離開過 app
   var _sent = false, _away = false;
   late final AppLifecycleListener _lifecycle;
@@ -140,6 +144,9 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
       for (final m in export?.missing ?? const <String>[]) '找不到：$m',
     ];
     final wantsDays = _dataRequests.any((r) => r is AiDays);
+    final codes = export?.bookingCodes ?? 0, clients = export?.clients ?? 0;
+    _showCodes |= codes > 0;
+    _showClients |= clients > 0;
     return ListView(
       children: [
         ListTile(
@@ -156,20 +163,25 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ),
-        if (export != null && export.bookingCodes > 0)
+        if (_showCodes)
           SwitchListTile(
-            title: Text('隱藏訂房代碼（${export.bookingCodes} 處）'),
+            title: Text('隱藏訂房代碼（$codes 處）'),
             value: _options.hideBookingCodes,
-            onChanged: (v) => setState(
-              () => _options = _options.copyWith(hideBookingCodes: v),
-            ),
+            onChanged: codes == 0
+                ? null
+                : (v) => setState(
+                    () => _options = _options.copyWith(hideBookingCodes: v),
+                  ),
           ),
-        if (export != null && export.clients > 0)
+        if (_showClients)
           SwitchListTile(
-            title: Text('隱藏委託人（${export.clients} 處）'),
+            title: Text('隱藏委託人（$clients 處）'),
             value: _options.hideClients,
-            onChanged: (v) =>
-                setState(() => _options = _options.copyWith(hideClients: v)),
+            onChanged: clients == 0
+                ? null
+                : (v) => setState(
+                    () => _options = _options.copyWith(hideClients: v),
+                  ),
           ),
         if (wantsDays)
           SwitchListTile(
