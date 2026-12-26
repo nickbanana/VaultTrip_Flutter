@@ -240,6 +240,40 @@ void main() {
     expect(find.text('3/12（五）'), findsOneWidget);
   });
 
+  testWidgets('已移除清單展開後可以只復原其中一段，重新進來也是', (tester) async {
+    await open(tester, _fixture('淺草寺延後'));
+    for (final i in [0, 1]) {
+      await tester.tap(find.byKey(Key('ai-remove-$i')));
+      await settle(tester);
+    }
+    // 全部移除時也能展開
+    expect(find.textContaining('都移除了'), findsOneWidget);
+    expect(find.byKey(const Key('ai-removed-0')), findsNothing);
+    await tester.tap(find.byKey(const Key('ai-removed-toggle')));
+    await settle(tester);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('ai-removed-0')),
+        matching: find.text('3/12（五）'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('ai-restore-1')));
+    await settle(tester);
+    expect(find.text('已移除 1 段'), findsOneWidget);
+    expect(find.byKey(const Key('ai-change-1')), findsOneWidget);
+    expect(find.byKey(const Key('ai-change-0')), findsNothing);
+    // 還是展開的，可以接著復原下一段
+    expect(find.byKey(const Key('ai-removed-0')), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    await tester.tap(find.text('開啟'));
+    await settle(tester, 10);
+    expect(find.text('套用 1 段'), findsOneWidget);
+    expect(find.text('已移除 1 段'), findsOneWidget);
+  });
+
   testWidgets('AI 重新改過的同一段是新的內容，照樣列出來', (tester) async {
     await open(tester, _fixture('住宿取消期限'));
     await tester.tap(find.byKey(const Key('ai-remove-0')));

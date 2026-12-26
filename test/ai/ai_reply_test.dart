@@ -11,6 +11,49 @@ String _fixture(String name) =>
 AiReplySegment _one(String text) => parseAiReply(text).single;
 
 void main() {
+  group('已移除清單的名稱', () {
+    String seg(String name, String body) =>
+        '@@蕉遊 $name v=00000000\n$body\n@@蕉遊 end\n';
+    List<(String, String?)> labels(String text) => [
+      for (final l in aiSegmentLabels(parseAiReplyParts(text)))
+        (l.title, l.detail),
+    ];
+
+    test('名稱都不同就不附說明', () {
+      expect(
+        labels(seg('day/2027-03-12', '- 甲') + seg('section/行程#✅ 待辦', '- 乙')),
+        [('3/12（五）', null), ('✅ 待辦', null)],
+      );
+    });
+
+    test('同一天的兩個版本：附第一個不同的地方；一模一樣的附第幾個', () {
+      expect(
+        labels(
+          seg('day/2027-03-12', '### 標題\n- 10:00 甲') +
+              seg('day/2027-03-12', '### 標題\n- 11:00 甲'),
+        ),
+        [('3/12（五）', '- 10:00 甲'), ('3/12（五）', '- 11:00 甲')],
+      );
+      expect(labels(seg('wish/川越', '- 甲') * 2), [
+        ('川越', '第 1 個'),
+        ('川越', '第 2 個'),
+      ]);
+    });
+
+    test('不同筆記的同名區塊附筆記名稱；代碼不顯示', () {
+      expect(
+        labels(seg('section/一#🏨 住宿', '- 甲') + seg('section/二#🏨 住宿', '- 甲')),
+        [('🏨 住宿', '一'), ('🏨 住宿', '二')],
+      );
+      final hidden = labels(
+        seg('section/一#🏨 住宿', '- 訂房代碼：ABC123') +
+            seg('section/一#🏨 住宿', '- 訂房代碼：XYZ789'),
+      );
+      expect('$hidden', isNot(contains('ABC123')));
+      expect('$hidden', isNot(contains('XYZ789')));
+    });
+  });
+
   test('真實回覆：兩段，前後有說明', () {
     final segments = parseAiReply(_fixture('淺草寺延後'));
     expect(segments.map((s) => s.name), [
