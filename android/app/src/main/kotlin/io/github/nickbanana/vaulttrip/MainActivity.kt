@@ -71,11 +71,12 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /** 只收 manifest 裡宣告的網址；內容由 Dart 端解析 */
+    /** 只收 AI 連結的網址；是不是這一版的路徑、內容是什麼由 Dart 端判斷 */
     private fun appLink(intent: Intent): String? {
         val uri = intent.data ?: return null
         val ours = intent.action == Intent.ACTION_VIEW && uri.scheme == "https" &&
-            uri.host == "nickbanana.github.io" && (uri.path == "/trip" || uri.path == "/trip/")
+            uri.host == "nickbanana.github.io" &&
+            uri.path?.removeSuffix("/") in setOf("/trip", "/trip-test")
         return if (ours) intent.dataString else null
     }
 

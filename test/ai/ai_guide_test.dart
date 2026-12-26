@@ -24,7 +24,7 @@ void main() {
       '【蕉遊旅途資料】規則版本 1\n'
       '要修改時：只回傳有改的段落，每段整段重寫，放在一個程式碼區塊裡，\n'
       '保留 @@蕉遊 開頭的行與〔已隱藏N〕，沒改的行照抄。\n'
-      '需要更多資料：https://nickbanana.github.io/trip#index',
+      '需要更多資料：$aiLinkBase#index',
     );
   });
 
@@ -64,7 +64,7 @@ void main() {
 
   test('範例網址都是有效的連結', () {
     final urls = RegExp(
-      r'https://nickbanana\.github\.io/trip#[^\s`)]+',
+      '${RegExp.escape(aiLinkBase)}#[^\\s`)]+',
     ).allMatches(_guide()).map((m) => m.group(0)!).toList();
     expect(urls, isNotEmpty);
     for (final url in urls) {

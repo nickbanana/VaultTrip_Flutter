@@ -1,11 +1,26 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
 
-const _base = 'https://nickbanana.github.io/trip';
+const _base = aiLinkBase;
 
 AiLink _parse(String fragment) => parseAiLink(Uri.parse('$_base#$fragment'))!;
 
 void main() {
+  test('連結的路徑和 Android 設定、網站檔案一致；兩版不同', () {
+    final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+    final release = gradle.indexOf('"appLinkPath"] = "$aiReleaseLinkPath"');
+    final debug = gradle.indexOf('"appLinkPath"] = "$aiTestLinkPath"');
+    expect(release, isNot(-1));
+    expect(debug, greaterThan(gradle.indexOf('debug {')));
+    for (final path in [aiReleaseLinkPath, aiTestLinkPath]) {
+      expect(File('docs/app-link/site$path/index.html').existsSync(), isTrue);
+    }
+    // 測試跑的是 debug
+    expect(aiLinkPath, aiTestLinkPath);
+  });
+
   final requests = <AiRequest>[
     const AiIndex(),
     AiDays(DateTime(2027, 2, 20), DateTime(2027, 2, 20)),
@@ -134,7 +149,9 @@ void main() {
     for (final url in [
       'https://example.com/trip#index',
       'https://nickbanana.github.io/other#index',
-      'http://nickbanana.github.io/trip#index',
+      'http://nickbanana.github.io$aiLinkPath#index',
+      // 另一版的連結
+      'https://nickbanana.github.io$aiReleaseLinkPath#index',
     ]) {
       expect(parseAiLink(Uri.parse(url)), isNull);
     }

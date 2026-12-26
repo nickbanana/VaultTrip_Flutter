@@ -63,7 +63,7 @@
 5. 要推到 production，在 Play Console 手動晉升。
 6. App 內更新：已安裝的版本啟動時會向 Play 查詢，所以新版上到 internal 軌道後，手機不必等 Play 商店自動更新就會提示（Play 回報有更新可能要等一段時間）。不需要額外設定；`+N` 一定要遞增，否則 Play 不會視為新版。
 
-AI 協作的連結靠 `https://nickbanana.github.io/.well-known/assetlinks.json` 認得 app，檔案與說明在 [app-link](app-link/README.md)。只放正式版的指紋（從 0.21.0 起）；測試版（`.e2e`）那筆已經拿掉，否則兩個版本會搶同一個連結。要用測試版試連結時，用 adb 指定 package 開啟。換簽署金鑰時要更新這個檔案，並同步到 `nickbanana.github.io` repo。
+AI 協作的連結靠 `https://nickbanana.github.io/.well-known/assetlinks.json` 認得 app，檔案與說明在 [app-link](app-link/README.md)。正式版（`/trip`）與測試版（`.e2e`，`/trip-test`）的指紋都在裡面，路徑不同所以不會搶同一個連結。換簽署金鑰時要更新這個檔案，並同步到 `nickbanana.github.io` repo。
 
 一般 CI（`ci.yml`）在每次 push／PR 執行 `dart format` 檢查、`flutter analyze`、`flutter test`。
 
