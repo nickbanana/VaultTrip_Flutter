@@ -219,7 +219,7 @@
 | 全域搜尋 | 標題、景點、行程、待辦、一般筆記（[設計](docs/superpowers/specs/2026-12-14-global-search-design.md)）；入口是首頁、行程導覽、景點導覽的 FAB | 13、33 |
 | 筆記分享（保留 markdown） | 文字或 `.md` 檔 | 12 |
 | 行程匯出 | 單日、整份行程、跨筆記選天；純文字與 PDF（[設計](docs/superpowers/specs/2026-12-16-trip-export-design.md)） | 25 |
-| 提供給 AI | AI 給 https 連結，點了開 app 把那段旅途資料交回去；依 schema 產生的規則、隱藏訂房代碼與委託人（[設計](docs/superpowers/specs/2026-12-25-ai-collab-design.md)、[連結的網站檔案](docs/app-link/README.md)） | 44 |
+| 提供給 AI | AI 給 https 連結，點了開 app 把那段旅途資料交回去；依 schema 產生的規則、隱藏訂房代碼與委託人；總覽用短代號、太長可分享成檔案（[改善設計](docs/superpowers/specs/2026-12-26-ai-share-polish-design.md)）（[設計](docs/superpowers/specs/2026-12-25-ai-collab-design.md)、[連結的網站檔案](docs/app-link/README.md)） | 44 |
 | 套用 AI 的修改 | 分享或貼回 AI 的回覆，逐行差異、勾選後寫入，先備份；代碼還原有位置限制（同上的設計） | 46 |
 | 底部導覽換成代購清單（PR #54） | 筆記瀏覽移到設定「進階」，搜尋鈕只搜尋 | 38 |
 

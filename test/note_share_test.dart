@@ -13,19 +13,24 @@ class FakeSharer implements NoteSharer {
   final calls = <String>[];
 
   @override
-  Future<void> shareText(String markdown, {required String title}) async =>
-      calls.add('text|$title|$markdown');
+  Future<bool> shareText(String markdown, {required String title}) async =>
+      _add('text|$title|$markdown');
 
   @override
-  Future<void> shareFile(String markdown, {required String fileName}) async =>
-      calls.add('file|$fileName|$markdown');
+  Future<bool> shareFile(String markdown, {required String fileName}) async =>
+      _add('file|$fileName|$markdown');
 
   @override
-  Future<void> shareBytes(
+  Future<bool> shareBytes(
     Uint8List bytes, {
     required String fileName,
     required String mimeType,
-  }) async => calls.add('bytes|$fileName|$mimeType');
+  }) async => _add('bytes|$fileName|$mimeType');
+
+  bool _add(String call) {
+    calls.add(call);
+    return true;
+  }
 }
 
 const _md = '# 標題\n\n- [ ] 待辦 ⏰ 2027-01-25 10:00 JST\n- **粗體** [[景點]]\n';

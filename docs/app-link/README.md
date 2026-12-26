@@ -14,7 +14,8 @@ AI 給的連結是 `https://nickbanana.github.io/trip#…`。Android 要先確�
 `assetlinks.json` 記的是「哪個 app、用哪把金鑰簽的」：
 
 - **正式版** `io.github.nickbanana.vaulttrip`：填 Play Console「應用程式簽署」頁的**應用程式簽署金鑰** SHA-256，不是上傳金鑰。目前依序是傳統金鑰、後量子金鑰、先前的金鑰；三個都要留，裝置會依 Android 版本看到不同的一把。
-- **測試版** `io.github.nickbanana.vaulttrip.e2e`：只在確認連結可行時暫時放，用開發電腦的 debug 金鑰。確認完要拿掉，否則兩個版本會搶同一個連結。
+- **測試版** `io.github.nickbanana.vaulttrip.e2e`：不放。debug 建置也不會自動驗證網域（`build.gradle.kts` 的 `appLinkAutoVerify`），連結一律開正式版。要測連結時用 adb 指定測試版：
+  `adb shell "am start -a android.intent.action.VIEW -d 'https://nickbanana.github.io/trip#index' io.github.nickbanana.vaulttrip.e2e"`
 
 換金鑰、換 package 名稱時，要同時更新這裡和 GitHub 上的檔案。
 

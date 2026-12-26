@@ -138,6 +138,24 @@ AiExport buildAiExport({
   return builder.build(reminder);
 }
 
+/// 分享成檔案時的檔名。只用日期或固定的名稱，不放筆記或景點的名稱：
+/// 名稱裡可能有要隱藏的代碼。
+String aiFileName(List<AiRequest> requests) {
+  String date(DateTime d) => '${d.month}-${d.day}';
+  final data = requests.where((r) => r is! AiGuideRequest).toList();
+  final days = data.whereType<AiDays>().firstOrNull;
+  final label = switch (data) {
+    _ when days != null =>
+      days.from == days.to
+          ? date(days.from)
+          : '${date(days.from)}到${date(days.to)}',
+    [AiIndex()] => '旅途總覽',
+    [] => '給AI的規則',
+    _ => '旅途資料',
+  };
+  return '蕉遊-$label.md';
+}
+
 const String _weekdays = '一二三四五六日';
 
 String _shortDate(DateTime d) => '${d.month}/${d.day}';
@@ -239,7 +257,14 @@ class _Builder {
   AiExport build(String reminder) {
     if (options.includeDayInfo && _sentDays.isNotEmpty) {
       final info = _dayInfo();
-      if (info.isNotEmpty) _parts.add(wrapReference('當天的其他資訊', info));
+      if (info.isNotEmpty) {
+        _parts.add(
+          wrapReference(
+            '當天的其他資訊',
+            '要修改某一塊：把它的 `k=…` 接在 $aiLinkBase# 後面，給我連結。\n\n$info',
+          ),
+        );
+      }
     }
     if (options.includePlaceRefs && _placeRefs.isNotEmpty) {
       _parts.add(
@@ -277,6 +302,8 @@ class _Builder {
         _addWishlist();
       case AiWish(:final name):
         _addWish(name);
+      case AiCode():
+        _addCode(request);
       case AiGuideRequest():
         break;
     }
@@ -372,7 +399,7 @@ class _Builder {
         if (shown.isEmpty) continue;
         final name = aiNoteName(note.filePath);
         parts.add(
-          '${_link(heading, AiSection(name, heading))}｜筆記：$name\n'
+          '${_coded(heading, AiSection(name, heading))}｜筆記：$name\n'
           '${_mask(shown)}',
         );
       }
@@ -553,8 +580,11 @@ class _Builder {
 
   // ---- 待選行程 ----
 
-  String _wishLine(WishlistTrip trip) => [
-    '- ${_link(trip.title, AiWish(trip.title))}',
+  String _wishLine(
+    WishlistTrip trip,
+    String Function(String text, AiRequest request) refer,
+  ) => [
+    '- ${refer(trip.title, AiWish(trip.title))}',
     '區域：${_oneLine(trip.region)}',
     if (trip.points.isNotEmpty)
       trip.points.map((x) => _oneLine(x.name)).join('、'),
@@ -566,7 +596,9 @@ class _Builder {
     _parts.add(
       wrapReference(
         '待選行程',
-        _wishes.isEmpty ? '（沒有）' : _wishes.map(_wishLine).join('\n'),
+        _wishes.isEmpty
+            ? '（沒有）'
+            : _wishes.map((t) => _wishLine(t, _link)).join('\n'),
       ),
     );
   }
@@ -590,47 +622,125 @@ class _Builder {
 
   // ---- 總覽 ----
 
-  void _addIndex() {
-    final lines = <String>[
-      '## 行程',
-      for (final day in _days)
-        '- ${_link('${aiDate(day.date)}（${_weekdays[day.date.weekday - 1]}）', AiDays(day.date, day.date))}'
-            '｜${aiNoteName(day.note.filePath)}',
-      if (_days.isEmpty) '（還沒有任何一天）',
-    ];
-
-    final sections = [
-      for (final note in _notes)
-        if (note is! GenericNote)
-          (note, {for (final s in _sectionsOf(note)) s.heading}),
-    ];
-    lines.addAll([
-      '',
-      '## 文字區塊',
-      for (final (note, headings) in sections)
-        if (headings.isNotEmpty)
-          '- ${aiNoteName(note.filePath)}：'
-              '${headings.where((h) => _countOf(note, h) == 1).map((h) => _link(h, AiSection(aiNoteName(note.filePath), h))).join('、')}',
-      if (_todoNotes.isNotEmpty) '- ${_link('全部待辦', const AiTodos())}',
-      if (_stayNotes.isNotEmpty) '- ${_link('全部住宿', const AiStays())}',
-      if (_shoppingNotes.isNotEmpty) '- ${_link('全部代購', const AiShopping())}',
-    ]);
-
-    final lists = _notes.whereType<LocationNote>();
-    if (lists.isNotEmpty) {
-      lines.addAll(['', '## 景點清單']);
-      for (final list in lists) {
-        final name = aiNoteName(list.filePath);
-        final count = _places.where((x) => x.filePath == list.filePath).length;
-        lines.add(
-          '- ${_link(name, AiPlaces(list: name))}：$count 個景點，'
-          '${_link('只看還沒排的', AiPlaces(list: name, unscheduled: true))}',
-        );
+  /// 總覽裡可以用代號要的項目。同一個代號有兩個以上就是剛好重複
+  late final Map<String, Set<AiRequest>> _byCode = () {
+    final result = <String, Set<AiRequest>>{};
+    void put(AiRequest r) => (result[aiCodeOf(r)] ??= {}).add(r);
+    for (final note in _notes) {
+      final name = aiNoteName(note.filePath);
+      if (note is! GenericNote) {
+        for (final h in _headingsOf(note)) {
+          put(AiSection(name, h));
+        }
       }
+      if (note is LocationNote) put(AiPlaces(list: name));
     }
-    if (_wishes.isNotEmpty) {
-      lines.addAll(['', '## 待選行程', ..._wishes.map(_wishLine)]);
+    for (final trip in _wishes) {
+      put(AiWish(trip.title));
     }
+    return result;
+  }();
+
+  void _addCode(AiCode request) {
+    final found = _byCode[request.code] ?? const {};
+    if (found.length != 1) {
+      return _notFound('代號 ${request.code}（名稱可能改過，請重新提供總覽）');
+    }
+    add(switch (found.single) {
+      AiPlaces(:final list) => AiPlaces(
+        list: list,
+        unscheduled: request.unscheduled,
+      ),
+      final other => other,
+    });
+  }
+
+  /// `名稱 k=3f9a1c`。名稱裡有隱藏的代碼時只留隱藏後的文字；
+  /// 代號剛好重複時改附完整連結。
+  String _coded(String text, AiRequest request) {
+    final shown = _oneLine(text);
+    if (shown != text) return shown;
+    final code = aiCodeOf(request);
+    if (_byCode[code]?.length == 1) return '$text k=$code';
+    // 區塊的連結還帶著筆記名稱，也不能有隱藏的代碼
+    final whole = Uri.decodeComponent('$request');
+    return _oneLine(whole) == whole ? _link(text, request) : text;
+  }
+
+  /// [note] 可以單獨要的區塊標題（同名兩個以上分不出來，不列）
+  List<String> _headingsOf(ParsedNote note) => [
+    for (final h in {for (final s in _sectionsOf(note)) s.heading})
+      if (_countOf(note, h) == 1) h,
+  ];
+
+  /// [note] 有哪些天，連續的併成一段，寫法可以直接放進連結：
+  /// `day=2027-03-12..2027-03-15（五–一）`
+  String _dayRanges(ParsedNote note) {
+    final dates = {
+      for (final d in _days)
+        if (d.note == note) d.date,
+    }.toList();
+    String weekday(DateTime d) => _weekdays[d.weekday - 1];
+    final ranges = <String>[];
+    for (var i = 0; i < dates.length;) {
+      final from = dates[i];
+      var count = 1;
+      while (i + count < dates.length &&
+          count < aiMaxDays &&
+          dates[i + count] ==
+              DateTime(from.year, from.month, from.day + count)) {
+        count++;
+      }
+      final to = dates[i + count - 1];
+      ranges.add(
+        '${AiDays(from, to)}'
+        '（${from == to ? weekday(from) : '${weekday(from)}–${weekday(to)}'}）',
+      );
+      i += count;
+    }
+    return ranges.join('、');
+  }
+
+  void _addIndex() {
+    /// `- 筆記｜…｜區塊 k=…、區塊 k=…`
+    String noteLine(ParsedNote note, String head, String detail) {
+      final name = aiNoteName(note.filePath);
+      return [
+        '- $head',
+        if (detail.isNotEmpty) detail,
+        if (_headingsOf(note) case final all when all.isNotEmpty)
+          all.map((h) => _coded(h, AiSection(name, h))).join('、'),
+      ].join('｜');
+    }
+
+    final all = [
+      if (_todoNotes.isNotEmpty) '`todos`（全部待辦）',
+      if (_stayNotes.isNotEmpty) '`stays`（全部住宿）',
+      if (_shoppingNotes.isNotEmpty) '`shopping`（全部代購）',
+    ].join('、');
+    final itineraries = _notes.whereType<ItineraryNote>();
+    final lists = _notes.whereType<LocationNote>();
+    final lines = <String>[
+      '要某一項：給我連結，把下面的 `k=…`、`day=…`${all.isEmpty ? '' : ' 或 $all'} '
+          '接在 $aiLinkBase# 後面，可用 & 合併。代號照抄，不要自己編。',
+      '',
+      '## 行程',
+      for (final note in itineraries)
+        noteLine(note, _oneLine(aiNoteName(note.filePath)), _dayRanges(note)),
+      if (_days.isEmpty) '（還沒有任何一天）',
+      if (lists.isNotEmpty) ...['', '## 景點清單（加 &unscheduled 只看還沒排的）'],
+      for (final list in lists)
+        noteLine(
+          list,
+          _coded(
+            aiNoteName(list.filePath),
+            AiPlaces(list: aiNoteName(list.filePath)),
+          ),
+          '${_places.where((x) => x.filePath == list.filePath).length} 個景點',
+        ),
+      if (_wishes.isNotEmpty) ...['', '## 待選行程'],
+      for (final trip in _wishes) _wishLine(trip, _coded),
+    ];
     _titles.add('旅途總覽');
     _parts.add(wrapReference('旅途總覽', lines.join('\n')));
   }

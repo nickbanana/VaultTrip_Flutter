@@ -1,5 +1,4 @@
-import 'dart:convert';
-
+import 'ai_hash.dart';
 import 'ai_link.dart';
 
 /// 可以修改的段落：`@@蕉遊 <段落名稱> v=<版本碼>` 到 `@@蕉遊 end`
@@ -12,13 +11,7 @@ String _lf(String text) => text.replaceAll('\r\n', '\n');
 
 /// 原文的版本碼：32 位元 FNV-1a，8 位十六進位。只用來看出內容有沒有改過，
 /// 同樣的內容永遠得到同樣的值，所以不必記錄給過 AI 什麼。
-String aiVersion(String raw) {
-  var hash = 0x811c9dc5;
-  for (final byte in utf8.encode(_lf(raw))) {
-    hash = ((hash ^ byte) * 0x01000193) & 0xffffffff;
-  }
-  return hash.toRadixString(16).padLeft(8, '0');
-}
+String aiVersion(String raw) => fnv1a(_lf(raw));
 
 /// 筆記在連結與段落名稱裡的寫法：路徑去掉 `.md`
 String aiNoteName(String path) =>

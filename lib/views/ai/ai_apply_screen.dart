@@ -27,12 +27,22 @@ class AiApplyScreen extends ConsumerStatefulWidget {
     builder: (_) => AiApplyScreen(reply: reply),
   );
 
-  /// 讀剪貼簿再開啟；使用者按了才呼叫
-  static Future<void> openFromClipboard(BuildContext context) async {
+  /// 讀剪貼簿再開啟；使用者按了才呼叫。[replace] 是換掉目前這頁，返回時不會看到它
+  static Future<void> openFromClipboard(
+    BuildContext context, {
+    bool replace = false,
+  }) async {
     final navigator = Navigator.of(context, rootNavigator: true);
+    final current = ModalRoute.of(context);
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     if (!navigator.mounted) return;
-    await navigator.push(route(data?.text ?? ''));
+    final apply = route(data?.text ?? '');
+    // 讀剪貼簿時使用者可能已經返回，那就不是目前這頁了
+    if (replace && (current?.isCurrent ?? false)) {
+      await navigator.pushReplacement(apply);
+    } else {
+      await navigator.push(apply);
+    }
   }
 
   @override

@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'ai_hash.dart';
+
 /// AI 給的連結：`https://nickbanana.github.io/trip#<參數>`。
 /// 參數放在 `#` 後面，不會傳到伺服器。manifest 與 `docs/app-link/` 也寫了同一個網域。
 const String aiLinkHost = 'nickbanana.github.io';
@@ -107,6 +109,16 @@ class AiWish extends AiRequest {
   String get _param => 'wish=${_encode(name)}';
 }
 
+/// 總覽裡的短代號（[aiCodeOf]），要對照現有筆記才知道是哪一項。
+/// 中文名稱放進網址會變很長，AI 自己編碼也容易出錯。
+class AiCode extends AiRequest {
+  final String code;
+  final bool unscheduled;
+  const AiCode(this.code, {this.unscheduled = false});
+  @override
+  String get _param => 'k=$code${unscheduled ? '&unscheduled' : ''}';
+}
+
 /// 給 AI 的完整規則
 class AiGuideRequest extends AiRequest {
   const AiGuideRequest();
@@ -126,6 +138,11 @@ String aiDate(DateTime date) =>
 /// `encodeComponent` 不編碼括號，但括號會弄斷 Markdown 連結
 String _encode(String text) =>
     Uri.encodeComponent(text).replaceAll('(', '%28').replaceAll(')', '%29');
+
+/// [request] 的短代號：連結寫法的雜湊前 6 碼，名稱不變就不變
+String aiCodeOf(AiRequest request) => fnv1a(request._param).substring(0, 6);
+
+final RegExp _code = RegExp(r'^[0-9a-f]{6}$');
 
 /// 產生連結。`unscheduled` 對整個連結有效，所以景點請求的設定要一致。
 Uri buildAiLink(List<AiRequest> requests) =>
@@ -193,6 +210,10 @@ AiRequest? _parseParam(String param, {required bool unscheduled}) {
     'section' => _parsePair(value, AiSection.new),
     'place' => _parsePair(value, AiPlace.new),
     'wish' when value.isNotEmpty => AiWish(value),
+    'k' when _code.hasMatch(value.toLowerCase()) => AiCode(
+      value.toLowerCase(),
+      unscheduled: unscheduled,
+    ),
     _ => null,
   };
 }

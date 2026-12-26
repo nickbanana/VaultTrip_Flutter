@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +13,9 @@ import 'package:vault_trip/services/ai/ai_link.dart';
 import 'package:vault_trip/views/ai/ai_apply_screen.dart';
 import 'package:vault_trip/widgets/common/centered_message.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
+
+/// 超過幾個字就建議分享成檔案
+const int _longText = 10000;
 
 /// 把 AI 要的旅途資料給它看過再複製或分享。連結只會開這個畫面，不會自動送出。
 class AiProvideScreen extends ConsumerStatefulWidget {
@@ -38,6 +43,27 @@ class AiProvideScreen extends ConsumerStatefulWidget {
 class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
   // 不記住：每次都從預設（隱藏）開始
   var _options = const AiExportOptions();
+
+  /// 送出過；送出後離開過 app
+  var _sent = false, _away = false;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: () {
+        _away = true;
+        _closeIfDone();
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   bool get _wantsGuide => widget.link.requests.contains(const AiGuideRequest());
 
@@ -98,7 +124,8 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
           key: const Key('ai-paste'),
           tooltip: '貼上 AI 的修改',
           icon: const Icon(Icons.content_paste_go),
-          onPressed: () => AiApplyScreen.openFromClipboard(context),
+          onPressed: () =>
+              AiApplyScreen.openFromClipboard(context, replace: true),
         ),
       ],
     ),
@@ -176,50 +203,106 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
     );
   }
 
-  Widget _buttons(String text, {String? guide, required bool ready}) =>
-      SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  key: const Key('ai-copy'),
-                  icon: const Icon(Icons.copy),
-                  label: const Text('複製'),
-                  onPressed: !ready
-                      ? null
-                      : () async {
-                          final messenger = ScaffoldMessenger.of(context);
-                          await Clipboard.setData(ClipboardData(text: text));
-                          messenger.showMessage('已複製，回到 AI 貼上');
-                          await _markGuide(guide);
-                        },
-                ),
+  Widget _buttons(String text, {String? guide, required bool ready}) {
+    final long = text.length > _longText;
+    // 三個按鈕並排，窄螢幕要省下左右的空白
+    final style = FilledButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+    );
+    Widget button(
+      String key,
+      IconData icon,
+      String label,
+      Future<bool> Function() send, {
+      required bool primary,
+    }) {
+      final onPressed = ready ? () => _send(send, guide) : null;
+      final child = Text(label, textAlign: TextAlign.center);
+      return Expanded(
+        child: primary
+            ? FilledButton.icon(
+                key: Key(key),
+                style: style,
+                icon: Icon(icon),
+                label: child,
+                onPressed: onPressed,
+              )
+            : FilledButton.tonalIcon(
+                key: Key(key),
+                style: style,
+                icon: Icon(icon),
+                label: child,
+                onPressed: onPressed,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton.tonalIcon(
-                  key: const Key('ai-share'),
-                  icon: const Icon(Icons.share),
-                  label: const Text('分享'),
-                  onPressed: !ready
-                      ? null
-                      : () async {
-                          await ref
-                              .read(noteSharerProvider)
-                              .shareText(text, title: '旅途資料');
-                          await _markGuide(guide);
-                        },
-                ),
-              ),
-            ],
-          ),
-        ),
       );
+    }
 
-  Future<void> _markGuide(String? guide) async {
-    if (guide == null || !mounted) return;
-    await ref.read(aiGuideCopiedProvider.notifier).markCopied(guide);
+    final sharer = ref.read(noteSharerProvider);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (long)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text('內容較長，建議用「分享檔案」'),
+              ),
+            Row(
+              children: [
+                button('ai-copy', Icons.copy, '複製', () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  await Clipboard.setData(ClipboardData(text: text));
+                  messenger.showMessage('已複製，回到 AI 貼上');
+                  return true;
+                }, primary: !long),
+                const SizedBox(width: 8),
+                button(
+                  'ai-share',
+                  Icons.share,
+                  '分享',
+                  () => sharer.shareText(text, title: '旅途資料'),
+                  primary: false,
+                ),
+                const SizedBox(width: 8),
+                button(
+                  'ai-file',
+                  Icons.description_outlined,
+                  '分享檔案',
+                  // Gemini 的分享只收 text/plain；用 text/markdown 選單裡不會有它
+                  () => sharer.shareBytes(
+                    utf8.encode(text),
+                    fileName: aiFileName(widget.link.requests),
+                    mimeType: 'text/plain',
+                  ),
+                  primary: long,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _send(Future<bool> Function() send, String? guide) async {
+    // 之前切出去過不算，要送出之後才離開
+    _away = false;
+    if (!await send() || !mounted) return;
+    _sent = true;
+    if (guide != null) {
+      await ref.read(aiGuideCopiedProvider.notifier).markCopied(guide);
+    }
+    _closeIfDone();
+  }
+
+  /// 送出後離開過 app，這頁就用完了：從返回路徑拿掉，回來時看到原本的畫面。
+  /// 分享的結果有時回到 app 才收到，所以離開時和送出後都要檢查。
+  void _closeIfDone() {
+    if (!_sent || !_away || !mounted) return;
+    final route = ModalRoute.of(context);
+    if (route == null || route.isFirst || !route.isActive) return;
+    Navigator.of(context).removeRoute(route);
   }
 }

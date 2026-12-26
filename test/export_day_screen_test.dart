@@ -23,20 +23,26 @@ class _FakeSharer implements NoteSharer {
   final texts = <String>[];
 
   @override
-  Future<void> shareText(String markdown, {required String title}) async =>
-      texts.add(markdown);
+  Future<bool> shareText(String markdown, {required String title}) async {
+    texts.add(markdown);
+    return true;
+  }
 
   @override
-  Future<void> shareFile(String markdown, {required String fileName}) async {}
+  Future<bool> shareFile(String markdown, {required String fileName}) async =>
+      true;
 
   final pdfs = <Uint8List>[];
 
   @override
-  Future<void> shareBytes(
+  Future<bool> shareBytes(
     Uint8List bytes, {
     required String fileName,
     required String mimeType,
-  }) async => pdfs.add(bytes);
+  }) async {
+    pdfs.add(bytes);
+    return true;
+  }
 }
 
 const _trip =

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,21 +27,49 @@ import '../support/sync_vault.dart';
 
 class _FakeSharer implements NoteSharer {
   final texts = <String>[];
+  final files = <(String, String)>[];
+
+  /// 使用者有沒有選對象
+  var picks = true;
+
+  /// 有值就等到完成才回傳（回到 app 才收到結果）
+  Completer<void>? hold;
 
   @override
-  Future<void> shareText(String markdown, {required String title}) async =>
-      texts.add(markdown);
+  Future<bool> shareText(String markdown, {required String title}) async {
+    texts.add(markdown);
+    return picks;
+  }
 
   @override
-  Future<void> shareFile(String markdown, {required String fileName}) async =>
-      fail('不該分享檔案');
+  Future<bool> shareFile(String markdown, {required String fileName}) async =>
+      fail('text/markdown 在 Gemini 收不到');
 
   @override
-  Future<void> shareBytes(
+  Future<bool> shareBytes(
     Uint8List bytes, {
     required String fileName,
     required String mimeType,
-  }) async => fail('不該分享檔案');
+  }) async {
+    expect(mimeType, 'text/plain');
+    files.add((fileName, utf8.decode(bytes)));
+    await hold?.future;
+    return picks;
+  }
+}
+
+/// [extra] 的檔案在原文前面接一段很長的內容
+class _ExtraStorage extends SyncVaultStorage {
+  final Map<String, String> extra;
+  const _ExtraStorage(super.rootPath, this.extra);
+
+  @override
+  Future<String> readString(String path) async {
+    final head = extra[path];
+    return head == null
+        ? super.readString(path)
+        : '$head${'- 很長的說明文字\n' * 1500}';
+  }
 }
 
 /// 讀檔卡住，直到 [gate] 完成；[error] 有值就改丟錯誤
@@ -154,6 +183,113 @@ void main() {
     expect(sharer.texts, [text]);
   });
 
+  testWidgets('分享檔案：內容就是預覽的全文，檔名是日期', (tester) async {
+    await open(tester, 'day=2027-03-12');
+    await tester.tap(find.byKey(const Key('ai-file')));
+    await settle(tester);
+    expect(sharer.files, [('蕉遊-3-12.md', preview(tester))]);
+    expect(sharer.texts, isEmpty);
+    expect(find.text('內容較長，建議用「分享檔案」'), findsNothing);
+  });
+
+  testWidgets('超過一萬字建議分享檔案，複製仍可用', (tester) async {
+    await open(
+      tester,
+      'day=2027-04-01',
+      storage: const _ExtraStorage('docs/sample-trip', {
+        '行程-東京春遊.md': '## 📋 行程概要\n\n### 📆 2027/04/01（四）\n\n',
+      }),
+    );
+    expect(preview(tester).length, greaterThan(10000));
+    expect(find.text('內容較長，建議用「分享檔案」'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ai-copy')));
+    await settle(tester);
+    expect(copied, [preview(tester)]);
+  });
+
+  testWidgets('窄螢幕、大字體：三個按鈕放得下', (tester) async {
+    await open(tester, 'day=2027-03-12');
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    for (final key in ['ai-copy', 'ai-share', 'ai-file']) {
+      expect(find.byKey(Key(key)).hitTestable(), findsOneWidget);
+    }
+  });
+
+  group('用完離開返回路徑', () {
+    Future<void> openOnTop(WidgetTester tester) async {
+      await open(tester, 'index');
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(
+        navigator.push(
+          AiProvideScreen.route(
+            parseAiLink(Uri.parse('$aiLinkBase#day=2027-03-12'))!,
+          ),
+        ),
+      );
+      await settle(tester);
+    }
+
+    /// 切到別的 app 再回來
+    Future<void> leaveAndReturn(WidgetTester tester) async {
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await settle(tester);
+    }
+
+    final screens = find.byType(AiProvideScreen, skipOffstage: false);
+
+    testWidgets('複製後留著，離開 app 才關', (tester) async {
+      await openOnTop(tester);
+      await tester.tap(find.byKey(const Key('ai-copy')));
+      await settle(tester);
+      expect(screens, findsNWidgets(2));
+      await leaveAndReturn(tester);
+      expect(screens, findsOneWidget);
+    });
+
+    testWidgets('還沒送出就離開：留著；回來再複製也不會馬上關', (tester) async {
+      await openOnTop(tester);
+      await leaveAndReturn(tester);
+      expect(screens, findsNWidgets(2));
+      await tester.tap(find.byKey(const Key('ai-copy')));
+      await settle(tester);
+      expect(screens, findsNWidgets(2));
+    });
+
+    testWidgets('取消分享：留著', (tester) async {
+      sharer.picks = false;
+      await openOnTop(tester);
+      await tester.tap(find.byKey(const Key('ai-share')));
+      await settle(tester);
+      await leaveAndReturn(tester);
+      expect(screens, findsNWidgets(2));
+    });
+
+    testWidgets('回到 app 才收到分享結果：一樣關', (tester) async {
+      sharer.hold = Completer<void>();
+      await openOnTop(tester);
+      await tester.tap(find.byKey(const Key('ai-file')));
+      await tester.pump();
+      await leaveAndReturn(tester);
+      expect(screens, findsNWidgets(2));
+      sharer.hold!.complete();
+      await settle(tester);
+      expect(screens, findsOneWidget);
+    });
+  });
+
   testWidgets('隱藏開關：顯示幾處，關掉後出現原值；沒有的不顯示', (tester) async {
     await open(tester, 'section=${Uri.encodeComponent('行程-東京春遊#🛏️ 住宿')}');
     expect(find.text('隱藏訂房代碼（1 處）'), findsOneWidget);
@@ -237,6 +373,8 @@ void main() {
     await tester.tap(find.byTooltip('貼上 AI 的修改'));
     await settle(tester);
     expect(find.byType(AiApplyScreen), findsOneWidget);
+    // 換掉這頁，返回時不會又看到它
+    expect(find.byType(AiProvideScreen, skipOffstage: false), findsNothing);
   });
 
   testWidgets('沒選資料夾', (tester) async {

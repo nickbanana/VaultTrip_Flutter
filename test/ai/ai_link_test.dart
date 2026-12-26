@@ -22,6 +22,8 @@ void main() {
     const AiPlace('景點-東京', 'A&B=C (本店) 100%'),
     const AiWishlist(),
     const AiWish('谷根千散步)'),
+    const AiCode('3f9a1c'),
+    const AiCode('00b07e', unscheduled: true),
     const AiGuideRequest(),
   ];
 
@@ -53,6 +55,25 @@ void main() {
       const AiPlaces(list: '景點-東京', unscheduled: true),
     ]);
     expect(link.unknown, isEmpty);
+  });
+
+  test('代號：大寫、黏了標點、和別的合併都認得；格式不對列為看不懂', () {
+    expect(_parse('k=3F9A1C）').requests, [const AiCode('3f9a1c')]);
+    expect(_parse('day=2027-02-20&k=3f9a1c&k=b07e42。').requests, [
+      AiDays(DateTime(2027, 2, 20), DateTime(2027, 2, 20)),
+      const AiCode('3f9a1c'),
+      const AiCode('b07e42'),
+    ]);
+    for (final bad in ['k=', 'k=3f9a', 'k=xyzxyz', 'k=3f9a1c07']) {
+      expect(_parse(bad).unknown, [bad]);
+    }
+  });
+
+  test('代號固定，不同項目不同', () {
+    const todo = AiSection('行程-東京', '待辦');
+    expect(aiCodeOf(todo), aiCodeOf(const AiSection('行程-東京', '待辦')));
+    expect(aiCodeOf(todo), matches(RegExp(r'^[0-9a-f]{6}$')));
+    expect(aiCodeOf(todo), isNot(aiCodeOf(const AiSection('行程-大阪', '待辦'))));
   });
 
   test('重複的請求只留一個', () {

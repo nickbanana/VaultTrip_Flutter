@@ -9,7 +9,7 @@
     <!-- 精確鬧鐘：讓提醒準時。Android 14 起預設關閉，要使用者在系統設定允許（設定頁有引導） -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <application
-        android:label="蕉遊"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher">
@@ -44,7 +44,8 @@
               android:name="flutter_deeplinking_enabled"
               android:value="false"
               />
-            <intent-filter android:autoVerify="true">
+            <!-- 測試版的 appLinkAutoVerify 是 false，連結才會開正式版（見 build.gradle.kts） -->
+            <intent-filter android:autoVerify="${appLinkAutoVerify}">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>

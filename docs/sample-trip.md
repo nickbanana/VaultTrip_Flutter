@@ -93,12 +93,14 @@
 
 | 功能 | 在哪裡看 |
 | --- | --- |
-| 旅途總覽，每項附連結 | [總覽](https://nickbanana.github.io/trip#index) |
+| 旅途總覽，每項附短代號（`k=3f9a1c`），AI 照抄就能要那一項 | [總覽](https://nickbanana.github.io/trip#index) |
 | 一天加待辦合併成一個連結，附引用景點的地址與備註，以及當天的住宿、航班、交通 | [3/12 與待辦](https://nickbanana.github.io/trip#day=2027-03-12&todos) |
 | 連續幾天、跨檔案 | [3/12–3/16](https://nickbanana.github.io/trip#day=2027-03-12..2027-03-16) |
 | 隱藏委託人與訂房代碼（換成 `〔已隱藏1〕`，可以取消） | [代購](https://nickbanana.github.io/trip#shopping)：小明、媽媽、阿姨；[全部住宿](https://nickbanana.github.io/trip#stays)的 DEMO-12345 |
 | 只列還沒排的景點 | [還沒排的](https://nickbanana.github.io/trip#places&unscheduled)：上野公園 |
 | 待選行程 | [待選行程](https://nickbanana.github.io/trip#wishlist) |
+| 分享檔案：同樣的內容存成 `蕉遊-3-12.md` 分享；超過 10,000 字時建議用這個 | 任何一個「提供給 AI」畫面下方 |
+| 用完離開返回路徑：複製或分享後切到別的 app，回來是原本的畫面 | 從 3/12 單日頁提供給 AI，複製後切出去再回來 |
 | 套用 AI 的修改：逐行差異、每段可以勾選；套用前備份到 `.vault_trip/backups/` | 請 AI「3/12 淺草寺延後半小時，出門提醒一起改」，會有單日與待辦兩段 |
 | 要自己確認才會勾：給 AI 之後改過、刪掉花費或已完成的待辦、新的網址、隱藏資料那行不見了 | 請 AI 刪掉 3/12 的 `花費：300 抽籤` |
 | 提醒還沒跟著改的說明 | 只套用 3/12，不勾待辦：顯示「出門：…」的提醒還是 3/12 14:30 |
