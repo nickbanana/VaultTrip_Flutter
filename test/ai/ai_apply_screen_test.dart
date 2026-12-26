@@ -344,6 +344,57 @@ void main() {
   const newDay =
       '@@蕉遊 day/2027-03-20 new\n### 📆 2027/03/20（六）\n\n- 10:00 甲\n@@蕉遊 end';
 
+  testWidgets('全選：有警告的也勾並提醒，不能套用的不勾；再按一次全部取消', (tester) async {
+    String place(String list, String name) =>
+        '@@蕉遊 place/$list#$name new\n### $name\n- 備註：甲\n@@蕉遊 end';
+    await open(
+      tester,
+      [
+        place('景點-東京', '藏前咖啡'),
+        place('景點-橫濱', '紅磚倉庫'),
+        place('景點-東京', '淺草寺'),
+      ].join('\n'),
+    );
+    final all = find.byKey(const Key('ai-select-all'));
+    bool? value() => tester
+        .widget<Checkbox>(
+          find.descendant(of: all, matching: find.byType(Checkbox)),
+        )
+        .value;
+    List<bool?> each() => [
+      for (var i = 0; i < 3; i++) checkbox(tester, i).value,
+    ];
+    final warned = find.byKey(const Key('ai-selected-warned'));
+
+    expect(each(), [true, false, false]);
+    expect(value(), isNull, reason: '只勾了一部分');
+    expect(warned, findsNothing);
+
+    await tester.tap(find.text('全選'));
+    await settle(tester);
+    expect(each(), [true, true, false]);
+    expect(value(), isTrue);
+    expect(find.text('套用 2 段'), findsOneWidget);
+    expect(warned, findsOneWidget);
+
+    await tester.tap(find.descendant(of: all, matching: find.byType(Checkbox)));
+    await settle(tester);
+    expect(each(), [false, false, false]);
+    expect(tester.widget<FilledButton>(apply).onPressed, isNull);
+
+    await tester.tap(find.text('全選'));
+    await settle(tester);
+    await tester.tap(apply);
+    await settle(tester, 20);
+    expect(file('景點-東京.md').readAsStringSync(), contains('### 藏前咖啡'));
+    expect(file('景點-橫濱.md').readAsStringSync(), contains('### 紅磚倉庫'));
+  });
+
+  testWidgets('只有一段：不顯示全選', (tester) async {
+    await open(tester, newDay);
+    expect(find.byKey(const Key('ai-select-all')), findsNothing);
+  });
+
   testWidgets('新的一天可以建立新筆記並改檔名', (tester) async {
     await open(tester, newDay);
     await tester.tap(find.byKey(const Key('ai-place-0')));

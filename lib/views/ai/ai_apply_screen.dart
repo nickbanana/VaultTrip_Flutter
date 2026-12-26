@@ -157,6 +157,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
       placements: placements,
       selected: selected,
     );
+    final warned = selected.where((i) => changes[i].warnings.isNotEmpty).length;
     // 筆記正在重新讀取時，畫面上可能是舊內容，先不能套用
     final busy = _saving || async.isLoading;
     return PopScope(
@@ -182,21 +183,82 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
         bottom: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: FilledButton(
-              key: const Key('ai-apply'),
-              onPressed: busy || selected.isEmpty
-                  ? null
-                  : () => _apply(data, segments, placements, selected),
-              child: Text(
-                _saving
-                    ? '寫入中…'
-                    : selected.isEmpty
-                    ? '沒有勾選要套用的'
-                    : '套用 ${selected.length} 段',
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (warned > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      '勾選的有 $warned 段有警告，套用前請先看過',
+                      key: const Key('ai-selected-warned'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                Row(
+                  children: [
+                    if (changes.length > 1) ...[
+                      _selectAll(ids, changes, selected),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: FilledButton(
+                        key: const Key('ai-apply'),
+                        onPressed: busy || selected.isEmpty
+                            ? null
+                            : () =>
+                                  _apply(data, segments, placements, selected),
+                        child: Text(
+                          _saving
+                              ? '寫入中…'
+                              : selected.isEmpty
+                              ? '沒有勾選要套用的'
+                              : '套用 ${selected.length} 段',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// 全選，已經全選就全部取消。能套用的都算，包含有警告、預設不勾的
+  Widget _selectAll(List<int> ids, List<AiChange> changes, Set<int> selected) {
+    final ready = [
+      for (final (i, c) in changes.indexed)
+        if (c.state == AiChangeState.ready) i,
+    ];
+    final all = ready.isNotEmpty && selected.length == ready.length;
+    void toggle() => setState(() {
+      for (final i in ready) {
+        _chosen[ids[i]] = (!all, changes[i].warnings.join('\n'));
+      }
+    });
+    final onTap = _saving || ready.isEmpty ? null : toggle;
+    return InkWell(
+      key: const Key('ai-select-all'),
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Checkbox(
+            tristate: true,
+            value: all ? true : (selected.isEmpty ? false : null),
+            onChanged: onTap == null ? null : (_) => toggle(),
+          ),
+          const Text('全選'),
+          const SizedBox(width: 8),
+        ],
       ),
     );
   }
