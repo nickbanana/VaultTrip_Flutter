@@ -5,12 +5,14 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/providers/tab_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/onboarding/trip_onboarding.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
+import 'package:vault_trip/views/onboarding/new_trip_screen.dart';
 
 /// 選旅途資料夾，並依資料夾的狀況引導：
-/// - 空資料夾：詢問是否建立 schema.yml 與範例筆記
+/// - 空資料夾：填表建立自己的旅途，或看範例
 /// - 已有內容但沒有 schema.yml：顯示辨識結果，詢問是否建立 schema.yml
 /// - 已有 schema.yml：只顯示辨識結果
 ///
@@ -19,30 +21,36 @@ Future<void> pickFolderWithOnboarding(
   BuildContext context,
   WidgetRef ref,
 ) async {
-  final picked = await ref
+  // 選好之後，首頁的歡迎畫面會馬上換成首頁、設定頁也可能被切走，原本的 context
+  // 與 ref 就不能用了。所以先拿好最外層的，整段引導都用它們
+  final container = ProviderScope.containerOf(context, listen: false);
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final messenger = ScaffoldMessenger.of(context);
+  final picked = await container
       .read(settingsProvider.notifier)
       .selectAndSaveVaultPath();
-  if (!picked || !context.mounted) return;
+  if (!picked) return;
 
-  final messenger = ScaffoldMessenger.of(context);
-  final storage = await ref.read(vaultStorageProvider.future);
+  final storage = await container.read(vaultStorageProvider.future);
   final kind = await inspectFolder(storage);
-  if (!context.mounted) return;
+  if (!navigator.mounted) return;
 
   switch (kind) {
     case FolderKind.empty:
-      final create = await confirmDialog(
-        context,
-        title: '這是空的資料夾',
-        message:
-            '要建立 schema.yml 和兩份範例筆記（行程、景點）嗎？\n'
-            '之後可以直接在這個資料夾裡用 Obsidian 或其他編輯器修改。',
-        confirmLabel: '建立',
-        cancelLabel: '先不要',
-        filled: true,
+      final result = await navigator.push<NewTripResult>(
+        MaterialPageRoute(builder: (_) => const NewTripScreen()),
       );
-      if (!create) return;
-      final schemaSource = await ref.read(builtInSchemaSourceProvider.future);
+      if (result == null) return;
+      if (result case NewTripCreated(:final count)) {
+        container.invalidate(schemaStatusProvider);
+        await _reload(container);
+        container.read(tabRequestProvider.notifier).open(itineraryTab);
+        messenger.showSnackBar(SnackBar(content: Text('旅途建好了，共 $count 個檔案')));
+        return;
+      }
+      final schemaSource = await container.read(
+        builtInSchemaSourceProvider.future,
+      );
       final List<String> created;
       try {
         created = await createTripScaffold(
@@ -54,15 +62,16 @@ Future<void> pickFolderWithOnboarding(
         messenger.showSnackBar(SnackBar(content: Text('無法建立檔案：$e')));
         return;
       }
-      await _reload(ref);
+      container.invalidate(schemaStatusProvider);
+      await _reload(container);
       messenger.showSnackBar(
         SnackBar(content: Text('已建立 ${created.length} 個檔案')),
       );
     case FolderKind.noSchema:
-      final summary = await _recognizedSummary(ref);
-      if (!context.mounted) return;
+      final summary = await _recognizedSummary(container);
+      if (!navigator.mounted) return;
       final create = await confirmDialog(
-        context,
+        navigator.context,
         title: '沒有找到 schema.yml',
         message:
             '$summary\n'
@@ -74,33 +83,33 @@ Future<void> pickFolderWithOnboarding(
       if (!create) return;
       final bool created;
       try {
-        created = await ref.read(schemaActionsProvider).createFolderSchema();
+        created = await container
+            .read(schemaActionsProvider)
+            .createFolderSchema();
       } on VaultStorageException catch (e) {
         messenger.showSnackBar(SnackBar(content: Text('無法建立檔案：$e')));
         return;
       }
-      await _reload(ref);
+      await _reload(container);
       messenger.showSnackBar(
         SnackBar(
           content: Text(created ? '已建立 schema.yml' : '資料夾內已有 schema.yml，未覆蓋'),
         ),
       );
     case FolderKind.hasSchema:
-      await _reload(ref);
-      // 重新載入期間畫面可能已被換掉，這時不能再用 ref（e2e 測試遇過）
-      if (!context.mounted) return;
+      await _reload(container);
       messenger.showSnackBar(
-        SnackBar(content: Text(await _recognizedSummary(ref))),
+        SnackBar(content: Text(await _recognizedSummary(container))),
       );
   }
 }
 
-Future<void> _reload(WidgetRef ref) =>
-    ref.read(parsedNotesProvider.notifier).updateNotes();
+Future<void> _reload(ProviderContainer container) =>
+    container.read(parsedNotesProvider.notifier).updateNotes();
 
 /// 例如「辨識到：行程 11 份、景點清單 5 份、其他 8 份。」
-Future<String> _recognizedSummary(WidgetRef ref) async {
-  final notes = (await ref.read(parsedNotesProvider.future)).notes;
+Future<String> _recognizedSummary(ProviderContainer container) async {
+  final notes = (await container.read(parsedNotesProvider.future)).notes;
   final itineraries = notes.whereType<ItineraryNote>().length;
   final places = notes.whereType<LocationNote>().length;
   final others = notes.length - itineraries - places;

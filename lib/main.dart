@@ -7,6 +7,7 @@ import 'package:vault_trip/views/ai/ai_apply_screen.dart';
 import 'package:vault_trip/views/ai/ai_provide_screen.dart';
 import 'package:vault_trip/providers/diagnostics_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/providers/tab_provider.dart';
 import 'package:vault_trip/providers/theme_provider.dart';
 import 'package:vault_trip/providers/timeline_zoom_provider.dart';
 import 'package:vault_trip/services/share/share_channel.dart';
@@ -222,6 +223,11 @@ class MainPageState extends ConsumerState<MainPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(tabRequestProvider, (_, request) {
+      if (request != null && request.index != _selectedIndex) {
+        _select(request.index);
+      }
+    });
     // 換了旅途資料夾：分頁裡開著的還是舊資料夾的筆記，全部回到第一頁
     ref.listen(settingsProvider.select((s) => s.value?.vaultPath), (old, _) {
       if (old == null) return;
