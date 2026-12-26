@@ -11,6 +11,7 @@ import 'package:vault_trip/services/ai/ai_export.dart';
 import 'package:vault_trip/services/ai/ai_reply.dart';
 import 'package:vault_trip/services/ai/ai_segment.dart';
 import 'package:vault_trip/services/storage/ai_apply_files.dart';
+import 'package:vault_trip/services/storage/new_note.dart';
 import 'package:vault_trip/widgets/common/centered_message.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 
@@ -156,6 +157,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
       placements: placements,
       selected: selected,
     );
+    final warned = selected.where((i) => changes[i].warnings.isNotEmpty).length;
     // 筆記正在重新讀取時，畫面上可能是舊內容，先不能套用
     final busy = _saving || async.isLoading;
     return PopScope(
@@ -181,21 +183,82 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
         bottom: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: FilledButton(
-              key: const Key('ai-apply'),
-              onPressed: busy || selected.isEmpty
-                  ? null
-                  : () => _apply(data, segments, placements, selected),
-              child: Text(
-                _saving
-                    ? '寫入中…'
-                    : selected.isEmpty
-                    ? '沒有勾選要套用的'
-                    : '套用 ${selected.length} 段',
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (warned > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      '勾選的有 $warned 段有警告，套用前請先看過',
+                      key: const Key('ai-selected-warned'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                Row(
+                  children: [
+                    if (changes.length > 1) ...[
+                      _selectAll(ids, changes, selected),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: FilledButton(
+                        key: const Key('ai-apply'),
+                        onPressed: busy || selected.isEmpty
+                            ? null
+                            : () =>
+                                  _apply(data, segments, placements, selected),
+                        child: Text(
+                          _saving
+                              ? '寫入中…'
+                              : selected.isEmpty
+                              ? '沒有勾選要套用的'
+                              : '套用 ${selected.length} 段',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// 全選，已經全選就全部取消。能套用的都算，包含有警告、預設不勾的
+  Widget _selectAll(List<int> ids, List<AiChange> changes, Set<int> selected) {
+    final ready = [
+      for (final (i, c) in changes.indexed)
+        if (c.state == AiChangeState.ready) i,
+    ];
+    final all = ready.isNotEmpty && selected.length == ready.length;
+    void toggle() => setState(() {
+      for (final i in ready) {
+        _chosen[ids[i]] = (!all, changes[i].warnings.join('\n'));
+      }
+    });
+    final onTap = _saving || ready.isEmpty ? null : toggle;
+    return InkWell(
+      key: const Key('ai-select-all'),
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Checkbox(
+            tristate: true,
+            value: all ? true : (selected.isEmpty ? false : null),
+            onChanged: onTap == null ? null : (_) => toggle(),
+          ),
+          const Text('全選'),
+          const SizedBox(width: 8),
+        ],
       ),
     );
   }
@@ -299,20 +362,38 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
   /// 新的一天放哪份筆記、新景點放哪個類別
   Widget _placementPicker(int index, AiChange change, AiPlacement placement) {
     void set(AiPlacement value) => setState(() => _placements[index] = value);
+    const createNew = '';
     if (change.sectionOptions.isNotEmpty) {
-      return _dropdown(
-        index,
-        label: '類別',
-        value: placement.placeSection!,
-        options: {for (final s in change.sectionOptions) s: s},
-        onChanged: (v) => set(AiPlacement(placeSection: v)),
+      final target = change.segment.target! as AiPlaceTarget;
+      return Column(
+        children: [
+          // 清單還不存在才問：建立新的，或改放進既有的
+          if (change.noteOptions.isNotEmpty || placement.newFileStem != null)
+            _dropdown(
+              index,
+              name: 'ai-list',
+              label: '放進',
+              value: placement.notePath ?? createNew,
+              options: {
+                createNew: '建立新清單：${target.list.split('/').last}',
+                for (final path in change.noteOptions) path: aiNoteName(path),
+              },
+              onChanged: (v) =>
+                  set(AiPlacement(notePath: v == createNew ? null : v)),
+            ),
+          _dropdown(
+            index,
+            label: '類別',
+            value: placement.placeSection!,
+            options: {for (final s in change.sectionOptions) s: s},
+            onChanged: (v) =>
+                set(AiPlacement(placeSection: v, notePath: placement.notePath)),
+          ),
+        ],
       );
     }
-    const createNew = '';
     final date = (change.segment.target! as AiDayTarget).date;
-    final stem =
-        '行程-${date.month.toString().padLeft(2, '0')}'
-        '${date.day.toString().padLeft(2, '0')}';
+    final stem = itineraryStem(date);
     final isNew = placement.newFileStem != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -352,6 +433,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
     int index, {
     required String label,
     required String value,
+    String name = 'ai-place',
     required Map<String, String> options,
     required ValueChanged<String> onChanged,
   }) => Row(
@@ -359,7 +441,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
       Text('$label：'),
       Expanded(
         child: DropdownButton<String>(
-          key: Key('ai-place-$index'),
+          key: Key('$name-$index'),
           isExpanded: true,
           value: value,
           items: [

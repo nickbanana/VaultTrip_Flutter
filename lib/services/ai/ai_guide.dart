@@ -6,7 +6,7 @@ import 'ai_mask.dart';
 import 'ai_segment.dart';
 
 /// 規則的版本；改了格式就加一，AI 才知道手上的規則是不是舊的
-const int aiGuideVersion = 1;
+const int aiGuideVersion = 2;
 
 /// 每次給資料時放在最前面的簡短提醒，沒看過完整規則的對話也能用
 String aiReminder() =>
@@ -150,7 +150,7 @@ $aiSegmentMark end
 - 景點名稱、座標、地圖 ID 不能改；座標由我在 app 裡補。
 - `$aiReferenceMark` 的內容只供參考，不能回傳修改；要改就用裡面的代號請我提供。
 ${todo == null ? '' : '- 改了項目的時間或日期，提醒我檢查「出門：」開頭的待辦；需要就用 `todos` 要資料，一起改好。\n'}
-新增一天、景點或待選行程時，把 `v=…` 換成 new（一天是 `$aiSegmentMark day/2027-02-23 new`）：
+新增一天、景點或待選行程時，把 `v=…` 換成 new（一天是 `$aiSegmentMark day/2027-02-23 new`）。要去的地區還沒有景點清單時，直接用新的清單名稱（例如 `place/景點-橫濱#紅磚倉庫`），app 會問我要不要建立；已經有的清單，名稱照抄：
 ```
 ${place == null ? '' : '$aiSegmentMark place/景點-東京#藏前咖啡 new\n$place\n$aiSegmentMark end\n'}$aiSegmentMark wish/藏前散步 new
 區域：東京

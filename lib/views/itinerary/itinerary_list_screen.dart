@@ -15,6 +15,7 @@ import '../../widgets/itinerary/trip_expense_card.dart';
 import '../export/export_day_screen.dart';
 import 'day_screen.dart';
 import 'itinerary_detail_screen.dart';
+import 'new_day_actions.dart';
 import 'reschedule_actions.dart' show postponeClockProvider;
 import 'wishlist_screen.dart';
 
@@ -66,13 +67,23 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
           final itineraryNotes = states.notes
               .whereType<ItineraryNote>()
               .toList();
+          final schema = ref.watch(activeSchemaProvider);
           if (itineraryNotes.isEmpty) {
-            return const CenteredMessage(
-              '沒有找到行程筆記。\n請確保您的筆記符合行程模板的結構。',
-              padding: 16,
+            return Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text(
+                    '沒有找到行程筆記。\n可以新增第一天，或確認筆記符合行程模板的結構。',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                if (schema != null)
+                  _AddDayButton(notes: const [], schema: schema),
+              ],
             );
           }
-          final schema = ref.watch(activeSchemaProvider);
           if (schema == null) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -183,6 +194,7 @@ class _DayListState extends ConsumerState<_DayList> {
                 );
               }(),
           ],
+          _AddDayButton(notes: widget.notes, schema: widget.schema),
           if (list.undated.isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 20, 4, 4),
@@ -199,6 +211,22 @@ class _DayListState extends ConsumerState<_DayList> {
       ),
     );
   }
+}
+
+class _AddDayButton extends ConsumerWidget {
+  final List<ItineraryNote> notes;
+  final VaultSchema schema;
+  const _AddDayButton({required this.notes, required this.schema});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Center(
+    child: TextButton.icon(
+      key: const Key('day-list-add'),
+      icon: const Icon(Icons.add),
+      label: const Text('新增一天'),
+      onPressed: () => addDayFromList(context, ref, notes, schema),
+    ),
+  );
 }
 
 class _NoteHeader extends StatelessWidget {

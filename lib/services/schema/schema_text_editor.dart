@@ -55,6 +55,23 @@ String setExpenseRate(String text, double rate) {
   return result;
 }
 
+/// 設定 schema.yml 裡 `folders.<kind>`（新筆記放哪個資料夾；空字串是最上層）。
+///
+/// 做法同 [setEntryTimeSeparator]：只動這個值，沒有就補上。寫法不對丟 [SchemaPatchException]。
+String setNoteFolder(String text, NoteFolderKind kind, String folder) {
+  final problem = SchemaLoader.folderProblem(kind, folder);
+  if (problem != null) throw SchemaPatchException(problem);
+  final value = SchemaLoader.cleanFolder(folder);
+  final result = setSchemaScalar(text, [
+    'folders',
+    kind.yamlName,
+  ], yamlDoubleQuoted(value));
+  if (_loadChecked(result).folders.of(kind) != value) {
+    throw const SchemaPatchException(_manual);
+  }
+  return result;
+}
+
 const String _manual = '無法自動修改：schema.yml 的寫法不是預期的樣子，請手動修改';
 
 /// 把 `key: 值  # 註解` 後面的部分拆成（值, 註解含前面的空白）

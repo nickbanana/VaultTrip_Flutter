@@ -9,7 +9,6 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
-import 'package:vault_trip/providers/wishlist_provider.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
@@ -301,7 +300,7 @@ void main() {
       expect(File('${vault.path}/待選行程/teamLab 預約入場.md').existsSync(), isTrue);
     });
 
-    testWidgets('換資料夾：路徑跟著變，且 wishlistFolderProvider 存成新的值', (tester) async {
+    testWidgets('換資料夾：路徑跟著變，並寫進旅途的 schema.yml', (tester) async {
       File('${vault.path}/候選清單/備忘.md')
         ..createSync(recursive: true)
         ..writeAsStringSync('# 備忘\n');
@@ -311,13 +310,13 @@ void main() {
       await tester.tap(find.byKey(const Key('return-pick-folder')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('wishlist-folder-候選清單')));
-      await tester.pumpAndSettle();
+      await settle(tester, 10);
 
       expect(find.textContaining('建立新檔案：候選清單/teamLab 預約入場.md'), findsOneWidget);
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(DayScreen)),
+      expect(
+        File('${vault.path}/schema.yml').readAsStringSync(),
+        contains('folders:\n  wishlist: "候選清單"'),
       );
-      expect(container.read(wishlistFolderProvider).value, '候選清單');
     });
   });
 }

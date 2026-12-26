@@ -110,3 +110,10 @@ items:
       - label: 備註
         key: 備註
         type: text
+
+# 新增筆記時放哪個資料夾（相對於旅途資料夾，空字串是最上層）。只影響新增，不影響辨識；
+# 可省略，省略就依現有的筆記判斷。
+# folders:
+#   itinerary: "行程"
+#   places: "景點"
+#   wishlist: "待選行程"

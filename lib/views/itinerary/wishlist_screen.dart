@@ -40,7 +40,13 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
       current: current,
     );
     if (chosen == null) return;
-    await ref.read(wishlistFolderProvider.notifier).set(chosen);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await saveWishlistFolder(ref, chosen);
+    } catch (e) {
+      messenger.showMessage('沒有換成：$e');
+    }
   }
 
   Future<void> _schedule(WishlistTrip trip) async {

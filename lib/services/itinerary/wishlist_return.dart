@@ -134,8 +134,8 @@ String safeFileStem(String text) {
   return clean.isEmpty ? _fallbackStem : clean;
 }
 
-/// 在 [folder] 下找不和 [existingFiles] 重複的待選檔案路徑（`<stem>.md`、`<stem>2.md`…）。
-String availableWishlistPath({
+/// 在 [folder] 下找不和 [existingFiles] 重複的檔案路徑（`<stem>.md`、`<stem>2.md`…）。
+String availableNotePath({
   required String folder,
   required String stem,
   required Iterable<String> existingFiles,

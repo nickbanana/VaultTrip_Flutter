@@ -36,7 +36,50 @@ class SchemaLoader {
       placeList: _note(notes['place_list'], 'notes.place_list'),
       dayItem: _item(items['day_item'], 'items.day_item', hasRoles: false),
       placeItem: _item(items['place_item'], 'items.place_item', hasRoles: true),
+      folders: _folders(rootMap['folders']),
     );
+  }
+
+  NoteFolders _folders(Object? raw) {
+    if (raw == null) return const NoteFolders();
+    final map = _map(raw, 'folders');
+    String? folder(NoteFolderKind kind) {
+      final value = map[kind.yamlName];
+      if (value == null) return null;
+      final path = 'folders.${kind.yamlName}';
+      if (value is! String) throw FormatException('$path：必須是文字');
+      final problem = folderProblem(kind, value);
+      if (problem != null) throw FormatException('$path：$problem');
+      return cleanFolder(value);
+    }
+
+    return NoteFolders(
+      itinerary: folder(NoteFolderKind.itinerary),
+      places: folder(NoteFolderKind.places),
+      wishlist: folder(NoteFolderKind.wishlist),
+    );
+  }
+
+  /// 去掉前後空白與結尾的 `/`
+  static String cleanFolder(String value) =>
+      value.trim().replaceFirst(RegExp(r'/+$'), '');
+
+  /// 資料夾寫法的問題；沒有問題為 null。只能是旅途資料夾底下、看得到的資料夾
+  static String? folderProblem(NoteFolderKind kind, String value) {
+    if (value.trim().startsWith('/')) return '要寫相對於旅途資料夾的路徑，開頭不加「/」';
+    final folder = cleanFolder(value);
+    if (folder.isEmpty) {
+      // 待選行程靠資料夾認，放最上層會把其他筆記都算進去
+      return kind == NoteFolderKind.wishlist ? '待選行程要有自己的資料夾' : null;
+    }
+    if (RegExp(r'[\\:*?"<>|\x00-\x1f]').hasMatch(folder)) {
+      return '不可以包含 \\ : * ? " < > |，分隔用「/」';
+    }
+    for (final part in folder.split('/')) {
+      if (part.trim().isEmpty) return '資料夾名稱不可以空白';
+      if (part.startsWith('.')) return '不可以用「.」開頭的資料夾';
+    }
+    return null;
   }
 
   NoteSchema _note(Object? raw, String path) {

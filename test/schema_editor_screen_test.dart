@@ -52,9 +52,14 @@ void main() {
   testWidgets('顯示單日標題、區塊與景點欄位', (tester) async {
     await open(tester, schema: builtInSchemaSource);
     expect(find.byKey(const Key('schema-day-header')), findsOneWidget);
+    expect(find.textContaining('09:00-10:30'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('✅ 待辦事項'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('✅ 待辦事項'), findsOneWidget);
     expect(find.text('待辦事項'), findsOneWidget);
-    expect(find.textContaining('09:00-10:30'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('地圖ID'),
       200,
