@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import 'ai_export.dart' show aiDayTitle;
 import 'ai_link.dart';
+import 'ai_mask.dart';
 import 'ai_segment.dart';
 
 /// 段落指的是哪一份資料
@@ -214,3 +216,54 @@ List<AiReplySegment> markDuplicates(List<AiReplySegment> segments) => [
           )
         : s,
 ];
+
+/// 已移除清單上每一段的名稱。[detail] 只在同名的有兩段以上時才有，用來分辨：
+/// 不同筆記就寫筆記名稱，否則是內容第一個不同的地方，一模一樣就寫第幾個。
+/// 訂房代碼與委託人都不顯示。
+List<({String title, String? detail})> aiSegmentLabels(
+  List<AiReplySegment> segments,
+) {
+  String shown(String text) =>
+      maskFields(text, hideBookingCodes: true, hideClients: true).text;
+  String titleOf(AiReplySegment s) => shown(switch (s.target) {
+    AiDayTarget(:final date) => aiDayTitle(date),
+    AiSectionTarget(:final heading) => heading,
+    AiPlaceTarget(:final name) => name,
+    AiWishTarget(:final name) => name,
+    null => s.name,
+  });
+  String? noteOf(AiReplySegment s) => switch (s.target) {
+    AiSectionTarget(:final note) => note,
+    AiPlaceTarget(:final list) => list,
+    _ => null,
+  };
+  List<String> linesOf(AiReplySegment s) => [
+    for (final line in s.body.split('\n'))
+      if (line.trim().isNotEmpty) line.trim(),
+  ];
+
+  final titles = [for (final s in segments) titleOf(s)];
+  return [
+    for (final (i, s) in segments.indexed)
+      (
+        title: titles[i],
+        detail: () {
+          final others = [
+            for (final (j, o) in segments.indexed)
+              if (j != i && titles[j] == titles[i]) o,
+          ];
+          if (others.isEmpty) return null;
+          final note = noteOf(s);
+          if (note != null && others.every((o) => noteOf(o) != note)) {
+            return shown(note);
+          }
+          final same = others.where((o) => noteOf(o) == note);
+          final unique = linesOf(s)
+              .where((line) => same.any((o) => !linesOf(o).contains(line)))
+              .firstOrNull;
+          if (unique != null) return shown(unique);
+          return '第 ${titles.take(i + 1).where((t) => t == titles[i]).length} 個';
+        }(),
+      ),
+  ];
+}
