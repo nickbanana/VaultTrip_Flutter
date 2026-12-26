@@ -5,6 +5,7 @@ import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/views/itinerary/shopping_list_screen.dart';
+import 'package:vault_trip/widgets/itinerary/shopping_line.dart';
 
 /// 景點詳情頁的「要買的代購」：地點連到這個景點、還沒買的代購項目。沒有就不顯示。
 class PlaceShoppingBox extends ConsumerWidget {
@@ -56,14 +57,7 @@ class PlaceShoppingBox extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 4),
-              for (final s in items)
-                Text(
-                  [
-                    s.item.name,
-                    if (s.item.quantity != 1) '×${s.item.quantity}',
-                    if (s.item.client != null) '（${s.item.client}）',
-                  ].join(' '),
-                ),
+              for (final s in items) ShoppingLine(item: s.item),
             ],
           ),
         ),
