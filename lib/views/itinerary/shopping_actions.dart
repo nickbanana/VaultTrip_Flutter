@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
+import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
@@ -17,6 +18,13 @@ import 'package:vault_trip/widgets/itinerary/shopping_migration_sheet.dart';
 /// 旅途資料夾根目錄的委託人名單檔（先寫死，之後要改成可在 schema 指定）
 const String clientRosterPath = '委託人.md';
 
+/// 委託人名單檔裡的名字；沒有這個檔案是空的
+List<String> clientRosterOf(Iterable<ParsedNote> notes) => [
+  for (final n in notes)
+    if (n is GenericNote && n.filePath == clientRosterPath)
+      ...parseClientRoster(n.rawContent),
+];
+
 /// 代購區塊的編輯：勾選已買、已收款、編輯、新增、刪除。
 /// 都是在最新的檔案內容裡重新找到代購區塊，確認那一行沒被改過，才只改那幾行寫回。
 /// 項目可能在行程筆記或獨立的代購清單筆記裡，所以每個動作都帶項目所在的檔案路徑。
@@ -26,7 +34,8 @@ class ShoppingActions {
 
   const ShoppingActions({required this.ref, required this.schema});
 
-  Future<void> _write(
+  /// 回傳有沒有寫成功；失敗已經提示過
+  Future<bool> _write(
     ScaffoldMessengerState messenger,
     String path,
     DayBody Function(DayBody) change,
@@ -40,8 +49,10 @@ class ShoppingActions {
         change: change,
       );
       await reloadParsedNotes(ref);
+      return true;
     } catch (e) {
       await reportEditError(ref, messenger, e, '儲存失敗');
+      return false;
     }
   }
 
@@ -76,6 +87,38 @@ class ShoppingActions {
         (b, i) => setShoppingItem(b, i, draft),
       ),
     );
+  }
+
+  /// 把 [items] 都標成已收款；每個檔案只寫一次。有檔案寫不進去就停下，回傳 false
+  Future<bool> markReceived(
+    ScaffoldMessengerState messenger,
+    List<NoteShopping> items,
+  ) async {
+    for (final path in {for (final s in items) s.note.filePath}) {
+      // 加一行會讓後面的行號往後移，所以從最後一項改起
+      final inFile = [
+        for (final s in items)
+          if (s.note.filePath == path) s.item,
+      ]..sort((a, b) => b.index.compareTo(a.index));
+      final saved = await _write(
+        messenger,
+        path,
+        (body) => inFile.fold(
+          body,
+          (b, item) => onShoppingItem(
+            item.index,
+            item.line,
+            (b, i) => setShoppingItem(
+              b,
+              i,
+              ShoppingDraft.fromItem(item).withReceived(true),
+            ),
+          )(b),
+        ),
+      );
+      if (!saved) return false;
+    }
+    return true;
   }
 
   /// 開編輯面板；完成才寫入，取消就什麼都不改

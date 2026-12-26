@@ -12,6 +12,7 @@ import 'package:vault_trip/services/itinerary/shopping_summary.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
 import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
 import 'package:vault_trip/views/itinerary/shopping_actions.dart';
+import 'package:vault_trip/views/itinerary/shopping_settlement_screen.dart';
 import 'package:vault_trip/widgets/markdown/open_wikilink.dart';
 
 /// 開啟代購清單。整個旅途共用一份：獨立的代購清單筆記，加上行程筆記裡舊寫法的代購區塊
@@ -33,6 +34,23 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
   ShoppingGrouping _grouping = ShoppingGrouping.client;
   ShoppingFilter _filter = ShoppingFilter.all;
 
+  /// 這一組可以結算（依委託人分組、有人委託、有已買的）就回傳開結算畫面的動作
+  VoidCallback? _settle(ShoppingGroup group) {
+    final first = group.items.first;
+    final client = first.client;
+    if (_grouping != ShoppingGrouping.client ||
+        client == null ||
+        !first.hasCheckbox ||
+        group.boughtCount == 0) {
+      return null;
+    }
+    return () => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ShoppingSettlementScreen(client: client),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final schema = ref.watch(activeSchemaProvider);
@@ -49,11 +67,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
         ? const <GenericNote>[]
         : shoppingNotes(notes, schema);
 
-    final roster = [
-      for (final n in notes)
-        if (n is GenericNote && n.filePath == clientRosterPath)
-          ...parseClientRoster(n.rawContent),
-    ];
+    final roster = clientRosterOf(notes);
     final clients = clientChoices(roster, items);
     final actions = schema == null
         ? null
@@ -143,6 +157,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
             _GroupHeader(
               group: g,
               showMoney: _grouping == ShoppingGrouping.client,
+              onSettle: _settle(g),
             ),
             for (final item in g.items)
               _ItemTile(
@@ -256,7 +271,12 @@ class _SummaryCard extends StatelessWidget {
 class _GroupHeader extends StatelessWidget {
   final ShoppingGroup group;
   final bool showMoney;
-  const _GroupHeader({required this.group, required this.showMoney});
+  final VoidCallback? onSettle;
+  const _GroupHeader({
+    required this.group,
+    required this.showMoney,
+    required this.onSettle,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -281,9 +301,16 @@ class _GroupHeader extends StatelessWidget {
             child: Text(
               stats,
               style: Theme.of(context).textTheme.bodySmall,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          if (onSettle != null)
+            TextButton(
+              key: Key('shopping-settle-${group.title}'),
+              onPressed: onSettle,
+              child: const Text('結算'),
+            ),
         ],
       ),
     );

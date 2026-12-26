@@ -25,6 +25,7 @@ import 'package:vault_trip/services/itinerary/show_cards.dart';
 import 'package:vault_trip/services/itinerary/wishlist.dart';
 import 'package:vault_trip/services/itinerary/wishlist_return.dart';
 import 'package:vault_trip/services/itinerary/shopping_migration.dart';
+import 'package:vault_trip/services/itinerary/shopping_settlement.dart';
 import 'package:vault_trip/services/itinerary/shopping_summary.dart';
 import 'package:vault_trip/services/schema/day_patcher.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
@@ -450,6 +451,26 @@ void main() {
       );
       expect(plan.sources[itinerary.filePath], isNot(contains('自己想吃的零食')));
       expect(plan.target, contains('自己想吃的零食'));
+    });
+
+    test('結算：小明已買未收款的抹茶巧克力換算成台幣', () {
+      final expenses = schema.dayItem.expenses;
+      expect(
+        settlementText(
+          ShoppingSettlement(
+            client: '小明',
+            items: [
+              for (final i in items)
+                if (i.client == '小明' && i.done && !i.received) i,
+            ],
+            rate: expenses.rate,
+            unit: expenses.unit,
+            rateUnit: expenses.rateUnit,
+          ),
+        ),
+        '小明的代購\n・抹茶巧克力　¥980\n合計 ¥980\n'
+        '匯率 0.21 → 206 台幣\n應付 206 台幣',
+      );
     });
 
     test('內建 schema 有 shopping 旗標', () {
