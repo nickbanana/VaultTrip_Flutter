@@ -15,6 +15,8 @@ import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/export/day_text_export.dart';
 import 'package:vault_trip/services/export/export_options.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
+import 'package:vault_trip/services/itinerary/note_stays.dart';
+import 'package:vault_trip/services/itinerary/trip_notes.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
@@ -143,7 +145,13 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
           (
             day: d.view,
             body: DayBody.parse(d.view.content ?? ''),
-            sections: daySections(d.note, schema, d.date),
+            sections: withOtherStays(
+              daySections(d.note, schema, d.date),
+              tripNotesWith(notes, d.note),
+              schema,
+              d.date,
+              mentionedOnly: true,
+            ),
           ),
       ];
       // 取消勾選的日子，預計那天買的代購也不輸出；沒有勾任何一天的筆記，代購也不輸出
@@ -176,7 +184,14 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
       options: options,
       expenseSchema: schema.dayItem.expenses,
       lookup: lookup,
-      sections: date == null ? const [] : daySections(current, schema, date),
+      sections: date == null
+          ? const []
+          : withOtherStays(
+              daySections(current, schema, date),
+              tripNotesWith(notes, current),
+              schema,
+              date,
+            ),
       shopping: date == null
           ? const []
           : [

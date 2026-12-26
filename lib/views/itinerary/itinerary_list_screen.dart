@@ -4,13 +4,18 @@ import 'package:vault_trip/widgets/common/search_fab.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
-import 'package:path/path.dart' as p;
 import '../../models/parsed_notes.dart';
 import '../../providers/schema_provider.dart';
+import '../../models/vault_schema.dart';
+import '../../services/itinerary/day_list.dart';
+import '../../services/itinerary/expenses.dart';
 import '../../services/schema/day_structure.dart';
 import '../../widgets/itinerary/itinerary_calendar.dart';
+import '../../widgets/itinerary/trip_expense_card.dart';
 import '../export/export_day_screen.dart';
+import 'day_screen.dart';
 import 'itinerary_detail_screen.dart';
+import 'reschedule_actions.dart' show postponeClockProvider;
 import 'wishlist_screen.dart';
 
 class ItineraryListScreen extends ConsumerStatefulWidget {
@@ -23,6 +28,9 @@ class ItineraryListScreen extends ConsumerStatefulWidget {
 
 class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
   bool _calendarMode = false;
+
+  /// 已經捲到今天過；之後重新載入或切回清單都停在原本的位置
+  bool _shownToday = false;
 
   @override
   Widget build(BuildContext context) {
@@ -64,14 +72,11 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
               padding: 16,
             );
           }
-          itineraryNotes.sort(
-            (a, b) => p.basename(a.filePath).compareTo(p.basename(b.filePath)),
-          );
+          final schema = ref.watch(activeSchemaProvider);
+          if (schema == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
           if (_calendarMode) {
-            final schema = ref.watch(activeSchemaProvider);
-            if (schema == null) {
-              return const Center(child: CircularProgressIndicator());
-            }
             if (schema.dayItem.dateKeys == null) {
               return const Center(
                 child: Padding(
@@ -88,48 +93,209 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
           return RefreshIndicator(
             onRefresh: () =>
                 ref.read(parsedNotesProvider.notifier).updateNotes(),
-            child: ListView.builder(
-              padding: const EdgeInsets.only(bottom: 88),
-              itemCount: itineraryNotes.length,
-              itemBuilder: (context, index) {
-                final ItineraryNote note = itineraryNotes[index];
-                // 放單日項目的區塊解析成 List；自訂 schema 可以有好幾個
-                final dayCount = note.data.values
-                    .whereType<List<dynamic>>()
-                    .fold(0, (sum, days) => sum + days.length);
-
-                return Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
-                  ),
-                  child: ListTile(
-                    dense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    leading: const Icon(Icons.flight_takeoff, size: 24),
-                    title: Text(
-                      note.title,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: Text('共 $dayCount 天行程'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => ItineraryDetailScreen(note: note),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              },
+            child: _DayList(
+              notes: itineraryNotes,
+              schema: schema,
+              scrollToToday: !_shownToday,
+              onShown: () => _shownToday = true,
             ),
           );
         },
         error: (e, s) => CenteredMessage('發生錯誤：$e', padding: 16),
+      ),
+    );
+  }
+}
+
+/// 旅途花費，接著依日期列出每一天；點了進單日頁。
+/// 寫了好幾天的筆記有自己的標題，點了進整份（航班、住宿、備註等都在那裡編輯）。
+class _DayList extends ConsumerStatefulWidget {
+  final List<ItineraryNote> notes;
+  final VaultSchema schema;
+  final bool scrollToToday;
+  final VoidCallback onShown;
+  const _DayList({
+    required this.notes,
+    required this.schema,
+    required this.scrollToToday,
+    required this.onShown,
+  });
+
+  @override
+  ConsumerState<_DayList> createState() => _DayListState();
+}
+
+class _DayListState extends ConsumerState<_DayList> {
+  final _todayKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.scrollToToday) return;
+    // 旅途期間打開時捲到今天
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      widget.onShown();
+      final today = _todayKey.currentContext;
+      if (today != null) Scrollable.ensureVisible(today, alignment: 0.2);
+    });
+  }
+
+  void _openNote(ItineraryNote note) => Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => ItineraryDetailScreen(note: note)),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final expenses = widget.schema.dayItem.expenses;
+    final list = buildDayList(widget.notes, widget.schema);
+    final today = DateUtils.dateOnly(ref.watch(postponeClockProvider)());
+    final trip = tripExpenses(widget.notes, widget.schema);
+    var foundToday = false;
+    return SingleChildScrollView(
+      key: const PageStorageKey('day-list'),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TripExpenseCard(days: trip, schema: expenses),
+          for (final group in list.groups) ...[
+            if (group.noteDayCount > 1)
+              _NoteHeader(
+                note: group.note,
+                dayCount: group.noteDayCount,
+                onTap: () => _openNote(group.note),
+              ),
+            for (final day in group.days)
+              () {
+                final isToday = DateUtils.isSameDay(day.date, today);
+                // 同一天可能寫在兩份筆記裡，捲到第一個就好
+                final key = isToday && !foundToday ? _todayKey : null;
+                foundToday = foundToday || isToday;
+                return _DayCard(
+                  key: key,
+                  day: day,
+                  isToday: isToday,
+                  noteName: group.noteDayCount > 1 ? null : group.note.title,
+                  titles: dayTitles(day.view.content ?? '', expenses),
+                );
+              }(),
+          ],
+          if (list.undated.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 20, 4, 4),
+              child: Text('認不出日期的行程', style: theme.textTheme.titleSmall),
+            ),
+            for (final note in list.undated)
+              _NoteHeader(
+                note: note,
+                dayCount: dayCountOf(note),
+                onTap: () => _openNote(note),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _NoteHeader extends StatelessWidget {
+  final ItineraryNote note;
+  final int dayCount;
+  final VoidCallback onTap;
+  const _NoteHeader({
+    required this.note,
+    required this.dayCount,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    key: Key('day-list-note-${note.filePath}'),
+    dense: true,
+    contentPadding: const EdgeInsets.fromLTRB(4, 8, 0, 0),
+    title: Text(
+      note.title,
+      style: const TextStyle(fontWeight: FontWeight.bold),
+    ),
+    subtitle: Text('共 $dayCount 天行程'),
+    trailing: const Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [Text('整份'), Icon(Icons.chevron_right)],
+    ),
+    onTap: onTap,
+  );
+}
+
+class _DayCard extends StatelessWidget {
+  final CalendarDay day;
+  final bool isToday;
+
+  /// 只有一天的筆記沒有自己的標題，名稱寫在這裡
+  final String? noteName;
+  final List<String> titles;
+
+  const _DayCard({
+    super.key,
+    required this.day,
+    required this.isToday,
+    required this.noteName,
+    required this.titles,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final date = day.date;
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 3),
+      color: isToday ? scheme.primaryContainer : null,
+      child: ListTile(
+        key: Key('day-list-${day.note.filePath}-${day.section}-${day.index}'),
+        title: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text:
+                    '${date.month}/${date.day}'
+                    '（${'一二三四五六日'[date.weekday - 1]}）',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              if (isToday)
+                TextSpan(
+                  text: '今天',
+                  style: TextStyle(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              if (noteName != null)
+                TextSpan(
+                  text: '　$noteName',
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 13,
+                  ),
+                ),
+            ],
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: Text(
+          titles.isEmpty ? '還沒有項目' : titles.join('、'),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => openDayScreen(
+          context,
+          note: day.note,
+          section: day.section!,
+          index: day.index!,
+        ),
       ),
     );
   }

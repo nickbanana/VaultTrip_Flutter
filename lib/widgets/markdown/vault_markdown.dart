@@ -4,6 +4,7 @@ import 'package:markdown_widget/markdown_widget.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/wikilink/wikilink_preprocessor.dart';
 import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
+import 'package:vault_trip/widgets/markdown/bare_url_syntax.dart';
 import 'package:vault_trip/widgets/markdown/open_wikilink.dart';
 import 'package:vault_trip/widgets/markdown/safe_content.dart';
 import 'package:vault_trip/widgets/markdown/scrollable_table.dart';
@@ -138,6 +139,7 @@ MarkdownGenerator _buildGenerator(
   final theme = Theme.of(context);
 
   return MarkdownGenerator(
+    inlineSyntaxList: [BareUrlSyntax()],
     generators: [
       SpanNodeGeneratorWithTag(
         tag: MarkdownTag.a.name,

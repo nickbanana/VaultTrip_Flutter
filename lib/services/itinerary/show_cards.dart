@@ -1,3 +1,4 @@
+import '../schema/shopping_list.dart' show cleanLinks;
 import '../schema/stay_list.dart';
 import 'day_places.dart';
 import 'day_sections.dart';
@@ -52,7 +53,7 @@ List<ShowCard> buildShowCards({
     if (name.isEmpty) continue;
     final entries = [
       if (s.address != null && s.address!.trim().isNotEmpty)
-        ShowEntry('地址', s.address!.trim()),
+        ShowEntry('地址', cleanLinks(s.address!)),
       if (s.confirmation != null && s.confirmation!.trim().isNotEmpty)
         ShowEntry('訂房代碼', s.confirmation!.trim(), isCode: true),
     ];

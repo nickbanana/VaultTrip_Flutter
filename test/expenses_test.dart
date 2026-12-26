@@ -16,7 +16,7 @@ import 'package:vault_trip/services/schema/schema_text_editor.dart';
 import 'package:vault_trip/services/schema/schema_text_patcher.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
-import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
+import 'package:vault_trip/views/itinerary/itinerary_list_screen.dart';
 
 import 'support/sync_vault.dart';
 import 'support/fakes.dart';
@@ -393,11 +393,11 @@ void main() {
       expect(trip.readAsStringSync(), contains('- 花費：800 地鐵 #交通'));
     });
 
-    testWidgets('行程頁的花費卡片依分類列出金額與比例', (tester) async {
+    testWidgets('行程導覽的花費卡片依分類列出金額與比例', (tester) async {
       trip.writeAsStringSync(
         _trip.replaceFirst('花費：400', '花費：300 #餐飲\n  - 花費：100 #交通\n  - 花費：0'),
       );
-      await pump(tester, ItineraryDetailScreen(note: noteOf()));
+      await pump(tester, const ItineraryListScreen());
       await tester.tap(find.byKey(const Key('trip-expense-card')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('trip-expense-categories')), findsOneWidget);
@@ -411,8 +411,8 @@ void main() {
       );
     });
 
-    testWidgets('行程頁最上面是整趟合計，展開看每天', (tester) async {
-      await pump(tester, ItineraryDetailScreen(note: noteOf()));
+    testWidgets('行程導覽最上面是整趟合計，展開看每天', (tester) async {
+      await pump(tester, const ItineraryListScreen());
       expect(find.byKey(const Key('trip-expense-card')), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const Key('trip-expense-total'))).data,

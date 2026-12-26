@@ -1,25 +1,32 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/itinerary/place_reference.dart';
 
-/// 開啟「引用景點」選擇器；選定景點回傳要插入的 wikilink，取消回傳 null
-Future<String?> showPlacePicker(BuildContext context) {
+/// 開啟「引用景點」選擇器；選定景點回傳要插入的 wikilink，取消回傳 null。
+/// [wholeLists] 為 true 時也可以選整份景點清單（代購只知道在哪一帶買）
+Future<String?> showPlacePicker(
+  BuildContext context, {
+  bool wholeLists = false,
+}) {
   return showModalBottomSheet<String>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (_) => const PlacePickerSheet(),
+    builder: (_) => PlacePickerSheet(wholeLists: wholeLists),
   );
 }
 
 /// 列出旅途裡所有景點清單的景點，可搜尋；點選後以 wikilink 文字 pop
 class PlacePickerSheet extends ConsumerStatefulWidget {
-  const PlacePickerSheet({super.key});
+  final bool wholeLists;
+  const PlacePickerSheet({super.key, this.wholeLists = false});
 
   @override
   ConsumerState<PlacePickerSheet> createState() => _PlacePickerSheetState();
@@ -64,6 +71,17 @@ class _PlacePickerSheetState extends ConsumerState<PlacePickerSheet> {
                       schema: schema,
                       index: index.value!,
                     ),
+                    !widget.wholeLists
+                        ? const []
+                        : [
+                            for (final n
+                                in notes.value!.notes.whereType<LocationNote>())
+                              (
+                                name: p.basenameWithoutExtension(n.filePath),
+                                link:
+                                    '[[${shortestLinkpath(n.filePath, index.value!)}]]',
+                              ),
+                          ],
                   ),
           ),
         ],
@@ -71,18 +89,36 @@ class _PlacePickerSheetState extends ConsumerState<PlacePickerSheet> {
     );
   }
 
-  Widget _buildList(List<PlaceCandidate> all) {
-    if (all.isEmpty) {
+  Widget _buildList(
+    List<PlaceCandidate> all,
+    List<({String name, String link})> lists,
+  ) {
+    if (all.isEmpty && lists.isEmpty) {
       return const Center(child: Text('旅途裡還沒有景點可以引用'));
     }
     final shown = filterPlaceCandidates(all, _query);
-    if (shown.isEmpty) {
+    final query = _query.trim().toLowerCase();
+    final shownLists = [
+      for (final l in lists)
+        if (l.name.toLowerCase().contains(query)) l,
+    ];
+    if (shown.isEmpty && shownLists.isEmpty) {
       return const Center(child: Text('沒有符合的景點'));
     }
     return ListView.builder(
-      itemCount: shown.length,
+      itemCount: shownLists.length + shown.length,
       itemBuilder: (context, i) {
-        final c = shown[i];
+        if (i < shownLists.length) {
+          final list = shownLists[i];
+          return ListTile(
+            key: Key('place-list-${list.name}'),
+            leading: const Icon(Icons.map_outlined),
+            title: Text('整個區域：${list.name}'),
+            subtitle: const Text('行程經過這份清單的任何景點都會提醒'),
+            onTap: () => Navigator.of(context).pop(list.link),
+          );
+        }
+        final c = shown[i - shownLists.length];
         return ListTile(
           leading: const Icon(Icons.place_outlined),
           title: Text(c.name),

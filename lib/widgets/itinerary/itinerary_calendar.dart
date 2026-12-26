@@ -5,7 +5,6 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
-import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
 import 'package:vault_trip/widgets/itinerary/day_todo_box.dart';
@@ -365,7 +364,7 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
   }
 }
 
-/// 某一天的行程卡片：標題、來源筆記、當天內容；點擊進入該份行程筆記
+/// 某一天的行程卡片：標題、來源筆記、當天內容；點擊進單日頁
 class CalendarDayCard extends ConsumerWidget {
   final CalendarDay day;
   const CalendarDayCard({super.key, required this.day});
@@ -377,10 +376,11 @@ class CalendarDayCard extends ConsumerWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => ItineraryDetailScreen(note: day.note),
-          ),
+        onTap: () => openDayScreen(
+          context,
+          note: day.note,
+          section: day.section!,
+          index: day.index!,
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),

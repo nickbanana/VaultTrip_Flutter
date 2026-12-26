@@ -14,11 +14,13 @@ import 'package:vault_trip/widgets/itinerary/day_expense_box.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
+import 'package:vault_trip/services/itinerary/trip_notes.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart'
     show collectCalendarDays;
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/views/export/export_day_screen.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
+import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 import 'package:vault_trip/views/itinerary/reschedule_actions.dart';
 import 'package:vault_trip/views/itinerary/show_mode_screen.dart';
 import 'package:vault_trip/widgets/itinerary/day_map_box.dart';
@@ -62,6 +64,10 @@ class DayScreen extends ConsumerStatefulWidget {
   @override
   ConsumerState<DayScreen> createState() => _DayScreenState();
 }
+
+/// 「⋮」選單裡不是時間軸大小的項目（大小用 0 以上的序號）
+const int _postpone = -1;
+const int _wholeNote = -2;
 
 /// 單日頁上的一天：它所在的筆記、區塊與在區塊裡的序號
 class _Slot {
@@ -240,6 +246,15 @@ class _DayScreenState extends ConsumerState<DayScreen> {
                 ref.read(timelineZoomProvider.notifier).select(v);
                 return;
               }
+              if (v == _wholeNote) {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        ItineraryDetailScreen(note: slots[page].note),
+                  ),
+                );
+                return;
+              }
               final slot = slots[page];
               RescheduleActions(
                 ref: ref,
@@ -253,8 +268,13 @@ class _DayScreenState extends ConsumerState<DayScreen> {
             itemBuilder: (_) => [
               const PopupMenuItem(
                 key: Key('day-postpone'),
-                value: -1,
+                value: _postpone,
                 child: Text('順延後面的行程'),
+              ),
+              const PopupMenuItem(
+                key: Key('day-whole-note'),
+                value: _wholeNote,
+                child: Text('整份筆記'),
               ),
               const PopupMenuDivider(),
               for (final (i, level) in timelineZoomLevels.indexed)
@@ -336,19 +356,28 @@ class _DayPage extends ConsumerWidget {
     final body = DayBody.parse(content);
     final plans = body.plansOf();
     final dayKey = '${note.filePath}|$section|$index';
+    final trip = tripNotesWith(
+      ref.watch(parsedNotesProvider).value?.notes ?? const [],
+      note,
+    );
     return Stack(
       children: [
         ListView(
           key: Key('day-page-$pageKey'),
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
           children: [
+            // 待辦與住宿找所有行程筆記：一天一份時，連住幾晚的飯店只寫在其中一份
             if (day.date != null)
               DayTodoBox(
-                todos: todosCovering(collectTodos([note], schema), day.date!),
+                todos: uniqueTodos(
+                  todosCovering(collectTodos(trip, schema), day.date!),
+                ),
               ),
             if (day.date != null)
               DayStayBox(
-                stays: staysOnNight(collectStays([note], schema), day.date!),
+                stays: uniqueStays(
+                  staysOnNight(collectStays(trip, schema), day.date!),
+                ),
               ),
             DayMapBox(
               body: _mapBody(body, plans),

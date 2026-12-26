@@ -13,6 +13,7 @@ import 'package:vault_trip/services/ai/ai_link.dart';
 import 'package:vault_trip/services/ai/ai_reply.dart';
 import 'package:vault_trip/services/export/day_text_export.dart';
 import 'package:vault_trip/services/export/export_options.dart';
+import 'package:vault_trip/services/itinerary/day_list.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
@@ -434,7 +435,7 @@ void main() {
     test('代購清單.md 是一般筆記，靠內容辨識成獨立的代購清單筆記', () {
       expect(sharedNote, isA<GenericNote>());
       expect(shoppingNotes([itinerary, sharedNote], schema), [sharedNote]);
-      expect(all.where((s) => s.standalone), hasLength(5));
+      expect(all.where((s) => s.standalone), hasLength(6));
       expect(all.where((s) => !s.standalone).first.item.name, '自己想吃的零食');
     });
 
@@ -488,6 +489,7 @@ void main() {
         '東京香蕉',
         '抹茶巧克力',
         '護手霜',
+        '東京限定扭蛋',
         '自動鉛筆',
         '自己想吃的零食',
       ]);
@@ -504,8 +506,8 @@ void main() {
     test('摘要與分組', () {
       final summary = ShoppingSummary.of(items.where((i) => i.hasCheckbox));
       expect(summary.bought, 2);
-      expect(summary.total, 6);
-      expect(summary.budget, 9700);
+      expect(summary.total, 7);
+      expect(summary.budget, 10200);
       expect(summary.receivable, 5120);
       expect(summary.collected, 4140);
       final groups = groupShopping(items, ShoppingGrouping.client);
@@ -513,6 +515,7 @@ void main() {
         '小明',
         '媽媽',
         '阿姨',
+        '小華',
         ownClientLabel,
         legacyGroupLabel,
       ]);
@@ -628,15 +631,18 @@ void main() {
         places: [(filePath: '景點-東京.md', name: '阿美橫町')],
         index: index,
       );
-      expect(found.map((f) => f.shopping.item.name), ['退熱貼']);
-      expect(found.single.placeName, '阿美橫町');
+      // 東京限定扭蛋的地點是整份清單：經過東京的任何景點都提醒
+      expect(
+        [for (final f in found) '${f.shopping.item.name}・${f.placeName}'],
+        ['退熱貼・阿美橫町', '東京限定扭蛋・景點-東京'],
+      );
       expect(
         shoppingOnRoute(
           all,
           places: [(filePath: '景點-東京.md', name: '淺草寺')],
           index: index,
-        ),
-        isEmpty,
+        ).map((f) => f.shopping.item.name),
+        ['東京限定扭蛋'],
       );
     });
 
@@ -922,6 +928,30 @@ void main() {
     expect(text, isNot(contains('[[')));
   });
 
+  test('行程導覽：依日期列出五天；3/15 住的青年旅館寫在 3/16 那份', () {
+    final notes = [
+      for (final f in ['行程-東京春遊.md', '行程-0316加碼一天.md'])
+        parse(f) as ItineraryNote,
+    ];
+    final list = buildDayList(notes, schema);
+    expect(
+      [for (final g in list.groups) '${g.note.title} ${g.days.length}'],
+      ['行程-東京春遊 4', '行程-0316加碼一天 1'],
+    );
+    expect(
+      dayTitles(
+        list.groups.first.days.last.view.content!,
+        schema.dayItem.expenses,
+      ),
+      ['退房', '搭 CI101 返台（NRT → TPE）'],
+    );
+    final night = uniqueStays(
+      staysOnNight(collectStays(notes, schema), DateTime(2027, 3, 15)),
+    );
+    expect(night.single.stay.name, '示範青年旅館');
+    expect(night.single.note.filePath, '行程-0316加碼一天.md');
+  });
+
   test('擇一：築地場外市場寫在 3/14 與 3/16，兩邊都找得到對方', () {
     const files = ['行程-東京春遊.md', '行程-0316加碼一天.md', '景點-東京.md'];
     final notes = [for (final f in files) parse(f)];
@@ -1113,9 +1143,14 @@ void main() {
               .replaceFirst('取消期限：2027-03-10', '取消期限：2027-03-09');
       final segments = parseAiReply(reply);
       final changes = reviewAiReply(data, segments);
-      expect(changes, hasLength(3));
-      expect(changes.every((c) => c.selectedByDefault), isTrue);
-      final updated = buildAiFiles(data, segments, selected: {0, 1, 2}).updated;
+      // 3/16 那份的住宿沒改，不會被選
+      final picked = {
+        for (final (i, c) in changes.indexed)
+          if (c.selectedByDefault) i,
+      };
+      expect(changes, hasLength(4));
+      expect(picked, hasLength(3));
+      final updated = buildAiFiles(data, segments, selected: picked).updated;
       final diff = diffLines(
         data.contents['行程-東京春遊.md']!,
         updated['行程-東京春遊.md']!,

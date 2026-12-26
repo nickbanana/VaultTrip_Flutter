@@ -141,9 +141,10 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
     return c.isNotEmpty && !widget.roster.contains(c);
   }
 
-  /// 從旅途的景點清單挑一個景點，地點寫成 `[[景點清單#景點|景點]]`
+  /// 從旅途的景點清單挑一個景點，地點寫成 `[[景點清單#景點|景點]]`；
+  /// 只知道在哪一帶買時選整份清單，寫成 `[[景點清單]]`
   Future<void> _pickPlace() async {
-    final link = await showPlacePicker(context);
+    final link = await showPlacePicker(context, wholeLists: true);
     if (link != null && mounted) _addLink(link);
   }
 
