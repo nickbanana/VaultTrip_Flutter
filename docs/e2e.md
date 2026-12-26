@@ -11,7 +11,7 @@
 
 ## 運作方式
 
-- debug 建置的 applicationId 帶 `.e2e` 後綴（`io.github.nickbanana.vaulttrip.e2e`），是**另一個獨立的 App**，和 Play 安裝的正式版並存，各有各的設定與資料夾授權。release 的 applicationId 不變，Play Console 不用動。測試版的名稱是「蕉遊 測試版」、圖示是紅底、畫面右上角有「測試版」角標；AI 的連結不會自動開它。
+- debug 建置的 applicationId 帶 `.e2e` 後綴（`io.github.nickbanana.vaulttrip.e2e`），是**另一個獨立的 App**，和 Play 安裝的正式版並存，各有各的設定與資料夾授權。release 的 applicationId 不變，Play Console 不用動。測試版的名稱是「蕉遊 測試版」、圖示是紅底、畫面右上角有「測試版」角標；AI 連結用自己的網址 `https://nickbanana.github.io/trip-test#…`，從測試版提供給 AI 的內容會附這個網址；規則也要用測試版的，另開專案或對話，免得和正式版混用。
 - 每個測試開始前會清空 `.e2e` App 的資料（`clearPackageData`），所以需要旅途的流程要自己選一次資料夾（約半分鐘，能合併就放在同一個測試）。
 - 旅途資料夾：`scripts/e2e/seed.sh` 把 `docs/sample-trip/` 放到手機內部儲存空間最上層的 `AAA_VaultTripE2E`，測試再用系統選擇器選它。這是專用的測試資料夾，每次執行都會整個覆蓋，不會動到你平常的旅途資料夾。
 - 地圖：測試版的 Google 地圖是空白的，因為地圖金鑰只允許正式版。要看地圖，得在 Google Cloud 的金鑰限制加入 `io.github.nickbanana.vaulttrip.e2e` 與這台電腦的 debug 簽章 SHA-1。

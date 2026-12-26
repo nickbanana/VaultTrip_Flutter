@@ -44,7 +44,8 @@ android {
         manifestPlaceholders["GOOGLE_MAPS_API_KEY"] = localProperties.getProperty("GOOGLE_MAPS_API_KEY", "")
 
         manifestPlaceholders["appLabel"] = "蕉遊"
-        manifestPlaceholders["appLinkAutoVerify"] = "true"
+        // AI 連結的路徑，要和 lib/services/ai/ai_link.dart 一致
+        manifestPlaceholders["appLinkPath"] = "/trip"
 
         // Patrol（e2e 測試）用的 instrumentation runner；每個測試前清空 App 資料。
         testInstrumentationRunner = "pl.leancode.patrol.PatrolJUnitRunner"
@@ -75,8 +76,8 @@ android {
             applicationIdSuffix = ".e2e"
             // 名稱與圖示（src/debug/res 的紅色底）和正式版分開
             manifestPlaceholders["appLabel"] = "蕉遊 測試版"
-            // 不自動驗證網域，AI 的連結才會開正式版；測試時用 adb 指定 package
-            manifestPlaceholders["appLinkAutoVerify"] = "false"
+            // 路徑和正式版不同，兩版同時裝時各開各的連結
+            manifestPlaceholders["appLinkPath"] = "/trip-test"
         }
         release {
             // Use the upload key when key.properties exists; otherwise fall back to debug

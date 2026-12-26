@@ -12,5 +12,17 @@
         "60:6A:88:F5:B8:CD:27:E5:67:B9:AE:90:4A:D7:22:E6:6E:6C:16:5F:68:4B:09:FA:DA:64:85:CB:05:AD:AE:4C"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.nickbanana.vaulttrip.e2e",
+      "sha256_cert_fingerprints": [
+        "8F:91:F2:95:FE:4D:D8:2F:6D:73:9E:52:39:14:2E:01:7B:5A:28:8E:EC:01:1D:0A:0C:EC:C3:C3:03:6C:A8:AF"
+      ]
+    }
   }
 ]

@@ -2,10 +2,15 @@ import 'package:flutter/foundation.dart';
 
 import 'ai_hash.dart';
 
-/// AI 給的連結：`https://nickbanana.github.io/trip#<參數>`。
+/// AI 給的連結：`https://nickbanana.github.io/trip#<參數>`（測試版是 `/trip-test`）。
 /// 參數放在 `#` 後面，不會傳到伺服器。manifest 與 `docs/app-link/` 也寫了同一個網域。
+///
+/// 測試版（debug 建置）用另一個路徑，和正式版同時裝也不會搶連結；
+/// 路徑要和 `android/app/build.gradle.kts` 的 `appLinkPath` 一致。
 const String aiLinkHost = 'nickbanana.github.io';
-const String aiLinkPath = '/trip';
+const String aiReleaseLinkPath = '/trip';
+const String aiTestLinkPath = '/trip-test';
+const String aiLinkPath = kDebugMode ? aiTestLinkPath : aiReleaseLinkPath;
 const String aiLinkBase = 'https://$aiLinkHost$aiLinkPath';
 
 /// 一個連結最多要幾天
