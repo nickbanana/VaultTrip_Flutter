@@ -61,6 +61,8 @@ class DaySectionsBox extends StatelessWidget {
             key: const Key('day-sections-other'),
             margin: const EdgeInsets.only(bottom: 8),
             child: ExpansionTile(
+              // 預設是置中，內容短的時候會浮在中間
+              expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
               title: const Text('其他資訊'),
               subtitle: Text(rest.map((s) => s.heading).join('、')),
               children: [

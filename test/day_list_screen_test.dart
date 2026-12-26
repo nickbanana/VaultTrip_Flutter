@@ -152,4 +152,26 @@ void main() {
     await settle(tester, 10);
     expect(vault.read('代購清單.md'), contains('  - 地點：[[景點-箱根]]'));
   });
+
+  testWidgets('單日頁「其他資訊」展開後，短的內容靠左', (tester) async {
+    final content = _trip([22], extra: '## 🛍️ 購物/代購事項\n\n- [ ] 筆\n');
+    vault.write('22.md', content);
+    await vault.pump(
+      tester,
+      DayScreen(
+        note: itineraryOf(content, '22.md'),
+        section: '📋 行程概要',
+        index: 0,
+      ),
+    );
+    await tester.tap(find.text('其他資訊'));
+    await tester.pumpAndSettle();
+    final title = tester.getTopLeft(find.text('其他資訊')).dx;
+    final section = find.byKey(const Key('day-section-other-0'));
+    final heading = find.descendant(
+      of: section,
+      matching: find.text('🛍️ 購物/代購事項'),
+    );
+    expect(tester.getTopLeft(heading).dx, closeTo(title, 1));
+  });
 }
