@@ -147,6 +147,31 @@ void main() {
       expect(find.byType(ShareImportScreen), findsOneWidget);
     });
 
+    testWidgets('從別處開新頁先關掉「提供給 AI」，返回看不到它', (tester) async {
+      await start(tester);
+      final provide = find.byType(AiProvideScreen, skipOffstage: false);
+      await tapLink(tester, '$aiLinkBase#index');
+      await share(tester, '好吃的店\nhttps://example.com/1');
+      expect(find.byType(ShareImportScreen), findsOneWidget);
+      expect(provide, findsNothing);
+      await tester.tap(find.byType(BackButton));
+      await settle(tester);
+
+      // 通知、桌面小工具：開在分頁裡
+      await tapLink(tester, '$aiLinkBase#index');
+      tester
+          .state<MainPageState>(find.byType(MainPage, skipOffstage: false))
+          .openPage(
+            MaterialPageRoute<void>(
+              builder: (_) => const Scaffold(body: Text('通知開的頁')),
+            ),
+          );
+      await settle(tester);
+      expect(find.text('通知開的頁'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(provide, findsNothing);
+    });
+
     testWidgets('不是蕉遊的連結不開畫面', (tester) async {
       await start(tester);
       await tapLink(tester, 'https://example.com/trip#index');

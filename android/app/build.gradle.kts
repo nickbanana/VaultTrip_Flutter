@@ -43,6 +43,9 @@ android {
         }
         manifestPlaceholders["GOOGLE_MAPS_API_KEY"] = localProperties.getProperty("GOOGLE_MAPS_API_KEY", "")
 
+        manifestPlaceholders["appLabel"] = "蕉遊"
+        manifestPlaceholders["appLinkAutoVerify"] = "true"
+
         // Patrol（e2e 測試）用的 instrumentation runner；每個測試前清空 App 資料。
         testInstrumentationRunner = "pl.leancode.patrol.PatrolJUnitRunner"
         // 實機上不想每個測試都重選資料夾時，設環境變數 E2E_KEEP_DATA=1 保留 App 資料
@@ -70,6 +73,10 @@ android {
             // debug／e2e 版與 Play 安裝的正式版並存（各有各的設定與資料夾授權），
             // 測試不會動到手機上正式版的資料。release 的 applicationId 不變。
             applicationIdSuffix = ".e2e"
+            // 名稱與圖示（src/debug/res 的紅色底）和正式版分開
+            manifestPlaceholders["appLabel"] = "蕉遊 測試版"
+            // 不自動驗證網域，AI 的連結才會開正式版；測試時用 adb 指定 package
+            manifestPlaceholders["appLinkAutoVerify"] = "false"
         }
         release {
             // Use the upload key when key.properties exists; otherwise fall back to debug

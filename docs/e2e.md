@@ -11,7 +11,7 @@
 
 ## 運作方式
 
-- debug 建置的 applicationId 帶 `.e2e` 後綴（`io.github.nickbanana.vaulttrip.e2e`），是**另一個獨立的 App**，和 Play 安裝的正式版並存，各有各的設定與資料夾授權。release 的 applicationId 不變，Play Console 不用動。
+- debug 建置的 applicationId 帶 `.e2e` 後綴（`io.github.nickbanana.vaulttrip.e2e`），是**另一個獨立的 App**，和 Play 安裝的正式版並存，各有各的設定與資料夾授權。release 的 applicationId 不變，Play Console 不用動。測試版的名稱是「蕉遊 測試版」、圖示是紅底、畫面右上角有「測試版」角標；AI 的連結不會自動開它。
 - 每個測試開始前會清空 `.e2e` App 的資料（`clearPackageData`），所以需要旅途的流程要自己選一次資料夾（約半分鐘，能合併就放在同一個測試）。
 - 旅途資料夾：`scripts/e2e/seed.sh` 把 `docs/sample-trip/` 放到手機內部儲存空間最上層的 `AAA_VaultTripE2E`，測試再用系統選擇器選它。這是專用的測試資料夾，每次執行都會整個覆蓋，不會動到你平常的旅途資料夾。
 - 地圖：測試版的 Google 地圖是空白的，因為地圖金鑰只允許正式版。要看地圖，得在 Google Cloud 的金鑰限制加入 `io.github.nickbanana.vaulttrip.e2e` 與這台電腦的 debug 簽章 SHA-1。
@@ -40,7 +40,7 @@ powershell -File scripts\e2e\run.ps1
 
 它會放入範例資料夾（`/sdcard/AAA_VaultTripE2E`）、建置並安裝 `.e2e` 測試版、跑兩條流程，最後檢查檔案。有多支裝置時加 `-Device <adb 序號>`。測試版是另一個 App，不會動到 Play 安裝的正式版，也不會動到你平常的旅途資料夾。
 
-**系統的資料夾選擇器**：手機的語言、廠牌、選擇器開在哪裡都可能和模擬器不同，自動操作可能對不上（錯誤訊息會印出原生 UI 階層）。這時改成：先在桌面的「蕉遊」（`.e2e` 版）→ 設定 → 手動選好 `AAA_VaultTripE2E` 資料夾，再加 `-KeepData` 跑：
+**系統的資料夾選擇器**：手機的語言、廠牌、選擇器開在哪裡都可能和模擬器不同，自動操作可能對不上（錯誤訊息會印出原生 UI 階層）。這時改成：先在桌面的「蕉遊 測試版」→ 設定 → 手動選好 `AAA_VaultTripE2E` 資料夾，再加 `-KeepData` 跑：
 
 ```powershell
 powershell -File scripts\e2e\run.ps1 -KeepData

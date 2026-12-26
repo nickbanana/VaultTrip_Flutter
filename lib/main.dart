@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
 import 'package:vault_trip/services/ai/ai_reply.dart';
@@ -66,7 +67,12 @@ class MyApp extends ConsumerWidget {
       themeMode: mode.materialThemeMode,
       theme: buildLightTheme(),
       darkTheme: buildDarkTheme(amoled: mode == AppThemeMode.amoled),
-      builder: legacyMaterialBridge,
+      // 內建的 DEBUG 角標換成看得懂的
+      debugShowCheckedModeBanner: false,
+      builder: (context, child) {
+        final app = legacyMaterialBridge(context, child);
+        return kDebugMode ? _TestBuildBanner(child: app) : app;
+      },
       home: UpdateCheck(
         child: ReminderSync(
           openPage: _openPage,
@@ -78,6 +84,20 @@ class MyApp extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// 測試版（debug 建置，applicationId 有 `.e2e`）的角標，和正式版分得出來
+class _TestBuildBanner extends StatelessWidget {
+  final Widget child;
+  const _TestBuildBanner({required this.child});
+
+  @override
+  Widget build(BuildContext context) => Banner(
+    message: '測試版',
+    location: BannerLocation.topEnd,
+    color: const Color(0xFFB71C1C),
+    child: child,
+  );
 }
 
 /// 主畫面：底部導覽列與五個分頁。
@@ -105,6 +125,7 @@ class MainPageState extends ConsumerState<MainPage> {
         _openAi(AiApplyScreen.route(text));
         return;
       }
+      _closeAi(const {AiProvideScreen.routeName});
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => ShareImportScreen(sharedText: text)),
       );
@@ -118,14 +139,15 @@ class MainPageState extends ConsumerState<MainPage> {
   }
 
   /// 和 AI 來回好幾次時換成最新的一頁，不疊起來
-  void _openAi(Route<void> route) => Navigator.of(context)
-    ..popUntil(
-      (r) => !const {
-        AiProvideScreen.routeName,
-        AiApplyScreen.routeName,
-      }.contains(r.settings.name),
-    )
-    ..push(route);
+  void _openAi(Route<void> route) {
+    _closeAi(const {AiProvideScreen.routeName, AiApplyScreen.routeName});
+    Navigator.of(context).push(route);
+  }
+
+  /// 關掉最上面叫 [names] 的畫面。從別處開新頁前先關掉「提供給 AI」，
+  /// 返回時才不會又看到它；「套用 AI 的修改」可能勾到一半，要留著。
+  void _closeAi(Set<String> names) =>
+      Navigator.of(context).popUntil((r) => !names.contains(r.settings.name));
 
   // 不用 const：切回分頁時第一頁要重建，見 [_Tab.shown]
   final List<_Tab> _tabs = [
@@ -147,6 +169,7 @@ class MainPageState extends ConsumerState<MainPage> {
   /// 從 app 外面（通知、桌面小工具）開一頁：開在目前的分頁裡。
   /// 上面有整頁的畫面或面板時疊在它上面，才看得到，也不動到填到一半的表單。
   void openPage(Route<void> route) {
+    _closeAi(const {AiProvideScreen.routeName});
     final root = Navigator.of(context);
     final tab = _tabs[_selectedIndex].navigator.currentState;
     (root.canPop() || tab == null ? root : tab).push(route);

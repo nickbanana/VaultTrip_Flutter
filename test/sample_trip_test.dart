@@ -1005,15 +1005,13 @@ void main() {
     AiExport export(List<AiRequest> requests) =>
         buildAiExport(data: data, requests: requests, reminder: aiReminder());
 
-    test('總覽的每個連結都拿得到內容', () {
-      final links = RegExp(
-        r'\]\((https://[^)]+)\)',
-      ).allMatches(export(const [AiIndex()]).text).toList();
-      expect(links, isNotEmpty);
-      for (final m in links) {
-        final link = parseAiLink(Uri.parse(m.group(1)!))!;
-        expect(link.unknown, isEmpty);
-        expect(export(link.requests).missing, isEmpty, reason: m.group(1));
+    test('總覽的每個代號都拿得到內容', () {
+      final index = export(const [AiIndex()]).text;
+      final codes = RegExp(r'k=([0-9a-f]{6})').allMatches(index).toList();
+      expect(codes, isNotEmpty);
+      for (final m in codes) {
+        final result = export([AiCode(m.group(1)!)]);
+        expect(result.missing, isEmpty, reason: m.group(0));
       }
     });
 

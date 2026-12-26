@@ -274,27 +274,102 @@ void main() {
     expect(result.text, contains('根津神社'));
   });
 
-  test('總覽：列出所有東西，每個連結都拿得到內容', () {
+  test('總覽：列出所有東西，每個代號都拿得到內容', () {
     final data = _vault();
     final text = _export([const AiIndex()], data: data).text;
     for (final expected in [
-      '2027-03-12',
-      '2027-03-16',
-      '航班資訊',
-      '景點-東京',
-      '谷根千散步',
+      'day=2027-03-12..2027-03-15（五–一）',
+      'day=2027-03-16（二）',
+      '航班資訊 k=',
+      '- 景點-東京 k=',
+      '7 個景點',
+      '- 谷根千散步 k=',
+      'todos',
     ]) {
       expect(text, contains(expected));
     }
-    final links = RegExp(
-      r'\]\((https://[^)]+)\)',
+    // 編碼過的中文名稱會讓總覽變很長
+    expect(text, isNot(contains('%')));
+    final codes = RegExp(
+      r'k=([0-9a-f]{6})',
     ).allMatches(text).map((m) => m.group(1)!).toList();
-    expect(links.length, greaterThan(15));
-    for (final url in links) {
-      final link = parseAiLink(Uri.parse(url))!;
-      expect(link.unknown, isEmpty, reason: url);
-      expect(_export(link.requests, data: data).missing, isEmpty, reason: url);
+    expect(codes.length, greaterThan(8));
+    expect(codes.toSet().length, codes.length);
+    for (final code in codes) {
+      final result = _export([AiCode(code)], data: data);
+      expect(result.missing, isEmpty, reason: code);
+      expect(result.titles, isNotEmpty, reason: code);
     }
+  });
+
+  test('用代號要和用名稱要的內容相同', () {
+    for (final request in const [
+      AiSection('行程-東京春遊', '🛏️ 住宿'),
+      AiPlaces(list: '景點-東京'),
+      AiWish('谷根千散步'),
+    ]) {
+      expect(
+        _export([AiCode(aiCodeOf(request))]).text,
+        _export([request]).text,
+      );
+    }
+    final list = aiCodeOf(const AiPlaces(list: '景點-東京'));
+    expect(
+      _export([AiCode(list, unscheduled: true)]).text,
+      _export(const [AiPlaces(list: '景點-東京', unscheduled: true)]).text,
+    );
+  });
+
+  test('檔名只有日期或固定的名稱', () {
+    expect(aiFileName([_days(12)]), '蕉遊-3-12.md');
+    expect(aiFileName([const AiTodos(), _days(12, 16)]), '蕉遊-3-12到3-16.md');
+    expect(aiFileName(const [AiIndex()]), '蕉遊-旅途總覽.md');
+    expect(aiFileName(const [AiGuideRequest()]), '蕉遊-給AI的規則.md');
+    expect(aiFileName(const [AiWish('預約代碼：SECRET')]), '蕉遊-旅途資料.md');
+  });
+
+  test('沒有的代號列為找不到，請對方重新提供總覽', () {
+    final result = _export(const [AiCode('000000')]);
+    expect(result.missing.single, contains('000000'));
+    expect(result.missing.single, contains('重新提供總覽'));
+    expect(_segments(result.text), isEmpty);
+  });
+
+  test('總覽的日期：中斷的分開寫，跨月連續的併起來', () {
+    final data = _vault({
+      '行程-新.md': [
+        '## 📋 行程概要',
+        for (final d in ['2027/04/30（五）', '2027/05/01（六）', '2027/05/03（一）'])
+          '\n### 📆 $d\n\n- 甲',
+      ].join('\n'),
+    });
+    expect(
+      _export([const AiIndex()], data: data).text,
+      contains('- 行程-新｜day=2027-04-30..2027-05-01（五–六）、day=2027-05-03（一）'),
+    );
+  });
+
+  test('代號剛好重複：總覽給完整連結，用代號要時不猜', () {
+    final seen = <String, String>{};
+    late List<String> pair;
+    for (var i = 0; ; i++) {
+      final other = seen[aiCodeOf(AiWish('甲$i'))];
+      if (other != null) {
+        pair = [other, '甲$i'];
+        break;
+      }
+      seen[aiCodeOf(AiWish('甲$i'))] = '甲$i';
+    }
+    final data = _vault({
+      for (final name in pair) '待選行程/$name.md': '- **散步**\n',
+    });
+    final text = _export([const AiIndex()], data: data).text;
+    for (final name in pair) {
+      expect(text, contains('[$name](${buildAiLink([AiWish(name)])})'));
+    }
+    final code = aiCodeOf(AiWish(pair.first));
+    expect(text, isNot(contains(code)));
+    expect(_export([AiCode(code)], data: data).missing, hasLength(1));
   });
 
   test('找不到的都列出來，不丟例外', () {

@@ -39,6 +39,7 @@ void main() {
       ...schema.dayItem.expenses.categories,
       for (final param in [
         'index',
+        'k=',
         'day=',
         'section=',
         'todos',

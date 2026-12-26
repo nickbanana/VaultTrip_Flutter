@@ -73,7 +73,8 @@ String buildAiGuide(VaultSchema schema) {
 用 Markdown 連結輸出，不要放進程式碼區塊，文字寫清楚內容，例如 [開啟 2/20 行程]($aiLinkBase#day=2027-02-20)。
 我點了會開蕉遊，再把內容貼回來。網址是 `$aiLinkBase#` 加上：
 
-- `index`：總覽，有哪些天、區塊、清單，附各自的連結。不知道有什麼就先要這個
+- `index`：總覽，有哪些天、區塊、清單，附各自的代號。不知道有什麼就先要這個
+- `k=代號`：總覽裡的一項，代號照抄，優先用這個
 - `day=2027-02-20`、`day=2027-02-20..2027-02-22`：一天或連續幾天，最多 $aiMaxDays 天，會附上當天的住宿、航班、交通供參考
 - `section=筆記%23區塊標題`：一個文字區塊
 - `todos`、`shopping`、`stays`：全部待辦、代購、住宿
@@ -82,7 +83,7 @@ String buildAiGuide(VaultSchema schema) {
 - `wishlist`、`wish=名稱`：待選行程列表、一個待選行程
 
 用 `&` 合併，一次要齊：`$aiLinkBase#day=2027-02-20&todos`。
-名稱要做網址編碼；總覽有給連結的就照抄。
+沒有代號才用名稱，要做網址編碼。
 
 ## 2. 筆記寫法
 
