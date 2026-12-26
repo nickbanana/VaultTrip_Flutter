@@ -1,3 +1,5 @@
+import 'package:path/path.dart' as p;
+
 import '../../models/parsed_notes.dart';
 import '../../models/vault_schema.dart';
 import '../schema/section_patcher.dart';
@@ -98,7 +100,8 @@ List<NoteShopping> shoppingAtPlace(
 ];
 
 /// 當天經過的景點 [places] 裡有要買的：地點連到其中一個景點、還沒買的項目（依景點出現順序）。
-/// 沒有核取方塊的舊寫法不算。
+/// 地點連到整份景點清單（`[[景點-箱根]]`，只知道在那一帶買）的，經過清單裡任何一個景點都算，
+/// 名稱是清單的檔名。沒有核取方塊的舊寫法不算。
 List<({String placeName, NoteShopping shopping})> shoppingOnRoute(
   Iterable<NoteShopping> all, {
   required List<({String filePath, String name})> places,
@@ -106,13 +109,17 @@ List<({String placeName, NoteShopping shopping})> shoppingOnRoute(
 }) {
   final names = <NoteShopping, List<String>>{};
   final items = all.toList();
-  for (final p in places) {
+  for (final place in places) {
     for (final s in items) {
-      if (s.item.hasCheckbox &&
-          !s.item.done &&
-          _pointsAt(s.item.place, p.filePath, p.name, index)) {
-        (names[s] ??= []).add(p.name);
-      }
+      if (!s.item.hasCheckbox || s.item.done) continue;
+      final name = _pointsAt(s.item.place, place.filePath, place.name, index)
+          ? place.name
+          : _pointsAtList(s.item.place, place.filePath, index)
+          ? p.basenameWithoutExtension(place.filePath)
+          : null;
+      if (name == null) continue;
+      final at = names[s] ??= [];
+      if (!at.contains(name)) at.add(name);
     }
   }
   return [
@@ -120,6 +127,15 @@ List<({String placeName, NoteShopping shopping})> shoppingOnRoute(
       (placeName: at.join('、'), shopping: s),
   ];
 }
+
+/// 地點有沒有連到整份景點清單 [filePath]（連結不含 `#景點`）
+bool _pointsAtList(String? place, String filePath, VaultLinkIndex index) =>
+    wikilinkPattern.allMatches(place ?? '').any((m) {
+      final target = parseLinktext(m.group(1)!);
+      return target.subpath.isEmpty &&
+          target.path.isNotEmpty &&
+          index.resolve(target.path) == filePath;
+    });
 
 bool _pointsAt(
   String? place,

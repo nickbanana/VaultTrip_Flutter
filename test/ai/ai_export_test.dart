@@ -228,7 +228,7 @@ void main() {
       ]),
     );
     expect(result.text, isNot(contains('小明')));
-    expect(result.clients, 4);
+    expect(result.clients, 5);
   });
 
   test('景點列表只供參考，不含座標', () {

@@ -10,6 +10,7 @@ import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/itinerary/show_cards.dart';
+import 'package:vault_trip/services/itinerary/trip_notes.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 
 /// 開某一天的出示模式
@@ -50,7 +51,10 @@ class ShowModeScreen extends ConsumerWidget {
         : buildShowCards(
             date: date,
             stays: [
-              for (final s in collectStays([note], schema)) s.stay,
+              for (final s in uniqueStays(
+                collectStays(tripNotesWith(notes, note), schema),
+              ))
+                s.stay,
             ],
             places: index == null
                 ? const []

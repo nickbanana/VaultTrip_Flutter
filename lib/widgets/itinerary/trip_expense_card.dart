@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
 
-/// 行程頁最上面的整趟花費卡片：合計與換算，展開看每天的小計。沒有花費不顯示。
+/// 行程導覽最上面的整趟花費卡片：合計與換算，展開看每天的小計。沒有花費不顯示。
 class TripExpenseCard extends StatelessWidget {
   final List<TripDayExpenses> days;
   final ExpenseSchema schema;
