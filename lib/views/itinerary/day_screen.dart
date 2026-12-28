@@ -14,6 +14,7 @@ import 'package:vault_trip/widgets/itinerary/day_expense_box.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
+import 'package:vault_trip/services/itinerary/note_transports.dart';
 import 'package:vault_trip/services/itinerary/trip_notes.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart'
     show collectCalendarDays;
@@ -29,6 +30,7 @@ import 'package:vault_trip/widgets/itinerary/day_shopping_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_sections_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_stay_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_todo_box.dart';
+import 'package:vault_trip/widgets/itinerary/day_transport_box.dart';
 
 /// 開某一天的單日頁
 Future<void> openDayScreen(
@@ -396,6 +398,13 @@ class _DayPage extends ConsumerWidget {
               staysOnNight(collectStays(trip, schema), day.date!),
             ),
           ),
+        if (day.date != null)
+          DayTransportBox(
+            date: day.date!,
+            transports: uniqueTransports(
+              transportsOnDay(collectTransports(trip, schema), day.date!),
+            ),
+          ),
         DayMapBox(
           body: _mapBody(body, plans),
           dayKey: dayKey,
@@ -419,7 +428,11 @@ class _DayPage extends ConsumerWidget {
         if (day.date != null)
           DaySectionsBox(
             sections: [
-              ...daySections(note, schema, day.date!),
+              // 有訂位的交通已經在上面的卡片，不重複列
+              ...withoutBookedTransports(
+                daySections(note, schema, day.date!),
+                schema,
+              ),
               ...shoppingNoteSections(
                 ref.watch(parsedNotesProvider).value?.notes ?? const [],
                 schema,

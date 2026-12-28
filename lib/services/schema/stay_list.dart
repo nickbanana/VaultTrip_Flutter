@@ -108,8 +108,16 @@ const _checkInKeys = ['入住', '入住時間', 'check-in', 'checkin', 'check in
 const _checkOutKeys = ['退房', '退房時間', 'check-out', 'checkout', 'check out'];
 const _addressKeys = ['地址', 'address'];
 
-/// 訂房代碼等「分享前要留意」的欄位名稱（小寫）
-const confirmationKeys = ['訂房代碼', '預約代碼', '訂單編號', '確認碼', 'confirmation'];
+/// 訂房代碼、訂位代號等「分享前要留意」的欄位名稱（小寫）
+const confirmationKeys = [
+  '訂房代碼',
+  '訂位代號',
+  '訂位代碼',
+  '預約代碼',
+  '訂單編號',
+  '確認碼',
+  'confirmation',
+];
 const _cancelKeys = ['取消期限', '免費取消', 'cancel by', 'cancellation'];
 
 final RegExp _field = RegExp(r'^([^:：]+)[:：]\s*(.*)$');
