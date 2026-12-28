@@ -470,7 +470,7 @@ void main() {
             rateUnit: expenses.rateUnit,
           ),
         ),
-        '小明的代購\n・抹茶巧克力　¥980\n合計 ¥980\n'
+        '小明的代購\n・抹茶巧克力　980 円\n合計 980 円\n'
         '匯率 0.21 → 206 台幣\n應付 206 台幣',
       );
     });
@@ -585,11 +585,14 @@ void main() {
       final off = export(DayExportOptions.family);
       expect(off, isNot(contains('退熱貼')));
       expect(off, isNot(contains('委託')));
+      // 航班區塊沒有任何一行寫到 3/13：整段不輸出，不退回區塊全文
+      expect(off, isNot(contains('CI100')));
+      expect(off, isNot(contains('CI101')));
       final on = export(
         DayExportOptions.family.copyWith(includeShopping: true),
       );
       expect(on, contains('代購清單\n小明\n・退熱貼 ×2（阿美橫町，藍色包裝）'));
-      expect(on, isNot(contains('¥')));
+      expect(on, isNot(contains(' 円')));
       expect(on, contains('https://example.com/item/123'));
       final priced = export(
         DayExportOptions.family.copyWith(
@@ -597,7 +600,7 @@ void main() {
           includeShoppingPrices: true,
         ),
       );
-      expect(priced, contains('預算 ¥1,000'));
+      expect(priced, contains('預算 1,000 円'));
     });
 
     test('地點連到景點：景點詳情的「要買的代購」', () {

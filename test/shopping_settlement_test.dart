@@ -91,9 +91,9 @@ void main() {
       expect(
         settlementText(_of(fees: const SettlementFees(percent: 5, fixed: 50))),
         '小明的代購\n'
-        '・退熱貼 ×2　¥2,000\n'
-        '・抹茶巧克力　¥980\n'
-        '合計 ¥2,980\n'
+        '・退熱貼 ×2　2,000 円\n'
+        '・抹茶巧克力　980 円\n'
+        '合計 2,980 円\n'
         '匯率 0.21 → 626 台幣\n'
         '手續費 5% → 31 台幣\n'
         '手續費 50 台幣\n'
@@ -111,7 +111,7 @@ void main() {
       final text = settlementText(
         _of(fees: const SettlementFees(percent: 5, fixed: 50, itemized: false)),
       );
-      expect(text, endsWith('合計 ¥2,980\n應付 707 台幣'));
+      expect(text, endsWith('合計 2,980 円\n應付 707 台幣'));
       expect(text, isNot(contains('匯率')));
       expect(text, isNot(contains('手續費')));
     });
@@ -120,7 +120,7 @@ void main() {
       final text = settlementText(
         _of(rate: null, fees: const SettlementFees(percent: 1.5)),
       );
-      expect(text, endsWith('合計 ¥2,980\n手續費 1.5% → 45 円\n應付 3,025 円'));
+      expect(text, endsWith('合計 2,980 円\n手續費 1.5% → 45 円\n應付 3,025 円'));
     });
 
     test('匯率的小數位都保留', () {
@@ -205,8 +205,8 @@ void main() {
       await openSettle(tester);
       expect(
         shown(tester),
-        '小明的代購\n・退熱貼 ×2　¥2,000\n・抹茶巧克力　¥980\n'
-        '合計 ¥2,980\n匯率 0.21 → 626 台幣\n應付 626 台幣',
+        '小明的代購\n・退熱貼 ×2　2,000 円\n・抹茶巧克力　980 円\n'
+        '合計 2,980 円\n匯率 0.21 → 626 台幣\n應付 626 台幣',
       );
       expect(find.text('沒填實付，不算進金額。點一下補上'), findsOneWidget);
       expect(find.byKey(const Key('settle-not-bought')), findsOneWidget);
@@ -214,7 +214,7 @@ void main() {
       // 已收款的可以自己勾
       await tester.tap(find.byKey(const Key('settle-item-3')));
       await tester.pumpAndSettle();
-      expect(shown(tester), contains('・餅乾　¥500\n合計 ¥3,480'));
+      expect(shown(tester), contains('・餅乾　500 円\n合計 3,480 円'));
     });
 
     testWidgets('手續費：分享的就是預覽，下次帶入', (tester) async {
@@ -248,7 +248,7 @@ void main() {
       await tester.enterText(find.byKey(const Key('settle-percent')), '');
       await tester.pumpAndSettle();
       expect(share().onPressed, isNotNull);
-      expect(shown(tester), endsWith('合計 ¥2,980\n應付 2,980 円'));
+      expect(shown(tester), endsWith('合計 2,980 円\n應付 2,980 円'));
     });
 
     testWidgets('抓最新匯率：只填進畫面；失敗沿用原本的', (tester) async {
@@ -283,7 +283,7 @@ void main() {
       await tester.tap(find.byKey(const Key('shopping-save')));
       await tester.pumpAndSettle();
       await settle(tester);
-      expect(shown(tester), contains('・退熱貼 ×2　¥2,000\n・藥膏　¥700\n合計 ¥2,700'));
+      expect(shown(tester), contains('・退熱貼 ×2　2,000 円\n・藥膏　700 円\n合計 2,700 円'));
     });
 
     testWidgets('標為已收款：同一個檔案的多項一次寫入，只加那幾行', (tester) async {

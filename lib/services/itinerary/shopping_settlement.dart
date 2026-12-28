@@ -94,7 +94,7 @@ String plainNumber(double value) =>
 
 /// 給委託人看的文字
 String settlementText(ShoppingSettlement s) {
-  String yen(double v) => '¥${formatAmount(v)}';
+  String yen(double v) => '${formatAmount(v)} ${s.unit}';
   String money(double v) => '${formatAmount(v)} ${s.currency}';
   return [
     '${s.client}的代購',

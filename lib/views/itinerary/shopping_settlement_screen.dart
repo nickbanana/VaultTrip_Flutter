@@ -407,7 +407,7 @@ class _SettlementState extends ConsumerState<_Settlement> {
       controlAffinity: ListTileControlAffinity.leading,
       title: Text(name),
       subtitle: item.received ? const Text('已收款') : null,
-      secondary: Text('¥${formatAmount(total)}'),
+      secondary: Text('${formatAmount(total)} ${_expenses.unit}'),
       value: picked,
       onChanged: _saving ? null : (v) => onPicked(v!),
     );
