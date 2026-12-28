@@ -1,4 +1,5 @@
 import 'package:patrol/patrol.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vault_trip/main.dart' as app;
 
 /// e2e 用的旅途資料夾：由 `scripts/e2e/seed.sh` 放在手機／模擬器內部儲存空間的最上層。
@@ -6,7 +7,11 @@ import 'package:vault_trip/main.dart' as app;
 const e2eFolderName = 'AAA_VaultTripE2E';
 
 /// 啟動 App（等同 main()）。
+///
+/// 介面語言固定繁體中文：測試用中文文字找元件，而 App 預設跟隨系統，
+/// 在英文系統（例如 CI 的模擬器）會顯示英文。
 Future<void> launchApp(PatrolIntegrationTester $) async {
+  await SharedPreferencesAsync().setString('app_language', 'zh');
   await app.main();
   await $.pumpAndSettle();
 }
