@@ -13,6 +13,7 @@ import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/widgets/itinerary/wishlist_folder_sheet.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 const List<String> _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
 const String _newChoice = '__new__';
@@ -206,7 +207,7 @@ class _WishlistReturnSheetState extends ConsumerState<_WishlistReturnSheet> {
               key: const Key('return-pick-folder'),
               onPressed: () => _pickFolder(folder),
               icon: const Icon(Icons.folder_open, size: 18),
-              label: const Text('換資料夾'),
+              label: Text(AppLocalizations.of(context).wishChangeFolder),
             ),
           ),
           Expanded(
@@ -275,7 +276,7 @@ class _WishlistReturnSheetState extends ConsumerState<_WishlistReturnSheet> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
                     child: Text(
-                      '會一併刪除出門提醒',
+                      AppLocalizations.of(context).wishReturnLeaveDeleted,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.error,
                       ),
@@ -293,7 +294,7 @@ class _WishlistReturnSheetState extends ConsumerState<_WishlistReturnSheet> {
                 child: FilledButton(
                   key: const Key('return-confirm'),
                   onPressed: _submitted ? null : confirm,
-                  child: const Text('退回待選'),
+                  child: Text(AppLocalizations.of(context).returnToWishlist),
                 ),
               ),
             ),

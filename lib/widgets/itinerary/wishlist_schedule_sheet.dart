@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/services/itinerary/wishlist.dart';
 import 'package:vault_trip/widgets/itinerary/day_picker_list.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 選好的日子與要帶的景點
 @immutable
@@ -50,23 +51,23 @@ class _WishlistScheduleSheetState extends State<WishlistScheduleSheet> {
         children: [
           ListTile(
             title: Text('排進某天：${trip.title}'),
-            subtitle: const Text('原本的檔案不會改，那天只多一行連回它的連結'),
+            subtitle: Text(AppLocalizations.of(context).wishScheduleHelp),
           ),
           Expanded(
             child: ListView(
               children: [
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
-                  child: Text('選一天'),
+                  child: Text(AppLocalizations.of(context).wishPickDay),
                 ),
                 DayPickerList(
                   selected: picked,
                   onChanged: (v) => setState(() => _day = v),
                 ),
                 if (trip.points.isNotEmpty) ...[
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
-                    child: Text('要帶哪些點（有景點連結的，當天地圖與代購提醒才抓得到）'),
+                    child: Text(AppLocalizations.of(context).wishWhichPlaces),
                   ),
                   for (final p in trip.points)
                     CheckboxListTile(
@@ -102,7 +103,7 @@ class _WishlistScheduleSheetState extends State<WishlistScheduleSheet> {
                               if (_checked.contains(p.name)) p,
                           ]),
                         ),
-                  child: const Text('排進這一天'),
+                  child: Text(AppLocalizations.of(context).wishScheduleThisDay),
                 ),
               ),
             ),

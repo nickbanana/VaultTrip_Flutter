@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/budget.dart';
 import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 記一筆花費的對話框：金額（必填）、品項與分類（選填）。取消回傳 null。
 Future<({double amount, String label, String? category})?> showExpenseDialog(
@@ -53,7 +54,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
             ],
             decoration: InputDecoration(
-              labelText: '金額',
+              labelText: AppLocalizations.of(context).expenseAmount,
               suffixText: widget.schema.unit,
               border: const OutlineInputBorder(),
             ),
@@ -63,8 +64,8 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
           TextField(
             key: const Key('expense-label'),
             controller: _label,
-            decoration: const InputDecoration(
-              labelText: '品項（選填）',
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context).expenseItemOptional,
               border: OutlineInputBorder(),
             ),
             inputFormatters: [
@@ -96,7 +97,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(AppLocalizations.of(context).commonCancel),
         ),
         TextButton(
           key: const Key('expense-confirm'),
@@ -107,7 +108,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
                   label: _label.text.trim(),
                   category: _category,
                 )),
-          child: const Text('加入'),
+          child: Text(AppLocalizations.of(context).commonAdd),
         ),
       ],
     );

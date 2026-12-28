@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/services/itinerary/postpone.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 const List<int> _presets = [15, 30, 60];
 const int _step = 5;
@@ -66,7 +67,7 @@ class _PostponeSheetState extends State<_PostponeSheet> {
         children: [
           ListTile(
             title: Text('順延 ${widget.dateLabel}'),
-            subtitle: const Text('寫了「時間暫定」的會先勾好，其他請自己勾'),
+            subtitle: Text(AppLocalizations.of(context).postponePreselect),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -87,7 +88,7 @@ class _PostponeSheetState extends State<_PostponeSheet> {
                     ),
                   ChoiceChip(
                     key: const Key('postpone-custom'),
-                    label: const Text('自訂'),
+                    label: Text(AppLocalizations.of(context).postponeCustom),
                     selected: _custom,
                     onSelected: (_) => setState(() => _custom = true),
                   ),
@@ -136,7 +137,11 @@ class _PostponeSheetState extends State<_PostponeSheet> {
                   onPressed: count == 0 || _submitted
                       ? null
                       : () => _confirm(preview),
-                  child: Text(count == 0 ? '沒有勾選要順延的' : '順延 $count 項'),
+                  child: Text(
+                    count == 0
+                        ? AppLocalizations.of(context).postponeNoneSelected
+                        : '順延 $count 項',
+                  ),
                 ),
               ),
             ),
@@ -182,7 +187,12 @@ class _PostponeSheetState extends State<_PostponeSheet> {
                   ),
                 if (blocked != null) Text(blocked),
                 if (item.alternatives.isNotEmpty)
-                  Text(['有備案', ...alternatives].join(' ')),
+                  Text(
+                    [
+                      AppLocalizations.of(context).postponeHasBackup,
+                      ...alternatives,
+                    ].join(' '),
+                  ),
                 for (final other in preview.overlaps[item.index] ?? const [])
                   Text(
                     '⚠ 和 ${formatTimeRange(other.time)} ${other.title} 重疊',

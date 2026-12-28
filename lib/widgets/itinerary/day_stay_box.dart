@@ -4,6 +4,7 @@ import 'package:vault_trip/services/reminders/reminder_time.dart';
 import 'package:vault_trip/services/schema/reminder_zones.dart';
 import 'package:vault_trip/services/schema/stay_list.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 單日頁上方的「今晚住宿」卡片：名稱、入住退房、地址、訂房代碼、取消期限。
 /// 沒有住宿就不佔空間；地址與訂房代碼可以選取複製。
@@ -42,7 +43,7 @@ class DayStayBox extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '今晚住宿',
+            AppLocalizations.of(context).dayStayTonight,
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -156,7 +157,7 @@ class _StayRow extends StatelessWidget {
           line(
             Icons.event_busy_outlined,
             '取消期限 ${DayStayBox._when(cancel, stay.cancelByHasTime, zone: stay.cancelZone)}'
-            '${cancelClosed ? '（已過）' : ''}',
+            '${cancelClosed ? AppLocalizations.of(context).dayStayPast : ''}',
             key: Key('day-stay-cancel-$index'),
             style: cancelClosed
                 ? theme.textTheme.bodyMedium?.copyWith(

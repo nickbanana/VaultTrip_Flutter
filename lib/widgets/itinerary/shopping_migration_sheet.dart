@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/services/itinerary/shopping_migration.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 搬進獨立代購清單筆記的預覽面板：依來源行程筆記分組，逐項勾選
 /// （有核取方塊的預設勾選；沒有核取方塊的舊寫法預設不勾，可能是連結或說明）。
@@ -103,7 +104,9 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                               _selected.addAll(ids);
                             }
                           }),
-                          child: const Text('全選'),
+                          child: Text(
+                            AppLocalizations.of(context).commonSelectAll,
+                          ),
                         ),
                       ],
                     ),
@@ -120,7 +123,7 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                       ),
                       title: Text(
                         widget.candidates[i].item.name.isEmpty
-                            ? '（沒有內容）'
+                            ? AppLocalizations.of(context).commonNoContent
                             : widget.candidates[i].item.name,
                         style: widget.candidates[i].item.done
                             ? const TextStyle(
@@ -131,7 +134,7 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                       subtitle: Text(
                         [
                           if (!widget.candidates[i].item.hasCheckbox)
-                            '舊寫法（沒有核取方塊）',
+                            AppLocalizations.of(context).shopMigrateOldStyle,
                           if (widget.candidates[i].item.client != null)
                             widget.candidates[i].item.client!,
                         ].join('　'),
@@ -148,7 +151,7 @@ class _MigrationSheetState extends State<_MigrationSheet> {
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('取消'),
+                  child: Text(AppLocalizations.of(context).commonCancel),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(

@@ -2149,6 +2149,696 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'排進某天'**
   String get wishScheduleToDay;
+
+  /// No description provided for @expenseNoItem.
+  ///
+  /// In zh, this message translates to:
+  /// **'（未填品項）'**
+  String get expenseNoItem;
+
+  /// No description provided for @expenseTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'合計'**
+  String get expenseTotal;
+
+  /// No description provided for @mapDayRoute.
+  ///
+  /// In zh, this message translates to:
+  /// **'整天路線'**
+  String get mapDayRoute;
+
+  /// No description provided for @mapWalking.
+  ///
+  /// In zh, this message translates to:
+  /// **'步行'**
+  String get mapWalking;
+
+  /// No description provided for @mapDriving.
+  ///
+  /// In zh, this message translates to:
+  /// **'開車'**
+  String get mapDriving;
+
+  /// No description provided for @mapOpenDayRoute.
+  ///
+  /// In zh, this message translates to:
+  /// **'用 Google 地圖開整天路線'**
+  String get mapOpenDayRoute;
+
+  /// No description provided for @mapNextStopTransit.
+  ///
+  /// In zh, this message translates to:
+  /// **'到下一站（大眾運輸）'**
+  String get mapNextStopTransit;
+
+  /// No description provided for @placeNoCoords.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有座標'**
+  String get placeNoCoords;
+
+  /// No description provided for @mapPickPoint.
+  ///
+  /// In zh, this message translates to:
+  /// **'選點'**
+  String get mapPickPoint;
+
+  /// No description provided for @nearbyHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒排進任何一天的景點，展開後也標在當天地圖上'**
+  String get nearbyHelp;
+
+  /// No description provided for @pickDayNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒有可以加的日子（行程要有日期）'**
+  String get pickDayNone;
+
+  /// No description provided for @plansAdopt.
+  ///
+  /// In zh, this message translates to:
+  /// **'採用'**
+  String get plansAdopt;
+
+  /// No description provided for @dayOtherInfo.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他資訊'**
+  String get dayOtherInfo;
+
+  /// No description provided for @dayStayTonight.
+  ///
+  /// In zh, this message translates to:
+  /// **'今晚住宿'**
+  String get dayStayTonight;
+
+  /// No description provided for @dayStayPast.
+  ///
+  /// In zh, this message translates to:
+  /// **'（已過）'**
+  String get dayStayPast;
+
+  /// No description provided for @timelineList.
+  ///
+  /// In zh, this message translates to:
+  /// **'清單'**
+  String get timelineList;
+
+  /// No description provided for @timelineTimeline.
+  ///
+  /// In zh, this message translates to:
+  /// **'時間軸'**
+  String get timelineTimeline;
+
+  /// No description provided for @commonEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'編輯'**
+  String get commonEdit;
+
+  /// No description provided for @moreOperations.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多操作'**
+  String get moreOperations;
+
+  /// No description provided for @moveToOtherDay.
+  ///
+  /// In zh, this message translates to:
+  /// **'移到別天'**
+  String get moveToOtherDay;
+
+  /// No description provided for @returnToWishlist.
+  ///
+  /// In zh, this message translates to:
+  /// **'退回待選'**
+  String get returnToWishlist;
+
+  /// No description provided for @postponeFromHere.
+  ///
+  /// In zh, this message translates to:
+  /// **'從這一項開始順延'**
+  String get postponeFromHere;
+
+  /// No description provided for @pickThisDay.
+  ///
+  /// In zh, this message translates to:
+  /// **'就選這天，拿掉其他天的'**
+  String get pickThisDay;
+
+  /// No description provided for @navigateTransit.
+  ///
+  /// In zh, this message translates to:
+  /// **'導航（大眾運輸）'**
+  String get navigateTransit;
+
+  /// No description provided for @plansBackup.
+  ///
+  /// In zh, this message translates to:
+  /// **'備案'**
+  String get plansBackup;
+
+  /// No description provided for @leaveReminder.
+  ///
+  /// In zh, this message translates to:
+  /// **'出門提醒'**
+  String get leaveReminder;
+
+  /// No description provided for @commonClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'關閉'**
+  String get commonClose;
+
+  /// No description provided for @plansSwitchTo.
+  ///
+  /// In zh, this message translates to:
+  /// **'改用'**
+  String get plansSwitchTo;
+
+  /// No description provided for @todoShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'待辦'**
+  String get todoShort;
+
+  /// No description provided for @transportToday.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天的交通'**
+  String get transportToday;
+
+  /// No description provided for @transportDeparture.
+  ///
+  /// In zh, this message translates to:
+  /// **'出發'**
+  String get transportDeparture;
+
+  /// No description provided for @transportArrival.
+  ///
+  /// In zh, this message translates to:
+  /// **'抵達'**
+  String get transportArrival;
+
+  /// No description provided for @leadSheetTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'出門前多久提醒？'**
+  String get leadSheetTitle;
+
+  /// No description provided for @expenseAmount.
+  ///
+  /// In zh, this message translates to:
+  /// **'金額'**
+  String get expenseAmount;
+
+  /// No description provided for @expenseItemOptional.
+  ///
+  /// In zh, this message translates to:
+  /// **'品項（選填）'**
+  String get expenseItemOptional;
+
+  /// No description provided for @calendarPrevMonth.
+  ///
+  /// In zh, this message translates to:
+  /// **'上個月'**
+  String get calendarPrevMonth;
+
+  /// No description provided for @calendarToday.
+  ///
+  /// In zh, this message translates to:
+  /// **'回到今天'**
+  String get calendarToday;
+
+  /// No description provided for @calendarNextMonth.
+  ///
+  /// In zh, this message translates to:
+  /// **'下個月'**
+  String get calendarNextMonth;
+
+  /// No description provided for @calendarTapHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'點選日期查看當天行程'**
+  String get calendarTapHint;
+
+  /// No description provided for @calendarNoItinerary.
+  ///
+  /// In zh, this message translates to:
+  /// **'這天沒有行程'**
+  String get calendarNoItinerary;
+
+  /// No description provided for @moveDayLeaveDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'出門提醒會刪除'**
+  String get moveDayLeaveDeleted;
+
+  /// No description provided for @newDayCreateFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'建立新檔案'**
+  String get newDayCreateFile;
+
+  /// No description provided for @pickOneRemoveFrom.
+  ///
+  /// In zh, this message translates to:
+  /// **'從其他天拿掉：'**
+  String get pickOneRemoveFrom;
+
+  /// No description provided for @pickOneLeaveDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'出門提醒會一起刪除'**
+  String get pickOneLeaveDeleted;
+
+  /// No description provided for @pickOneNothingToRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有要拿掉的'**
+  String get pickOneNothingToRemove;
+
+  /// No description provided for @placePickerSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜尋景點、區塊或清單'**
+  String get placePickerSearch;
+
+  /// No description provided for @placePickerNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'旅途裡還沒有景點可以引用'**
+  String get placePickerNone;
+
+  /// No description provided for @placePickerNoMatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有符合的景點'**
+  String get placePickerNoMatch;
+
+  /// No description provided for @placePickerListHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'行程經過這份清單的任何景點都會提醒'**
+  String get placePickerListHint;
+
+  /// No description provided for @postponePreselect.
+  ///
+  /// In zh, this message translates to:
+  /// **'寫了「時間暫定」的會先勾好，其他請自己勾'**
+  String get postponePreselect;
+
+  /// No description provided for @postponeCustom.
+  ///
+  /// In zh, this message translates to:
+  /// **'自訂'**
+  String get postponeCustom;
+
+  /// No description provided for @postponeNoneSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有勾選要順延的'**
+  String get postponeNoneSelected;
+
+  /// No description provided for @postponeHasBackup.
+  ///
+  /// In zh, this message translates to:
+  /// **'有備案'**
+  String get postponeHasBackup;
+
+  /// No description provided for @shopEditNoPlaceList.
+  ///
+  /// In zh, this message translates to:
+  /// **'旅途裡還沒有景點清單，沒辦法新增景點'**
+  String get shopEditNoPlaceList;
+
+  /// No description provided for @shopEditWhichPlaceList.
+  ///
+  /// In zh, this message translates to:
+  /// **'加進哪一份景點清單？'**
+  String get shopEditWhichPlaceList;
+
+  /// No description provided for @shopEditWithNotes.
+  ///
+  /// In zh, this message translates to:
+  /// **'，連同底下的說明'**
+  String get shopEditWithNotes;
+
+  /// No description provided for @shopEditDeleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'刪除這筆代購？'**
+  String get shopEditDeleteTitle;
+
+  /// No description provided for @shopEditTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'編輯代購'**
+  String get shopEditTitle;
+
+  /// No description provided for @shopAddTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增代購'**
+  String get shopAddTitle;
+
+  /// No description provided for @shopItemName.
+  ///
+  /// In zh, this message translates to:
+  /// **'品名'**
+  String get shopItemName;
+
+  /// No description provided for @shopClientHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'委託人（沒寫就是自己的）'**
+  String get shopClientHint;
+
+  /// No description provided for @shopQuantity.
+  ///
+  /// In zh, this message translates to:
+  /// **'數量'**
+  String get shopQuantity;
+
+  /// No description provided for @shopBudget.
+  ///
+  /// In zh, this message translates to:
+  /// **'預算（單價）'**
+  String get shopBudget;
+
+  /// No description provided for @shopActual.
+  ///
+  /// In zh, this message translates to:
+  /// **'實付（單價）'**
+  String get shopActual;
+
+  /// No description provided for @shopPlaceMulti.
+  ///
+  /// In zh, this message translates to:
+  /// **'地點（可加多個候選景點）'**
+  String get shopPlaceMulti;
+
+  /// No description provided for @shopPickPlace.
+  ///
+  /// In zh, this message translates to:
+  /// **'選景點'**
+  String get shopPickPlace;
+
+  /// No description provided for @placeAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增景點'**
+  String get placeAdd;
+
+  /// No description provided for @shopPlannedDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'預計購買日'**
+  String get shopPlannedDate;
+
+  /// No description provided for @shopDateUndecided.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒定哪天'**
+  String get shopDateUndecided;
+
+  /// No description provided for @shopClearDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除日期'**
+  String get shopClearDate;
+
+  /// No description provided for @shopUrls.
+  ///
+  /// In zh, this message translates to:
+  /// **'參考網址（一行一個）'**
+  String get shopUrls;
+
+  /// No description provided for @shopNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'備註'**
+  String get shopNote;
+
+  /// No description provided for @commonSelectAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全選'**
+  String get commonSelectAll;
+
+  /// No description provided for @commonNoContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'（沒有內容）'**
+  String get commonNoContent;
+
+  /// No description provided for @shopMigrateOldStyle.
+  ///
+  /// In zh, this message translates to:
+  /// **'舊寫法（沒有核取方塊）'**
+  String get shopMigrateOldStyle;
+
+  /// No description provided for @timeStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'開始'**
+  String get timeStart;
+
+  /// No description provided for @timeEnd.
+  ///
+  /// In zh, this message translates to:
+  /// **'結束'**
+  String get timeEnd;
+
+  /// No description provided for @timeNotSet.
+  ///
+  /// In zh, this message translates to:
+  /// **'未設定'**
+  String get timeNotSet;
+
+  /// No description provided for @timeClearEnd.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除結束時間'**
+  String get timeClearEnd;
+
+  /// No description provided for @timeEndNextDay.
+  ///
+  /// In zh, this message translates to:
+  /// **'結束比開始早，會視為隔天結束'**
+  String get timeEndNextDay;
+
+  /// No description provided for @commonDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成'**
+  String get commonDone;
+
+  /// No description provided for @todoPhoneZone.
+  ///
+  /// In zh, this message translates to:
+  /// **'手機時區'**
+  String get todoPhoneZone;
+
+  /// No description provided for @todoAddPhoneAlarm.
+  ///
+  /// In zh, this message translates to:
+  /// **'加到手機鬧鐘'**
+  String get todoAddPhoneAlarm;
+
+  /// No description provided for @alarmWithin24h.
+  ///
+  /// In zh, this message translates to:
+  /// **'鬧鐘只能設 24 小時內的時間'**
+  String get alarmWithin24h;
+
+  /// No description provided for @todoReminderNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒：沒有'**
+  String get todoReminderNone;
+
+  /// No description provided for @todoClearReminder.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除提醒'**
+  String get todoClearReminder;
+
+  /// No description provided for @todoContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'待辦內容'**
+  String get todoContent;
+
+  /// No description provided for @todoStartDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'開始日'**
+  String get todoStartDate;
+
+  /// No description provided for @todoDueDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'截止日'**
+  String get todoDueDate;
+
+  /// No description provided for @todoStartAfterDue.
+  ///
+  /// In zh, this message translates to:
+  /// **'開始日晚於截止日'**
+  String get todoStartAfterDue;
+
+  /// No description provided for @todoMigrateDueNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'替沒有日期的加上截止日：不加'**
+  String get todoMigrateDueNone;
+
+  /// No description provided for @todoMigrateNoDue.
+  ///
+  /// In zh, this message translates to:
+  /// **'不加截止日'**
+  String get todoMigrateNoDue;
+
+  /// No description provided for @expenseByCategory.
+  ///
+  /// In zh, this message translates to:
+  /// **'依分類'**
+  String get expenseByCategory;
+
+  /// No description provided for @wishFolderTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'選待選行程的資料夾'**
+  String get wishFolderTitle;
+
+  /// No description provided for @wishFolderHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'一個檔案就是一個待選行程'**
+  String get wishFolderHelp;
+
+  /// No description provided for @wishFolderNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'旅途裡沒有資料夾'**
+  String get wishFolderNone;
+
+  /// No description provided for @wishChangeFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'換資料夾'**
+  String get wishChangeFolder;
+
+  /// No description provided for @wishReturnLeaveDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'會一併刪除出門提醒'**
+  String get wishReturnLeaveDeleted;
+
+  /// No description provided for @wishScheduleHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'原本的檔案不會改，那天只多一行連回它的連結'**
+  String get wishScheduleHelp;
+
+  /// No description provided for @wishPickDay.
+  ///
+  /// In zh, this message translates to:
+  /// **'選一天'**
+  String get wishPickDay;
+
+  /// No description provided for @wishWhichPlaces.
+  ///
+  /// In zh, this message translates to:
+  /// **'要帶哪些點（有景點連結的，當天地圖與代購提醒才抓得到）'**
+  String get wishWhichPlaces;
+
+  /// No description provided for @wishScheduleThisDay.
+  ///
+  /// In zh, this message translates to:
+  /// **'排進這一天'**
+  String get wishScheduleThisDay;
+
+  /// No description provided for @placeBadCoords.
+  ///
+  /// In zh, this message translates to:
+  /// **'認不出座標'**
+  String get placeBadCoords;
+
+  /// No description provided for @placeDuplicate.
+  ///
+  /// In zh, this message translates to:
+  /// **'清單裡已經有這個地點'**
+  String get placeDuplicate;
+
+  /// No description provided for @placeAddAnyway.
+  ///
+  /// In zh, this message translates to:
+  /// **'仍要新增'**
+  String get placeAddAnyway;
+
+  /// No description provided for @placeSaveAgain.
+  ///
+  /// In zh, this message translates to:
+  /// **'檔案剛被修改，請再按一次儲存'**
+  String get placeSaveAgain;
+
+  /// No description provided for @placeCoordsOrUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'座標或含座標的網址'**
+  String get placeCoordsOrUrl;
+
+  /// No description provided for @placeEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'編輯景點'**
+  String get placeEdit;
+
+  /// No description provided for @placeSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'區塊'**
+  String get placeSection;
+
+  /// No description provided for @placeNameRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'名稱（必填）'**
+  String get placeNameRequired;
+
+  /// No description provided for @placeNoUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有提供網址'**
+  String get placeNoUrl;
+
+  /// No description provided for @placeNoName.
+  ///
+  /// In zh, this message translates to:
+  /// **'無名稱'**
+  String get placeNoName;
+
+  /// No description provided for @placeOpenUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'開啟網址'**
+  String get placeOpenUrl;
+
+  /// No description provided for @blockEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'此區塊沒有內容。'**
+  String get blockEmpty;
+
+  /// No description provided for @cantRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法讀取'**
+  String get cantRead;
 }
 
 class _AppLocalizationsDelegate

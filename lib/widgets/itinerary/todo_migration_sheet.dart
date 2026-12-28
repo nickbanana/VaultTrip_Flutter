@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/utils/date_format.dart';
 import 'package:vault_trip/services/schema/todo_migration.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 搬入面板的結果：要搬的項目，與替它們（沒有日期的）加上的截止日
 class TodoMigrationChoice {
@@ -109,7 +110,9 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                               _selected.addAll(ids);
                             }
                           }),
-                          child: const Text('全選'),
+                          child: Text(
+                            AppLocalizations.of(context).commonSelectAll,
+                          ),
                         ),
                       ],
                     ),
@@ -126,7 +129,7 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                       ),
                       title: Text(
                         widget.candidates[i].todo.text.isEmpty
-                            ? '（沒有內容）'
+                            ? AppLocalizations.of(context).commonNoContent
                             : widget.candidates[i].todo.text,
                         style: widget.candidates[i].todo.done
                             ? const TextStyle(
@@ -152,7 +155,7 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                     icon: const Icon(Icons.event, size: 18),
                     label: Text(
                       _due == null
-                          ? '替沒有日期的加上截止日：不加'
+                          ? AppLocalizations.of(context).todoMigrateDueNone
                           : '替沒有日期的加上截止日：${formatDate(_due!)}',
                     ),
                     style: OutlinedButton.styleFrom(
@@ -172,7 +175,7 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                 if (_due != null)
                   IconButton(
                     key: const Key('migrate-due-clear'),
-                    tooltip: '不加截止日',
+                    tooltip: AppLocalizations.of(context).todoMigrateNoDue,
                     icon: const Icon(Icons.close),
                     onPressed: () => setState(() => _due = null),
                   ),
@@ -186,7 +189,7 @@ class _MigrationSheetState extends State<_MigrationSheet> {
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('取消'),
+                  child: Text(AppLocalizations.of(context).commonCancel),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(

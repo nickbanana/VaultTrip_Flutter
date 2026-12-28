@@ -6,6 +6,7 @@ import 'package:vault_trip/services/schema/item_draft.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
 import 'package:vault_trip/widgets/markdown/open_wikilink.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 點時間軸上的項目要編輯時的回呼：項目在單日內容的 block index，與當時該項目的原文行
 /// （呼叫端用來確認檔案裡的內容沒有被改過）
@@ -131,7 +132,11 @@ class _DayContentState extends State<DayContent> {
               _timeline ? Icons.view_list_outlined : Icons.schedule,
               size: 18,
             ),
-            label: Text(_timeline ? '清單' : '時間軸'),
+            label: Text(
+              _timeline
+                  ? AppLocalizations.of(context).timelineList
+                  : AppLocalizations.of(context).timelineTimeline,
+            ),
           ),
         ),
         if (_timeline)
@@ -346,7 +351,7 @@ class _AllDay extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '全日',
+            AppLocalizations.of(context).itemAllDay,
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -360,7 +365,7 @@ class _AllDay extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
                 onTap: () => showItemViewDialog(
                   context,
-                  label: '全日',
+                  label: AppLocalizations.of(context).itemAllDay,
                   markdown: unit.markdown,
                   sourcePath: sourcePath,
                   onEdit: () =>
@@ -963,7 +968,7 @@ Future<void> showItemViewDialog(
             if (onEdit != null)
               IconButton(
                 key: const Key('item-view-edit'),
-                tooltip: '編輯',
+                tooltip: AppLocalizations.of(context).commonEdit,
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: () {
                   Navigator.of(dialogContext).pop();
@@ -973,7 +978,7 @@ Future<void> showItemViewDialog(
             if (allowMenu)
               PopupMenuButton<String>(
                 key: const Key('item-view-more'),
-                tooltip: '更多操作',
+                tooltip: AppLocalizations.of(context).moreOperations,
                 onSelected: (value) {
                   Navigator.of(dialogContext).pop();
                   if (value == 'move') {
@@ -988,28 +993,32 @@ Future<void> showItemViewDialog(
                 },
                 itemBuilder: (_) => [
                   if (onMoveToDay != null)
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       key: Key('item-view-move-day'),
                       value: 'move',
-                      child: Text('移到別天'),
+                      child: Text(AppLocalizations.of(context).moveToOtherDay),
                     ),
                   if (onReturnToWishlist != null)
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       key: Key('item-view-return-wishlist'),
                       value: 'return',
-                      child: Text('退回待選'),
+                      child: Text(
+                        AppLocalizations.of(context).returnToWishlist,
+                      ),
                     ),
                   if (onPostpone != null)
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       key: Key('item-view-postpone'),
                       value: 'postpone',
-                      child: Text('從這一項開始順延'),
+                      child: Text(
+                        AppLocalizations.of(context).postponeFromHere,
+                      ),
                     ),
                   if (onPickOne != null)
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       key: Key('item-view-pick-one'),
                       value: 'pick-one',
-                      child: Text('就選這天，拿掉其他天的'),
+                      child: Text(AppLocalizations.of(context).pickThisDay),
                     ),
                 ],
               ),
@@ -1053,7 +1062,9 @@ Future<void> showItemViewDialog(
                         children: [
                           IconButton(
                             key: const Key('item-view-directions'),
-                            tooltip: '導航（大眾運輸）',
+                            tooltip: AppLocalizations.of(
+                              context,
+                            ).navigateTransit,
                             icon: const Icon(Icons.directions_transit),
                             onPressed: () => openPlaceDirections(
                               context,
@@ -1077,7 +1088,10 @@ Future<void> showItemViewDialog(
                 ],
                 if (details.isNotEmpty) ...[
                   const SizedBox(height: 16),
-                  Text('說明', style: theme.textTheme.labelLarge),
+                  Text(
+                    AppLocalizations.of(context).itemNotes,
+                    style: theme.textTheme.labelLarge,
+                  ),
                   const SizedBox(height: 4),
                   VaultMarkdownBlock(
                     key: const Key('item-view-details'),
@@ -1087,7 +1101,10 @@ Future<void> showItemViewDialog(
                 ],
                 if (alternatives.isNotEmpty) ...[
                   const SizedBox(height: 16),
-                  Text('備案', style: theme.textTheme.labelLarge),
+                  Text(
+                    AppLocalizations.of(context).plansBackup,
+                    style: theme.textTheme.labelLarge,
+                  ),
                   for (final alternative in alternatives)
                     _AlternativeTile(
                       key: Key('item-view-alternative-${alternative.index}'),
@@ -1118,7 +1135,7 @@ Future<void> showItemViewDialog(
                 onAddDeparture();
               },
               icon: const Icon(Icons.directions_walk),
-              label: const Text('出門提醒'),
+              label: Text(AppLocalizations.of(context).leaveReminder),
             ),
           if (onAddTodo != null)
             TextButton.icon(
@@ -1128,12 +1145,12 @@ Future<void> showItemViewDialog(
                 onAddTodo();
               },
               icon: const Icon(Icons.checklist),
-              label: const Text('新增待辦'),
+              label: Text(AppLocalizations.of(context).todoAdd),
             ),
           TextButton(
             key: const Key('item-view-close'),
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('關閉'),
+            child: Text(AppLocalizations.of(context).commonClose),
           ),
         ],
       );
@@ -1192,7 +1209,7 @@ class _AlternativeTile extends StatelessWidget {
                   key: Key('use-alternative-${alternative.index}'),
                   onPressed: onUse,
                   icon: const Icon(Icons.swap_horiz, size: 18),
-                  label: const Text('改用'),
+                  label: Text(AppLocalizations.of(context).plansSwitchTo),
                 ),
               ),
           ],

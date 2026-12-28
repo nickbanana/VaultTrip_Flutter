@@ -5,6 +5,7 @@ import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/views/itinerary/todo_actions.dart';
 import 'package:vault_trip/widgets/itinerary/todo_section.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 某一天涵蓋到的待辦（單日或跨多日），放在當天內容的上方。
 /// 可直接勾選、點內容編輯；[showSource] 為 true 時標示來自哪份行程（月曆的選取日會混合多份）。
@@ -49,7 +50,7 @@ class DayTodoBox extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(left: 4),
             child: Text(
-              '待辦',
+              AppLocalizations.of(context).todoShort,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

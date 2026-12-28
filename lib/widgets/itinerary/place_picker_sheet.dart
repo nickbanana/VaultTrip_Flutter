@@ -6,6 +6,7 @@ import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/itinerary/place_reference.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 開啟「引用景點」選擇器；選定景點回傳要插入的 wikilink，取消回傳 null。
 /// [wholeLists] 為 true 時也可以選整份景點清單（代購只知道在哪一帶買）
@@ -52,9 +53,9 @@ class _PlacePickerSheetState extends ConsumerState<PlacePickerSheet> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: TextField(
               autofocus: false,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 prefixIcon: Icon(Icons.search),
-                hintText: '搜尋景點、區塊或清單',
+                hintText: AppLocalizations.of(context).placePickerSearch,
                 border: OutlineInputBorder(),
               ),
               onChanged: (value) => setState(() => _query = value),
@@ -94,7 +95,7 @@ class _PlacePickerSheetState extends ConsumerState<PlacePickerSheet> {
     List<({String name, String link})> lists,
   ) {
     if (all.isEmpty && lists.isEmpty) {
-      return const Center(child: Text('旅途裡還沒有景點可以引用'));
+      return Center(child: Text(AppLocalizations.of(context).placePickerNone));
     }
     final shown = filterPlaceCandidates(all, _query);
     final query = _query.trim().toLowerCase();
@@ -103,7 +104,9 @@ class _PlacePickerSheetState extends ConsumerState<PlacePickerSheet> {
         if (l.name.toLowerCase().contains(query)) l,
     ];
     if (shown.isEmpty && shownLists.isEmpty) {
-      return const Center(child: Text('沒有符合的景點'));
+      return Center(
+        child: Text(AppLocalizations.of(context).placePickerNoMatch),
+      );
     }
     return ListView.builder(
       itemCount: shownLists.length + shown.length,
@@ -114,7 +117,7 @@ class _PlacePickerSheetState extends ConsumerState<PlacePickerSheet> {
             key: Key('place-list-${list.name}'),
             leading: const Icon(Icons.map_outlined),
             title: Text('整個區域：${list.name}'),
-            subtitle: const Text('行程經過這份清單的任何景點都會提醒'),
+            subtitle: Text(AppLocalizations.of(context).placePickerListHint),
             onTap: () => Navigator.of(context).pop(list.link),
           );
         }

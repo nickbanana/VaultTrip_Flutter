@@ -15,6 +15,7 @@ import 'package:vault_trip/views/location/location_detail_screen.dart';
 import 'package:vault_trip/widgets/itinerary/day_nearby_box.dart';
 import 'package:vault_trip/widgets/map/day_map_widget.dart';
 import 'package:vault_trip/widgets/map/map_parts.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 單日頁的「當天地圖」：單日內容裡 `[[景點清單#景點]]` 引用的景點，
 /// 有座標的標在地圖上（依當天順序連成虛線），沒有座標的列在下面、可以直接選點補上。
@@ -135,21 +136,21 @@ class _DayMapBoxState extends ConsumerState<DayMapBox> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Row(
                 children: [
-                  const Text('整天路線'),
+                  Text(AppLocalizations.of(context).mapDayRoute),
                   const SizedBox(width: 12),
                   SegmentedButton<String>(
-                    key: const Key('day-route-mode'),
+                    key: Key('day-route-mode'),
                     showSelectedIcon: false,
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: 'walking',
                         icon: Icon(Icons.directions_walk),
-                        label: Text('步行'),
+                        label: Text(AppLocalizations.of(context).mapWalking),
                       ),
                       ButtonSegment(
                         value: 'driving',
                         icon: Icon(Icons.directions_car),
-                        label: Text('開車'),
+                        label: Text(AppLocalizations.of(context).mapDriving),
                       ),
                     ],
                     selected: {_mode},
@@ -169,7 +170,7 @@ class _DayMapBoxState extends ConsumerState<DayMapBox> {
                       icon: const Icon(Icons.alt_route),
                       label: Text(
                         segments.length == 1
-                            ? '用 Google 地圖開整天路線'
+                            ? AppLocalizations.of(context).mapOpenDayRoute
                             : '第 ${stops[seg.from].number}–${stops[seg.to].number} 站',
                       ),
                       onPressed: () {
@@ -203,7 +204,7 @@ class _DayMapBoxState extends ConsumerState<DayMapBox> {
                     ),
                     trailing: IconButton(
                       key: Key('day-leg-transit-$i'),
-                      tooltip: '到下一站（大眾運輸）',
+                      tooltip: AppLocalizations.of(context).mapNextStopTransit,
                       icon: const Icon(Icons.train_outlined),
                       onPressed: () {
                         final uri = googleMapsDirectionsUri(
@@ -229,11 +230,11 @@ class _DayMapBoxState extends ConsumerState<DayMapBox> {
               dense: true,
               leading: const Icon(Icons.location_off_outlined),
               title: Text('$number ${place.name}'),
-              subtitle: const Text('沒有座標'),
+              subtitle: Text(AppLocalizations.of(context).placeNoCoords),
               trailing: canFix
                   ? TextButton.icon(
                       icon: const Icon(Icons.add_location_alt_outlined),
-                      label: const Text('選點'),
+                      label: Text(AppLocalizations.of(context).mapPickPoint),
                       onPressed: () => pickAndSaveCoordinates(
                         context,
                         ref,

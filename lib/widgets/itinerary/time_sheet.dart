@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 時間設定的結果；[time] 為 null 表示全日（項目沒有時間）
 class TimeSheetResult {
@@ -87,8 +88,8 @@ class _TimeSheetState extends State<_TimeSheet> {
           children: [
             SwitchListTile(
               key: const Key('time-all-day'),
-              title: const Text('全日'),
-              subtitle: const Text('不設定時間'),
+              title: Text(AppLocalizations.of(context).itemAllDay),
+              subtitle: Text(AppLocalizations.of(context).itemNoTime),
               value: _allDay,
               onChanged: (value) => setState(() => _allDay = value),
             ),
@@ -96,7 +97,7 @@ class _TimeSheetState extends State<_TimeSheet> {
               ListTile(
                 key: const Key('time-start'),
                 leading: const Icon(Icons.schedule),
-                title: const Text('開始'),
+                title: Text(AppLocalizations.of(context).timeStart),
                 trailing: Text(
                   _start.format(),
                   style: theme.textTheme.titleMedium,
@@ -106,10 +107,10 @@ class _TimeSheetState extends State<_TimeSheet> {
               ListTile(
                 key: const Key('time-end'),
                 leading: const Icon(Icons.schedule_outlined),
-                title: const Text('結束'),
+                title: Text(AppLocalizations.of(context).timeEnd),
                 trailing: end == null
                     ? Text(
-                        '未設定',
+                        AppLocalizations.of(context).timeNotSet,
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -123,7 +124,7 @@ class _TimeSheetState extends State<_TimeSheet> {
                           ),
                           IconButton(
                             key: const Key('time-end-clear'),
-                            tooltip: '清除結束時間',
+                            tooltip: AppLocalizations.of(context).timeClearEnd,
                             icon: const Icon(Icons.close),
                             onPressed: () => setState(() => _end = null),
                           ),
@@ -135,7 +136,7 @@ class _TimeSheetState extends State<_TimeSheet> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: Text(
-                    '結束比開始早，會視為隔天結束',
+                    AppLocalizations.of(context).timeEndNextDay,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -149,7 +150,7 @@ class _TimeSheetState extends State<_TimeSheet> {
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('取消'),
+                    child: Text(AppLocalizations.of(context).commonCancel),
                   ),
                   const SizedBox(width: 8),
                   FilledButton(
@@ -158,7 +159,7 @@ class _TimeSheetState extends State<_TimeSheet> {
                       context,
                       TimeSheetResult(_allDay ? null : TimeRange(_start, _end)),
                     ),
-                    child: const Text('完成'),
+                    child: Text(AppLocalizations.of(context).commonDone),
                   ),
                 ],
               ),

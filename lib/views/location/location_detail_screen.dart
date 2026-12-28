@@ -19,6 +19,7 @@ import 'package:vault_trip/widgets/common/view_source_menu.dart';
 import 'package:vault_trip/widgets/map/location_map_widget.dart';
 import 'package:vault_trip/widgets/map/map_parts.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 class LocationDetailScreen extends ConsumerStatefulWidget {
   final LocationNote note;
@@ -26,7 +27,7 @@ class LocationDetailScreen extends ConsumerStatefulWidget {
   /// 從景點連結進來時，要讓地圖對準的景點名稱
   final String? focusName;
 
-  const LocationDetailScreen({super.key, required this.note, this.focusName});
+  LocationDetailScreen({super.key, required this.note, this.focusName});
 
   @override
   ConsumerState<LocationDetailScreen> createState() =>
@@ -77,9 +78,9 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
   Future<void> _launchUrl(BuildContext context, String? urlString) async {
     final cleanUrl = _extractUrl(urlString);
     if (cleanUrl == null || cleanUrl.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('沒有提供網址')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).placeNoUrl)),
+      );
       return;
     }
     final Uri? uri = Uri.tryParse(cleanUrl);
@@ -147,7 +148,7 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
       floatingActionButton: placeSectionsOf(note, schema).isEmpty
           ? null
           : FloatingActionButton(
-              tooltip: '新增景點',
+              tooltip: AppLocalizations.of(context).placeAdd,
               onPressed: () => Navigator.of(context, rootNavigator: true).push(
                 MaterialPageRoute(builder: (_) => AddPlaceScreen(note: note)),
               ),
@@ -215,7 +216,9 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                             ),
                       children: items.map((item) {
                         // 透過 schema 的角色取值，不依賴 key 的名稱
-                        final name = item.name ?? '無名稱';
+                        final name =
+                            item.name ??
+                            AppLocalizations.of(context).placeNoName;
                         final url = item.mapsUrl;
                         final remarks = item.note;
 
@@ -244,14 +247,18 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                                   icon: const Icon(Icons.directions_transit),
                                   onPressed: () =>
                                       openDirectionsOrTell(context, uri),
-                                  tooltip: '導航（大眾運輸）',
+                                  tooltip: AppLocalizations.of(
+                                    context,
+                                  ).navigateTransit,
                                 ),
                               if (_extractUrl(url) != null)
                                 IconButton(
                                   icon: const Icon(Icons.link),
                                   selectedIcon: const Icon(Icons.link_outlined),
                                   onPressed: () => _launchUrl(context, url),
-                                  tooltip: '開啟網址',
+                                  tooltip: AppLocalizations.of(
+                                    context,
+                                  ).placeOpenUrl,
                                 ),
                             ],
                           ),
@@ -319,8 +326,8 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                           ),
                           const Divider(height: 16),
                           if (isEmpty)
-                            const Text(
-                              '此區塊沒有內容。',
+                            Text(
+                              AppLocalizations.of(context).blockEmpty,
                               style: TextStyle(color: Colors.grey),
                             )
                           else
@@ -393,7 +400,7 @@ class _FilterBar extends StatelessWidget {
             TextButton.icon(
               key: const Key('open-missing-coordinates'),
               icon: const Icon(Icons.add_location_alt_outlined),
-              label: const Text('逐個補座標'),
+              label: Text(AppLocalizations.of(context).placesFillCoordinates),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => const MissingCoordinatesScreen(),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/services/itinerary/reschedule.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 面板上別天的一項
 typedef PickOneRow = ({DateTime date, String noteTitle, UnitSummary summary});
@@ -67,12 +68,12 @@ class _PickOneSheetState extends State<_PickOneSheet> {
         ListTile(
           title: Text('就選這天：${widget.keep.title}'),
           subtitle: Text(
-            '留下：${_withTime(date == null ? '這一天' : _dayLabel(date), widget.keep.time)}',
+            '留下：${_withTime(date == null ? AppLocalizations.of(context).thisDay : _dayLabel(date), widget.keep.time)}',
           ),
         ),
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(16, 4, 16, 4),
-          child: Text('從其他天拿掉：'),
+          child: Text(AppLocalizations.of(context).pickOneRemoveFrom),
         ),
         Flexible(
           child: ListView(
@@ -100,7 +101,8 @@ class _PickOneSheetState extends State<_PickOneSheet> {
                         for (final warning in [
                           if (row.summary.expenseCount > 0)
                             '有 ${row.summary.expenseCount} 筆花費，拿掉後不算進旅途合計',
-                          if (row.summary.departure != null) '出門提醒會一起刪除',
+                          if (row.summary.departure != null)
+                            AppLocalizations.of(context).pickOneLeaveDeleted,
                         ])
                           TextSpan(
                             text: '\n$warning',
@@ -123,7 +125,9 @@ class _PickOneSheetState extends State<_PickOneSheet> {
                 key: const Key('pick-one-confirm'),
                 onPressed: _picked.isEmpty || _submitted ? null : _confirm,
                 child: Text(
-                  _picked.isEmpty ? '沒有要拿掉的' : '拿掉其他天的 ${_picked.length} 項',
+                  _picked.isEmpty
+                      ? AppLocalizations.of(context).pickOneNothingToRemove
+                      : '拿掉其他天的 ${_picked.length} 項',
                 ),
               ),
             ),

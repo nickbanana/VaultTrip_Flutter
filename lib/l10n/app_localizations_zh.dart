@@ -1098,4 +1098,349 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wishScheduleToDay => '排進某天';
+
+  @override
+  String get expenseNoItem => '（未填品項）';
+
+  @override
+  String get expenseTotal => '合計';
+
+  @override
+  String get mapDayRoute => '整天路線';
+
+  @override
+  String get mapWalking => '步行';
+
+  @override
+  String get mapDriving => '開車';
+
+  @override
+  String get mapOpenDayRoute => '用 Google 地圖開整天路線';
+
+  @override
+  String get mapNextStopTransit => '到下一站（大眾運輸）';
+
+  @override
+  String get placeNoCoords => '沒有座標';
+
+  @override
+  String get mapPickPoint => '選點';
+
+  @override
+  String get nearbyHelp => '還沒排進任何一天的景點，展開後也標在當天地圖上';
+
+  @override
+  String get pickDayNone => '還沒有可以加的日子（行程要有日期）';
+
+  @override
+  String get plansAdopt => '採用';
+
+  @override
+  String get dayOtherInfo => '其他資訊';
+
+  @override
+  String get dayStayTonight => '今晚住宿';
+
+  @override
+  String get dayStayPast => '（已過）';
+
+  @override
+  String get timelineList => '清單';
+
+  @override
+  String get timelineTimeline => '時間軸';
+
+  @override
+  String get commonEdit => '編輯';
+
+  @override
+  String get moreOperations => '更多操作';
+
+  @override
+  String get moveToOtherDay => '移到別天';
+
+  @override
+  String get returnToWishlist => '退回待選';
+
+  @override
+  String get postponeFromHere => '從這一項開始順延';
+
+  @override
+  String get pickThisDay => '就選這天，拿掉其他天的';
+
+  @override
+  String get navigateTransit => '導航（大眾運輸）';
+
+  @override
+  String get plansBackup => '備案';
+
+  @override
+  String get leaveReminder => '出門提醒';
+
+  @override
+  String get commonClose => '關閉';
+
+  @override
+  String get plansSwitchTo => '改用';
+
+  @override
+  String get todoShort => '待辦';
+
+  @override
+  String get transportToday => '今天的交通';
+
+  @override
+  String get transportDeparture => '出發';
+
+  @override
+  String get transportArrival => '抵達';
+
+  @override
+  String get leadSheetTitle => '出門前多久提醒？';
+
+  @override
+  String get expenseAmount => '金額';
+
+  @override
+  String get expenseItemOptional => '品項（選填）';
+
+  @override
+  String get calendarPrevMonth => '上個月';
+
+  @override
+  String get calendarToday => '回到今天';
+
+  @override
+  String get calendarNextMonth => '下個月';
+
+  @override
+  String get calendarTapHint => '點選日期查看當天行程';
+
+  @override
+  String get calendarNoItinerary => '這天沒有行程';
+
+  @override
+  String get moveDayLeaveDeleted => '出門提醒會刪除';
+
+  @override
+  String get newDayCreateFile => '建立新檔案';
+
+  @override
+  String get pickOneRemoveFrom => '從其他天拿掉：';
+
+  @override
+  String get pickOneLeaveDeleted => '出門提醒會一起刪除';
+
+  @override
+  String get pickOneNothingToRemove => '沒有要拿掉的';
+
+  @override
+  String get placePickerSearch => '搜尋景點、區塊或清單';
+
+  @override
+  String get placePickerNone => '旅途裡還沒有景點可以引用';
+
+  @override
+  String get placePickerNoMatch => '沒有符合的景點';
+
+  @override
+  String get placePickerListHint => '行程經過這份清單的任何景點都會提醒';
+
+  @override
+  String get postponePreselect => '寫了「時間暫定」的會先勾好，其他請自己勾';
+
+  @override
+  String get postponeCustom => '自訂';
+
+  @override
+  String get postponeNoneSelected => '沒有勾選要順延的';
+
+  @override
+  String get postponeHasBackup => '有備案';
+
+  @override
+  String get shopEditNoPlaceList => '旅途裡還沒有景點清單，沒辦法新增景點';
+
+  @override
+  String get shopEditWhichPlaceList => '加進哪一份景點清單？';
+
+  @override
+  String get shopEditWithNotes => '，連同底下的說明';
+
+  @override
+  String get shopEditDeleteTitle => '刪除這筆代購？';
+
+  @override
+  String get shopEditTitle => '編輯代購';
+
+  @override
+  String get shopAddTitle => '新增代購';
+
+  @override
+  String get shopItemName => '品名';
+
+  @override
+  String get shopClientHint => '委託人（沒寫就是自己的）';
+
+  @override
+  String get shopQuantity => '數量';
+
+  @override
+  String get shopBudget => '預算（單價）';
+
+  @override
+  String get shopActual => '實付（單價）';
+
+  @override
+  String get shopPlaceMulti => '地點（可加多個候選景點）';
+
+  @override
+  String get shopPickPlace => '選景點';
+
+  @override
+  String get placeAdd => '新增景點';
+
+  @override
+  String get shopPlannedDate => '預計購買日';
+
+  @override
+  String get shopDateUndecided => '還沒定哪天';
+
+  @override
+  String get shopClearDate => '清除日期';
+
+  @override
+  String get shopUrls => '參考網址（一行一個）';
+
+  @override
+  String get shopNote => '備註';
+
+  @override
+  String get commonSelectAll => '全選';
+
+  @override
+  String get commonNoContent => '（沒有內容）';
+
+  @override
+  String get shopMigrateOldStyle => '舊寫法（沒有核取方塊）';
+
+  @override
+  String get timeStart => '開始';
+
+  @override
+  String get timeEnd => '結束';
+
+  @override
+  String get timeNotSet => '未設定';
+
+  @override
+  String get timeClearEnd => '清除結束時間';
+
+  @override
+  String get timeEndNextDay => '結束比開始早，會視為隔天結束';
+
+  @override
+  String get commonDone => '完成';
+
+  @override
+  String get todoPhoneZone => '手機時區';
+
+  @override
+  String get todoAddPhoneAlarm => '加到手機鬧鐘';
+
+  @override
+  String get alarmWithin24h => '鬧鐘只能設 24 小時內的時間';
+
+  @override
+  String get todoReminderNone => '提醒：沒有';
+
+  @override
+  String get todoClearReminder => '清除提醒';
+
+  @override
+  String get todoContent => '待辦內容';
+
+  @override
+  String get todoStartDate => '開始日';
+
+  @override
+  String get todoDueDate => '截止日';
+
+  @override
+  String get todoStartAfterDue => '開始日晚於截止日';
+
+  @override
+  String get todoMigrateDueNone => '替沒有日期的加上截止日：不加';
+
+  @override
+  String get todoMigrateNoDue => '不加截止日';
+
+  @override
+  String get expenseByCategory => '依分類';
+
+  @override
+  String get wishFolderTitle => '選待選行程的資料夾';
+
+  @override
+  String get wishFolderHelp => '一個檔案就是一個待選行程';
+
+  @override
+  String get wishFolderNone => '旅途裡沒有資料夾';
+
+  @override
+  String get wishChangeFolder => '換資料夾';
+
+  @override
+  String get wishReturnLeaveDeleted => '會一併刪除出門提醒';
+
+  @override
+  String get wishScheduleHelp => '原本的檔案不會改，那天只多一行連回它的連結';
+
+  @override
+  String get wishPickDay => '選一天';
+
+  @override
+  String get wishWhichPlaces => '要帶哪些點（有景點連結的，當天地圖與代購提醒才抓得到）';
+
+  @override
+  String get wishScheduleThisDay => '排進這一天';
+
+  @override
+  String get placeBadCoords => '認不出座標';
+
+  @override
+  String get placeDuplicate => '清單裡已經有這個地點';
+
+  @override
+  String get placeAddAnyway => '仍要新增';
+
+  @override
+  String get placeSaveAgain => '檔案剛被修改，請再按一次儲存';
+
+  @override
+  String get placeCoordsOrUrl => '座標或含座標的網址';
+
+  @override
+  String get placeEdit => '編輯景點';
+
+  @override
+  String get placeSection => '區塊';
+
+  @override
+  String get placeNameRequired => '名稱（必填）';
+
+  @override
+  String get placeNoUrl => '沒有提供網址';
+
+  @override
+  String get placeNoName => '無名稱';
+
+  @override
+  String get placeOpenUrl => '開啟網址';
+
+  @override
+  String get blockEmpty => '此區塊沒有內容。';
+
+  @override
+  String get cantRead => '無法讀取';
 }

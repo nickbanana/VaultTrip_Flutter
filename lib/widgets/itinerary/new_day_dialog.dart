@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 新的一天要放哪裡：[existing] 是加進既有的筆記，null 是建立新檔案；取消回傳 null。
 /// [newPath] 是新檔案的位置（給人看），[ownFile] 是預設要不要建立新檔案，
@@ -58,7 +59,7 @@ class _NewDayDialogState extends State<_NewDayDialog> {
             RadioListTile<String>(
               key: const Key('new-day-own-file'),
               value: '',
-              title: const Text('建立新檔案'),
+              title: Text(AppLocalizations.of(context).newDayCreateFile),
               subtitle: Text(widget.newPath),
             ),
             for (final n in widget.notes)
@@ -75,7 +76,7 @@ class _NewDayDialogState extends State<_NewDayDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('取消'),
+        child: Text(AppLocalizations.of(context).commonCancel),
       ),
       FilledButton(
         key: const Key('new-day-confirm'),
@@ -84,7 +85,7 @@ class _NewDayDialogState extends State<_NewDayDialog> {
               .where((n) => n.filePath == _choice)
               .firstOrNull,
         )),
-        child: const Text('新增'),
+        child: Text(AppLocalizations.of(context).commonNew),
       ),
     ],
   );

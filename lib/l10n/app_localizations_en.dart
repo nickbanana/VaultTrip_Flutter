@@ -1182,4 +1182,358 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wishScheduleToDay => 'Schedule to a day';
+
+  @override
+  String get expenseNoItem => '(no item)';
+
+  @override
+  String get expenseTotal => 'Total';
+
+  @override
+  String get mapDayRoute => 'Route for the day';
+
+  @override
+  String get mapWalking => 'Walking';
+
+  @override
+  String get mapDriving => 'Driving';
+
+  @override
+  String get mapOpenDayRoute => 'Open the day\'s route in Google Maps';
+
+  @override
+  String get mapNextStopTransit => 'To the next stop (public transit)';
+
+  @override
+  String get placeNoCoords => 'No coordinates';
+
+  @override
+  String get mapPickPoint => 'Pick point';
+
+  @override
+  String get nearbyHelp =>
+      'Places not scheduled on any day; expand to also mark them on the day\'s map';
+
+  @override
+  String get pickDayNone => 'No days to add to yet (the itinerary needs dates)';
+
+  @override
+  String get plansAdopt => 'Adopt';
+
+  @override
+  String get dayOtherInfo => 'Other info';
+
+  @override
+  String get dayStayTonight => 'Tonight\'s stay';
+
+  @override
+  String get dayStayPast => '(past)';
+
+  @override
+  String get timelineList => 'List';
+
+  @override
+  String get timelineTimeline => 'Timeline';
+
+  @override
+  String get commonEdit => 'Edit';
+
+  @override
+  String get moreOperations => 'More actions';
+
+  @override
+  String get moveToOtherDay => 'Move to another day';
+
+  @override
+  String get returnToWishlist => 'Return to wishlist';
+
+  @override
+  String get postponeFromHere => 'Postpone starting from this item';
+
+  @override
+  String get pickThisDay => 'Pick this day and remove it from the others';
+
+  @override
+  String get navigateTransit => 'Navigate (public transit)';
+
+  @override
+  String get plansBackup => 'Backup plan';
+
+  @override
+  String get leaveReminder => 'Leave-by reminder';
+
+  @override
+  String get commonClose => 'Close';
+
+  @override
+  String get plansSwitchTo => 'Switch to this';
+
+  @override
+  String get todoShort => 'To-do';
+
+  @override
+  String get transportToday => 'Today\'s transport';
+
+  @override
+  String get transportDeparture => 'Departure';
+
+  @override
+  String get transportArrival => 'Arrival';
+
+  @override
+  String get leadSheetTitle => 'How long before leaving should it remind you?';
+
+  @override
+  String get expenseAmount => 'Amount';
+
+  @override
+  String get expenseItemOptional => 'Item (optional)';
+
+  @override
+  String get calendarPrevMonth => 'Previous month';
+
+  @override
+  String get calendarToday => 'Back to today';
+
+  @override
+  String get calendarNextMonth => 'Next month';
+
+  @override
+  String get calendarTapHint => 'Tap a date to see that day\'s itinerary';
+
+  @override
+  String get calendarNoItinerary => 'No itinerary on this day';
+
+  @override
+  String get moveDayLeaveDeleted => 'The leave-by reminder will be deleted';
+
+  @override
+  String get newDayCreateFile => 'Create a new file';
+
+  @override
+  String get pickOneRemoveFrom => 'Remove from other days:';
+
+  @override
+  String get pickOneLeaveDeleted => 'The leave-by reminder will be deleted too';
+
+  @override
+  String get pickOneNothingToRemove => 'Nothing to remove';
+
+  @override
+  String get placePickerSearch => 'Search places, blocks or lists';
+
+  @override
+  String get placePickerNone => 'There are no places in the trip to cite yet';
+
+  @override
+  String get placePickerNoMatch => 'No matching places';
+
+  @override
+  String get placePickerListHint =>
+      'You\'ll be reminded for any place from this list that the itinerary passes';
+
+  @override
+  String get postponePreselect =>
+      'Items marked as tentative time are pre-checked; check the others yourself';
+
+  @override
+  String get postponeCustom => 'Custom';
+
+  @override
+  String get postponeNoneSelected => 'Nothing selected to postpone';
+
+  @override
+  String get postponeHasBackup => 'Has backup plan';
+
+  @override
+  String get shopEditNoPlaceList =>
+      'The trip has no place list yet, so places can\'t be added';
+
+  @override
+  String get shopEditWhichPlaceList => 'Add to which place list?';
+
+  @override
+  String get shopEditWithNotes => ', along with the notes below it';
+
+  @override
+  String get shopEditDeleteTitle => 'Delete this shopping item?';
+
+  @override
+  String get shopEditTitle => 'Edit shopping item';
+
+  @override
+  String get shopAddTitle => 'Add shopping item';
+
+  @override
+  String get shopItemName => 'Item name';
+
+  @override
+  String get shopClientHint => 'Client (blank means yourself)';
+
+  @override
+  String get shopQuantity => 'Quantity';
+
+  @override
+  String get shopBudget => 'Budget (unit price)';
+
+  @override
+  String get shopActual => 'Paid (unit price)';
+
+  @override
+  String get shopPlaceMulti => 'Place (you can add several candidates)';
+
+  @override
+  String get shopPickPlace => 'Pick place';
+
+  @override
+  String get placeAdd => 'Add place';
+
+  @override
+  String get shopPlannedDate => 'Planned purchase date';
+
+  @override
+  String get shopDateUndecided => 'Date not decided';
+
+  @override
+  String get shopClearDate => 'Clear date';
+
+  @override
+  String get shopUrls => 'Reference URLs (one per line)';
+
+  @override
+  String get shopNote => 'Note';
+
+  @override
+  String get commonSelectAll => 'Select all';
+
+  @override
+  String get commonNoContent => '(empty)';
+
+  @override
+  String get shopMigrateOldStyle => 'Old style (no checkbox)';
+
+  @override
+  String get timeStart => 'Start';
+
+  @override
+  String get timeEnd => 'End';
+
+  @override
+  String get timeNotSet => 'Not set';
+
+  @override
+  String get timeClearEnd => 'Clear end time';
+
+  @override
+  String get timeEndNextDay =>
+      'The end is earlier than the start, so it counts as ending the next day';
+
+  @override
+  String get commonDone => 'Done';
+
+  @override
+  String get todoPhoneZone => 'Phone time zone';
+
+  @override
+  String get todoAddPhoneAlarm => 'Add to phone alarm';
+
+  @override
+  String get alarmWithin24h => 'Alarms can only be set within 24 hours';
+
+  @override
+  String get todoReminderNone => 'Reminder: none';
+
+  @override
+  String get todoClearReminder => 'Clear reminder';
+
+  @override
+  String get todoContent => 'To-do';
+
+  @override
+  String get todoStartDate => 'Start date';
+
+  @override
+  String get todoDueDate => 'Due date';
+
+  @override
+  String get todoStartAfterDue => 'The start date is after the due date';
+
+  @override
+  String get todoMigrateDueNone => 'Add a due date to items without one: none';
+
+  @override
+  String get todoMigrateNoDue => 'Don\'t add a due date';
+
+  @override
+  String get expenseByCategory => 'By category';
+
+  @override
+  String get wishFolderTitle => 'Choose the wishlist folder';
+
+  @override
+  String get wishFolderHelp => 'Each file is one wishlist trip';
+
+  @override
+  String get wishFolderNone => 'The trip has no folders';
+
+  @override
+  String get wishChangeFolder => 'Change folder';
+
+  @override
+  String get wishReturnLeaveDeleted =>
+      'The leave-by reminder will be deleted too';
+
+  @override
+  String get wishScheduleHelp =>
+      'The original file isn\'t changed; that day just gets one line linking back to it';
+
+  @override
+  String get wishPickDay => 'Pick a day';
+
+  @override
+  String get wishWhichPlaces =>
+      'Which places to bring (only places with links show on the day\'s map and trigger shopping reminders)';
+
+  @override
+  String get wishScheduleThisDay => 'Schedule to this day';
+
+  @override
+  String get placeBadCoords => 'Couldn\'t recognize the coordinates';
+
+  @override
+  String get placeDuplicate => 'This place is already in the list';
+
+  @override
+  String get placeAddAnyway => 'Add anyway';
+
+  @override
+  String get placeSaveAgain =>
+      'The file was just modified. Please press Save again';
+
+  @override
+  String get placeCoordsOrUrl => 'Coordinates or a URL containing coordinates';
+
+  @override
+  String get placeEdit => 'Edit place';
+
+  @override
+  String get placeSection => 'Section';
+
+  @override
+  String get placeNameRequired => 'Name (required)';
+
+  @override
+  String get placeNoUrl => 'No URL provided';
+
+  @override
+  String get placeNoName => 'Unnamed';
+
+  @override
+  String get placeOpenUrl => 'Open URL';
+
+  @override
+  String get blockEmpty => 'This block has no content.';
+
+  @override
+  String get cantRead => 'Can\'t read';
 }
