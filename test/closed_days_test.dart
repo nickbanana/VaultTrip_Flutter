@@ -122,6 +122,13 @@ void main() {
       await openDay(tester, 2);
       expect(find.byKey(const Key('day-closed-box')), findsOneWidget);
       expect(find.text('築地場外市場週日公休'), findsOneWidget);
+      // 排在最上面：住宿、交通卡片之前
+      expect(
+        tester.getRect(find.byKey(const Key('day-closed-box'))).bottom,
+        lessThanOrEqualTo(
+          tester.getRect(find.byKey(const Key('day-stay-box'))).top,
+        ),
+      );
     });
 
     testWidgets('3/12 沒有公休的景點，不顯示', (tester) async {
