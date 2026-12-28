@@ -37,6 +37,7 @@ import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_timeline.dart';
 import 'package:vault_trip/services/schema/item_draft.dart';
 import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/services/itinerary/closed_days.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/services/schema/schema_change.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
@@ -276,6 +277,16 @@ void main() {
       final all = [for (final t in todos) NoteTodo(itinerary, t)];
       expect(todosCovering(all, DateTime(2027, 3, 13)), isNotEmpty);
     });
+  });
+
+  test('公休日提醒：築地場外市場寫了週日公休（展示單日頁的公休警告）', () {
+    final tsukiji = listedPlacesOf(
+      places,
+      schema,
+    ).firstWhere((p) => p.name == '築地場外市場');
+    expect(tsukiji.view.closedDays, '週日');
+    expect(closedPlacesOn(DateTime(2027, 3, 14), [tsukiji]), [tsukiji]);
+    expect(closedPlacesOn(DateTime(2027, 3, 16), [tsukiji]), isEmpty);
   });
 
   group('地圖：缺座標與當天地圖', () {
