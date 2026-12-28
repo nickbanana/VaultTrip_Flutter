@@ -14,6 +14,7 @@ import 'package:vault_trip/views/itinerary/day_item_actions.dart'
     show reloadParsedNotes, reportEditError;
 import 'package:vault_trip/widgets/itinerary/shopping_edit_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/shopping_migration_sheet.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 旅途資料夾根目錄的委託人名單檔（先寫死，之後要改成可在 schema 指定）
 const String clientRosterPath = '委託人.md';
@@ -157,6 +158,7 @@ class ShoppingActions {
     required String? standalonePath,
   }) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final result = await showShoppingEditSheet(
       context,
       clients: clients,
@@ -169,7 +171,7 @@ class ShoppingActions {
         final storage = await ref.read(vaultStorageProvider.future);
         path = await createShoppingNote(storage: storage, schema: schema);
       } catch (e) {
-        await reportEditError(ref, messenger, e, '建立代購清單筆記失敗');
+        await reportEditError(ref, messenger, e, l10n.shoppingCreateNoteFailed);
         return;
       }
     }
@@ -191,8 +193,9 @@ class ShoppingActions {
     required String? standalonePath,
   }) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     if (candidates.isEmpty) {
-      messenger.showMessage('行程筆記裡沒有可以搬的代購項目');
+      messenger.showMessage(AppLocalizations.of(context).shoppingNothingToMove);
       return;
     }
     final picked = await showShoppingMigrationSheet(
@@ -248,7 +251,7 @@ class ShoppingActions {
       await reloadParsedNotes(ref);
       messenger.showMessage('已搬 ${picked.length} 項到 $target，原檔備份在 $backup');
     } catch (e) {
-      await reportEditError(ref, messenger, e, '搬移失敗');
+      await reportEditError(ref, messenger, e, l10n.moveFailed);
     }
   }
 

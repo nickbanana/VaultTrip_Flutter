@@ -13,6 +13,7 @@ import 'package:vault_trip/services/itinerary/note_transports.dart';
 import 'package:vault_trip/services/itinerary/show_cards.dart';
 import 'package:vault_trip/services/itinerary/trip_notes.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 開某一天的出示模式
 Future<void> openShowModeScreen(
@@ -75,10 +76,15 @@ class ShowModeScreen extends ConsumerWidget {
           );
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('出示模式', key: Key('show-mode-title'))),
+      appBar: AppBar(
+        title: Text(
+          AppLocalizations.of(context).showModeTitle,
+          key: Key('show-mode-title'),
+        ),
+      ),
       body: cards.isEmpty
-          ? const CenteredMessage(
-              '這一天沒有可出示的資料。\n住宿、交通、引用的景點與航班會出現在這裡。',
+          ? CenteredMessage(
+              AppLocalizations.of(context).showModeEmpty,
               key: Key('show-mode-empty'),
             )
           : ListView(
@@ -100,7 +106,8 @@ class ShowModeScreen extends ConsumerWidget {
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
-                          if (card.kind != '航班')
+                          if (card.kind !=
+                              AppLocalizations.of(context).showModeFlights)
                             InkWell(
                               key: Key('show-title-$i'),
                               onTap: () => _openFull(
@@ -121,7 +128,10 @@ class ShowModeScreen extends ConsumerWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    if (card.kind != '航班')
+                                    if (card.kind !=
+                                        AppLocalizations.of(
+                                          context,
+                                        ).showModeFlights)
                                       Text(
                                         e.label,
                                         style: theme.textTheme.labelMedium,
@@ -145,7 +155,10 @@ class ShowModeScreen extends ConsumerWidget {
                     ),
                   ),
                 Center(
-                  child: Text('點一行可全螢幕放大', style: theme.textTheme.bodySmall),
+                  child: Text(
+                    AppLocalizations.of(context).showModeTapToZoom,
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ),
               ],
             ),

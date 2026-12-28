@@ -16,6 +16,7 @@ import 'package:vault_trip/views/itinerary/day_screen.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
 import 'package:vault_trip/widgets/itinerary/new_day_dialog.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 行程導覽的「新增一天」：選日期、選放哪裡，建好直接開那天的單日頁。
 /// 那天已經有了就只是打開它。
@@ -26,6 +27,7 @@ Future<void> addDayFromList(
   VaultSchema schema,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context);
   if (schema.dayItem.dateKeys == null) {
     messenger.showMessage(noDayDateMessage);
     return;
@@ -40,7 +42,7 @@ Future<void> addDayFromList(
     ),
     firstDate: DateTime(2000),
     lastDate: DateTime(2100),
-    helpText: '新增哪一天？',
+    helpText: AppLocalizations.of(context).dayNewWhich,
   );
   if (picked == null || !context.mounted) return;
   final date = DateUtils.dateOnly(picked);
@@ -97,6 +99,6 @@ Future<void> addDayFromList(
     ).where((d) => d.note.filePath == path && d.date == date).firstOrNull;
     if (added != null && context.mounted) await open(added);
   } catch (e) {
-    await reportEditError(ref, messenger, e, '無法新增');
+    await reportEditError(ref, messenger, e, l10n.dayAddFailed);
   }
 }

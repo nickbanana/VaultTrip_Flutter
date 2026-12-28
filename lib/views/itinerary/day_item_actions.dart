@@ -36,6 +36,7 @@ import 'package:vault_trip/widgets/itinerary/day_plans_view.dart';
 import 'package:vault_trip/widgets/itinerary/expense_dialog.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
 import 'package:vault_trip/widgets/itinerary/departure_lead_sheet.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 寫入成功後重新載入解析結果
 Future<void> reloadParsedNotes(WidgetRef ref) =>
@@ -329,13 +330,14 @@ class DayItemActions {
     List<String> lines,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       final loaded = await _loadItem(messenger, blockIndex, lines);
       if (loaded == null) return;
       if (!context.mounted) return;
       await _openEditor(context, loaded, index: blockIndex);
     } catch (e) {
-      await reportEditError(ref, messenger, e, '儲存失敗');
+      await reportEditError(ref, messenger, e, l10n.saveFailed);
     }
   }
 
@@ -357,13 +359,14 @@ class DayItemActions {
     List<String> lines,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       final loaded = await _loadItem(messenger, blockIndex, lines);
       if (loaded == null) return;
       if (!context.mounted) return;
       await addTodoForDraft(context, draftFromItem(loaded.body, blockIndex));
     } catch (e) {
-      await reportEditError(ref, messenger, e, '新增待辦失敗');
+      await reportEditError(ref, messenger, e, l10n.todoAddFailed);
     }
   }
 
@@ -375,13 +378,14 @@ class DayItemActions {
     List<String> lines,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       final loaded = await _loadItem(messenger, blockIndex, lines);
       if (loaded == null) return;
       final time = loaded.body.blocks[blockIndex].time;
       final date = DayItemView(schema.dayItem, items[index]).date;
       if (time == null || date == null) {
-        messenger.showMessage('出門提醒需要項目有開始時間，這一天也要有日期');
+        messenger.showMessage(l10n.leaveReminderNeedsTime);
         return;
       }
       if (!context.mounted) return;
@@ -403,7 +407,7 @@ class DayItemActions {
         reminder: start.subtract(Duration(minutes: lead)),
       );
     } catch (e) {
-      await reportEditError(ref, messenger, e, '新增出門提醒失敗');
+      await reportEditError(ref, messenger, e, l10n.leaveReminderAddFailed);
     }
   }
 
@@ -416,6 +420,7 @@ class DayItemActions {
     TimeRange? Function(TimeRange time) change,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       final loaded = await _loadItem(messenger, blockIndex, lines);
       if (loaded == null) return;
@@ -430,7 +435,7 @@ class DayItemActions {
       );
       await _save(loaded, edited);
     } catch (e) {
-      await reportEditError(ref, messenger, e, '儲存失敗');
+      await reportEditError(ref, messenger, e, l10n.saveFailed);
     }
   }
 
@@ -442,6 +447,7 @@ class DayItemActions {
     int offset,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       final loaded = await _loadDay(messenger);
       if (loaded == null) return;
@@ -453,7 +459,7 @@ class DayItemActions {
       }
       await _save(loaded, body.useAlternative(blockIndex, blockIndex + offset));
     } catch (e) {
-      await reportEditError(ref, messenger, e, '儲存失敗');
+      await reportEditError(ref, messenger, e, l10n.saveFailed);
     }
   }
 
@@ -466,6 +472,7 @@ class DayItemActions {
     bool adopt,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       final loaded = await _loadItem(messenger, blockIndex, lines);
       if (loaded == null) return;
@@ -476,7 +483,7 @@ class DayItemActions {
       if (edited.toText() == body.toText()) return;
       await _save(loaded, edited);
     } catch (e) {
-      await reportEditError(ref, messenger, e, '儲存失敗');
+      await reportEditError(ref, messenger, e, l10n.saveFailed);
     }
   }
 
@@ -484,12 +491,13 @@ class DayItemActions {
   /// 按儲存才寫入，返回放棄就什麼都不改
   Future<void> addItem(BuildContext context, int startMinutes) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       final loaded = await _loadDay(messenger);
       if (loaded == null || !context.mounted) return;
       await _openEditor(context, loaded, newItemStartMinutes: startMinutes);
     } catch (e) {
-      await reportEditError(ref, messenger, e, '儲存失敗');
+      await reportEditError(ref, messenger, e, l10n.saveFailed);
     }
   }
 
@@ -504,6 +512,7 @@ class DayItemActions {
     List<String> children = const [],
   }) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       final loaded = await _loadDay(messenger);
       if (loaded == null) return false;
@@ -511,7 +520,7 @@ class DayItemActions {
       await _save(loaded, edited);
       return true;
     } catch (e) {
-      await reportEditError(ref, messenger, e, '加入失敗');
+      await reportEditError(ref, messenger, e, l10n.addFailed);
       return false;
     }
   }
@@ -520,6 +529,7 @@ class DayItemActions {
   /// （`花費：金額 品項`，沒有時間）
   Future<void> addExpense(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final expenses = schema.dayItem.expenses;
     final entered = await showExpenseDialog(context, expenses);
     if (entered == null) return;
@@ -538,7 +548,7 @@ class DayItemActions {
       );
       await _save(loaded, edited);
     } catch (e) {
-      await reportEditError(ref, messenger, e, '儲存失敗');
+      await reportEditError(ref, messenger, e, l10n.saveFailed);
     }
   }
 }

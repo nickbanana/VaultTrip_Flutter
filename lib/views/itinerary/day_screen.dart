@@ -32,6 +32,7 @@ import 'package:vault_trip/widgets/itinerary/day_sections_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_stay_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_todo_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_transport_box.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 開某一天的單日頁
 Future<void> openDayScreen(
@@ -165,8 +166,11 @@ class _DayScreenState extends ConsumerState<DayScreen> {
             first < 0) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(
-          child: Text('這一天已經不存在。', key: Key('day-screen-gone')),
+        body: Center(
+          child: Text(
+            AppLocalizations.of(context).dayGone,
+            key: Key('day-screen-gone'),
+          ),
         ),
       );
     }
@@ -208,19 +212,19 @@ class _DayScreenState extends ConsumerState<DayScreen> {
         actions: [
           IconButton(
             key: const Key('day-prev'),
-            tooltip: '前一天',
+            tooltip: AppLocalizations.of(context).dayPrevious,
             icon: const Icon(Icons.chevron_left),
             onPressed: page > 0 ? () => _go(page - 1) : null,
           ),
           IconButton(
             key: const Key('day-next'),
-            tooltip: '後一天',
+            tooltip: AppLocalizations.of(context).dayNext,
             icon: const Icon(Icons.chevron_right),
             onPressed: page < slots.length - 1 ? () => _go(page + 1) : null,
           ),
           IconButton(
             key: const Key('day-show-mode'),
-            tooltip: '出示模式',
+            tooltip: AppLocalizations.of(context).showModeTitle,
             icon: const Icon(Icons.badge_outlined),
             onPressed: () => openShowModeScreen(
               context,
@@ -231,7 +235,7 @@ class _DayScreenState extends ConsumerState<DayScreen> {
           ),
           ExportMenu(
             key: const Key('day-export'),
-            exportLabel: '匯出這一天',
+            exportLabel: AppLocalizations.of(context).dayExport,
             aiRequest: date == null ? null : AiDays(date, date),
             onExport: () => openExportDayScreen(
               context,
@@ -242,7 +246,7 @@ class _DayScreenState extends ConsumerState<DayScreen> {
           ),
           PopupMenuButton<int>(
             key: const Key('day-zoom'),
-            tooltip: '更多',
+            tooltip: AppLocalizations.of(context).commonMore,
             icon: const Icon(Icons.more_vert),
             onSelected: (v) {
               if (v >= 0) {
@@ -269,15 +273,15 @@ class _DayScreenState extends ConsumerState<DayScreen> {
               ).postpone(context);
             },
             itemBuilder: (_) => [
-              const PopupMenuItem(
+              PopupMenuItem(
                 key: Key('day-postpone'),
                 value: _postpone,
-                child: Text('順延後面的行程'),
+                child: Text(AppLocalizations.of(context).dayPostpone),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 key: Key('day-whole-note'),
                 value: _wholeNote,
-                child: Text('整份筆記'),
+                child: Text(AppLocalizations.of(context).dayWholeNote),
               ),
               const PopupMenuDivider(),
               for (final (i, level) in timelineZoomLevels.indexed)
@@ -294,7 +298,7 @@ class _DayScreenState extends ConsumerState<DayScreen> {
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('day-add'),
         icon: const Icon(Icons.add),
-        label: const Text('新增項目'),
+        label: Text(AppLocalizations.of(context).itemAdd),
         onPressed: () {
           final slot = slots[page];
           final body = DayBody.parse(
@@ -424,9 +428,12 @@ class _DayPage extends ConsumerWidget {
         else if (content.isNotEmpty)
           actions.buildContent(context, content, hourHeight: hourHeight)
         else
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
-            child: Text('這一天還沒有項目。', key: Key('day-empty')),
+            child: Text(
+              AppLocalizations.of(context).dayNoItems,
+              key: Key('day-empty'),
+            ),
           ),
         if (day.date != null)
           DaySectionsBox(

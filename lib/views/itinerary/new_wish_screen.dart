@@ -12,6 +12,7 @@ import 'package:vault_trip/services/schema/shopping_list.dart'
 import 'package:vault_trip/services/storage/new_note.dart';
 import 'package:vault_trip/widgets/common/confirm_dialog.dart';
 import 'package:vault_trip/widgets/itinerary/place_picker_sheet.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 新增一個待選行程（一個檔案）。存好回傳路徑，取消是 null。
 Future<String?> openNewWishScreen(BuildContext context) => Navigator.of(
@@ -114,14 +115,18 @@ class _NewWishScreenState extends ConsumerState<NewWishScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('新增待選行程'),
+          title: Text(AppLocalizations.of(context).wishNew),
           actions: [
             TextButton(
               key: const Key('new-wish-save'),
               onPressed: name.isEmpty || problem != null || _saving
                   ? null
                   : _save,
-              child: Text(_saving ? '儲存中…' : '儲存'),
+              child: Text(
+                _saving
+                    ? AppLocalizations.of(context).commonSaving
+                    : AppLocalizations.of(context).commonSave,
+              ),
             ),
           ],
         ),
@@ -132,9 +137,10 @@ class _NewWishScreenState extends ConsumerState<NewWishScreen> {
               key: const Key('new-wish-name'),
               controller: _name,
               decoration: InputDecoration(
-                labelText: '名稱',
+                labelText: AppLocalizations.of(context).wishName,
                 hintText: '川越一日',
-                helperText: '存成 $folder/${name.isEmpty ? '名稱' : name}.md',
+                helperText:
+                    '存成 $folder/${name.isEmpty ? AppLocalizations.of(context).wishName : name}.md',
                 errorText: problem,
                 errorMaxLines: 2,
               ),
@@ -144,9 +150,9 @@ class _NewWishScreenState extends ConsumerState<NewWishScreen> {
             TextField(
               key: const Key('new-wish-region'),
               controller: _region,
-              decoration: const InputDecoration(
-                labelText: '區域（可不填）',
-                helperText: '有選景點時，會依景點所在的清單分區',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).wishArea,
+                helperText: AppLocalizations.of(context).wishAreaHelp,
               ),
               onChanged: (_) => setState(() {}),
             ),
@@ -156,11 +162,16 @@ class _NewWishScreenState extends ConsumerState<NewWishScreen> {
               controller: _description,
               minLines: 2,
               maxLines: 6,
-              decoration: const InputDecoration(labelText: '說明（可不填）'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).wishNotes,
+              ),
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 16),
-            Text('要去的點', style: Theme.of(context).textTheme.labelLarge),
+            Text(
+              AppLocalizations.of(context).wishPlaces,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
             for (final (i, point) in _points.indexed)
               ListTile(
                 key: Key('new-wish-point-$i'),
@@ -176,7 +187,7 @@ class _NewWishScreenState extends ConsumerState<NewWishScreen> {
                       : point,
                 ),
                 trailing: IconButton(
-                  tooltip: '移除',
+                  tooltip: AppLocalizations.of(context).commonRemove,
                   icon: const Icon(Icons.close),
                   onPressed: () => setState(() => _points.removeAt(i)),
                 ),
@@ -187,14 +198,16 @@ class _NewWishScreenState extends ConsumerState<NewWishScreen> {
                   child: TextField(
                     key: const Key('new-wish-point'),
                     controller: _point,
-                    decoration: const InputDecoration(labelText: '還沒建景點的直接打字'),
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context).wishTypePlace,
+                    ),
                     onChanged: (_) => setState(() {}),
                     onSubmitted: (_) => _addTyped(),
                   ),
                 ),
                 IconButton(
                   key: const Key('new-wish-point-add'),
-                  tooltip: '加入',
+                  tooltip: AppLocalizations.of(context).commonAdd,
                   icon: const Icon(Icons.add),
                   onPressed: _point.text.trim().isEmpty ? null : _addTyped,
                 ),
@@ -206,7 +219,7 @@ class _NewWishScreenState extends ConsumerState<NewWishScreen> {
               child: OutlinedButton.icon(
                 key: const Key('new-wish-pick-place'),
                 icon: const Icon(Icons.place_outlined),
-                label: const Text('從景點清單選'),
+                label: Text(AppLocalizations.of(context).wishPickFromList),
                 onPressed: () async {
                   final link = await showPlacePicker(context);
                   if (link != null && mounted) _add(link);

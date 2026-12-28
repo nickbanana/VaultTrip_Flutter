@@ -16,6 +16,7 @@ import 'package:vault_trip/views/itinerary/day_item_actions.dart'
     show reloadParsedNotes, reportEditError;
 import 'package:vault_trip/widgets/itinerary/todo_edit_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/todo_migration_sheet.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 行程筆記裡待辦區塊的編輯：勾選、編輯（內容、日期、刪除）、新增。
 /// 都是在最新的檔案內容裡重新找到待辦區塊，確認那一行沒被改過，才只改那一行寫回。
@@ -121,10 +122,11 @@ class TodoActions {
   /// 再一次寫入（搬走、加進待辦區塊）。原位置的那一行被改過就整個中止，什麼都不改。
   Future<void> migrate(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final heading = schema.itinerary.todoHeading;
     final candidates = migratable;
     if (heading == null || candidates.isEmpty) {
-      messenger.showMessage('沒有可以搬入的核取項目');
+      messenger.showMessage(AppLocalizations.of(context).todoNothingToMigrate);
       return;
     }
     final choice = await showTodoMigrationSheet(
@@ -156,7 +158,7 @@ class TodoActions {
       await reloadParsedNotes(ref);
       messenger.showMessage('已搬入 ${choice.moves.length} 項待辦，原檔備份在 $backup');
     } catch (e) {
-      await reportEditError(ref, messenger, e, '搬入失敗');
+      await reportEditError(ref, messenger, e, l10n.moveInFailed);
     }
   }
 
@@ -200,8 +202,9 @@ class TodoActions {
     required DateTime reminder,
   }) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     if (!reminder.isAfter(DateTime.now())) {
-      messenger.showMessage('這個出門時間已經過了，沒有加提醒');
+      messenger.showMessage(AppLocalizations.of(context).leaveTimePassed);
       return;
     }
     final saved = await _write(
@@ -215,6 +218,6 @@ class TodoActions {
       create: true,
     );
     if (!saved) return;
-    messenger.showMessage('已加入出門提醒待辦');
+    messenger.showMessage(l10n.leaveReminderAdded);
   }
 }

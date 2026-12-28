@@ -15,6 +15,7 @@ import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
 import 'package:vault_trip/views/itinerary/shopping_actions.dart';
 import 'package:vault_trip/views/itinerary/shopping_settlement_screen.dart';
 import 'package:vault_trip/widgets/markdown/open_wikilink.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 開啟代購清單。整個旅途共用一份：獨立的代購清單筆記，加上行程筆記裡舊寫法的代購區塊
 void openShoppingList(BuildContext context) {
@@ -80,13 +81,13 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('代購清單'),
+        title: Text(AppLocalizations.of(context).navShopping),
         actions: [
           if (actions != null && findMovableShopping(all).isNotEmpty)
             IconButton(
               key: const Key('shopping-migrate'),
-              tooltip: '把行程筆記裡的代購搬進代購清單筆記',
-              icon: const Icon(Icons.drive_file_move_outlined),
+              tooltip: AppLocalizations.of(context).shoppingMoveFromItinerary,
+              icon: Icon(Icons.drive_file_move_outlined),
               onPressed: () => actions.migrate(
                 context,
                 findMovableShopping(all),
@@ -98,31 +99,40 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
       floatingActionButton: actions == null || heading == null
           ? null
           : FloatingActionButton.extended(
-              key: const Key('shopping-add'),
+              key: Key('shopping-add'),
               onPressed: () => actions.add(
                 context,
                 clients,
                 roster,
                 standalonePath: standalone.firstOrNull?.filePath,
               ),
-              icon: const Icon(Icons.add),
-              label: const Text('新增'),
+              icon: Icon(Icons.add),
+              label: Text(AppLocalizations.of(context).commonNew),
             ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
+        padding: EdgeInsets.fromLTRB(12, 8, 12, 88),
         children: [
           _SummaryCard(summary: summary, unit: unit),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           SegmentedButton<ShoppingGrouping>(
-            key: const Key('shopping-grouping'),
+            key: Key('shopping-grouping'),
             showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: ShoppingGrouping.client, label: Text('委託人')),
-              ButtonSegment(value: ShoppingGrouping.place, label: Text('地點')),
-              ButtonSegment(value: ShoppingGrouping.date, label: Text('日期')),
+            segments: [
+              ButtonSegment(
+                value: ShoppingGrouping.client,
+                label: Text(AppLocalizations.of(context).shoppingByClient),
+              ),
+              ButtonSegment(
+                value: ShoppingGrouping.place,
+                label: Text(AppLocalizations.of(context).shoppingByPlace),
+              ),
+              ButtonSegment(
+                value: ShoppingGrouping.date,
+                label: Text(AppLocalizations.of(context).shoppingByDate),
+              ),
               ButtonSegment(
                 value: ShoppingGrouping.status,
-                label: Text('未買優先'),
+                label: Text(AppLocalizations.of(context).shoppingUnboughtFirst),
               ),
             ],
             selected: {_grouping},
@@ -131,11 +141,20 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
           Wrap(
             spacing: 8,
             children: [
-              for (final (f, label) in const [
-                (ShoppingFilter.all, '全部'),
-                (ShoppingFilter.todo, '未買'),
-                (ShoppingFilter.bought, '已買'),
-                (ShoppingFilter.unreceived, '未收款'),
+              for (final (f, label) in [
+                (ShoppingFilter.all, AppLocalizations.of(context).commonAll),
+                (
+                  ShoppingFilter.todo,
+                  AppLocalizations.of(context).shoppingUnbought,
+                ),
+                (
+                  ShoppingFilter.bought,
+                  AppLocalizations.of(context).shoppingBought,
+                ),
+                (
+                  ShoppingFilter.unreceived,
+                  AppLocalizations.of(context).shoppingUnreceived,
+                ),
               ])
                 ChoiceChip(
                   key: Key('shopping-filter-${f.name}'),
@@ -146,14 +165,14 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
             ],
           ),
           if (heading == null)
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(24),
-              child: Text('這個 schema 沒有代購區塊。'),
+              child: Text(AppLocalizations.of(context).shoppingNoSection),
             )
           else if (groups.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(24),
-              child: Text('沒有符合的代購項目。'),
+              child: Text(AppLocalizations.of(context).shoppingNoMatches),
             ),
           for (final g in groups) ...[
             _GroupHeader(
@@ -316,7 +335,7 @@ class _GroupHeader extends StatelessWidget {
             TextButton(
               key: Key('shopping-settle-${group.title}'),
               onPressed: onSettle,
-              child: const Text('結算'),
+              child: Text(AppLocalizations.of(context).shoppingSettle),
             ),
         ],
       ),
@@ -385,7 +404,9 @@ class _ItemTile extends StatelessWidget {
             if (item.done && item.client != null)
               IconButton(
                 key: Key('shopping-received-${item.index}'),
-                tooltip: item.received ? '已收款（點一下改回未收）' : '未收款（點一下標記已收）',
+                tooltip: item.received
+                    ? AppLocalizations.of(context).shoppingReceivedUndo
+                    : AppLocalizations.of(context).shoppingUnreceivedMark,
                 icon: Icon(
                   item.received ? Icons.paid : Icons.currency_exchange_outlined,
                 ),
@@ -397,7 +418,7 @@ class _ItemTile extends StatelessWidget {
               IconButton(
                 key: Key('shopping-place-${item.index}'),
                 tooltip: item.placeLinks.length > 1
-                    ? '選一個候選景點開啟'
+                    ? AppLocalizations.of(context).shoppingPickCandidate
                     : '開啟景點：${item.placeName}',
                 icon: const Icon(Icons.place_outlined),
                 onPressed: onOpenPlace,

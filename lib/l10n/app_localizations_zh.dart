@@ -602,10 +602,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get folderNoSchemaTitle => '沒有找到 schema.yml';
 
   @override
-  String get folderNoSchemaBody =>
-      '目前使用內建 schema。要在資料夾建立一份 schema.yml 方便日後調整嗎？（不會覆蓋任何檔案）';
-
-  @override
   String get folderCreateSchema => '建立 schema.yml';
 
   @override
@@ -615,25 +611,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get schemaStatusNoFolder => '尚未選擇旅途資料夾，目前使用內建 schema。';
 
   @override
-  String get schemaStatusBroken => 'schema.yml 無法使用，目前改用內建 schema';
-
-  @override
   String get schemaStatusMissing => '資料夾內沒有 schema.yml，目前使用內建 schema。';
 
   @override
   String get schemaStatusCreate => '在資料夾建立 schema.yml';
 
   @override
-  String get schemaStatusMissingFieldsHelp => '你的 schema.yml 還沒有，加入才會有對應功能。';
-
-  @override
   String get schemaEdit => '編輯 schema';
 
   @override
   String get timeTidyTitle => '整理時間寫法';
-
-  @override
-  String get timeTidyBackupNote => '修改前會先把原檔備份到 .vault_trip/backups/。';
 
   @override
   String get selectAllNone => '全選／全不選';
@@ -655,12 +642,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get missingCoordsAllDone => '所有景點都有座標了。';
-
-  @override
-  String get missingCoordsNote => '座標會寫進筆記。';
-
-  @override
-  String get coordsNoFields => '這份 schema 沒有經緯度欄位，無法寫入座標';
 
   @override
   String get coordsPlaceChanged => '這個景點剛被改過，請回清單重新整理後再試';
@@ -718,4 +699,403 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get markdownImage => '圖片';
+
+  @override
+  String get saveFailed => '儲存失敗';
+
+  @override
+  String get todoAddFailed => '新增待辦失敗';
+
+  @override
+  String get leaveReminderNeedsTime => '出門提醒需要項目有開始時間，這一天也要有日期';
+
+  @override
+  String get leaveReminderAddFailed => '新增出門提醒失敗';
+
+  @override
+  String get addFailed => '加入失敗';
+
+  @override
+  String get dayGone => '這一天已經不存在。';
+
+  @override
+  String get dayPrevious => '前一天';
+
+  @override
+  String get dayNext => '後一天';
+
+  @override
+  String get showModeTitle => '出示模式';
+
+  @override
+  String get dayExport => '匯出這一天';
+
+  @override
+  String get commonMore => '更多';
+
+  @override
+  String get dayPostpone => '順延後面的行程';
+
+  @override
+  String get dayWholeNote => '整份筆記';
+
+  @override
+  String get itemAdd => '新增項目';
+
+  @override
+  String get dayNoItems => '這一天還沒有項目。';
+
+  @override
+  String get commonDelete => '刪除';
+
+  @override
+  String get editBlockMode => '區塊編輯';
+
+  @override
+  String get editShowSource => '顯示原文';
+
+  @override
+  String get commonSave => '儲存';
+
+  @override
+  String get editCitePlace => '引用景點';
+
+  @override
+  String get editSortByTime => '依時間排序';
+
+  @override
+  String get editDayMarkdown => '這一天的行程（Markdown）';
+
+  @override
+  String get editBlockMarkdown => '這個區塊的內容（Markdown）';
+
+  @override
+  String get thisDay => '這一天';
+
+  @override
+  String get thisBlock => '這個區塊';
+
+  @override
+  String get editSetTime => '設定時間';
+
+  @override
+  String get editTimeOverlap => '與其他項目的時間重疊';
+
+  @override
+  String get editMoveUp => '上移';
+
+  @override
+  String get editMoveDown => '下移';
+
+  @override
+  String get editIndent => '縮排';
+
+  @override
+  String get editOutdent => '取消縮排';
+
+  @override
+  String get editChangePlace => '換景點';
+
+  @override
+  String get editItem => '項目';
+
+  @override
+  String get editKeptAsIs => '已原樣保留';
+
+  @override
+  String get editBlockDuplicated => '這個區塊在檔案裡出現多次，請到 Obsidian 修改';
+
+  @override
+  String get itemEdit => '編輯項目';
+
+  @override
+  String get itemChoosePlace => '選擇景點（選填）';
+
+  @override
+  String get itemClearPlace => '清除景點';
+
+  @override
+  String get itemTitle => '標題';
+
+  @override
+  String get itemTitleOptional => '標題（選填，留空就用景點名）';
+
+  @override
+  String get itemAllDay => '全日';
+
+  @override
+  String get itemNoTime => '不設定時間';
+
+  @override
+  String get itemNoEndTime => '結束時間未設定';
+
+  @override
+  String get itemNotes => '說明';
+
+  @override
+  String get itemNotesHelp => '一行一點；行首多打空白就是下一層；景點用「引用景點」插入';
+
+  @override
+  String get itemAddExpense => '記一筆花費';
+
+  @override
+  String get itemDelete => '刪除這個項目';
+
+  @override
+  String get tripExportAll => '匯出整份行程';
+
+  @override
+  String get todoEnableTitle => '啟用待辦事項';
+
+  @override
+  String get todoEnableBody => '旅途資料夾的 schema.yml 還沒有待辦區塊';
+
+  @override
+  String get commonEnable => '啟用';
+
+  @override
+  String get enableFailed => '啟用失敗';
+
+  @override
+  String get dayNew => '新增一天';
+
+  @override
+  String get dayDelete => '刪除這一天';
+
+  @override
+  String get dayNewWhich => '新增哪一天？';
+
+  @override
+  String get dayAddFailed => '無法新增';
+
+  @override
+  String get dayEmpty => '這一天沒有內容。';
+
+  @override
+  String get dayDeleteFailed => '無法刪除';
+
+  @override
+  String get wishlistTitle => '待選行程';
+
+  @override
+  String get itineraryExport => '匯出行程';
+
+  @override
+  String get listModeList => '清單模式';
+
+  @override
+  String get listModeCalendar => '月曆模式';
+
+  @override
+  String get itineraryEmpty => '沒有找到行程筆記。\n可以新增第一天，或確認筆記符合行程模板的結構。';
+
+  @override
+  String get itineraryUndated => '認不出日期的行程';
+
+  @override
+  String get itineraryWhole => '整份';
+
+  @override
+  String get itineraryNoItems => '還沒有項目';
+
+  @override
+  String get wishNew => '新增待選行程';
+
+  @override
+  String get commonSaving => '儲存中…';
+
+  @override
+  String get wishName => '名稱';
+
+  @override
+  String get wishArea => '區域（可不填）';
+
+  @override
+  String get wishAreaHelp => '有選景點時，會依景點所在的清單分區';
+
+  @override
+  String get wishNotes => '說明（可不填）';
+
+  @override
+  String get wishPlaces => '要去的點';
+
+  @override
+  String get commonRemove => '移除';
+
+  @override
+  String get wishTypePlace => '還沒建景點的直接打字';
+
+  @override
+  String get wishPickFromList => '從景點清單選';
+
+  @override
+  String get rescheduleLeaveKept => '，有出門提醒沒有刪掉，請自己確認';
+
+  @override
+  String get wishPickDayFailed => '就選這天失敗';
+
+  @override
+  String get rescheduleOriginalDay => '原本那天';
+
+  @override
+  String get rescheduleLeaveNotMoved => '，出門提醒沒有跟著改，請自己確認';
+
+  @override
+  String get moveDayFailed => '移到別天失敗';
+
+  @override
+  String get returnToWishlistFailed => '退回待選失敗';
+
+  @override
+  String get postponeNoUpcoming => '今天沒有還沒開始的項目';
+
+  @override
+  String get postponeNoTimed => '這一天沒有寫時間的項目';
+
+  @override
+  String get rescheduleLeaveNotChanged => '，有出門提醒沒有跟著改，請自己確認';
+
+  @override
+  String get postponeFailed => '順延失敗';
+
+  @override
+  String get shoppingCreateNoteFailed => '建立代購清單筆記失敗';
+
+  @override
+  String get shoppingNothingToMove => '行程筆記裡沒有可以搬的代購項目';
+
+  @override
+  String get moveFailed => '搬移失敗';
+
+  @override
+  String get shoppingMoveFromItinerary => '把行程筆記裡的代購搬進代購清單筆記';
+
+  @override
+  String get commonNew => '新增';
+
+  @override
+  String get shoppingByClient => '委託人';
+
+  @override
+  String get shoppingByPlace => '地點';
+
+  @override
+  String get shoppingByDate => '日期';
+
+  @override
+  String get shoppingUnboughtFirst => '未買優先';
+
+  @override
+  String get commonAll => '全部';
+
+  @override
+  String get shoppingUnbought => '未買';
+
+  @override
+  String get shoppingBought => '已買';
+
+  @override
+  String get shoppingUnreceived => '未收款';
+
+  @override
+  String get shoppingNoSection => '這個 schema 沒有代購區塊。';
+
+  @override
+  String get shoppingNoMatches => '沒有符合的代購項目。';
+
+  @override
+  String get shoppingSettle => '結算';
+
+  @override
+  String get shoppingReceivedUndo => '已收款（點一下改回未收）';
+
+  @override
+  String get shoppingUnreceivedMark => '未收款（點一下標記已收）';
+
+  @override
+  String get shoppingPickCandidate => '選一個候選景點開啟';
+
+  @override
+  String get settleRateUpdateFailed => '更新失敗，沿用原本的匯率';
+
+  @override
+  String get settleMarkTitle => '標為已收款？';
+
+  @override
+  String get settleMark => '標為已收款';
+
+  @override
+  String get settleMarked => '已標為已收款';
+
+  @override
+  String get settleNoBought => '沒有已買的項目。';
+
+  @override
+  String get settleFee => '手續費（%）';
+
+  @override
+  String get settleEnterNumber => '請輸入數字';
+
+  @override
+  String get settleShowRates => '列出匯率與手續費';
+
+  @override
+  String get settleShowRatesHelp => '關掉就只給合計與應付金額';
+
+  @override
+  String get settleShareContent => '分享的內容';
+
+  @override
+  String get settleNoneSelected => '還沒有勾選的項目。';
+
+  @override
+  String get settleInvalidNumbers => '匯率或手續費不是有效的數字。';
+
+  @override
+  String get settleReceivedMark => '收到錢了，把勾選的標為已收款';
+
+  @override
+  String get commonCopy => '複製';
+
+  @override
+  String get commonCopied => '已複製';
+
+  @override
+  String get settleNoActual => '沒填實付，不算進金額。點一下補上';
+
+  @override
+  String get settleReceived => '已收款';
+
+  @override
+  String get showModeEmpty => '這一天沒有可出示的資料。\n住宿、交通、引用的景點與航班會出現在這裡。';
+
+  @override
+  String get showModeFlights => '航班';
+
+  @override
+  String get showModeTapToZoom => '點一行可全螢幕放大';
+
+  @override
+  String get todoNothingToMigrate => '沒有可以搬入的核取項目';
+
+  @override
+  String get moveInFailed => '搬入失敗';
+
+  @override
+  String get leaveTimePassed => '這個出門時間已經過了，沒有加提醒';
+
+  @override
+  String get leaveReminderAdded => '已加入出門提醒待辦';
+
+  @override
+  String get wishChooseFolder => '選資料夾';
+
+  @override
+  String get wishOnlyUnscheduled => '只看還沒排的';
+
+  @override
+  String get wishAllScheduled => '待選行程都排進日子了。';
+
+  @override
+  String get wishScheduleToDay => '排進某天';
 }

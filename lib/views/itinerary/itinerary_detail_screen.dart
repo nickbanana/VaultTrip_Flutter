@@ -35,6 +35,7 @@ import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
 import 'package:vault_trip/widgets/markdown/safe_content.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 import '../../models/parsed_notes.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 顯示單一、已解析的行程筆記的詳細內容
 class ItineraryDetailScreen extends ConsumerWidget {
@@ -67,14 +68,14 @@ class ItineraryDetailScreen extends ConsumerWidget {
           if (schema?.itinerary.shoppingHeading != null)
             IconButton(
               key: const Key('appbar-shopping'),
-              tooltip: '代購清單',
+              tooltip: AppLocalizations.of(context).navShopping,
               icon: const Icon(Icons.shopping_basket_outlined),
               onPressed: () => openShoppingList(context),
             ),
           if (schema != null)
             ExportMenu(
               key: const Key('trip-export'),
-              exportLabel: '匯出整份行程',
+              exportLabel: AppLocalizations.of(context).tripExportAll,
               aiRequest: _aiDays(current, schema),
               onExport: () => openExportTripScreen(context, note: current),
             ),
@@ -113,7 +114,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
                           key == schema.itinerary.shoppingHeading)
                         IconButton(
                           key: const Key('open-shopping'),
-                          tooltip: '代購清單',
+                          tooltip: AppLocalizations.of(context).navShopping,
                           icon: const Icon(Icons.shopping_basket_outlined),
                           onPressed: () => openShoppingList(context),
                         ),
@@ -228,12 +229,12 @@ class ItineraryDetailScreen extends ConsumerWidget {
       margin: const EdgeInsets.symmetric(vertical: 8.0),
       child: ListTile(
         leading: const Icon(Icons.checklist),
-        title: const Text('啟用待辦事項'),
-        subtitle: const Text('旅途資料夾的 schema.yml 還沒有待辦區塊'),
+        title: Text(AppLocalizations.of(context).todoEnableTitle),
+        subtitle: Text(AppLocalizations.of(context).todoEnableBody),
         trailing: FilledButton.tonal(
           key: const Key('enable-todos'),
           onPressed: () => _enableTodos(context, ref),
-          child: const Text('啟用'),
+          child: Text(AppLocalizations.of(context).commonEnable),
         ),
       ),
     );
@@ -241,13 +242,14 @@ class ItineraryDetailScreen extends ConsumerWidget {
 
   Future<void> _enableTodos(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final ok = await confirmDialog(
       context,
-      title: '啟用待辦事項',
+      title: AppLocalizations.of(context).todoEnableTitle,
       message:
           '會在旅途資料夾的 schema.yml 加入「✅ 待辦事項」區塊（只加兩行，其餘不動）。'
           '修改前會先把原檔備份到 .vault_trip/backups/ 底下。',
-      confirmLabel: '啟用',
+      confirmLabel: AppLocalizations.of(context).commonEnable,
       confirmKey: const Key('enable-todos-confirm'),
     );
     if (!ok) return;
@@ -257,7 +259,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
     } on SchemaPatchException catch (e) {
       messenger.showMessage(e.message);
     } catch (e) {
-      await reportEditError(ref, messenger, e, '啟用失敗');
+      await reportEditError(ref, messenger, e, l10n.enableFailed);
     }
   }
 
@@ -270,7 +272,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
     if (value is List) {
       final items = value.cast<Map<String, dynamic>>();
       if (items.isEmpty) {
-        return const Text('此區塊沒有內容。', style: TextStyle(color: Colors.grey));
+        return Text('此區塊沒有內容。', style: TextStyle(color: Colors.grey));
       }
       // 只有單日項目列表才需要 schema（用來組出日期標題）
       return Consumer(
@@ -288,7 +290,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
       return VaultMarkdownBlock(data: value, sourcePath: current.filePath);
     }
 
-    return const Text('此區塊沒有內容。', style: TextStyle(color: Colors.grey));
+    return Text('此區塊沒有內容。', style: TextStyle(color: Colors.grey));
   }
 
   Widget _buildDays(
@@ -309,7 +311,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
           child: TextButton.icon(
             onPressed: () => _addDay(context, ref, current, items, schema),
             icon: const Icon(Icons.add),
-            label: const Text('新增一天'),
+            label: Text(AppLocalizations.of(context).dayNew),
           ),
         ),
       ],
@@ -391,8 +393,11 @@ class ItineraryDetailScreen extends ConsumerWidget {
                   schema,
                   day.title,
                 ),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'delete', child: Text('刪除這一天')),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(AppLocalizations.of(context).dayDelete),
+                  ),
                 ],
               ),
             ],
@@ -466,7 +471,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
               key: const Key('time-hint-unsorted'),
               visualDensity: VisualDensity.compact,
               avatar: const Icon(Icons.swap_vert, size: 16),
-              label: const Text('時間沒有依順序排列'),
+              label: Text('時間沒有依順序排列'),
               onPressed: onTap,
             ),
           if (overlaps > 0)
@@ -537,6 +542,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
     VaultSchema schema,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context, rootNavigator: true);
     if (schema.dayItem.dateKeys == null) {
       messenger.showMessage(noDayDateMessage);
@@ -547,7 +553,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
       initialDate: nextDayDate(items, DateTime.now(), schema.dayItem),
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
-      helpText: '新增哪一天？',
+      helpText: AppLocalizations.of(context).dayNewWhich,
     );
     if (date == null) return;
     try {
@@ -574,7 +580,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
         ),
       );
     } catch (e) {
-      await reportEditError(ref, messenger, e, '無法新增');
+      await reportEditError(ref, messenger, e, l10n.dayAddFailed);
     }
   }
 
@@ -590,6 +596,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
     String title,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final lines = (DayItemView(schema.dayItem, items[index]).content ?? '')
         .split('\n')
         .where((line) => line.trim().isNotEmpty)
@@ -597,8 +604,10 @@ class ItineraryDetailScreen extends ConsumerWidget {
     final confirmed = await confirmDialog(
       context,
       title: '刪除「${_plainTitle(title)}」？',
-      message: lines == 0 ? '這一天沒有內容。' : '會一併刪除底下 $lines 行內容，無法復原。',
-      confirmLabel: '刪除',
+      message: lines == 0
+          ? AppLocalizations.of(context).dayEmpty
+          : '會一併刪除底下 $lines 行內容，無法復原。',
+      confirmLabel: AppLocalizations.of(context).commonDelete,
     );
     if (!confirmed) return;
     try {
@@ -622,7 +631,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
       await reloadParsedNotes(ref);
       messenger.showMessage('已刪除「${_plainTitle(title)}」');
     } catch (e) {
-      await reportEditError(ref, messenger, e, '無法刪除');
+      await reportEditError(ref, messenger, e, l10n.dayDeleteFailed);
     }
   }
 }

@@ -18,6 +18,7 @@ import 'package:vault_trip/services/schema/section_patcher.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/widgets/itinerary/place_picker_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/time_sheet.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 文字區塊無法定位時的說明（標題或內容已被改過）
 const sectionNotEditableMessage = '這個區塊無法在此修改：內容已變更。請回行程頁下拉重新整理，或到 Obsidian 修改';
@@ -181,7 +182,7 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
       final confirmed = await confirmDialog(
         context,
         title: '刪除這個項目與它的 $children 個子項目？',
-        confirmLabel: '刪除',
+        confirmLabel: AppLocalizations.of(context).commonDelete,
       );
       if (!confirmed || !mounted) return;
     }
@@ -219,7 +220,11 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
       Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {
-        showDayEditError(ScaffoldMessenger.of(context), e, '儲存失敗');
+        showDayEditError(
+          ScaffoldMessenger.of(context),
+          e,
+          AppLocalizations.of(context).saveFailed,
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -248,12 +253,14 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
           title: Text(widget.title.replaceFirst(RegExp(r'^#+\s*'), '')),
           actions: [
             IconButton(
-              tooltip: _rawMode ? '區塊編輯' : '顯示原文',
+              tooltip: _rawMode
+                  ? AppLocalizations.of(context).editBlockMode
+                  : AppLocalizations.of(context).editShowSource,
               onPressed: _saving ? null : _toggleRaw,
               icon: Icon(_rawMode ? Icons.view_agenda_outlined : Icons.code),
             ),
             IconButton(
-              tooltip: '儲存',
+              tooltip: AppLocalizations.of(context).commonSave,
               onPressed: _saving ? null : _save,
               icon: _saving
                   ? const SizedBox.square(
@@ -278,12 +285,12 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
                       TextButton.icon(
                         onPressed: _saving ? null : () => _addItem(''),
                         icon: const Icon(Icons.add),
-                        label: const Text('新增項目'),
+                        label: Text(AppLocalizations.of(context).itemAdd),
                       ),
                     TextButton.icon(
                       onPressed: _saving ? null : _pickPlace,
                       icon: const Icon(Icons.place_outlined),
-                      label: const Text('引用景點'),
+                      label: Text(AppLocalizations.of(context).editCitePlace),
                     ),
                   ],
                 ),
@@ -320,7 +327,7 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
               key: const Key('sort-by-time'),
               onPressed: _saving ? null : () => _update(_body.sortByTime()),
               icon: const Icon(Icons.swap_vert),
-              label: const Text('依時間排序'),
+              label: Text(AppLocalizations.of(context).editSortByTime),
             ),
         ],
       ),
@@ -338,7 +345,9 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
       textAlignVertical: TextAlignVertical.top,
       keyboardType: TextInputType.multiline,
       decoration: InputDecoration(
-        hintText: _dayMode ? '這一天的行程（Markdown）' : '這個區塊的內容（Markdown）',
+        hintText: _dayMode
+            ? AppLocalizations.of(context).editDayMarkdown
+            : AppLocalizations.of(context).editBlockMarkdown,
         border: const OutlineInputBorder(),
       ),
     ),
@@ -351,7 +360,7 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            '${_dayMode ? '這一天' : '這個區塊'}還沒有內容。\n按「新增項目」或「引用景點」開始。',
+            '${_dayMode ? AppLocalizations.of(context).thisDay : AppLocalizations.of(context).thisBlock}還沒有內容。\n按「新增項目」或「引用景點」開始。',
             textAlign: TextAlign.center,
           ),
         ),
@@ -460,7 +469,7 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
     if (time == null) {
       return IconButton(
         key: const Key('time-button'),
-        tooltip: '設定時間',
+        tooltip: AppLocalizations.of(context).editSetTime,
         visualDensity: VisualDensity.compact,
         icon: const Icon(Icons.schedule, size: 20),
         onPressed: onTap,
@@ -472,7 +481,9 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
       key: const Key('time-button'),
       visualDensity: VisualDensity.compact,
       backgroundColor: overlapping ? scheme.errorContainer : null,
-      tooltip: overlapping ? '與其他項目的時間重疊' : null,
+      tooltip: overlapping
+          ? AppLocalizations.of(context).editTimeOverlap
+          : null,
       label: Text(end == null ? '${time.start}' : '${time.start}–$end'),
       onPressed: onTap,
     );
@@ -481,7 +492,7 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
   Widget _menu(int i, {required bool isPlace}) {
     final block = _body.blocks[i];
     return PopupMenuButton<String>(
-      tooltip: '更多',
+      tooltip: AppLocalizations.of(context).commonMore,
       enabled: !_saving,
       onSelected: (action) {
         switch (action) {
@@ -505,29 +516,39 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
         PopupMenuItem(
           value: 'up',
           enabled: _body.canMoveUp(i),
-          child: const Text('上移'),
+          child: Text(AppLocalizations.of(context).editMoveUp),
         ),
         PopupMenuItem(
           value: 'down',
           enabled: _body.canMoveDown(i),
-          child: const Text('下移'),
+          child: Text(AppLocalizations.of(context).editMoveDown),
         ),
         if (block.isItem) ...[
           PopupMenuItem(
             value: 'indent',
             enabled: _body.canIndent(i),
-            child: const Text('縮排'),
+            child: Text(AppLocalizations.of(context).editIndent),
           ),
           PopupMenuItem(
             value: 'outdent',
             enabled: _body.canOutdent(i),
-            child: const Text('取消縮排'),
+            child: Text(AppLocalizations.of(context).editOutdent),
           ),
         ],
         if (_dayMode && block.isItem)
-          const PopupMenuItem(value: 'time', child: Text('設定時間')),
-        if (isPlace) const PopupMenuItem(value: 'replace', child: Text('換景點')),
-        const PopupMenuItem(value: 'delete', child: Text('刪除')),
+          PopupMenuItem(
+            value: 'time',
+            child: Text(AppLocalizations.of(context).editSetTime),
+          ),
+        if (isPlace)
+          PopupMenuItem(
+            value: 'replace',
+            child: Text(AppLocalizations.of(context).editChangePlace),
+          ),
+        PopupMenuItem(
+          value: 'delete',
+          child: Text(AppLocalizations.of(context).commonDelete),
+        ),
       ],
     );
   }
@@ -585,10 +606,10 @@ class _ItemRow extends StatelessWidget {
                 inputFormatters: [
                   FilteringTextInputFormatter.deny(RegExp(r'[\r\n]')),
                 ],
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
-                  hintText: '項目',
+                  hintText: AppLocalizations.of(context).editItem,
                 ),
                 onChanged: onChanged,
                 onFieldSubmitted: (_) => onSubmitted(),
@@ -682,7 +703,7 @@ class _RawRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '已原樣保留',
+                        AppLocalizations.of(context).editKeptAsIs,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -720,6 +741,7 @@ Future<void> openSectionEditor({
   SchemaNoteKind note = SchemaNoteKind.itinerary,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context);
   final navigator = Navigator.of(context, rootNavigator: true);
   void say(String message) => messenger.showMessage(message);
   try {
@@ -728,7 +750,7 @@ Future<void> openSectionEditor({
     final storage = await ref.read(vaultStorageProvider.future);
     final content = await storage.readString(filePath);
     if (countSections(content, schema, heading, note: note) > 1) {
-      say('這個區塊在檔案裡出現多次，請到 Obsidian 修改');
+      say(l10n.editBlockDuplicated);
       return;
     }
     final section = locateSection(

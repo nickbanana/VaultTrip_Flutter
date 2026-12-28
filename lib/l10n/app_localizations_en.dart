@@ -660,10 +660,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get folderNoSchemaTitle => 'schema.yml not found';
 
   @override
-  String get folderNoSchemaBody =>
-      'The built-in schema is in use. Create a schema.yml in the folder so you can adjust it later? (No files are overwritten.)';
-
-  @override
   String get folderCreateSchema => 'Create schema.yml';
 
   @override
@@ -674,10 +670,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'No trip folder chosen; the built-in schema is in use.';
 
   @override
-  String get schemaStatusBroken =>
-      'schema.yml can\'t be used; falling back to the built-in schema';
-
-  @override
   String get schemaStatusMissing =>
       'There is no schema.yml in the folder; the built-in schema is in use.';
 
@@ -685,18 +677,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get schemaStatusCreate => 'Create schema.yml in the folder';
 
   @override
-  String get schemaStatusMissingFieldsHelp =>
-      'Your schema.yml doesn\'t have these yet; add them to get the matching features.';
-
-  @override
   String get schemaEdit => 'Edit schema';
 
   @override
   String get timeTidyTitle => 'Tidy time formats';
-
-  @override
-  String get timeTidyBackupNote =>
-      'Original files are backed up to .vault_trip/backups/ before changes.';
 
   @override
   String get selectAllNone => 'Select all / none';
@@ -720,13 +704,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get missingCoordsAllDone => 'Every place has coordinates.';
-
-  @override
-  String get missingCoordsNote => 'Coordinates are written into the notes.';
-
-  @override
-  String get coordsNoFields =>
-      'This schema has no latitude/longitude fields, so coordinates can\'t be written';
 
   @override
   String get coordsPlaceChanged =>
@@ -786,4 +763,423 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get markdownImage => 'Image';
+
+  @override
+  String get saveFailed => 'Couldn\'t save';
+
+  @override
+  String get todoAddFailed => 'Couldn\'t add the to-do';
+
+  @override
+  String get leaveReminderNeedsTime =>
+      'A leave-by reminder needs the item to have a start time, and the day needs a date';
+
+  @override
+  String get leaveReminderAddFailed => 'Couldn\'t add the leave-by reminder';
+
+  @override
+  String get addFailed => 'Couldn\'t add';
+
+  @override
+  String get dayGone => 'This day no longer exists.';
+
+  @override
+  String get dayPrevious => 'Previous day';
+
+  @override
+  String get dayNext => 'Next day';
+
+  @override
+  String get showModeTitle => 'Show mode';
+
+  @override
+  String get dayExport => 'Export this day';
+
+  @override
+  String get commonMore => 'More';
+
+  @override
+  String get dayPostpone => 'Postpone the rest of the day';
+
+  @override
+  String get dayWholeNote => 'Whole note';
+
+  @override
+  String get itemAdd => 'Add item';
+
+  @override
+  String get dayNoItems => 'No items on this day yet.';
+
+  @override
+  String get commonDelete => 'Delete';
+
+  @override
+  String get editBlockMode => 'Block editor';
+
+  @override
+  String get editShowSource => 'Show source';
+
+  @override
+  String get commonSave => 'Save';
+
+  @override
+  String get editCitePlace => 'Cite place';
+
+  @override
+  String get editSortByTime => 'Sort by time';
+
+  @override
+  String get editDayMarkdown => 'This day\'s itinerary (Markdown)';
+
+  @override
+  String get editBlockMarkdown => 'This block\'s content (Markdown)';
+
+  @override
+  String get thisDay => 'this day';
+
+  @override
+  String get thisBlock => 'this block';
+
+  @override
+  String get editSetTime => 'Set time';
+
+  @override
+  String get editTimeOverlap => 'Overlaps with another item\'s time';
+
+  @override
+  String get editMoveUp => 'Move up';
+
+  @override
+  String get editMoveDown => 'Move down';
+
+  @override
+  String get editIndent => 'Indent';
+
+  @override
+  String get editOutdent => 'Outdent';
+
+  @override
+  String get editChangePlace => 'Change place';
+
+  @override
+  String get editItem => 'Item';
+
+  @override
+  String get editKeptAsIs => 'Kept as is';
+
+  @override
+  String get editBlockDuplicated =>
+      'This block appears more than once in the file; please edit it in Obsidian';
+
+  @override
+  String get itemEdit => 'Edit item';
+
+  @override
+  String get itemChoosePlace => 'Choose place (optional)';
+
+  @override
+  String get itemClearPlace => 'Clear place';
+
+  @override
+  String get itemTitle => 'Title';
+
+  @override
+  String get itemTitleOptional =>
+      'Title (optional; the place name is used if left blank)';
+
+  @override
+  String get itemAllDay => 'All day';
+
+  @override
+  String get itemNoTime => 'No time';
+
+  @override
+  String get itemNoEndTime => 'End time not set';
+
+  @override
+  String get itemNotes => 'Notes';
+
+  @override
+  String get itemNotesHelp =>
+      'One point per line; extra leading spaces make a sub-item; insert places with \"Cite place\"';
+
+  @override
+  String get itemAddExpense => 'Add an expense';
+
+  @override
+  String get itemDelete => 'Delete this item';
+
+  @override
+  String get tripExportAll => 'Export the whole itinerary';
+
+  @override
+  String get todoEnableTitle => 'Enable to-dos';
+
+  @override
+  String get todoEnableBody =>
+      'The trip folder\'s schema.yml has no to-do section yet';
+
+  @override
+  String get commonEnable => 'Enable';
+
+  @override
+  String get enableFailed => 'Couldn\'t enable';
+
+  @override
+  String get dayNew => 'Add a day';
+
+  @override
+  String get dayDelete => 'Delete this day';
+
+  @override
+  String get dayNewWhich => 'Which day to add?';
+
+  @override
+  String get dayAddFailed => 'Can\'t add';
+
+  @override
+  String get dayEmpty => 'This day has no content.';
+
+  @override
+  String get dayDeleteFailed => 'Can\'t delete';
+
+  @override
+  String get wishlistTitle => 'Wishlist';
+
+  @override
+  String get itineraryExport => 'Export itinerary';
+
+  @override
+  String get listModeList => 'List view';
+
+  @override
+  String get listModeCalendar => 'Calendar view';
+
+  @override
+  String get itineraryEmpty =>
+      'No itinerary notes found.\nAdd the first day, or check that your notes follow the itinerary template.';
+
+  @override
+  String get itineraryUndated => 'Itineraries without a recognizable date';
+
+  @override
+  String get itineraryWhole => 'Whole';
+
+  @override
+  String get itineraryNoItems => 'No items yet';
+
+  @override
+  String get wishNew => 'Add wishlist trip';
+
+  @override
+  String get commonSaving => 'Saving…';
+
+  @override
+  String get wishName => 'Name';
+
+  @override
+  String get wishArea => 'Area (optional)';
+
+  @override
+  String get wishAreaHelp =>
+      'When places are chosen, the area follows the list they\'re in';
+
+  @override
+  String get wishNotes => 'Notes (optional)';
+
+  @override
+  String get wishPlaces => 'Places to visit';
+
+  @override
+  String get commonRemove => 'Remove';
+
+  @override
+  String get wishTypePlace => 'Type a name for places that don\'t exist yet';
+
+  @override
+  String get wishPickFromList => 'Pick from the place list';
+
+  @override
+  String get rescheduleLeaveKept =>
+      ', the leave-by reminder was not deleted; please check it';
+
+  @override
+  String get wishPickDayFailed => 'Couldn\'t choose this day';
+
+  @override
+  String get rescheduleOriginalDay => 'the original day';
+
+  @override
+  String get rescheduleLeaveNotMoved =>
+      ', the leave-by reminder wasn\'t changed along with it; please check it';
+
+  @override
+  String get moveDayFailed => 'Couldn\'t move to another day';
+
+  @override
+  String get returnToWishlistFailed => 'Couldn\'t return to the wishlist';
+
+  @override
+  String get postponeNoUpcoming => 'No items left to start today';
+
+  @override
+  String get postponeNoTimed => 'This day has no items with a time';
+
+  @override
+  String get rescheduleLeaveNotChanged =>
+      ', a leave-by reminder wasn\'t changed along with it; please check it';
+
+  @override
+  String get postponeFailed => 'Couldn\'t postpone';
+
+  @override
+  String get shoppingCreateNoteFailed =>
+      'Couldn\'t create the shopping list note';
+
+  @override
+  String get shoppingNothingToMove =>
+      'No shopping items in the itinerary notes can be moved';
+
+  @override
+  String get moveFailed => 'Couldn\'t move';
+
+  @override
+  String get shoppingMoveFromItinerary =>
+      'Move shopping items from itinerary notes into the shopping list note';
+
+  @override
+  String get commonNew => 'Add';
+
+  @override
+  String get shoppingByClient => 'Client';
+
+  @override
+  String get shoppingByPlace => 'Place';
+
+  @override
+  String get shoppingByDate => 'Date';
+
+  @override
+  String get shoppingUnboughtFirst => 'Unbought first';
+
+  @override
+  String get commonAll => 'All';
+
+  @override
+  String get shoppingUnbought => 'Unbought';
+
+  @override
+  String get shoppingBought => 'Bought';
+
+  @override
+  String get shoppingUnreceived => 'Unpaid';
+
+  @override
+  String get shoppingNoSection => 'This schema has no shopping section.';
+
+  @override
+  String get shoppingNoMatches => 'No matching shopping items.';
+
+  @override
+  String get shoppingSettle => 'Settle up';
+
+  @override
+  String get shoppingReceivedUndo => 'Paid (tap to mark unpaid)';
+
+  @override
+  String get shoppingUnreceivedMark => 'Unpaid (tap to mark paid)';
+
+  @override
+  String get shoppingPickCandidate => 'Pick a candidate place to open';
+
+  @override
+  String get settleRateUpdateFailed =>
+      'Update failed; keeping the existing rate';
+
+  @override
+  String get settleMarkTitle => 'Mark as paid?';
+
+  @override
+  String get settleMark => 'Mark as paid';
+
+  @override
+  String get settleMarked => 'Marked as paid';
+
+  @override
+  String get settleNoBought => 'No bought items.';
+
+  @override
+  String get settleFee => 'Fee (%)';
+
+  @override
+  String get settleEnterNumber => 'Enter a number';
+
+  @override
+  String get settleShowRates => 'Show exchange rate and fee';
+
+  @override
+  String get settleShowRatesHelp =>
+      'Turn off to share only the total and the amount due';
+
+  @override
+  String get settleShareContent => 'What to share';
+
+  @override
+  String get settleNoneSelected => 'No items selected yet.';
+
+  @override
+  String get settleInvalidNumbers =>
+      'The exchange rate or fee isn\'t a valid number.';
+
+  @override
+  String get settleReceivedMark =>
+      'Money received: mark the selected items as paid';
+
+  @override
+  String get commonCopy => 'Copy';
+
+  @override
+  String get commonCopied => 'Copied';
+
+  @override
+  String get settleNoActual =>
+      'No actual price entered, so it isn\'t counted. Tap to add it';
+
+  @override
+  String get settleReceived => 'Paid';
+
+  @override
+  String get showModeEmpty =>
+      'Nothing to show for this day.\nStays, transport, cited places and flights appear here.';
+
+  @override
+  String get showModeFlights => 'Flights';
+
+  @override
+  String get showModeTapToZoom => 'Tap a line to enlarge it full screen';
+
+  @override
+  String get todoNothingToMigrate => 'No checklist items to move in';
+
+  @override
+  String get moveInFailed => 'Couldn\'t move in';
+
+  @override
+  String get leaveTimePassed =>
+      'That leave-by time has already passed, so no reminder was added';
+
+  @override
+  String get leaveReminderAdded => 'Leave-by reminder to-do added';
+
+  @override
+  String get wishChooseFolder => 'Choose folder';
+
+  @override
+  String get wishOnlyUnscheduled => 'Only unscheduled';
+
+  @override
+  String get wishAllScheduled => 'Every wishlist trip has been scheduled.';
+
+  @override
+  String get wishScheduleToDay => 'Schedule to a day';
 }

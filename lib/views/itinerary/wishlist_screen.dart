@@ -16,6 +16,7 @@ import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/views/vault_browser/note_viewer_screen.dart';
 import 'package:vault_trip/widgets/itinerary/wishlist_folder_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/wishlist_schedule_sheet.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 void openWishlist(BuildContext context) {
   Navigator.of(
@@ -97,18 +98,18 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
     );
     return Scaffold(
       appBar: AppBar(
-        title: const Text('待選行程'),
+        title: Text(AppLocalizations.of(context).wishlistTitle),
         actions: [
           IconButton(
             key: const Key('wishlist-ai'),
-            tooltip: '提供給 AI',
+            tooltip: AppLocalizations.of(context).exportMenuAi,
             icon: const Icon(Icons.auto_awesome_outlined),
             onPressed: () =>
                 AiProvideScreen.open(context, const [AiWishlist()]),
           ),
           IconButton(
             key: const Key('wishlist-pick-folder'),
-            tooltip: '選資料夾',
+            tooltip: AppLocalizations.of(context).wishChooseFolder,
             icon: const Icon(Icons.folder_open),
             onPressed: _pickFolder,
           ),
@@ -117,7 +118,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('wishlist-add'),
         icon: const Icon(Icons.add),
-        label: const Text('新增'),
+        label: Text(AppLocalizations.of(context).commonNew),
         onPressed: _add,
       ),
       body: Builder(
@@ -150,17 +151,19 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                     alignment: Alignment.centerLeft,
                     child: FilterChip(
                       key: const Key('wishlist-only-unscheduled'),
-                      label: const Text('只看還沒排的'),
+                      label: Text(
+                        AppLocalizations.of(context).wishOnlyUnscheduled,
+                      ),
                       selected: _onlyUnscheduled,
                       onSelected: (v) => setState(() => _onlyUnscheduled = v),
                     ),
                   ),
                 ),
                 if (groups.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.all(24),
                     child: Text(
-                      '待選行程都排進日子了。',
+                      AppLocalizations.of(context).wishAllScheduled,
                       key: Key('wishlist-all-scheduled'),
                     ),
                   ),
@@ -215,7 +218,7 @@ class _Empty extends StatelessWidget {
           OutlinedButton.icon(
             key: const Key('wishlist-empty-pick'),
             icon: const Icon(Icons.folder_open),
-            label: const Text('選資料夾'),
+            label: Text(AppLocalizations.of(context).wishChooseFolder),
             onPressed: onPick,
           ),
         ],
@@ -264,7 +267,7 @@ class _TripCard extends StatelessWidget {
         trailing: TextButton(
           key: Key('wishlist-schedule-${trip.title}'),
           onPressed: onSchedule,
-          child: const Text('排進某天'),
+          child: Text(AppLocalizations.of(context).wishScheduleToDay),
         ),
       ),
     );
