@@ -42,6 +42,9 @@ enum ItemRole {
   /// 是否已預約（checkbox 欄位）
   reserved('reserved'),
 
+  /// 公休日（text 欄位）：寫法見 [parseClosedWeekdays]；沒有這個角色就不做公休提醒
+  closedDays('closed_days'),
+
   /// 備註（text 欄位）
   note('note');
 

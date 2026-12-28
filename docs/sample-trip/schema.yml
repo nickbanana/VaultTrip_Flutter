@@ -85,6 +85,7 @@ items:
       place_id: placeId
       budget: 預算
       reserved: 已預約
+      closed_days: 公休
       note: 備註
     fields:
       - label: 網址
@@ -106,6 +107,11 @@ items:
       - label: 已預約
         key: 已預約
         type: checkbox
+      # 公休日：`- 公休：週一` 或 `- 公休：週一、週四`（也認「週末」「星期一」）。
+      # 景點排到公休那天，單日頁會警告；拿掉這個欄位與 closed_days 角色就沒有這個功能。
+      - label: 公休
+        key: 公休
+        type: text
       # 備註永遠是最後一個欄位
       - label: 備註
         key: 備註

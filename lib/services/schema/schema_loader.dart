@@ -522,7 +522,10 @@ class SchemaLoader {
     ItemRole.mapsUrl => FieldType.link,
     ItemRole.budget => FieldType.number,
     ItemRole.reserved => FieldType.checkbox,
-    ItemRole.address || ItemRole.placeId || ItemRole.note => FieldType.text,
+    ItemRole.address ||
+    ItemRole.placeId ||
+    ItemRole.closedDays ||
+    ItemRole.note => FieldType.text,
     ItemRole.name || ItemRole.coordinates => throw StateError('不是欄位角色'),
   };
 

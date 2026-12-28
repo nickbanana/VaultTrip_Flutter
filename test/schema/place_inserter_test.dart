@@ -7,7 +7,7 @@ import '../support/fakes.dart';
 
 final _schema = builtInSchema;
 
-const _item = '### 乙\n- 網址：\n- 地址：\n- 地圖ID：\n- 預算：\n- [ ] 已預約\n- 備註：';
+const _item = '### 乙\n- 網址：\n- 地址：\n- 地圖ID：\n- 預算：\n- [ ] 已預約\n- 公休：\n- 備註：';
 
 String insert(
   String content, {
@@ -110,6 +110,7 @@ void main() {
       'placeId': 'ChIJ_x',
       '預算': '1200',
       '已預約': 'x',
+      '公休': '',
       '備註': '早到',
     });
   });

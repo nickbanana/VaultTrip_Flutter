@@ -23,6 +23,7 @@ import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 import 'package:vault_trip/views/itinerary/reschedule_actions.dart';
 import 'package:vault_trip/views/itinerary/show_mode_screen.dart';
+import 'package:vault_trip/widgets/itinerary/day_closed_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_map_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_nearby_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_shopping_box.dart';
@@ -379,6 +380,8 @@ class _DayPage extends ConsumerWidget {
                   staysOnNight(collectStays(trip, schema), day.date!),
                 ),
               ),
+            if (day.date != null)
+              DayClosedBox(body: _mapBody(body, plans), date: day.date!),
             DayMapBox(
               body: _mapBody(body, plans),
               dayKey: dayKey,
