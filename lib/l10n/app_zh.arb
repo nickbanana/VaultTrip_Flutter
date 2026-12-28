@@ -1,0 +1,96 @@
+{
+  "@@locale": "zh",
+  "testBuildBanner": "測試版",
+  "navHome": "首頁",
+  "navItinerary": "行程導覽",
+  "navPlaces": "景點導覽",
+  "navShopping": "代購清單",
+  "navSettings": "設定",
+  "languageHeading": "語言",
+  "languageHelp": "只改畫面上的文字。筆記裡的欄位名稱（例如「出發：」）和 schema 不受影響。",
+  "languageSystem": "跟隨系統",
+  "languageZh": "繁體中文",
+  "languageEn": "English",
+  "homeTitle": "首頁",
+  "homeError": "發生錯誤：{error}",
+  "@homeError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "homeFirstDay": "第一天 {date}（{weekday}）",
+  "@homeFirstDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "homeToday": "今天",
+  "homeTomorrow": "明天",
+  "homeUnreadableTitle": "{count} 份筆記讀不出來，沒有顯示",
+  "@homeUnreadableTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeUnreadableBody": "{paths}\n請確認檔案是 UTF-8 編碼。",
+  "@homeUnreadableBody": {
+    "placeholders": {
+      "paths": {
+        "type": "String"
+      }
+    }
+  },
+  "homeNoNotes": "沒有找到行程筆記",
+  "homeNotStarted": "{which}還沒出發，距離第一天（{first}）還有 {left} 天",
+  "@homeNotStarted": {
+    "placeholders": {
+      "which": {
+        "type": "String"
+      },
+      "first": {
+        "type": "String"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "homeTripEnded": "行程已結束（最後一天是 {last}）",
+  "@homeTripEnded": {
+    "placeholders": {
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "homeNothingPlanned": "{which}沒有安排行程",
+  "@homeNothingPlanned": {
+    "placeholders": {
+      "which": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTodayInSentence": "今天",
+  "homeTomorrowInSentence": "明天",
+  "weekdayShort": "{day, select, 1{一} 2{二} 3{三} 4{四} 5{五} 6{六} other{日}}",
+  "@weekdayShort": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeTitle": "歡迎使用 Vault Trip",
+  "welcomeBody": "先選一個旅途資料夾：可以是你的 Obsidian 旅途資料夾，也可以選一個空資料夾，填好日期就幫你建好新的旅途。",
+  "welcomePickFolder": "選擇旅途資料夾"
+}

@@ -10,6 +10,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
   flutter_riverpod: ^3.0.0
   path_provider: ^2.1.5
   shared_preferences: ^2.5.3
@@ -40,6 +43,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # 產生 AppLocalizations（lib/l10n/*.arb，說明見 docs/i18n.md）
+  generate: true
 
   # 內建 schema（旅途資料夾沒有 schema.yml 時使用）
   assets:

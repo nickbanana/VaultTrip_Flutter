@@ -7,7 +7,9 @@ import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/app_update_provider.dart';
 import 'package:vault_trip/providers/reminder_provider.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 import 'package:vault_trip/providers/theme_provider.dart';
+import 'package:vault_trip/widgets/settings/language_picker.dart';
 import 'package:vault_trip/providers/timeline_zoom_provider.dart';
 import 'package:vault_trip/theme/app_theme.dart';
 import 'package:vault_trip/services/ai/ai_guide.dart';
@@ -277,6 +279,9 @@ class SettingsScreen extends ConsumerWidget {
                           ),
                       ],
                     ),
+                    const Divider(height: 28),
+                    _SubHeading(AppLocalizations.of(context).languageHeading),
+                    const LanguagePicker(),
                     const Divider(height: 28),
                     const _SubHeading('時間軸大小'),
                     Text(
