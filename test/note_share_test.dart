@@ -1,3 +1,4 @@
+import 'support/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,6 +45,10 @@ Future<FakeSharer> _open(WidgetTester tester) async {
         noteContentProvider.overrideWith((ref, path) async => _md),
       ],
       child: MaterialApp(
+        localizationsDelegates: testLocalizationsDelegates,
+        supportedLocales: const [Locale('zh', 'TW')],
+        locale: testLocale,
+
         builder: legacyMaterialBridge,
         home: const NoteViewerScreen(filePath: '/vault/行程/D09.md'),
       ),
@@ -113,6 +118,10 @@ void main() {
       ProviderScope(
         overrides: [noteContentProvider.overrideWith((ref, path) async => _md)],
         child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: const [Locale('zh', 'TW')],
+          locale: testLocale,
+
           builder: legacyMaterialBridge,
           home: Scaffold(
             appBar: AppBar(

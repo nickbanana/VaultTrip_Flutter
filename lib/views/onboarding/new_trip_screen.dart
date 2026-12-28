@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/budget.dart' show parseAmount;
 import 'package:vault_trip/providers/schema_provider.dart';
@@ -84,7 +85,7 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
       initialDateRange: _dates,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
-      helpText: '出發日與回程日',
+      helpText: AppLocalizations.of(context).newTripDates,
     );
     if (picked != null) setState(() => _dates = picked);
   }
@@ -109,6 +110,7 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
       _fetching = request;
       _rateNote = null;
     });
+    final l10n = AppLocalizations.of(context);
     String note;
     double? rate;
     try {
@@ -116,7 +118,7 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
       rate = fetched.rate;
       note = '${fetched.date ?? '最新'} 的匯率';
     } catch (_) {
-      note = '查不到匯率。可以自己填，或先留空，之後在設定裡再填';
+      note = l10n.newTripRateNotFound;
     }
     if (!mounted || _fetching != request) return;
     setState(() {
@@ -134,22 +136,35 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
     final v = parseAmount(_rate.text);
     return v != null && v.isFinite && v > 0
         ? (value: v, problem: null)
-        : (value: null, problem: '請輸入大於 0 的數字');
+        : (
+            value: null,
+            problem: AppLocalizations.of(context).newTripNumberAboveZero,
+          );
   }
 
   /// 還不能建立的原因；可以建立為 null
   String? _problem(List<String> regions) {
     final dates = _dates;
-    if (dates == null) return '先選日期';
+    if (dates == null) return AppLocalizations.of(context).newTripPickDates;
     if (tripDays(dates.start, dates.end).length > maxTripDays) {
-      return '最多 $maxTripDays 天';
+      return AppLocalizations.of(context).newTripMaxDays(maxTripDays);
     }
-    if (regions.any((r) => nameProblem(r) != null)) return '區域的名稱不能當檔名';
-    if (_unitValue.isEmpty || _rateUnitValue.isEmpty) return '幣別還沒填';
-    if (_rateValue.problem != null) return '匯率不是有效的數字';
+    if (regions.any((r) => nameProblem(r) != null)) {
+      return AppLocalizations.of(context).newTripAreaBadName;
+    }
+    if (_unitValue.isEmpty || _rateUnitValue.isEmpty) {
+      return AppLocalizations.of(context).newTripCurrencyMissing;
+    }
+    if (_rateValue.problem != null) {
+      return AppLocalizations.of(context).newTripRateInvalid;
+    }
     if (!_oneFilePerDay) {
-      if (_name.text.trim().isEmpty) return '旅途名稱還沒填';
-      if (nameProblem(_name.text.trim()) != null) return '旅途名稱不能當檔名';
+      if (_name.text.trim().isEmpty) {
+        return AppLocalizations.of(context).newTripNameMissing;
+      }
+      if (nameProblem(_name.text.trim()) != null) {
+        return AppLocalizations.of(context).newTripNameBadName;
+      }
     }
     return null;
   }
@@ -204,24 +219,24 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        appBar: AppBar(title: const Text('建立旅途')),
+        appBar: AppBar(title: Text(AppLocalizations.of(context).newTripCreate)),
         body: AbsorbPointer(
           absorbing: _busy,
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text('這是空的資料夾。填好之後會幫你建立筆記，也可以在 Obsidian 裡改。'),
+              Text(AppLocalizations.of(context).newTripIntro),
               const SizedBox(height: 8),
               ListTile(
                 key: const Key('new-trip-dates'),
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.date_range),
-                title: const Text('日期'),
+                title: Text(AppLocalizations.of(context).newTripDate),
                 subtitle: Text(
                   dates == null
-                      ? '選出發日與回程日'
+                      ? AppLocalizations.of(context).newTripPickRange
                       : '${formatDate(dates.start)} – ${formatDate(dates.end)}'
-                            '（${tripDays(dates.start, dates.end).length} 天）',
+                            '${AppLocalizations.of(context).newTripDayCount(tripDays(dates.start, dates.end).length)}',
                 ),
                 trailing: const Icon(Icons.edit_outlined),
                 onTap: _pickDates,
@@ -230,45 +245,62 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
                 key: const Key('new-trip-regions'),
                 controller: _regions,
                 decoration: InputDecoration(
-                  labelText: '要去的區域（可不填）',
+                  labelText: AppLocalizations.of(context).newTripAreas,
                   hintText: '東京、箱根',
-                  helperText: '一區一份景點清單，之後也可以再加',
+                  helperText: AppLocalizations.of(context).newTripAreasHelp,
                   errorText: regions.map(nameProblem).nonNulls.firstOrNull,
                   errorMaxLines: 2,
                 ),
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 16),
-              ..._currency('unit', '花費的幣別', _unit, _unitText, (v) => _unit = v),
+              ..._currency(
+                'unit',
+                AppLocalizations.of(context).newTripExpenseCurrency,
+                _unit,
+                _unitText,
+                (v) => _unit = v,
+              ),
               const SizedBox(height: 8),
               ..._currency(
                 'rate-unit',
-                '換算成（和花費相同就不換算）',
+                AppLocalizations.of(context).newTripConvertTo,
                 _rateUnit,
                 _rateUnitText,
                 (v) => _rateUnit = v,
               ),
               if (_converts) _rateField(),
               const SizedBox(height: 16),
-              Text('行程筆記', style: theme.textTheme.labelLarge),
+              Text(
+                AppLocalizations.of(context).newTripItineraryNotes,
+                style: theme.textTheme.labelLarge,
+              ),
               RadioGroup<bool>(
                 groupValue: _oneFilePerDay,
                 onChanged: (v) => setState(() => _oneFilePerDay = v!),
-                child: const Column(
+                child: Column(
                   children: [
                     RadioListTile<bool>(
                       key: Key('new-trip-per-day'),
                       contentPadding: EdgeInsets.zero,
                       value: true,
-                      title: Text('一天一份'),
-                      subtitle: Text('手機和電腦改不同天，不會互相衝突'),
+                      title: Text(
+                        AppLocalizations.of(context).newTripOnePerDay,
+                      ),
+                      subtitle: Text(
+                        AppLocalizations.of(context).newTripOnePerDayHelp,
+                      ),
                     ),
                     RadioListTile<bool>(
                       key: Key('new-trip-whole'),
                       contentPadding: EdgeInsets.zero,
                       value: false,
-                      title: Text('整趟一份'),
-                      subtitle: Text('在 Obsidian 可以一次看完'),
+                      title: Text(
+                        AppLocalizations.of(context).newTripOneForTrip,
+                      ),
+                      subtitle: Text(
+                        AppLocalizations.of(context).newTripOneForTripHelp,
+                      ),
                     ),
                   ],
                 ),
@@ -278,7 +310,7 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
                   key: const Key('new-trip-name'),
                   controller: _name,
                   decoration: InputDecoration(
-                    labelText: '旅途名稱（當檔名）',
+                    labelText: AppLocalizations.of(context).newTripName,
                     hintText: '東京冬遊',
                     errorText: nameProblem(_name.text.trim()),
                     errorMaxLines: 2,
@@ -294,13 +326,18 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        files == null ? '會建立' : '會建立 ${files.length} 個檔案',
+                        files == null
+                            ? AppLocalizations.of(context).newTripWillCreate
+                            : AppLocalizations.of(
+                                context,
+                              ).newTripWillCreateFiles(files.length),
                         style: theme.textTheme.labelLarge,
                       ),
                       const SizedBox(height: 4),
                       Text(
                         files == null
-                            ? (problem ?? '載入中…')
+                            ? (problem ??
+                                  AppLocalizations.of(context).newTripLoading)
                             : _summary(files.keys),
                         key: const Key('new-trip-preview'),
                       ),
@@ -312,7 +349,7 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
-                    '$error\n再試一次會從沒建立的繼續，已經有的不會覆蓋。',
+                    AppLocalizations.of(context).newTripRetryNote(error),
                     key: const Key('new-trip-error'),
                     style: TextStyle(color: theme.colorScheme.error),
                   ),
@@ -333,7 +370,7 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
                           context,
                           const NewTripSample(),
                         ),
-                  child: const Text('看看範例'),
+                  child: Text(AppLocalizations.of(context).newTripSeeSample),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -344,8 +381,13 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
                         : () => _create(files),
                     child: Text(
                       _busy
-                          ? '建立中 $_progress／${files?.length ?? ''}'
-                          : (_error == null ? '建立' : '再試一次'),
+                          ? AppLocalizations.of(context).newTripCreating(
+                              _progress!,
+                              '${files?.length ?? ''}',
+                            )
+                          : (_error == null
+                                ? AppLocalizations.of(context).commonCreate
+                                : AppLocalizations.of(context).newTripRetry),
                     ),
                   ),
                 ),
@@ -383,7 +425,9 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
           controller: _rate,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
-            labelText: '1 $_unitValue = 幾 $_rateUnitValue（空白先不換算）',
+            labelText: AppLocalizations.of(
+              context,
+            ).newTripRateLabel(_unitValue, _rateUnitValue),
             errorText: _rateValue.problem,
             helperText: _rateNote,
             helperMaxLines: 2,
@@ -399,7 +443,11 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
         TextButton(
           key: const Key('new-trip-rate-fetch'),
           onPressed: _fetching != null ? null : _fetchRate,
-          child: Text(_fetching != null ? '更新中…' : '抓最新'),
+          child: Text(
+            _fetching != null
+                ? AppLocalizations.of(context).newTripUpdating
+                : AppLocalizations.of(context).newTripFetchLatest,
+          ),
         ),
     ],
   );
@@ -420,7 +468,10 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
           items: [
             for (final MapEntry(key: unit, value: name) in _currencies.entries)
               DropdownMenuItem(value: unit, child: Text(name)),
-            const DropdownMenuItem(value: _other, child: Text('其他')),
+            DropdownMenuItem(
+              value: _other,
+              child: Text(AppLocalizations.of(context).newTripOther),
+            ),
           ],
           onChanged: (v) => _currencyChanged(() => assign(v!)),
         ),
@@ -430,7 +481,9 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
       TextField(
         key: Key('new-trip-$key-text'),
         controller: custom,
-        decoration: const InputDecoration(labelText: '幣別（例如 英鎊，或代碼 GBP）'),
+        decoration: InputDecoration(
+          labelText: AppLocalizations.of(context).newTripCurrencyHint,
+        ),
         // 打字中途不查匯率，按完成或「抓最新」才查
         onChanged: (_) => setState(() {
           _fetching = null;

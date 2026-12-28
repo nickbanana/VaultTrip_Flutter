@@ -1,3 +1,4 @@
+import '../support/l10n.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -67,6 +68,10 @@ void main() {
             tabelogPageFetcherProvider.overrideWithValue(fetchPage),
         ],
         child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: const [Locale('zh', 'TW')],
+          locale: testLocale,
+
           builder: legacyMaterialBridge,
           home: Builder(
             builder: (context) => Scaffold(

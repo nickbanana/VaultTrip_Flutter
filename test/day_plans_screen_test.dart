@@ -1,3 +1,4 @@
+import 'support/l10n.dart';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,6 +60,10 @@ void main() {
           ...overrides,
         ],
         child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: const [Locale('zh', 'TW')],
+          locale: testLocale,
+
           builder: legacyMaterialBridge,
           home: DayScreen(note: noteOf(), section: '📋 行程概要', index: index),
         ),
@@ -144,6 +149,10 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: const [Locale('zh', 'TW')],
+            locale: testLocale,
+
             builder: legacyMaterialBridge,
             home: Scaffold(
               body: SingleChildScrollView(

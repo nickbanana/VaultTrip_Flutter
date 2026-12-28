@@ -1,3 +1,4 @@
+import 'support/l10n.dart';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,6 +42,10 @@ void main() {
             exchangeRateFetcherProvider.overrideWithValue(fetcher),
         ],
         child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: const [Locale('zh', 'TW')],
+          locale: testLocale,
+
           builder: legacyMaterialBridge,
           home: const SchemaEditorScreen(),
         ),

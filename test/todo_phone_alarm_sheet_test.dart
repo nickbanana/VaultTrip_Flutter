@@ -1,3 +1,4 @@
+import 'support/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/services/reminders/reminder_time.dart';
@@ -32,6 +33,10 @@ void main() {
   }) async {
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: testLocalizationsDelegates,
+        supportedLocales: const [Locale('zh', 'TW')],
+        locale: testLocale,
+
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(

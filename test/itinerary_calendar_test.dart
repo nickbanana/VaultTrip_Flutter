@@ -1,3 +1,4 @@
+import 'support/l10n.dart';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -37,6 +38,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: const [Locale('zh', 'TW')],
+          locale: testLocale,
+
           builder: legacyMaterialBridge,
           home: Scaffold(body: ItineraryCalendar(days: days)),
         ),
@@ -83,6 +88,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: const [Locale('zh', 'TW')],
+          locale: testLocale,
+
           builder: legacyMaterialBridge,
           home: Scaffold(body: ItineraryCalendar(days: days)),
         ),
@@ -115,6 +124,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: const [Locale('zh', 'TW')],
+          locale: testLocale,
+
           builder: legacyMaterialBridge,
           home: Scaffold(body: ItineraryCalendar(days: days)),
         ),

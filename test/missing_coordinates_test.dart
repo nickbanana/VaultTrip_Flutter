@@ -1,3 +1,4 @@
+import 'support/l10n.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -109,7 +110,13 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: overrides,
-          child: MaterialApp(builder: legacyMaterialBridge, home: home),
+          child: MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: const [Locale('zh', 'TW')],
+            locale: testLocale,
+            builder: legacyMaterialBridge,
+            home: home,
+          ),
         ),
       );
       await settle(tester);

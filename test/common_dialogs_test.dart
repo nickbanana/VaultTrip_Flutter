@@ -1,3 +1,4 @@
+import 'support/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/widgets/common/confirm_dialog.dart';
@@ -7,6 +8,10 @@ void main() {
   Future<void> pump(WidgetTester tester, void Function(BuildContext) onTap) =>
       tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: const [Locale('zh', 'TW')],
+          locale: testLocale,
+
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(

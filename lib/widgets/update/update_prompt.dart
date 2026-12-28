@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/providers/app_update_provider.dart';
 import 'package:vault_trip/services/update/app_update_backend.dart';
@@ -20,9 +21,10 @@ Future<void> checkForAppUpdate(
   bool manual = false,
   Duration retryAfter = Duration.zero,
 }) async {
+  final l10n = AppLocalizations.of(messenger.context);
   final backend = ref.read(appUpdateBackendProvider);
   if (!backend.supported) {
-    if (manual) _say(messenger, '這個平台不支援 App 內更新');
+    if (manual) _say(messenger, l10n.updateUnsupportedPlatform);
     return;
   }
   PlayUpdateStatus? status;
@@ -44,23 +46,23 @@ Future<void> checkForAppUpdate(
   if (status == null) {
     // 不是從 Google Play 安裝的版本（debug、側載）、沒有網路或 Play 商店太舊都會到這裡
     if (manual) {
-      _say(messenger, '無法檢查更新。只有從 Google Play 安裝的版本才能用 App 內更新。');
+      _say(messenger, l10n.updateCheckFailed);
     }
     return;
   }
   switch (status) {
     case PlayUpdateStatus.none:
-      if (manual) _say(messenger, '已經是最新版');
+      if (manual) _say(messenger, l10n.updateUpToDate);
     case PlayUpdateStatus.downloaded:
       _offerRestart(backend, messenger);
     case PlayUpdateStatus.available:
       messenger.showSnackBar(
         SnackBar(
           key: const Key('update-available-snackbar'),
-          content: const Text('有新版本可以更新'),
+          content: Text(l10n.updateAvailable),
           duration: const Duration(seconds: 10),
           action: SnackBarAction(
-            label: '更新',
+            label: l10n.updateAction,
             onPressed: () => _download(backend, messenger),
           ),
         ),
@@ -72,6 +74,7 @@ Future<void> _download(
   AppUpdateBackend backend,
   ScaffoldMessengerState messenger,
 ) async {
+  final l10n = AppLocalizations.of(messenger.context);
   try {
     final result = await backend.startFlexible();
     switch (result) {
@@ -80,11 +83,11 @@ Future<void> _download(
       case StartUpdateResult.declined:
         break;
       case StartUpdateResult.failed:
-        _say(messenger, '更新失敗，請稍後再試');
+        _say(messenger, l10n.updateFailed);
     }
   } catch (e) {
     debugPrint('下載更新失敗：$e');
-    _say(messenger, '更新失敗，請稍後再試');
+    _say(messenger, l10n.updateFailed);
   }
 }
 
@@ -92,22 +95,23 @@ Future<void> _download(
 final _restartOffered = Expando<bool>();
 
 void _offerRestart(AppUpdateBackend backend, ScaffoldMessengerState messenger) {
+  final l10n = AppLocalizations.of(messenger.context);
   if (_restartOffered[messenger] ?? false) return;
   _restartOffered[messenger] = true;
   final offer = messenger.showSnackBar(
     SnackBar(
       key: const Key('update-downloaded-snackbar'),
-      content: const Text('新版本已下載完成'),
+      content: Text(l10n.updateDownloaded),
       // 不自動消失：關掉就沒有入口了（下次啟動才會再提示）
       duration: const Duration(days: 1),
       action: SnackBarAction(
-        label: '重新啟動',
+        label: l10n.updateRestart,
         onPressed: () async {
           try {
             await backend.complete();
           } catch (e) {
             debugPrint('安裝更新失敗：$e');
-            _say(messenger, '安裝更新失敗，請稍後再試');
+            _say(messenger, l10n.updateInstallFailed);
           }
         },
       ),

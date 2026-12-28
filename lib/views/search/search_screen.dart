@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:vault_trip/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -74,8 +75,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           controller: _controller,
           autofocus: true,
           textInputAction: TextInputAction.search,
-          decoration: const InputDecoration(
-            hintText: '搜尋行程、景點、待辦、筆記',
+          decoration: InputDecoration(
+            hintText: AppLocalizations.of(context).searchHint,
             border: InputBorder.none,
           ),
         ),
@@ -86,7 +87,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ? const SizedBox.shrink()
                 : IconButton(
                     icon: const Icon(Icons.clear),
-                    tooltip: '清除',
+                    tooltip: AppLocalizations.of(context).searchClear,
                     onPressed: () {
                       _controller.clear();
                       setState(() => _query = '');
@@ -97,7 +98,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       ),
       body: index.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, s) => Center(child: Text('發生錯誤：$e')),
+        error: (e, s) =>
+            Center(child: Text(AppLocalizations.of(context).homeError(e))),
         data: (entries) => _results(context, entries),
       ),
     );
@@ -105,10 +107,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Widget _results(BuildContext context, List<SearchEntry> entries) {
     if (_query.trim().isEmpty) {
-      return const _Hint('輸入關鍵字，多個關鍵字用空白分開');
+      return _Hint(AppLocalizations.of(context).searchPrompt);
     }
     final hits = searchEntries(entries, _query);
-    if (hits.isEmpty) return const _Hint('沒有找到符合的內容');
+    if (hits.isEmpty) {
+      return _Hint(AppLocalizations.of(context).searchNoResults);
+    }
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
@@ -147,7 +151,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           onPressed: () => setState(() {
             expanded ? _expanded.remove(kind) : _expanded.add(kind);
           }),
-          child: Text(expanded ? '收合' : '顯示全部 ${hits.length} 筆'),
+          child: Text(
+            expanded
+                ? AppLocalizations.of(context).searchCollapse
+                : AppLocalizations.of(context).searchShowAll(hits.length),
+          ),
         ),
     ];
   }

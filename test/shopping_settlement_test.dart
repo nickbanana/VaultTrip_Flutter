@@ -1,3 +1,4 @@
+import 'support/l10n.dart';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -169,6 +170,10 @@ void main() {
               exchangeRateFetcherProvider.overrideWithValue(rate),
           ],
           child: MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: const [Locale('zh', 'TW')],
+            locale: testLocale,
+
             builder: legacyMaterialBridge,
             home: const ShoppingListScreen(),
           ),

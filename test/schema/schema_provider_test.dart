@@ -199,6 +199,10 @@ void main() {
       bool hasVault = true,
     }) => tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: testLocalizationsDelegates,
+        supportedLocales: const [Locale('zh', 'TW')],
+        locale: testLocale,
+
         builder: legacyMaterialBridge,
         home: Scaffold(
           body: SchemaStatusCard(status: status, hasVault: hasVault),

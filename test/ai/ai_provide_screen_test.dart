@@ -1,3 +1,4 @@
+import '../support/l10n.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -143,6 +144,10 @@ void main() {
           noteSharerProvider.overrideWithValue(sharer),
         ],
         child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: const [Locale('zh', 'TW')],
+          locale: testLocale,
+
           builder: legacyMaterialBridge,
           home: AiProvideScreen(
             link: parseAiLink(Uri.parse('$aiLinkBase#$fragment'))!,

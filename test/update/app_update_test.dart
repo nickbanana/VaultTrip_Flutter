@@ -1,3 +1,4 @@
+import '../support/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,6 +48,10 @@ Future<void> _pump(
     ProviderScope(
       overrides: [appUpdateBackendProvider.overrideWithValue(backend)],
       child: MaterialApp(
+        localizationsDelegates: testLocalizationsDelegates,
+        supportedLocales: const [Locale('zh', 'TW')],
+        locale: testLocale,
+
         home: UpdateCheck(
           child: Scaffold(
             body: Consumer(

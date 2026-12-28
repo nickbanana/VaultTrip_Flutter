@@ -619,6 +619,432 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'純黑'**
   String get themeAmoled;
+
+  /// No description provided for @updateUnsupportedPlatform.
+  ///
+  /// In zh, this message translates to:
+  /// **'這個平台不支援 App 內更新'**
+  String get updateUnsupportedPlatform;
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法檢查更新。只有從 Google Play 安裝的版本才能用 App 內更新。'**
+  String get updateCheckFailed;
+
+  /// No description provided for @updateUpToDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'已經是最新版'**
+  String get updateUpToDate;
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'有新版本可以更新'**
+  String get updateAvailable;
+
+  /// No description provided for @updateAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新'**
+  String get updateAction;
+
+  /// No description provided for @updateFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新失敗，請稍後再試'**
+  String get updateFailed;
+
+  /// No description provided for @updateDownloaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'新版本已下載完成'**
+  String get updateDownloaded;
+
+  /// No description provided for @updateRestart.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新啟動'**
+  String get updateRestart;
+
+  /// No description provided for @updateInstallFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'安裝更新失敗，請稍後再試'**
+  String get updateInstallFailed;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜尋行程、景點、待辦、筆記'**
+  String get searchHint;
+
+  /// No description provided for @searchClear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除'**
+  String get searchClear;
+
+  /// No description provided for @searchPrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'輸入關鍵字，多個關鍵字用空白分開'**
+  String get searchPrompt;
+
+  /// No description provided for @searchNoResults.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有找到符合的內容'**
+  String get searchNoResults;
+
+  /// No description provided for @searchCollapse.
+  ///
+  /// In zh, this message translates to:
+  /// **'收合'**
+  String get searchCollapse;
+
+  /// No description provided for @shareNoCoordinates.
+  ///
+  /// In zh, this message translates to:
+  /// **'取不到座標，請手動補上'**
+  String get shareNoCoordinates;
+
+  /// No description provided for @shareAddPlace.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入景點'**
+  String get shareAddPlace;
+
+  /// No description provided for @shareUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'只支援 Google 地圖與 Tabelog 的分享'**
+  String get shareUnsupported;
+
+  /// No description provided for @shareChooseFolderFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'請先選擇旅途資料夾'**
+  String get shareChooseFolderFirst;
+
+  /// No description provided for @shareParsing.
+  ///
+  /// In zh, this message translates to:
+  /// **'解析中…'**
+  String get shareParsing;
+
+  /// No description provided for @shareNoPlaceList.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒有景點清單，先建立一份'**
+  String get shareNoPlaceList;
+
+  /// No description provided for @shareThisPlace.
+  ///
+  /// In zh, this message translates to:
+  /// **'這個地點'**
+  String get shareThisPlace;
+
+  /// No description provided for @shareCreateList.
+  ///
+  /// In zh, this message translates to:
+  /// **'建立新清單'**
+  String get shareCreateList;
+
+  /// No description provided for @shareListNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到剛建立的清單'**
+  String get shareListNotFound;
+
+  /// No description provided for @shareListName.
+  ///
+  /// In zh, this message translates to:
+  /// **'清單名稱'**
+  String get shareListName;
+
+  /// No description provided for @shareWhichFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'放在哪個資料夾'**
+  String get shareWhichFolder;
+
+  /// No description provided for @shareRootFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'（根目錄）'**
+  String get shareRootFolder;
+
+  /// No description provided for @commonCreate.
+  ///
+  /// In zh, this message translates to:
+  /// **'建立'**
+  String get commonCreate;
+
+  /// No description provided for @newTripDates.
+  ///
+  /// In zh, this message translates to:
+  /// **'出發日與回程日'**
+  String get newTripDates;
+
+  /// No description provided for @newTripRateNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'查不到匯率。可以自己填，或先留空，之後在設定裡再填'**
+  String get newTripRateNotFound;
+
+  /// No description provided for @newTripNumberAboveZero.
+  ///
+  /// In zh, this message translates to:
+  /// **'請輸入大於 0 的數字'**
+  String get newTripNumberAboveZero;
+
+  /// No description provided for @newTripPickDates.
+  ///
+  /// In zh, this message translates to:
+  /// **'先選日期'**
+  String get newTripPickDates;
+
+  /// No description provided for @newTripAreaBadName.
+  ///
+  /// In zh, this message translates to:
+  /// **'區域的名稱不能當檔名'**
+  String get newTripAreaBadName;
+
+  /// No description provided for @newTripCurrencyMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'幣別還沒填'**
+  String get newTripCurrencyMissing;
+
+  /// No description provided for @newTripRateInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'匯率不是有效的數字'**
+  String get newTripRateInvalid;
+
+  /// No description provided for @newTripNameMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'旅途名稱還沒填'**
+  String get newTripNameMissing;
+
+  /// No description provided for @newTripNameBadName.
+  ///
+  /// In zh, this message translates to:
+  /// **'旅途名稱不能當檔名'**
+  String get newTripNameBadName;
+
+  /// No description provided for @newTripCreate.
+  ///
+  /// In zh, this message translates to:
+  /// **'建立旅途'**
+  String get newTripCreate;
+
+  /// No description provided for @newTripIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'這是空的資料夾。填好之後會幫你建立筆記，也可以在 Obsidian 裡改。'**
+  String get newTripIntro;
+
+  /// No description provided for @newTripDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'日期'**
+  String get newTripDate;
+
+  /// No description provided for @newTripPickRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'選出發日與回程日'**
+  String get newTripPickRange;
+
+  /// No description provided for @newTripAreas.
+  ///
+  /// In zh, this message translates to:
+  /// **'要去的區域（可不填）'**
+  String get newTripAreas;
+
+  /// No description provided for @newTripAreasHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'一區一份景點清單，之後也可以再加'**
+  String get newTripAreasHelp;
+
+  /// No description provided for @newTripExpenseCurrency.
+  ///
+  /// In zh, this message translates to:
+  /// **'花費的幣別'**
+  String get newTripExpenseCurrency;
+
+  /// No description provided for @newTripConvertTo.
+  ///
+  /// In zh, this message translates to:
+  /// **'換算成（和花費相同就不換算）'**
+  String get newTripConvertTo;
+
+  /// No description provided for @newTripItineraryNotes.
+  ///
+  /// In zh, this message translates to:
+  /// **'行程筆記'**
+  String get newTripItineraryNotes;
+
+  /// No description provided for @newTripOnePerDay.
+  ///
+  /// In zh, this message translates to:
+  /// **'一天一份'**
+  String get newTripOnePerDay;
+
+  /// No description provided for @newTripOnePerDayHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'手機和電腦改不同天，不會互相衝突'**
+  String get newTripOnePerDayHelp;
+
+  /// No description provided for @newTripOneForTrip.
+  ///
+  /// In zh, this message translates to:
+  /// **'整趟一份'**
+  String get newTripOneForTrip;
+
+  /// No description provided for @newTripOneForTripHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'在 Obsidian 可以一次看完'**
+  String get newTripOneForTripHelp;
+
+  /// No description provided for @newTripName.
+  ///
+  /// In zh, this message translates to:
+  /// **'旅途名稱（當檔名）'**
+  String get newTripName;
+
+  /// No description provided for @newTripWillCreate.
+  ///
+  /// In zh, this message translates to:
+  /// **'會建立'**
+  String get newTripWillCreate;
+
+  /// No description provided for @newTripLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'載入中…'**
+  String get newTripLoading;
+
+  /// No description provided for @newTripSeeSample.
+  ///
+  /// In zh, this message translates to:
+  /// **'看看範例'**
+  String get newTripSeeSample;
+
+  /// No description provided for @newTripRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'再試一次'**
+  String get newTripRetry;
+
+  /// No description provided for @newTripUpdating.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新中…'**
+  String get newTripUpdating;
+
+  /// No description provided for @newTripFetchLatest.
+  ///
+  /// In zh, this message translates to:
+  /// **'抓最新'**
+  String get newTripFetchLatest;
+
+  /// No description provided for @newTripOther.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他'**
+  String get newTripOther;
+
+  /// No description provided for @newTripCurrencyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'幣別（例如 英鎊，或代碼 GBP）'**
+  String get newTripCurrencyHint;
+
+  /// No description provided for @searchShowAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'顯示全部 {count} 筆'**
+  String searchShowAll(int count);
+
+  /// No description provided for @shareReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法讀取筆記：{error}'**
+  String shareReadFailed(Object error);
+
+  /// No description provided for @shareWhichList.
+  ///
+  /// In zh, this message translates to:
+  /// **'要把「{place}」加到哪一份清單？'**
+  String shareWhichList(String place);
+
+  /// No description provided for @shareNearest.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近 · {distance}'**
+  String shareNearest(String distance);
+
+  /// No description provided for @shareCreateListFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法建立清單：{error}'**
+  String shareCreateListFailed(Object error);
+
+  /// No description provided for @distanceMeters.
+  ///
+  /// In zh, this message translates to:
+  /// **'{meters} 公尺'**
+  String distanceMeters(int meters);
+
+  /// No description provided for @distanceKm.
+  ///
+  /// In zh, this message translates to:
+  /// **'{km} 公里'**
+  String distanceKm(String km);
+
+  /// No description provided for @newTripMaxDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'最多 {days} 天'**
+  String newTripMaxDays(int days);
+
+  /// No description provided for @newTripDayCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'（{count} 天）'**
+  String newTripDayCount(int count);
+
+  /// No description provided for @newTripWillCreateFiles.
+  ///
+  /// In zh, this message translates to:
+  /// **'會建立 {count} 個檔案'**
+  String newTripWillCreateFiles(int count);
+
+  /// No description provided for @newTripRetryNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'{error}\n再試一次會從沒建立的繼續，已經有的不會覆蓋。'**
+  String newTripRetryNote(String error);
+
+  /// No description provided for @newTripCreating.
+  ///
+  /// In zh, this message translates to:
+  /// **'建立中 {done}／{total}'**
+  String newTripCreating(int done, String total);
+
+  /// No description provided for @newTripRateLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'1 {from} = 幾 {to}（空白先不換算）'**
+  String newTripRateLabel(String from, String to);
 }
 
 class _AppLocalizationsDelegate

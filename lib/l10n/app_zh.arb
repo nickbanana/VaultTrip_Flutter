@@ -186,5 +186,173 @@
   "themeSystem": "跟隨系統",
   "themeLight": "淺色",
   "themeDark": "深色",
-  "themeAmoled": "純黑"
+  "themeAmoled": "純黑",
+  "updateUnsupportedPlatform": "這個平台不支援 App 內更新",
+  "updateCheckFailed": "無法檢查更新。只有從 Google Play 安裝的版本才能用 App 內更新。",
+  "updateUpToDate": "已經是最新版",
+  "updateAvailable": "有新版本可以更新",
+  "updateAction": "更新",
+  "updateFailed": "更新失敗，請稍後再試",
+  "updateDownloaded": "新版本已下載完成",
+  "updateRestart": "重新啟動",
+  "updateInstallFailed": "安裝更新失敗，請稍後再試",
+  "searchHint": "搜尋行程、景點、待辦、筆記",
+  "searchClear": "清除",
+  "searchPrompt": "輸入關鍵字，多個關鍵字用空白分開",
+  "searchNoResults": "沒有找到符合的內容",
+  "searchCollapse": "收合",
+  "shareNoCoordinates": "取不到座標，請手動補上",
+  "shareAddPlace": "加入景點",
+  "shareUnsupported": "只支援 Google 地圖與 Tabelog 的分享",
+  "shareChooseFolderFirst": "請先選擇旅途資料夾",
+  "shareParsing": "解析中…",
+  "shareNoPlaceList": "還沒有景點清單，先建立一份",
+  "shareThisPlace": "這個地點",
+  "shareCreateList": "建立新清單",
+  "shareListNotFound": "找不到剛建立的清單",
+  "shareListName": "清單名稱",
+  "shareWhichFolder": "放在哪個資料夾",
+  "shareRootFolder": "（根目錄）",
+  "commonCreate": "建立",
+  "newTripDates": "出發日與回程日",
+  "newTripRateNotFound": "查不到匯率。可以自己填，或先留空，之後在設定裡再填",
+  "newTripNumberAboveZero": "請輸入大於 0 的數字",
+  "newTripPickDates": "先選日期",
+  "newTripAreaBadName": "區域的名稱不能當檔名",
+  "newTripCurrencyMissing": "幣別還沒填",
+  "newTripRateInvalid": "匯率不是有效的數字",
+  "newTripNameMissing": "旅途名稱還沒填",
+  "newTripNameBadName": "旅途名稱不能當檔名",
+  "newTripCreate": "建立旅途",
+  "newTripIntro": "這是空的資料夾。填好之後會幫你建立筆記，也可以在 Obsidian 裡改。",
+  "newTripDate": "日期",
+  "newTripPickRange": "選出發日與回程日",
+  "newTripAreas": "要去的區域（可不填）",
+  "newTripAreasHelp": "一區一份景點清單，之後也可以再加",
+  "newTripExpenseCurrency": "花費的幣別",
+  "newTripConvertTo": "換算成（和花費相同就不換算）",
+  "newTripItineraryNotes": "行程筆記",
+  "newTripOnePerDay": "一天一份",
+  "newTripOnePerDayHelp": "手機和電腦改不同天，不會互相衝突",
+  "newTripOneForTrip": "整趟一份",
+  "newTripOneForTripHelp": "在 Obsidian 可以一次看完",
+  "newTripName": "旅途名稱（當檔名）",
+  "newTripWillCreate": "會建立",
+  "newTripLoading": "載入中…",
+  "newTripSeeSample": "看看範例",
+  "newTripRetry": "再試一次",
+  "newTripUpdating": "更新中…",
+  "newTripFetchLatest": "抓最新",
+  "newTripOther": "其他",
+  "newTripCurrencyHint": "幣別（例如 英鎊，或代碼 GBP）",
+  "searchShowAll": "顯示全部 {count} 筆",
+  "@searchShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareReadFailed": "無法讀取筆記：{error}",
+  "@shareReadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "shareWhichList": "要把「{place}」加到哪一份清單？",
+  "@shareWhichList": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "shareNearest": "最近 · {distance}",
+  "@shareNearest": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "shareCreateListFailed": "無法建立清單：{error}",
+  "@shareCreateListFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "distanceMeters": "{meters} 公尺",
+  "@distanceMeters": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "distanceKm": "{km} 公里",
+  "@distanceKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "newTripMaxDays": "最多 {days} 天",
+  "@newTripMaxDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "newTripDayCount": "（{count} 天）",
+  "@newTripDayCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newTripWillCreateFiles": "會建立 {count} 個檔案",
+  "@newTripWillCreateFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newTripRetryNote": "{error}\n再試一次會從沒建立的繼續，已經有的不會覆蓋。",
+  "@newTripRetryNote": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "newTripCreating": "建立中 {done}／{total}",
+  "@newTripCreating": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "newTripRateLabel": "1 {from} = 幾 {to}（空白先不換算）",
+  "@newTripRateLabel": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  }
 }

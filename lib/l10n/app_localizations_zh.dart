@@ -307,4 +307,243 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get themeAmoled => '純黑';
+
+  @override
+  String get updateUnsupportedPlatform => '這個平台不支援 App 內更新';
+
+  @override
+  String get updateCheckFailed => '無法檢查更新。只有從 Google Play 安裝的版本才能用 App 內更新。';
+
+  @override
+  String get updateUpToDate => '已經是最新版';
+
+  @override
+  String get updateAvailable => '有新版本可以更新';
+
+  @override
+  String get updateAction => '更新';
+
+  @override
+  String get updateFailed => '更新失敗，請稍後再試';
+
+  @override
+  String get updateDownloaded => '新版本已下載完成';
+
+  @override
+  String get updateRestart => '重新啟動';
+
+  @override
+  String get updateInstallFailed => '安裝更新失敗，請稍後再試';
+
+  @override
+  String get searchHint => '搜尋行程、景點、待辦、筆記';
+
+  @override
+  String get searchClear => '清除';
+
+  @override
+  String get searchPrompt => '輸入關鍵字，多個關鍵字用空白分開';
+
+  @override
+  String get searchNoResults => '沒有找到符合的內容';
+
+  @override
+  String get searchCollapse => '收合';
+
+  @override
+  String get shareNoCoordinates => '取不到座標，請手動補上';
+
+  @override
+  String get shareAddPlace => '加入景點';
+
+  @override
+  String get shareUnsupported => '只支援 Google 地圖與 Tabelog 的分享';
+
+  @override
+  String get shareChooseFolderFirst => '請先選擇旅途資料夾';
+
+  @override
+  String get shareParsing => '解析中…';
+
+  @override
+  String get shareNoPlaceList => '還沒有景點清單，先建立一份';
+
+  @override
+  String get shareThisPlace => '這個地點';
+
+  @override
+  String get shareCreateList => '建立新清單';
+
+  @override
+  String get shareListNotFound => '找不到剛建立的清單';
+
+  @override
+  String get shareListName => '清單名稱';
+
+  @override
+  String get shareWhichFolder => '放在哪個資料夾';
+
+  @override
+  String get shareRootFolder => '（根目錄）';
+
+  @override
+  String get commonCreate => '建立';
+
+  @override
+  String get newTripDates => '出發日與回程日';
+
+  @override
+  String get newTripRateNotFound => '查不到匯率。可以自己填，或先留空，之後在設定裡再填';
+
+  @override
+  String get newTripNumberAboveZero => '請輸入大於 0 的數字';
+
+  @override
+  String get newTripPickDates => '先選日期';
+
+  @override
+  String get newTripAreaBadName => '區域的名稱不能當檔名';
+
+  @override
+  String get newTripCurrencyMissing => '幣別還沒填';
+
+  @override
+  String get newTripRateInvalid => '匯率不是有效的數字';
+
+  @override
+  String get newTripNameMissing => '旅途名稱還沒填';
+
+  @override
+  String get newTripNameBadName => '旅途名稱不能當檔名';
+
+  @override
+  String get newTripCreate => '建立旅途';
+
+  @override
+  String get newTripIntro => '這是空的資料夾。填好之後會幫你建立筆記，也可以在 Obsidian 裡改。';
+
+  @override
+  String get newTripDate => '日期';
+
+  @override
+  String get newTripPickRange => '選出發日與回程日';
+
+  @override
+  String get newTripAreas => '要去的區域（可不填）';
+
+  @override
+  String get newTripAreasHelp => '一區一份景點清單，之後也可以再加';
+
+  @override
+  String get newTripExpenseCurrency => '花費的幣別';
+
+  @override
+  String get newTripConvertTo => '換算成（和花費相同就不換算）';
+
+  @override
+  String get newTripItineraryNotes => '行程筆記';
+
+  @override
+  String get newTripOnePerDay => '一天一份';
+
+  @override
+  String get newTripOnePerDayHelp => '手機和電腦改不同天，不會互相衝突';
+
+  @override
+  String get newTripOneForTrip => '整趟一份';
+
+  @override
+  String get newTripOneForTripHelp => '在 Obsidian 可以一次看完';
+
+  @override
+  String get newTripName => '旅途名稱（當檔名）';
+
+  @override
+  String get newTripWillCreate => '會建立';
+
+  @override
+  String get newTripLoading => '載入中…';
+
+  @override
+  String get newTripSeeSample => '看看範例';
+
+  @override
+  String get newTripRetry => '再試一次';
+
+  @override
+  String get newTripUpdating => '更新中…';
+
+  @override
+  String get newTripFetchLatest => '抓最新';
+
+  @override
+  String get newTripOther => '其他';
+
+  @override
+  String get newTripCurrencyHint => '幣別（例如 英鎊，或代碼 GBP）';
+
+  @override
+  String searchShowAll(int count) {
+    return '顯示全部 $count 筆';
+  }
+
+  @override
+  String shareReadFailed(Object error) {
+    return '無法讀取筆記：$error';
+  }
+
+  @override
+  String shareWhichList(String place) {
+    return '要把「$place」加到哪一份清單？';
+  }
+
+  @override
+  String shareNearest(String distance) {
+    return '最近 · $distance';
+  }
+
+  @override
+  String shareCreateListFailed(Object error) {
+    return '無法建立清單：$error';
+  }
+
+  @override
+  String distanceMeters(int meters) {
+    return '$meters 公尺';
+  }
+
+  @override
+  String distanceKm(String km) {
+    return '$km 公里';
+  }
+
+  @override
+  String newTripMaxDays(int days) {
+    return '最多 $days 天';
+  }
+
+  @override
+  String newTripDayCount(int count) {
+    return '（$count 天）';
+  }
+
+  @override
+  String newTripWillCreateFiles(int count) {
+    return '會建立 $count 個檔案';
+  }
+
+  @override
+  String newTripRetryNote(String error) {
+    return '$error\n再試一次會從沒建立的繼續，已經有的不會覆蓋。';
+  }
+
+  @override
+  String newTripCreating(int done, String total) {
+    return '建立中 $done／$total';
+  }
+
+  @override
+  String newTripRateLabel(String from, String to) {
+    return '1 $from = 幾 $to（空白先不換算）';
+  }
 }

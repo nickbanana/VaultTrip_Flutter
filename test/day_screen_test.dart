@@ -1,3 +1,4 @@
+import 'support/l10n.dart';
 import 'dart:io';
 
 import 'package:flutter/rendering.dart' show RenderParagraph;
@@ -63,7 +64,13 @@ void main() {
           ),
           ...overrides,
         ],
-        child: MaterialApp(builder: legacyMaterialBridge, home: home),
+        child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: const [Locale('zh', 'TW')],
+          locale: testLocale,
+          builder: legacyMaterialBridge,
+          home: home,
+        ),
       ),
     );
     await settle(tester);

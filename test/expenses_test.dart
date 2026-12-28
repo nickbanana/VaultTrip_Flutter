@@ -1,3 +1,4 @@
+import 'support/l10n.dart';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -327,7 +328,13 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: overrides,
-          child: MaterialApp(builder: legacyMaterialBridge, home: home),
+          child: MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: const [Locale('zh', 'TW')],
+            locale: testLocale,
+            builder: legacyMaterialBridge,
+            home: home,
+          ),
         ),
       );
       await settle(tester);

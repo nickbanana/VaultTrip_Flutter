@@ -1,3 +1,4 @@
+import 'support/l10n.dart';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -134,6 +135,10 @@ void main() {
             searchIndexProvider.overrideWith((ref) async => index),
           ],
           child: MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: const [Locale('zh', 'TW')],
+            locale: testLocale,
+
             builder: legacyMaterialBridge,
             home: const SearchScreen(debounce: Duration.zero),
           ),

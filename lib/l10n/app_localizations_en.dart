@@ -339,4 +339,269 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get themeAmoled => 'Pure black';
+
+  @override
+  String get updateUnsupportedPlatform =>
+      'In-app updates aren\'t supported on this platform';
+
+  @override
+  String get updateCheckFailed =>
+      'Couldn\'t check for updates. In-app updates only work for versions installed from Google Play.';
+
+  @override
+  String get updateUpToDate => 'You\'re on the latest version';
+
+  @override
+  String get updateAvailable => 'A new version is available';
+
+  @override
+  String get updateAction => 'Update';
+
+  @override
+  String get updateFailed => 'Update failed. Please try again later';
+
+  @override
+  String get updateDownloaded => 'The new version has been downloaded';
+
+  @override
+  String get updateRestart => 'Restart';
+
+  @override
+  String get updateInstallFailed =>
+      'Couldn\'t install the update. Please try again later';
+
+  @override
+  String get searchHint => 'Search itinerary, places, to-dos, notes';
+
+  @override
+  String get searchClear => 'Clear';
+
+  @override
+  String get searchPrompt => 'Enter keywords, separated by spaces';
+
+  @override
+  String get searchNoResults => 'Nothing found';
+
+  @override
+  String get searchCollapse => 'Collapse';
+
+  @override
+  String get shareNoCoordinates =>
+      'Couldn\'t get coordinates; please add them manually';
+
+  @override
+  String get shareAddPlace => 'Add place';
+
+  @override
+  String get shareUnsupported =>
+      'Only shares from Google Maps and Tabelog are supported';
+
+  @override
+  String get shareChooseFolderFirst => 'Choose a trip folder first';
+
+  @override
+  String get shareParsing => 'Reading…';
+
+  @override
+  String get shareNoPlaceList => 'No place list yet; create one first';
+
+  @override
+  String get shareThisPlace => 'this place';
+
+  @override
+  String get shareCreateList => 'Create new list';
+
+  @override
+  String get shareListNotFound =>
+      'Couldn\'t find the list that was just created';
+
+  @override
+  String get shareListName => 'List name';
+
+  @override
+  String get shareWhichFolder => 'Which folder';
+
+  @override
+  String get shareRootFolder => '(root)';
+
+  @override
+  String get commonCreate => 'Create';
+
+  @override
+  String get newTripDates => 'Departure and return dates';
+
+  @override
+  String get newTripRateNotFound =>
+      'Couldn\'t find the exchange rate. Enter it yourself, or leave it blank and fill it in later in settings';
+
+  @override
+  String get newTripNumberAboveZero => 'Enter a number greater than 0';
+
+  @override
+  String get newTripPickDates => 'Pick the dates first';
+
+  @override
+  String get newTripAreaBadName =>
+      'The area name can\'t be used as a file name';
+
+  @override
+  String get newTripCurrencyMissing => 'Currency is not filled in';
+
+  @override
+  String get newTripRateInvalid => 'The exchange rate isn\'t a valid number';
+
+  @override
+  String get newTripNameMissing => 'Trip name is not filled in';
+
+  @override
+  String get newTripNameBadName =>
+      'The trip name can\'t be used as a file name';
+
+  @override
+  String get newTripCreate => 'Create trip';
+
+  @override
+  String get newTripIntro =>
+      'This folder is empty. Fill this in and the notes will be created for you; you can edit them in Obsidian later.';
+
+  @override
+  String get newTripDate => 'Dates';
+
+  @override
+  String get newTripPickRange => 'Pick departure and return dates';
+
+  @override
+  String get newTripAreas => 'Areas to visit (optional)';
+
+  @override
+  String get newTripAreasHelp =>
+      'One place list per area; you can add more later';
+
+  @override
+  String get newTripExpenseCurrency => 'Expense currency';
+
+  @override
+  String get newTripConvertTo =>
+      'Convert to (leave the same to skip conversion)';
+
+  @override
+  String get newTripItineraryNotes => 'Itinerary notes';
+
+  @override
+  String get newTripOnePerDay => 'One per day';
+
+  @override
+  String get newTripOnePerDayHelp =>
+      'Editing different days on phone and computer won\'t conflict';
+
+  @override
+  String get newTripOneForTrip => 'One for the whole trip';
+
+  @override
+  String get newTripOneForTripHelp => 'You can read it all at once in Obsidian';
+
+  @override
+  String get newTripName => 'Trip name (used as the file name)';
+
+  @override
+  String get newTripWillCreate => 'Will create';
+
+  @override
+  String get newTripLoading => 'Loading…';
+
+  @override
+  String get newTripSeeSample => 'See a sample';
+
+  @override
+  String get newTripRetry => 'Try again';
+
+  @override
+  String get newTripUpdating => 'Updating…';
+
+  @override
+  String get newTripFetchLatest => 'Fetch latest';
+
+  @override
+  String get newTripOther => 'Other';
+
+  @override
+  String get newTripCurrencyHint =>
+      'Currency (e.g. British pound, or code GBP)';
+
+  @override
+  String searchShowAll(int count) {
+    return 'Show all $count';
+  }
+
+  @override
+  String shareReadFailed(Object error) {
+    return 'Couldn\'t read the notes: $error';
+  }
+
+  @override
+  String shareWhichList(String place) {
+    return 'Which list should \"$place\" be added to?';
+  }
+
+  @override
+  String shareNearest(String distance) {
+    return 'Nearest · $distance';
+  }
+
+  @override
+  String shareCreateListFailed(Object error) {
+    return 'Couldn\'t create the list: $error';
+  }
+
+  @override
+  String distanceMeters(int meters) {
+    return '$meters m';
+  }
+
+  @override
+  String distanceKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String newTripMaxDays(int days) {
+    return 'At most $days days';
+  }
+
+  @override
+  String newTripDayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '($_temp0)';
+  }
+
+  @override
+  String newTripWillCreateFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+    );
+    return 'Will create $_temp0';
+  }
+
+  @override
+  String newTripRetryNote(String error) {
+    return '$error\nTrying again continues with what wasn\'t created; existing files are not overwritten.';
+  }
+
+  @override
+  String newTripCreating(int done, String total) {
+    return 'Creating $done/$total';
+  }
+
+  @override
+  String newTripRateLabel(String from, String to) {
+    return '1 $from = how many $to (leave blank to skip conversion)';
+  }
 }
