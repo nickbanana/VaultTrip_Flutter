@@ -82,6 +82,7 @@ void main() {
         ItemRole.placeId: ['placeId'],
         ItemRole.budget: ['預算'],
         ItemRole.reserved: ['已預約'],
+        ItemRole.closedDays: ['公休'],
         ItemRole.note: ['備註'],
       });
       expect(builtIn.dayItem.roles, isEmpty);
