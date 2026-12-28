@@ -103,7 +103,6 @@
 ### 介面與已知問題
 
 - 從代購點景點圖示，開的是整份景點清單，只有地圖對準那個景點，清單沒有捲到它（2026-12-25 實機測試）。
-- 單日頁的 FAB 是自己用 `Positioned` 放的，Snackbar 會蓋住它；改回 Scaffold 的 `floatingActionButton`。
 - 寫死的 `Colors.grey`、`Colors.red` 改用配色角色（`onSurfaceVariant`、`error`），寫死的 `fontSize: 18` 改用字型角色（`titleMedium` 等），才會跟著主題與深色模式。
 - 待查（2026-12-24 的 Material 3 檢查）：圓角 8dp 的 13 處是否都是卡片（M3 卡片是 12dp）；SnackBar 是否符合「低優先、一次一個、至多一個動作」；桌面小工具寫死淺紫色。
 - **行內程式碼底色參差**：Markdown 裡含中文的 `行內程式碼`，底色高度會上下不一，因為中英文字型的行高不同。試過固定行高（`height: 1.5` 加 `leadingDistribution: even`），手機上仍會參差。可能的方向：自訂 `code` 節點改用圓角標籤（`WidgetSpan`，代價是長內容不會自動換行），或指定同時涵蓋中英文的等寬字型。
