@@ -55,7 +55,11 @@ String exportDayText({
     }
   }
   if (options.includeShopping) {
-    final block = exportShoppingText(shopping, options);
+    final block = exportShoppingText(
+      shopping,
+      options,
+      unit: expenseSchema.unit,
+    );
     if (block.isNotEmpty) out.addAll(['', block]);
   }
   return out.join('\n').trimRight();
@@ -68,13 +72,14 @@ String exportShoppingText(
   List<ShoppingItem> items,
   DayExportOptions options, {
   bool showDate = false,
+  String unit = '円',
 }) {
   final shown = [
     for (final i in items)
       if (i.hasCheckbox) i,
   ];
   if (shown.isEmpty) return '';
-  String yen(double v) => '¥${formatAmount(v)}';
+  String yen(double v) => '${formatAmount(v)} $unit';
   final lines = <String>['代購清單'];
   for (final group in groupShopping(shown, ShoppingGrouping.client)) {
     lines.add(group.title);
@@ -105,7 +110,9 @@ String _sectionText(
   ExpenseSchema expenseSchema,
   PlaceLookup? lookup,
 ) {
-  final source = s.matched ?? s.text;
+  // 沒有任何一行寫到當天的區塊整段不輸出（不退回區塊全文）
+  final source = s.matched;
+  if (source == null) return '';
   final body = DayBody.parse(source);
   final renderer = _Renderer(body, options, expenseSchema, lookup);
   renderer.range(0, body.blocks.length, 0);
@@ -284,7 +291,12 @@ String exportTripText({
     );
   }
   if (options.includeShopping) {
-    final block = exportShoppingText(shopping, options, showDate: true);
+    final block = exportShoppingText(
+      shopping,
+      options,
+      showDate: true,
+      unit: expenseSchema.unit,
+    );
     if (block.isNotEmpty) parts.add(block);
   }
   return parts.join('\n\n').trimRight();
