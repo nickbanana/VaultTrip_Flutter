@@ -180,6 +180,50 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
+  /// 預覽要補的欄位，確認後備份 schema.yml 再寫入
+  Future<void> _addMissingFields(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final missing = ref.read(missingPlaceFieldsProvider).value ?? const [];
+    if (missing.isEmpty) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('加入缺少的欄位'),
+        content: Text(
+          '會在 schema.yml 的景點欄位加入：\n'
+          '${missing.map((f) => '・${f.label}（${f.type.name}）').join('\n')}\n\n'
+          '只新增、放在「備註」之前，不動你改過的內容；加入前會先備份 schema.yml，'
+          '既有的景點筆記不用改。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            key: const Key('schema-add-missing-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('加入'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final backup = await ref
+          .read(schemaActionsProvider)
+          .addMissingPlaceFields();
+      ref.invalidate(missingPlaceFieldsProvider);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(backup == null ? '沒有需要加入的欄位' : '已加入，原檔備份在 $backup'),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('無法加入欄位：$e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settingsState = ref.watch(settingsProvider);
@@ -252,6 +296,10 @@ class SettingsScreen extends ConsumerWidget {
                             hasVault:
                                 (settingsState.vaultPath ?? '').isNotEmpty,
                             onCreate: () => _createSchema(context, ref),
+                            missingFields:
+                                ref.watch(missingPlaceFieldsProvider).value ??
+                                const [],
+                            onAddMissing: () => _addMissingFields(context, ref),
                             onEdit: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) => const SchemaEditorScreen(),

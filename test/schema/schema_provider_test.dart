@@ -269,5 +269,54 @@ void main() {
       expect(find.textContaining('使用旅途資料夾內的 schema.yml'), findsOneWidget);
       expect(find.text('在資料夾建立 schema.yml'), findsNothing);
     });
+
+    testWidgets('舊的 schema.yml 缺公休：預覽後加入，先備份、只新增、之後不再提示', (tester) async {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(800, 2400);
+      addTearDown(tester.view.reset);
+      final old = _read(_builtInPath)
+          .replaceFirst('      closed_days: 公休\n', '')
+          .replaceFirst(
+            RegExp(r'      # 公休日：[\s\S]*?        type: text\n'),
+            '',
+          );
+      schemaFile().writeAsStringSync(old);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            syncVaultOverride,
+            settingsProvider.overrideWith(() => FakeSettings(vault.path)),
+            builtInSchemaSourceProvider.overrideWith(
+              (ref) async => _read(_builtInPath),
+            ),
+          ],
+          child: const MaterialApp(
+            builder: legacyMaterialBridge,
+            home: SettingsScreen(),
+          ),
+        ),
+      );
+      await settle(tester);
+      expect(find.byKey(const Key('schema-missing-fields')), findsOneWidget);
+      expect(find.textContaining('公休'), findsWidgets);
+
+      await tester.tap(find.byKey(const Key('schema-add-missing')));
+      await tester.pumpAndSettle();
+      expect(schemaFile().readAsStringSync(), old, reason: '確認前不動檔案');
+      await tester.tap(find.byKey(const Key('schema-add-missing-confirm')));
+      await settle(tester);
+
+      final text = schemaFile().readAsStringSync();
+      expect(text, contains('closed_days: 公休'));
+      expect(text, contains('label: 公休'));
+      for (final line in old.split('\n')) {
+        expect(text, contains(line));
+      }
+      final backups = Directory(
+        p.join(vault.path, '.vault_trip', 'backups'),
+      ).listSync(recursive: true).whereType<File>();
+      expect(backups.any((f) => f.readAsStringSync() == old), isTrue);
+      expect(find.byKey(const Key('schema-missing-fields')), findsNothing);
+    });
   });
 }

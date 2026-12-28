@@ -22,7 +22,7 @@ void main() {
     final labels = schema.placeItem.fields.map((f) => f.label).toList();
 
     test('欄位與順序', () {
-      expect(labels, ['網址', '地址', '經緯度', '地圖ID', '預算', '已預約', '備註']);
+      expect(labels, ['網址', '地址', '經緯度', '地圖ID', '預算', '已預約', '公休', '備註']);
     });
 
     test('預算是數字、單位在 schema；已預約是核取方塊', () {

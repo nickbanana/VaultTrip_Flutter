@@ -113,7 +113,7 @@ void main() {
         item.index,
         const ShoppingDraft(name: '茶', client: '小明', quantity: 2, paid: 500),
       ).toText();
-      expect(out, '- [ ] 茶\n  - 委託：小明\n  - 數量：2\n  - 實付：¥500\n  - 其他說明\n');
+      expect(out, '- [ ] 茶\n  - 委託：小明\n  - 數量：2\n  - 實付：500\n  - 其他說明\n');
       final removed = setShoppingItem(
         DayBody.parse(out),
         0,

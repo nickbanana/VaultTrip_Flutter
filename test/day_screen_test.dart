@@ -250,6 +250,19 @@ void main() {
     );
   });
 
+  testWidgets('顯示 SnackBar 時「新增項目」會往上讓開，不被蓋住', (tester) async {
+    await openDay(tester, 2);
+    final before = tester.getRect(find.byKey(const Key('day-add')));
+    ScaffoldMessenger.of(
+      tester.element(find.byKey(const Key('day-add'))),
+    ).showSnackBar(const SnackBar(content: Text('已儲存')));
+    await tester.pumpAndSettle();
+    final after = tester.getRect(find.byKey(const Key('day-add')));
+    final bar = tester.getRect(find.byType(SnackBar));
+    expect(after.bottom, lessThanOrEqualTo(bar.top));
+    expect(after.top, lessThan(before.top));
+  });
+
   testWidgets('沒有內容的一天：說明，可用「新增項目」從 09:00 開始新增', (tester) async {
     await openDay(tester, 2);
     expect(find.byKey(const Key('day-empty')), findsOneWidget);

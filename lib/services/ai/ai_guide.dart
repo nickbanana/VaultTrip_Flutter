@@ -6,7 +6,7 @@ import 'ai_mask.dart';
 import 'ai_segment.dart';
 
 /// 規則的版本；改了格式就加一，AI 才知道手上的規則是不是舊的
-const int aiGuideVersion = 2;
+const int aiGuideVersion = 3;
 
 /// 每次給資料時放在最前面的簡短提醒，沒看過完整規則的對話也能用
 String aiReminder() =>
@@ -56,6 +56,7 @@ String buildAiGuide(VaultSchema schema) {
   final place = _samplePlace(schema.placeItem);
   final todo = itinerary.todoHeading;
   final stay = itinerary.stayHeading;
+  final transport = itinerary.transportHeading;
   final shopping = itinerary.shoppingHeading;
   final expense =
       '${expenses.keyword}：1,380 拉麵'
@@ -121,6 +122,17 @@ $stay：
   - 訂房代碼：…
   - 取消期限：2027-02-18 23:59 JST
 ```''',
+    if (transport != null)
+      '''
+$transport（有訂位的飛機、高鐵、客運、船都這樣寫；欄位都可省略，出發與抵達各用當地時間，抵達只寫時間就是同一天）：
+```
+- 長榮 BR198 桃園 → 成田
+  - 出發：2027-02-20 08:30 桃園機場
+  - 抵達：12:50 成田機場
+  - 訂位代號：…
+  - 座位：…
+  - 行李：…
+```''',
     if (shopping != null)
       '''
 $shopping（欄位都可省略）：
@@ -163,7 +175,7 @@ $aiSegmentMark end
 ## 4. 不要做
 
 - 不改花費、已完成（`[x]`）的項目，除非我要求。
-- 不編造座標、地圖 ID、營業時間、訂房代碼；不確定就說不確定。
+- 不編造座標、地圖 ID、營業時間、訂房代碼、訂位代號；不確定就說不確定。
 - 班機、特急這類固定班次，改時間前先問我。''',
   ].join('\n\n');
 }

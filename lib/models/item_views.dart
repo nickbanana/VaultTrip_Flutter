@@ -31,6 +31,9 @@ class PlaceItemView {
   String? get placeId => _text(ItemRole.placeId);
   String? get note => _text(ItemRole.note);
 
+  /// 公休日（檔案裡的原文，例如 `週一、週四`）；沒有這個角色或沒填為 null
+  String? get closedDays => _text(ItemRole.closedDays);
+
   /// 預算（檔案裡的數值文字，不含單位）
   String? get budget => _text(ItemRole.budget);
 

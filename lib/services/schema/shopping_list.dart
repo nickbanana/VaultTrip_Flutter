@@ -54,7 +54,7 @@ final RegExp _field = RegExp(r'^([^:：\[\]]+)[:：]\s*(.*)$');
 final RegExp _wikilink = RegExp(r'\[\[([^\[\]|]*)(?:\|([^\[\]]*))?\]\]');
 final RegExp _urlPattern = RegExp(r'https?://[^\s)\]>]+');
 final RegExp _amount = RegExp(
-  r'^[¥￥]?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:円|日圓|日幣|JPY)?$',
+  r'^[¥￥]?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:[^\d\s,.]{1,6})?$',
   caseSensitive: false,
 );
 final RegExp _quantity = RegExp(r'^[×xX]?\s*(\d+)\s*(?:個|件|盒|包|瓶)?$');
@@ -345,7 +345,7 @@ class ShoppingDraft {
   );
 }
 
-String _yen(double v) => '¥${formatAmount(v)}';
+String _amountText(double v) => formatAmount(v);
 
 /// 草稿裡各欄位要寫的值（null 表示不寫這個欄位）
 Map<_Field, List<String>> _wanted(ShoppingDraft d) {
@@ -357,8 +357,8 @@ Map<_Field, List<String>> _wanted(ShoppingDraft d) {
   return {
     if (clean(d.client) != null) _Field.client: [clean(d.client)!],
     if (d.quantity != 1) _Field.quantity: ['${d.quantity}'],
-    if (d.budget != null) _Field.budget: [_yen(d.budget!)],
-    if (d.paid != null) _Field.paid: [_yen(d.paid!)],
+    if (d.budget != null) _Field.budget: [_amountText(d.budget!)],
+    if (d.paid != null) _Field.paid: [_amountText(d.paid!)],
     if (clean(d.place) != null) _Field.place: [clean(d.place)!],
     if (d.date != null) _Field.date: [isoDate(d.date!)],
     if (d.urls.isNotEmpty) _Field.url: [for (final u in d.urls) _withScheme(u)],
