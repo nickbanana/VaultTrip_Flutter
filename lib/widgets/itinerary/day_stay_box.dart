@@ -135,9 +135,13 @@ class _StayRow extends StatelessWidget {
             Icons.login,
             [
               if (inAt != null)
-                '入住 ${DayStayBox._when(inAt, stay.checkInHasTime)}',
+                AppLocalizations.of(
+                  context,
+                ).stayCheckIn(DayStayBox._when(inAt, stay.checkInHasTime)),
               if (outAt != null)
-                '退房 ${DayStayBox._when(outAt, stay.checkOutHasTime)}',
+                AppLocalizations.of(
+                  context,
+                ).stayCheckOut(DayStayBox._when(outAt, stay.checkOutHasTime)),
             ].join('　'),
             key: Key('day-stay-times-$index'),
           ),
@@ -150,7 +154,7 @@ class _StayRow extends StatelessWidget {
         if (stay.confirmation != null)
           line(
             Icons.confirmation_number_outlined,
-            '訂房代碼 ${stay.confirmation}',
+            AppLocalizations.of(context).stayConfirmation(stay.confirmation!),
             key: Key('day-stay-code-$index'),
           ),
         if (cancel != null)

@@ -159,8 +159,14 @@ class _HomeTodoSectionState extends ConsumerState<HomeTodoSection> {
                           ),
                           child: Text(
                             _showAllUpcoming
-                                ? '只顯示最近 $homeUpcomingLimit 筆'
-                                : '還有 ${items.length - homeUpcomingLimit} 筆，顯示全部',
+                                ? AppLocalizations.of(
+                                    context,
+                                  ).homeTodoShowRecent(homeUpcomingLimit)
+                                : AppLocalizations.of(
+                                    context,
+                                  ).homeTodoMoreShowAll(
+                                    items.length - homeUpcomingLimit,
+                                  ),
                           ),
                         ),
                     ],
@@ -175,7 +181,9 @@ class _HomeTodoSectionState extends ConsumerState<HomeTodoSection> {
                         _showDone ? Icons.expand_less : Icons.expand_more,
                         size: 18,
                       ),
-                      label: Text('已完成（${done.length}）'),
+                      label: Text(
+                        AppLocalizations.of(context).todoDoneCount(done.length),
+                      ),
                     ),
                     if (_showDone)
                       for (final e in done) row(e),

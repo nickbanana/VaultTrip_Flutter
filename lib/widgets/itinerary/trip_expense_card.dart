@@ -25,7 +25,7 @@ class TripExpenseCard extends StatelessWidget {
         collapsedShape: const Border(),
         leading: const Icon(Icons.payments_outlined),
         title: Text(
-          '旅途${schema.keyword}合計',
+          AppLocalizations.of(context).tripExpenseTotal(schema.keyword),
           style: theme.textTheme.titleMedium,
         ),
         subtitle: Text(

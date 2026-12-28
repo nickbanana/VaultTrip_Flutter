@@ -216,7 +216,9 @@ class ItineraryDetailScreen extends ConsumerWidget {
               key: const Key('migrate-todos'),
               onPressed: () => actions.migrate(context),
               icon: const Icon(Icons.drive_file_move_outline),
-              label: Text('從其他區塊搬入（$movable）'),
+              label: Text(
+                AppLocalizations.of(context).todoMoveInCount(movable),
+              ),
             ),
         ],
       ),
@@ -255,7 +257,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
     if (!ok) return;
     try {
       final backup = await ref.read(schemaActionsProvider).enableTodos();
-      messenger.showMessage('已啟用待辦事項，原檔備份在 $backup');
+      messenger.showMessage(l10n.todoEnabledBackup(backup));
     } on SchemaPatchException catch (e) {
       messenger.showMessage(e.message);
     } catch (e) {
@@ -499,6 +501,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
     String title,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context, rootNavigator: true);
     try {
       final storage = await ref.read(vaultStorageProvider.future);
@@ -527,7 +530,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
         ),
       );
     } catch (e) {
-      messenger.showMessage('無法讀取：$e');
+      messenger.showMessage(l10n.cantReadWithError(e));
     }
   }
 
@@ -603,10 +606,10 @@ class ItineraryDetailScreen extends ConsumerWidget {
         .length;
     final confirmed = await confirmDialog(
       context,
-      title: '刪除「${_plainTitle(title)}」？',
+      title: AppLocalizations.of(context).dayDeleteQuestion(_plainTitle(title)),
       message: lines == 0
           ? AppLocalizations.of(context).dayEmpty
-          : '會一併刪除底下 $lines 行內容，無法復原。',
+          : AppLocalizations.of(context).dayDeleteLines(lines),
       confirmLabel: AppLocalizations.of(context).commonDelete,
     );
     if (!confirmed) return;
@@ -629,7 +632,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
         ref: day,
       );
       await reloadParsedNotes(ref);
-      messenger.showMessage('已刪除「${_plainTitle(title)}」');
+      messenger.showMessage(l10n.dayDeleted(_plainTitle(title)));
     } catch (e) {
       await reportEditError(ref, messenger, e, l10n.dayDeleteFailed);
     }

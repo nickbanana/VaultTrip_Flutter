@@ -213,7 +213,9 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
     final entry = widget.note;
     return ExpansionTile(
       key: const Key('export-days'),
-      title: Text('選擇日期（$picked / ${all.length} 天）'),
+      title: Text(
+        AppLocalizations.of(context).exportPickDates(picked, all.length),
+      ),
       children: [
         Wrap(
           children: [
@@ -257,6 +259,7 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
 
   Future<void> _sharePdf(BuildContext context, String text) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final sharer = ref.read(noteSharerProvider);
     final title = text.split('\n').first.trim();
     try {
@@ -276,7 +279,7 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
         mimeType: 'application/pdf',
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('產生 PDF 失敗：$e')));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.exportPdfFailed(e))));
     }
   }
 

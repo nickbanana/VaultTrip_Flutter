@@ -162,7 +162,9 @@ class _TimeTidySheetState extends State<_TimeTidySheet> {
                   onPressed: _selectedCount == 0
                       ? null
                       : () => Navigator.pop(context, _result),
-                  child: Text('整理（$_selectedCount 行）'),
+                  child: Text(
+                    AppLocalizations.of(context).timeTidyCount(_selectedCount),
+                  ),
                 ),
               ],
             ),

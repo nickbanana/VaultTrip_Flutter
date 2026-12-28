@@ -26,7 +26,9 @@ class DayExpenseBox extends StatelessWidget {
       key: const Key('day-expense-add'),
       onPressed: onAdd,
       icon: const Icon(Icons.add, size: 18),
-      label: Text('記一筆${schema.keyword}'),
+      label: Text(
+        AppLocalizations.of(context).expenseAddKeyword(schema.keyword),
+      ),
     );
     if (expenses.isEmpty) {
       return Align(alignment: Alignment.centerLeft, child: add);
@@ -45,7 +47,7 @@ class DayExpenseBox extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '今日${schema.keyword}',
+            AppLocalizations.of(context).expenseTodayKeyword(schema.keyword),
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

@@ -62,7 +62,9 @@ class _MigrationSheetState extends State<_MigrationSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '搬進「${widget.targetLabel}」',
+                  AppLocalizations.of(
+                    context,
+                  ).shopMigrateInto(widget.targetLabel),
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
@@ -88,7 +90,7 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                       children: [
                         Expanded(
                           child: Text(
-                            '從 $title',
+                            AppLocalizations.of(context).moveFrom(title),
                             style: theme.textTheme.labelLarge?.copyWith(
                               color: theme.colorScheme.primary,
                             ),
@@ -162,7 +164,9 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                           for (final i in _selected.toList()..sort())
                             widget.candidates[i],
                         ]),
-                  child: Text('搬入（${_selected.length}）'),
+                  child: Text(
+                    AppLocalizations.of(context).moveInCount(_selected.length),
+                  ),
                 ),
               ],
             ),

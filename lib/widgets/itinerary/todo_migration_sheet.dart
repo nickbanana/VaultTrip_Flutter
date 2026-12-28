@@ -69,7 +69,9 @@ class _MigrationSheetState extends State<_MigrationSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '搬入「${widget.todoHeading}」',
+                  AppLocalizations.of(
+                    context,
+                  ).todoMigrateInto(widget.todoHeading),
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
@@ -94,7 +96,7 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                       children: [
                         Expanded(
                           child: Text(
-                            '從 $heading',
+                            AppLocalizations.of(context).moveFrom(heading),
                             style: theme.textTheme.labelLarge?.copyWith(
                               color: theme.colorScheme.primary,
                             ),
@@ -138,7 +140,11 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                             : null,
                       ),
                       subtitle: widget.candidates[i].todo.children > 0
-                          ? Text('含 ${widget.candidates[i].todo.children} 個子項目')
+                          ? Text(
+                              AppLocalizations.of(context).todoWithChildren(
+                                widget.candidates[i].todo.children,
+                              ),
+                            )
                           : null,
                     ),
                 ],
@@ -203,7 +209,9 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                               widget.candidates[i],
                           ], _due),
                         ),
-                  child: Text('搬入（${_selected.length}）'),
+                  child: Text(
+                    AppLocalizations.of(context).moveInCount(_selected.length),
+                  ),
                 ),
               ],
             ),

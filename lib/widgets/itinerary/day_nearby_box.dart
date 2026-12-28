@@ -70,7 +70,7 @@ class DayNearbyBox extends ConsumerWidget {
         onExpansionChanged: (open) =>
             ref.read(dayNearbyOnMapProvider.notifier).set(dayKey, open),
         leading: const Icon(Icons.near_me_outlined),
-        title: Text('這附近還有（${nearby.length}）'),
+        title: Text(AppLocalizations.of(context).nearbyTitle(nearby.length)),
         subtitle: Text(AppLocalizations.of(context).nearbyHelp),
         shape: const Border(),
         collapsedShape: const Border(),
@@ -80,7 +80,11 @@ class DayNearbyBox extends ConsumerWidget {
               key: Key('day-nearby-${n.place.name}'),
               dense: true,
               title: Text(n.place.name),
-              subtitle: Text('離${n.nearName}${_distance(n.meters)}'),
+              subtitle: Text(
+                AppLocalizations.of(
+                  context,
+                ).nearbyFrom(n.nearName, _distance(n.meters)),
+              ),
               trailing: TextButton.icon(
                 key: Key('day-nearby-add-${n.place.name}'),
                 icon: const Icon(Icons.add),

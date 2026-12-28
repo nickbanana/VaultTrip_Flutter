@@ -115,7 +115,10 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
             ),
           );
         },
-        error: (e, s) => CenteredMessage('發生錯誤：$e', padding: 16),
+        error: (e, s) => CenteredMessage(
+          AppLocalizations.of(context).homeError(e),
+          padding: 16,
+        ),
       ),
     );
   }
@@ -254,7 +257,7 @@ class _NoteHeader extends StatelessWidget {
       note.title,
       style: const TextStyle(fontWeight: FontWeight.bold),
     ),
-    subtitle: Text('共 $dayCount 天行程'),
+    subtitle: Text(AppLocalizations.of(context).itineraryDayCount(dayCount)),
     trailing: Row(
       mainAxisSize: MainAxisSize.min,
       children: [

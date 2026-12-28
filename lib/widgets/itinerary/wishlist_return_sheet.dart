@@ -113,10 +113,11 @@ class _WishlistReturnSheetState extends ConsumerState<_WishlistReturnSheet> {
     );
     if (chosen == null || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       await saveWishlistFolder(ref, chosen);
     } catch (e) {
-      messenger.showMessage('沒有換成：$e');
+      messenger.showMessage(l10n.wishChangeFailed(e));
       return;
     }
     if (!mounted) return;
@@ -201,7 +202,9 @@ class _WishlistReturnSheetState extends ConsumerState<_WishlistReturnSheet> {
       child: Column(
         children: [
           ListTile(
-            title: Text('退回待選：${summary.title}'),
+            title: Text(
+              AppLocalizations.of(context).wishReturnTitle(summary.title),
+            ),
             subtitle: origin == null ? null : Text(origin),
             trailing: TextButton.icon(
               key: const Key('return-pick-folder'),
@@ -229,14 +232,22 @@ class _WishlistReturnSheetState extends ConsumerState<_WishlistReturnSheet> {
                           key: Key('return-existing-${trip.title}'),
                           dense: true,
                           value: trip.note.filePath,
-                          title: Text('已經有：${trip.note.filePath}'),
+                          title: Text(
+                            AppLocalizations.of(
+                              context,
+                            ).wishReturnExisting(trip.note.filePath),
+                          ),
                         ),
                       if (!found.linked)
                         RadioListTile<String>(
                           key: const Key('return-new'),
                           dense: true,
                           value: _newChoice,
-                          title: Text('建立新檔案：$newPath'),
+                          title: Text(
+                            AppLocalizations.of(
+                              context,
+                            ).wishReturnNewFile(newPath),
+                          ),
                         ),
                     ],
                   ),
@@ -247,7 +258,11 @@ class _WishlistReturnSheetState extends ConsumerState<_WishlistReturnSheet> {
                     dense: true,
                     controlAffinity: ListTileControlAffinity.leading,
                     value: _includeDetails,
-                    title: Text('把說明補到檔案最後（${details.length} 行）'),
+                    title: Text(
+                      AppLocalizations.of(
+                        context,
+                      ).wishReturnAppendNotes(details.length),
+                    ),
                     onChanged: (v) =>
                         setState(() => _includeDetails = v ?? true),
                   ),
@@ -255,7 +270,9 @@ class _WishlistReturnSheetState extends ConsumerState<_WishlistReturnSheet> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
                       child: Text(
-                        '這 ${details.length} 行會跟著刪掉（原檔有備份）',
+                        AppLocalizations.of(
+                          context,
+                        ).wishReturnNotesDeleted(details.length),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.error,
                         ),
@@ -266,7 +283,9 @@ class _WishlistReturnSheetState extends ConsumerState<_WishlistReturnSheet> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                     child: Text(
-                      '有 ${summary.expenseCount} 筆花費，退回後不算進旅途合計',
+                      AppLocalizations.of(
+                        context,
+                      ).wishReturnExpenses(summary.expenseCount),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.error,
                       ),

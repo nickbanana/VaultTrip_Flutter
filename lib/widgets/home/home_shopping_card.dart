@@ -32,8 +32,10 @@ class HomeShoppingCard extends StatelessWidget {
         title: Text(AppLocalizations.of(context).navShopping),
         subtitle: Text(
           left == 0
-              ? '全部買好了（${items.length} 項）'
-              : '還剩 $left 項沒買，已買 $bought／${items.length}',
+              ? AppLocalizations.of(context).homeShoppingAllBought(items.length)
+              : AppLocalizations.of(
+                  context,
+                ).homeShoppingLeft(left, bought, items.length),
         ),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => openShoppingList(context),

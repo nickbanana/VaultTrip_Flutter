@@ -47,7 +47,9 @@ Future<void> pickFolderWithOnboarding(
         container.invalidate(schemaStatusProvider);
         await _reload(container);
         container.read(tabRequestProvider.notifier).open(itineraryTab);
-        messenger.showSnackBar(SnackBar(content: Text('旅途建好了，共 $count 個檔案')));
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.folderTripCreated(count))),
+        );
         return;
       }
       final schemaSource = await container.read(
@@ -61,13 +63,15 @@ Future<void> pickFolderWithOnboarding(
           now: DateTime.now(),
         );
       } on VaultStorageException catch (e) {
-        messenger.showSnackBar(SnackBar(content: Text('無法建立檔案：$e')));
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.folderCreateFilesFailed(e))),
+        );
         return;
       }
       container.invalidate(schemaStatusProvider);
       await _reload(container);
       messenger.showSnackBar(
-        SnackBar(content: Text('已建立 ${created.length} 個檔案')),
+        SnackBar(content: Text(l10n.folderFilesCreated(created.length))),
       );
     case FolderKind.noSchema:
       final summary = await _recognizedSummary(container);

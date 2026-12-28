@@ -96,12 +96,14 @@ class HomeExpenseCard extends ConsumerWidget {
             const SizedBox(height: 8),
             if (inTrip)
               Text(
-                '今天 ${formatMoney(expense, todayTotal)}',
+                AppLocalizations.of(
+                  context,
+                ).homeExpenseToday(formatMoney(expense, todayTotal)),
                 key: const Key('home-expense-today'),
                 style: theme.textTheme.titleMedium,
               ),
             Text(
-              '旅途合計 $tripText',
+              AppLocalizations.of(context).homeExpenseTrip(tripText),
               key: const Key('home-expense-trip'),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,

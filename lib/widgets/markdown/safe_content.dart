@@ -73,8 +73,11 @@ class _NoteImageState extends State<_NoteImage> {
     if (_load) {
       return Image.network(
         widget.url,
-        errorBuilder: (context, _, _) =>
-            _label(context, Icons.broken_image_outlined, '$name（載入失敗）'),
+        errorBuilder: (context, _, _) => _label(
+          context,
+          Icons.broken_image_outlined,
+          AppLocalizations.of(context).imageLoadFailed(name),
+        ),
       );
     }
     return InkWell(
@@ -82,7 +85,7 @@ class _NoteImageState extends State<_NoteImage> {
       child: _label(
         context,
         Icons.image_outlined,
-        '$name（點一下從 ${uri.host} 載入）',
+        AppLocalizations.of(context).imageTapToLoad(name, uri.host),
       ),
     );
   }

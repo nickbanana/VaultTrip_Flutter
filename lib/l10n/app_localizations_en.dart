@@ -1808,4 +1808,867 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timeTidyPreview => 'Preview and tidy';
+
+  @override
+  String homeExpenseToday(String amount) {
+    return 'Today $amount';
+  }
+
+  @override
+  String homeExpenseTrip(String amount) {
+    return 'Trip total $amount';
+  }
+
+  @override
+  String homeShoppingAllBought(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return 'All bought ($_temp0)';
+  }
+
+  @override
+  String homeShoppingLeft(int left, int bought, int total) {
+    return '$left left to buy, bought $bought/$total';
+  }
+
+  @override
+  String todoDoneCount(int count) {
+    return 'Done ($count)';
+  }
+
+  @override
+  String homeTodoShowRecent(int count) {
+    return 'Showing only the nearest $count';
+  }
+
+  @override
+  String homeTodoMoreShowAll(int count) {
+    return '$count more; show all';
+  }
+
+  @override
+  String dayTimelineZoom(String level) {
+    return 'Timeline: $level';
+  }
+
+  @override
+  String editOverlapCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pairs of times overlap',
+      one: '1 pair of times overlaps',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cantReadWithError(Object error) {
+    return 'Can\'t read: $error';
+  }
+
+  @override
+  String editDeleteWithChildren(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sub-items',
+      one: '1 sub-item',
+    );
+    return 'Delete this item and its $_temp0?';
+  }
+
+  @override
+  String shoppingBoughtOf(int bought, int total) {
+    return 'Bought $bought/$total';
+  }
+
+  @override
+  String todoMoveInCount(int count) {
+    return 'Move in from other blocks ($count)';
+  }
+
+  @override
+  String todoEnabledBackup(String backup) {
+    return 'To-dos enabled; the original is backed up at $backup';
+  }
+
+  @override
+  String dayDeleted(String title) {
+    return 'Deleted \"$title\"';
+  }
+
+  @override
+  String dayDeleteQuestion(String title) {
+    return 'Delete \"$title\"?';
+  }
+
+  @override
+  String dayDeleteLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return 'The $_temp0 below will be deleted too. This can\'t be undone.';
+  }
+
+  @override
+  String itineraryDayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0 of itinerary';
+  }
+
+  @override
+  String dayAlreadyExists(String date) {
+    return '$date already exists';
+  }
+
+  @override
+  String wishSaveFailed(Object error) {
+    return 'Couldn\'t save: $error';
+  }
+
+  @override
+  String shoppingMoved(int count, String target, String backup) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return 'Moved $_temp0 to $target; the original is backed up at $backup';
+  }
+
+  @override
+  String todoMoved(int count, String backup) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count to-dos',
+      one: '1 to-do',
+    );
+    return 'Moved in $_temp0; the original is backed up at $backup';
+  }
+
+  @override
+  String postponed(int count, int minutes, String suffix) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return 'Postponed $_temp0 by $minutes minutes$suffix';
+  }
+
+  @override
+  String movedTo(String to, String suffix) {
+    return 'Moved to $to$suffix';
+  }
+
+  @override
+  String movedCopyKept(String to, String from) {
+    return 'Added to $to, but the one on $from wasn\'t removed, so both days have it now';
+  }
+
+  @override
+  String wishCopyKept(String to, String from) {
+    return 'Added to $to, but the one on $from wasn\'t removed, so both have it now';
+  }
+
+  @override
+  String pickOneRemoved(String days, String suffix) {
+    return 'Removed from $days$suffix';
+  }
+
+  @override
+  String pickOneNoMatch(String mark) {
+    return 'No other day has the same item marked \"$mark\"';
+  }
+
+  @override
+  String shoppingBudgetAmount(String amount) {
+    return 'Budget $amount';
+  }
+
+  @override
+  String shoppingReceivableAmount(String amount) {
+    return 'To collect $amount';
+  }
+
+  @override
+  String shoppingCollectedAmount(String amount) {
+    return 'Collected $amount';
+  }
+
+  @override
+  String shoppingPaidAmount(String amount) {
+    return 'Paid $amount';
+  }
+
+  @override
+  String shoppingOpenPlace(String name) {
+    return 'Open place: $name';
+  }
+
+  @override
+  String settleTitle(String client) {
+    return 'Settle up with $client';
+  }
+
+  @override
+  String settleNotBought(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items aren\'t bought yet and are',
+      one: '1 item isn\'t bought yet and is',
+    );
+    return '$_temp0 not included.';
+  }
+
+  @override
+  String settleShareTitle(String client) {
+    return 'Shopping for $client';
+  }
+
+  @override
+  String settleMarkBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selected items',
+      one: '1 selected item',
+    );
+    return 'The $_temp0 will be marked \"已收款：是\" in the notes.';
+  }
+
+  @override
+  String wishChangeFailed(Object error) {
+    return 'Couldn\'t change: $error';
+  }
+
+  @override
+  String wishAdded(String path) {
+    return 'Added $path';
+  }
+
+  @override
+  String wishScheduled(String title, String date) {
+    return 'Scheduled \"$title\" on $date';
+  }
+
+  @override
+  String wishPointCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places',
+      one: '1 place',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String wishScheduledOn(String dates) {
+    return 'Scheduled $dates';
+  }
+
+  @override
+  String placeAdded(String name) {
+    return 'Added \"$name\"';
+  }
+
+  @override
+  String cantSave(Object error) {
+    return 'Couldn\'t save: $error';
+  }
+
+  @override
+  String placeOpenUrlFailed(String url) {
+    return 'Couldn\'t open the URL: $url';
+  }
+
+  @override
+  String placeDeleteQuestion(String name) {
+    return 'Delete \"$name\"?';
+  }
+
+  @override
+  String placesNoCoordsCount(int count) {
+    return 'No coordinates ($count)';
+  }
+
+  @override
+  String placesTotalCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places',
+      one: '1 place',
+    );
+    return '$_temp0 in total';
+  }
+
+  @override
+  String coordsSaved(String name) {
+    return 'Coordinates written to \"$name\"';
+  }
+
+  @override
+  String coordsSaveFailed(Object error) {
+    return 'Couldn\'t write the coordinates: $error';
+  }
+
+  @override
+  String shareFailed(Object error) {
+    return 'Couldn\'t share: $error';
+  }
+
+  @override
+  String folderReadFailed(Object error) {
+    return 'Can\'t read the folder: $error';
+  }
+
+  @override
+  String aiProvideCharCount(int count) {
+    return '$count characters';
+  }
+
+  @override
+  String aiProvideHideCodes(int count) {
+    return 'Hide booking codes ($count)';
+  }
+
+  @override
+  String aiProvideHideClients(int count) {
+    return 'Hide clients ($count)';
+  }
+
+  @override
+  String aiApplyWarned(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selected changes have warnings',
+      one: '1 selected change has a warning',
+    );
+    return '$_temp0; review before applying';
+  }
+
+  @override
+  String aiApplyCount(int count) {
+    return 'Apply $count';
+  }
+
+  @override
+  String aiApplied(int count) {
+    return 'Applied $count';
+  }
+
+  @override
+  String aiRemovedCount(int count) {
+    return 'Removed $count';
+  }
+
+  @override
+  String aiRemovedTitle(String title) {
+    return 'Removed \"$title\" from the list';
+  }
+
+  @override
+  String aiUnchangedLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return '…$_temp0 unchanged';
+  }
+
+  @override
+  String aiNotWritten(Object error) {
+    return 'Nothing was written: $error';
+  }
+
+  @override
+  String exportPickDates(int picked, int total) {
+    return 'Choose dates ($picked / $total)';
+  }
+
+  @override
+  String exportPdfFailed(Object error) {
+    return 'Couldn\'t create the PDF: $error';
+  }
+
+  @override
+  String schemaUpdatedBackup(String backup) {
+    return 'schema.yml updated; the original is backed up at $backup';
+  }
+
+  @override
+  String schemaWriteFailed(Object error) {
+    return 'Couldn\'t write schema.yml: $error';
+  }
+
+  @override
+  String schemaRateLabel(String from, String to) {
+    return '1 $from = how many $to';
+  }
+
+  @override
+  String migrateWillChange(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes',
+      one: '1 note',
+    );
+    return 'These $_temp0 will change:';
+  }
+
+  @override
+  String timeTidyNothing(String standard) {
+    return 'No times need tidying: all are already $standard';
+  }
+
+  @override
+  String timeTidyAskBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return '$_temp0 in existing itineraries write the time differently from the standard format. Preview and tidy now? (You can skip this and tidy later from the editor.)';
+  }
+
+  @override
+  String expenseAddKeyword(String keyword) {
+    return 'Add $keyword';
+  }
+
+  @override
+  String expenseTodayKeyword(String keyword) {
+    return 'Today\'s $keyword';
+  }
+
+  @override
+  String tripExpenseTotal(String keyword) {
+    return 'Trip $keyword total';
+  }
+
+  @override
+  String mapMissingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places have',
+      one: '1 place has',
+    );
+    return '$_temp0 no coordinates';
+  }
+
+  @override
+  String mapDayMap(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places',
+      one: '1 place',
+    );
+    return 'Map for the day ($_temp0)';
+  }
+
+  @override
+  String mapStopsRange(int from, int to) {
+    return 'Stops $from–$to';
+  }
+
+  @override
+  String mapTransitLegs(int count) {
+    return 'View public transit leg by leg ($count)';
+  }
+
+  @override
+  String nearbyTitle(int count) {
+    return 'Also nearby ($count)';
+  }
+
+  @override
+  String nearbyFrom(String name, String distance) {
+    return '$distance from $name';
+  }
+
+  @override
+  String plansItemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dayShoppingPassBy(int count) {
+    return 'To buy along the way today ($count)';
+  }
+
+  @override
+  String stayCheckIn(String when) {
+    return 'Check-in $when';
+  }
+
+  @override
+  String stayCheckOut(String when) {
+    return 'Check-out $when';
+  }
+
+  @override
+  String stayConfirmation(String code) {
+    return 'Booking code $code';
+  }
+
+  @override
+  String transportConfirmation(String code) {
+    return 'Booking code $code';
+  }
+
+  @override
+  String transportSeat(String seat) {
+    return 'Seat $seat';
+  }
+
+  @override
+  String transportLuggage(String luggage) {
+    return 'Luggage $luggage';
+  }
+
+  @override
+  String plansCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count plans',
+      one: '1 plan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planAdopted(String id) {
+    return 'Plan $id adopted';
+  }
+
+  @override
+  String timelinePlaceLabel(String name) {
+    return 'Place: $name';
+  }
+
+  @override
+  String newDayTitle(String date) {
+    return 'Add $date';
+  }
+
+  @override
+  String newDayAddTo(String title) {
+    return 'Add to $title';
+  }
+
+  @override
+  String pickOneTitle(String title) {
+    return 'Pick this day: $title';
+  }
+
+  @override
+  String summaryDetailLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return 'Notes: $_temp0';
+  }
+
+  @override
+  String pickOneExpenses(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count expenses, which are',
+      one: '1 expense, which is',
+    );
+    return 'It has $_temp0 no longer counted in the trip total once removed';
+  }
+
+  @override
+  String pickOneRemoveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return 'Remove $_temp0 from other days';
+  }
+
+  @override
+  String placePickerLoadFailed(Object error) {
+    return 'Couldn\'t load the places: $error';
+  }
+
+  @override
+  String placePickerWholeArea(String name) {
+    return 'Whole area: $name';
+  }
+
+  @override
+  String postponeTitle(String date) {
+    return 'Postpone $date';
+  }
+
+  @override
+  String postponeMinutesShort(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String postponeLess(int minutes) {
+    return '$minutes min less';
+  }
+
+  @override
+  String postponeMore(int minutes) {
+    return '$minutes min more';
+  }
+
+  @override
+  String postponeCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return 'Postpone $_temp0';
+  }
+
+  @override
+  String shopEditSaveClient(String name) {
+    return 'Save \"$name\" to the client list';
+  }
+
+  @override
+  String shopMigrateInto(String target) {
+    return 'Move into \"$target\"';
+  }
+
+  @override
+  String moveInCount(int count) {
+    return 'Move in ($count)';
+  }
+
+  @override
+  String moveFrom(String title) {
+    return 'From $title';
+  }
+
+  @override
+  String todoMigrateInto(String heading) {
+    return 'Move into \"$heading\"';
+  }
+
+  @override
+  String todoWithChildren(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sub-items',
+      one: '1 sub-item',
+    );
+    return 'Includes $_temp0';
+  }
+
+  @override
+  String todoReminderAt(String when) {
+    return 'Reminder: $when';
+  }
+
+  @override
+  String todoDeleteWithChildren(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sub-items',
+      one: '1 sub-item',
+    );
+    return 'Delete this to-do and its $_temp0?';
+  }
+
+  @override
+  String wishReturnTitle(String title) {
+    return 'Return to wishlist: $title';
+  }
+
+  @override
+  String wishReturnExisting(String path) {
+    return 'Already exists: $path';
+  }
+
+  @override
+  String wishReturnNewFile(String path) {
+    return 'Create new file: $path';
+  }
+
+  @override
+  String wishReturnAppendNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return 'Append the notes to the end of the file ($_temp0)';
+  }
+
+  @override
+  String wishReturnNotesDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return 'These $_temp0 will be deleted too (the original is backed up)';
+  }
+
+  @override
+  String wishReturnExpenses(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count expenses, which are',
+      one: '1 expense, which is',
+    );
+    return 'It has $_temp0 no longer counted in the trip total once returned';
+  }
+
+  @override
+  String wishScheduleTitle(String title) {
+    return 'Schedule to a day: $title';
+  }
+
+  @override
+  String moveDayTitle(String title) {
+    return 'Move to another day: $title';
+  }
+
+  @override
+  String moveDayKeepTime(String time) {
+    return 'Keep time $time';
+  }
+
+  @override
+  String summaryExpenseCount(int count) {
+    return 'Expenses: $count';
+  }
+
+  @override
+  String placeShoppingTitle(int count) {
+    return 'Shopping to do here ($count)';
+  }
+
+  @override
+  String placesCountShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places',
+      one: '1 place',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapPlaceN(int n) {
+    return 'Place $n';
+  }
+
+  @override
+  String wikiNoteNotFound(String name) {
+    return 'Note not found: $name';
+  }
+
+  @override
+  String wikiPlaceNotFound(String name) {
+    return 'No place data found for \"$name\"';
+  }
+
+  @override
+  String imageLoadFailed(String name) {
+    return '$name (failed to load)';
+  }
+
+  @override
+  String imageTapToLoad(String name, String host) {
+    return '$name (tap to load from $host)';
+  }
+
+  @override
+  String openFailed(String url) {
+    return 'Couldn\'t open: $url';
+  }
+
+  @override
+  String folderTripCreated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+    );
+    return 'Trip created with $_temp0';
+  }
+
+  @override
+  String folderCreateFilesFailed(Object error) {
+    return 'Couldn\'t create the files: $error';
+  }
+
+  @override
+  String folderFilesCreated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+    );
+    return 'Created $_temp0';
+  }
+
+  @override
+  String timeTidyCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return 'Tidy ($_temp0)';
+  }
 }

@@ -46,7 +46,7 @@ class _NewDayDialogState extends State<_NewDayDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('新增 ${widget.dateLabel}'),
+    title: Text(AppLocalizations.of(context).newDayTitle(widget.dateLabel)),
     contentPadding: const EdgeInsets.symmetric(vertical: 12),
     content: SizedBox(
       width: double.maxFinite,
@@ -66,7 +66,7 @@ class _NewDayDialogState extends State<_NewDayDialog> {
               RadioListTile<String>(
                 key: Key('new-day-into-${n.filePath}'),
                 value: n.filePath,
-                title: Text('加進 ${n.title}'),
+                title: Text(AppLocalizations.of(context).newDayAddTo(n.title)),
                 subtitle: Text(n.filePath),
               ),
           ],

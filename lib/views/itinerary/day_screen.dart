@@ -289,7 +289,9 @@ class _DayScreenState extends ConsumerState<DayScreen> {
                   key: Key('day-zoom-$i'),
                   checked: i == ref.read(timelineZoomProvider),
                   value: i,
-                  child: Text('時間軸：${level.label}'),
+                  child: Text(
+                    AppLocalizations.of(context).dayTimelineZoom(level.label),
+                  ),
                 ),
             ],
           ),

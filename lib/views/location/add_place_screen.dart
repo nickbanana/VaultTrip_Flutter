@@ -310,7 +310,7 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
       await notes.updateAfterWrite();
       if (!mounted) return;
       final nameKey = item.roles[ItemRole.name]!.first;
-      _showMessage('已新增「${values[nameKey]}」');
+      _showMessage(AppLocalizations.of(context).placeAdded(values[nameKey]!));
       Navigator.of(context).pop(true);
     } on PlaceInsertException catch (e) {
       if (mounted) _showMessage(e.message);
@@ -319,7 +319,7 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
     } on VaultEditConflict {
       if (mounted) _showMessage(AppLocalizations.of(context).placeSaveAgain);
     } catch (e) {
-      if (mounted) _showMessage('無法儲存：$e');
+      if (mounted) _showMessage(AppLocalizations.of(context).cantSave(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

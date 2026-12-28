@@ -116,7 +116,7 @@ class _LocationItemDetailScreenState
       final name = widget.item.name ?? AppLocalizations.of(context).placeNoName;
       final confirmed = await confirmDialog(
         context,
-        title: '刪除「$name」？',
+        title: AppLocalizations.of(context).placeDeleteQuestion(name),
         confirmLabel: AppLocalizations.of(context).commonDelete,
       );
       if (!confirmed || !mounted) return;
@@ -129,7 +129,7 @@ class _LocationItemDetailScreenState
       );
       await notes.updateAfterWrite();
       if (!mounted) return;
-      _showMessage('已刪除「$name」');
+      _showMessage(AppLocalizations.of(context).dayDeleted(name));
       Navigator.of(context).pop();
     },
   );

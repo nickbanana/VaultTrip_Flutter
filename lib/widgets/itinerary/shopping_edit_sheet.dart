@@ -299,7 +299,11 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
                 key: const Key('shopping-save-client'),
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
-                title: Text('把「${_client.text.trim()}」存進委託人名單'),
+                title: Text(
+                  AppLocalizations.of(
+                    context,
+                  ).shopEditSaveClient(_client.text.trim()),
+                ),
                 value: _saveClient,
                 onChanged: (v) => setState(() => _saveClient = v ?? false),
               ),

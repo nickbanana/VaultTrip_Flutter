@@ -55,7 +55,11 @@ Future<void> addDayFromList(
   );
   final existing = days.where((d) => d.date == date).firstOrNull;
   if (existing != null) {
-    messenger.showMessage('已經有 ${date.month}/${date.day} 了');
+    messenger.showMessage(
+      AppLocalizations.of(
+        context,
+      ).dayAlreadyExists('${date.month}/${date.day}'),
+    );
     await open(existing);
     return;
   }

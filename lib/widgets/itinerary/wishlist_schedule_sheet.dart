@@ -50,7 +50,9 @@ class _WishlistScheduleSheetState extends State<WishlistScheduleSheet> {
       child: Column(
         children: [
           ListTile(
-            title: Text('排進某天：${trip.title}'),
+            title: Text(
+              AppLocalizations.of(context).wishScheduleTitle(trip.title),
+            ),
             subtitle: Text(AppLocalizations.of(context).wishScheduleHelp),
           ),
           Expanded(

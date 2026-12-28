@@ -46,17 +46,20 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
     if (chosen == null) return;
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       await saveWishlistFolder(ref, chosen);
     } catch (e) {
-      messenger.showMessage('沒有換成：$e');
+      messenger.showMessage(l10n.wishChangeFailed(e));
     }
   }
 
   Future<void> _add() async {
     final path = await openNewWishScreen(context);
     if (path == null || !mounted) return;
-    ScaffoldMessenger.of(context).showMessage('已新增 $path');
+    ScaffoldMessenger.of(
+      context,
+    ).showMessage(AppLocalizations.of(context).wishAdded(path));
   }
 
   Future<void> _schedule(WishlistTrip trip) async {
@@ -80,9 +83,11 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
       children: [for (final p in pick.points) p.text],
     );
     if (!ok || !mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showMessage('已把「${trip.title}」排進 ${day.date.month}/${day.date.day}');
+    ScaffoldMessenger.of(context).showMessage(
+      AppLocalizations.of(
+        context,
+      ).wishScheduled(trip.title, '${day.date.month}/${day.date.day}'),
+    );
   }
 
   @override
@@ -243,8 +248,9 @@ class _TripCard extends StatelessWidget {
         .map((d) => '${d.month}/${d.day}')
         .join('、');
     final parts = [
-      if (trip.points.isNotEmpty) '${trip.points.length} 個點',
-      if (trip.scheduled) '已排 $dates',
+      if (trip.points.isNotEmpty)
+        AppLocalizations.of(context).wishPointCount(trip.points.length),
+      if (trip.scheduled) AppLocalizations.of(context).wishScheduledOn(dates),
     ];
     return Card(
       key: Key('wishlist-trip-${trip.title}'),

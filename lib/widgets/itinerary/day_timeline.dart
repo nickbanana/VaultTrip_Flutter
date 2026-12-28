@@ -170,8 +170,8 @@ extension on _DayContentState {
   Widget _buildPlans(BuildContext context, DayBody body, DayPlans plans) {
     final adopted = plans.plans.where((p) => p.adopted).firstOrNull;
     final label = adopted == null
-        ? '${plans.plans.length} 個方案'
-        : 'Plan ${adopted.id} 已採用'
+        ? AppLocalizations.of(context).plansCount(plans.plans.length)
+        : '${AppLocalizations.of(context).planAdopted(adopted.id)}'
               '${adopted.condition == null ? '' : '（${adopted.condition}）'}';
     final badge = Align(
       alignment: Alignment.centerLeft,
@@ -1050,7 +1050,9 @@ Future<void> showItemViewDialog(
                     child: ListTile(
                       leading: const Icon(Icons.place_outlined),
                       title: Text(
-                        '景點：${parseLinktext(place).displayText}',
+                        AppLocalizations.of(
+                          context,
+                        ).timelinePlaceLabel(parseLinktext(place).displayText),
                         style: TextStyle(
                           color: theme.colorScheme.primary,
                           decoration: TextDecoration.underline,

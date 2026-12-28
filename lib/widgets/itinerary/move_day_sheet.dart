@@ -71,8 +71,10 @@ class _MoveDaySheetState extends State<_MoveDaySheet> {
     final hasTime = summary.time != null;
     final keep = hasTime && _keepTime;
     final carried = [
-      if (summary.detailCount > 0) '說明 ${summary.detailCount} 行',
-      if (summary.expenseCount > 0) '花費 ${summary.expenseCount} 筆',
+      if (summary.detailCount > 0)
+        AppLocalizations.of(context).summaryDetailLines(summary.detailCount),
+      if (summary.expenseCount > 0)
+        AppLocalizations.of(context).summaryExpenseCount(summary.expenseCount),
       if (summary.departure != null && (!hasTime || keep))
         AppLocalizations.of(context).leaveReminder,
     ];
@@ -84,7 +86,9 @@ class _MoveDaySheetState extends State<_MoveDaySheet> {
       child: Column(
         children: [
           ListTile(
-            title: Text('移到別天：${summary.title}'),
+            title: Text(
+              AppLocalizations.of(context).moveDayTitle(summary.title),
+            ),
             subtitle: origin == null ? null : Text(origin),
           ),
           Expanded(
@@ -102,7 +106,11 @@ class _MoveDaySheetState extends State<_MoveDaySheet> {
                     dense: true,
                     controlAffinity: ListTileControlAffinity.leading,
                     value: _keepTime,
-                    title: Text('保留時間 ${formatTimeRange(summary.time!)}'),
+                    title: Text(
+                      AppLocalizations.of(
+                        context,
+                      ).moveDayKeepTime(formatTimeRange(summary.time!)),
+                    ),
                     onChanged: (v) => setState(() => _keepTime = v ?? true),
                   ),
                 if (carried.isNotEmpty)

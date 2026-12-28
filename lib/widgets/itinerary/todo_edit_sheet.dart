@@ -236,7 +236,9 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
             label: Text(
               value == null
                   ? AppLocalizations.of(context).todoReminderNone
-                  : '提醒：${reminderText(value, zone: _reminderZone)}',
+                  : AppLocalizations.of(
+                      context,
+                    ).todoReminderAt(reminderText(value, zone: _reminderZone)),
             ),
             style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft),
             onPressed: _pickReminder,
@@ -263,7 +265,9 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
     if (widget.childCount > 0) {
       final ok = await confirmDialog(
         context,
-        message: '刪除這個待辦與它的 ${widget.childCount} 個子項目？',
+        message: AppLocalizations.of(
+          context,
+        ).todoDeleteWithChildren(widget.childCount),
         confirmLabel: AppLocalizations.of(context).commonDelete,
       );
       if (!ok) return;

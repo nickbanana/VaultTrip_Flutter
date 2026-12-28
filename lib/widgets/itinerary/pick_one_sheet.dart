@@ -66,7 +66,9 @@ class _PickOneSheetState extends State<_PickOneSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ListTile(
-          title: Text('就選這天：${widget.keep.title}'),
+          title: Text(
+            AppLocalizations.of(context).pickOneTitle(widget.keep.title),
+          ),
           subtitle: Text(
             '留下：${_withTime(date == null ? AppLocalizations.of(context).thisDay : _dayLabel(date), widget.keep.time)}',
           ),
@@ -95,12 +97,16 @@ class _PickOneSheetState extends State<_PickOneSheet> {
                             row.summary.title,
                             row.noteTitle,
                             if (row.summary.detailCount > 0)
-                              '說明 ${row.summary.detailCount} 行',
+                              AppLocalizations.of(
+                                context,
+                              ).summaryDetailLines(row.summary.detailCount),
                           ].join('・'),
                         ),
                         for (final warning in [
                           if (row.summary.expenseCount > 0)
-                            '有 ${row.summary.expenseCount} 筆花費，拿掉後不算進旅途合計',
+                            AppLocalizations.of(
+                              context,
+                            ).pickOneExpenses(row.summary.expenseCount),
                           if (row.summary.departure != null)
                             AppLocalizations.of(context).pickOneLeaveDeleted,
                         ])
@@ -127,7 +133,9 @@ class _PickOneSheetState extends State<_PickOneSheet> {
                 child: Text(
                   _picked.isEmpty
                       ? AppLocalizations.of(context).pickOneNothingToRemove
-                      : '拿掉其他天的 ${_picked.length} 項',
+                      : AppLocalizations.of(
+                          context,
+                        ).pickOneRemoveCount(_picked.length),
                 ),
               ),
             ),

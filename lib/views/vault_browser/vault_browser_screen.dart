@@ -56,7 +56,11 @@ class VaultBrowserScreen extends ConsumerWidget {
             ? Center(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text('無法讀取資料夾：${vaultState.error}'),
+                  child: Text(
+                    AppLocalizations.of(
+                      context,
+                    ).folderReadFailed(vaultState.error!),
+                  ),
                 ),
               )
             : ListView.builder(

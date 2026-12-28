@@ -110,7 +110,9 @@ class _DayMapBoxState extends ConsumerState<DayMapBox> {
           ),
     ];
     final canFix = canWriteCoordinates(schema);
-    final subtitle = missing.isEmpty ? null : Text('${missing.length} 個景點沒有座標');
+    final subtitle = missing.isEmpty
+        ? null
+        : Text(AppLocalizations.of(context).mapMissingCount(missing.length));
     final segments = routeSegments(stops.length);
 
     return Card(
@@ -120,7 +122,7 @@ class _DayMapBoxState extends ConsumerState<DayMapBox> {
       child: ExpansionTile(
         key: const Key('day-map-tile'),
         leading: const Icon(Icons.map_outlined),
-        title: Text('當天地圖（${places.length} 個景點）'),
+        title: Text(AppLocalizations.of(context).mapDayMap(places.length)),
         subtitle: subtitle,
         shape: const Border(),
         collapsedShape: const Border(),
@@ -171,7 +173,10 @@ class _DayMapBoxState extends ConsumerState<DayMapBox> {
                       label: Text(
                         segments.length == 1
                             ? AppLocalizations.of(context).mapOpenDayRoute
-                            : '第 ${stops[seg.from].number}–${stops[seg.to].number} 站',
+                            : AppLocalizations.of(context).mapStopsRange(
+                                stops[seg.from].number,
+                                stops[seg.to].number,
+                              ),
                       ),
                       onPressed: () {
                         final uri = googleMapsRouteUri([
@@ -190,7 +195,9 @@ class _DayMapBoxState extends ConsumerState<DayMapBox> {
             ExpansionTile(
               key: const Key('day-legs-tile'),
               dense: true,
-              title: Text('一段一段看大眾運輸（${stops.length - 1} 段）'),
+              title: Text(
+                AppLocalizations.of(context).mapTransitLegs(stops.length - 1),
+              ),
               shape: const Border(),
               collapsedShape: const Border(),
               children: [

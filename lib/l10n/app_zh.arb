@@ -736,5 +736,1123 @@
   "migrateAction": "遷移",
   "timeTidyFailed": "整理失敗",
   "timeTidyAskTitle": "整理既有行程的時間？",
-  "timeTidyPreview": "預覽並整理"
+  "timeTidyPreview": "預覽並整理",
+  "homeExpenseToday": "今天 {amount}",
+  "@homeExpenseToday": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "homeExpenseTrip": "旅途合計 {amount}",
+  "@homeExpenseTrip": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "homeShoppingAllBought": "全部買好了（{count} 項）",
+  "@homeShoppingAllBought": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeShoppingLeft": "還剩 {left} 項沒買，已買 {bought}／{total}",
+  "@homeShoppingLeft": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
+      "bought": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "todoDoneCount": "已完成（{count}）",
+  "@todoDoneCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeTodoShowRecent": "只顯示最近 {count} 筆",
+  "@homeTodoShowRecent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeTodoMoreShowAll": "還有 {count} 筆，顯示全部",
+  "@homeTodoMoreShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dayTimelineZoom": "時間軸：{level}",
+  "@dayTimelineZoom": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "editOverlapCount": "有 {count} 組時間重疊",
+  "@editOverlapCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cantReadWithError": "無法讀取：{error}",
+  "@cantReadWithError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "editDeleteWithChildren": "刪除這個項目與它的 {count} 個子項目？",
+  "@editDeleteWithChildren": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shoppingBoughtOf": "已買 {bought}／{total}",
+  "@shoppingBoughtOf": {
+    "placeholders": {
+      "bought": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "todoMoveInCount": "從其他區塊搬入（{count}）",
+  "@todoMoveInCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todoEnabledBackup": "已啟用待辦事項，原檔備份在 {backup}",
+  "@todoEnabledBackup": {
+    "placeholders": {
+      "backup": {
+        "type": "String"
+      }
+    }
+  },
+  "dayDeleted": "已刪除「{title}」",
+  "@dayDeleted": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "dayDeleteQuestion": "刪除「{title}」？",
+  "@dayDeleteQuestion": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "dayDeleteLines": "會一併刪除底下 {count} 行內容，無法復原。",
+  "@dayDeleteLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "itineraryDayCount": "共 {count} 天行程",
+  "@itineraryDayCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dayAlreadyExists": "已經有 {date} 了",
+  "@dayAlreadyExists": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "wishSaveFailed": "沒有存成：{error}",
+  "@wishSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "shoppingMoved": "已搬 {count} 項到 {target}，原檔備份在 {backup}",
+  "@shoppingMoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "target": {
+        "type": "String"
+      },
+      "backup": {
+        "type": "String"
+      }
+    }
+  },
+  "todoMoved": "已搬入 {count} 項待辦，原檔備份在 {backup}",
+  "@todoMoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "backup": {
+        "type": "String"
+      }
+    }
+  },
+  "postponed": "已把 {count} 項延後 {minutes} 分鐘{suffix}",
+  "@postponed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      },
+      "suffix": {
+        "type": "String"
+      }
+    }
+  },
+  "movedTo": "已移到 {to}{suffix}",
+  "@movedTo": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      },
+      "suffix": {
+        "type": "String"
+      }
+    }
+  },
+  "movedCopyKept": "已加進 {to}，但 {from} 的那一份沒拿掉，現在兩天都有",
+  "@movedCopyKept": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "wishCopyKept": "已加進 {to}，但 {from} 的那一份沒拿掉，現在兩邊都有",
+  "@wishCopyKept": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "pickOneRemoved": "已從 {days} 拿掉{suffix}",
+  "@pickOneRemoved": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "suffix": {
+        "type": "String"
+      }
+    }
+  },
+  "pickOneNoMatch": "別天沒有同樣寫了「{mark}」的這一項",
+  "@pickOneNoMatch": {
+    "placeholders": {
+      "mark": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingBudgetAmount": "預算 {amount}",
+  "@shoppingBudgetAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingReceivableAmount": "應收 {amount}",
+  "@shoppingReceivableAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingCollectedAmount": "已收 {amount}",
+  "@shoppingCollectedAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingPaidAmount": "實付 {amount}",
+  "@shoppingPaidAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingOpenPlace": "開啟景點：{name}",
+  "@shoppingOpenPlace": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settleTitle": "和{client}結算",
+  "@settleTitle": {
+    "placeholders": {
+      "client": {
+        "type": "String"
+      }
+    }
+  },
+  "settleNotBought": "還有 {count} 項沒買，不列入。",
+  "@settleNotBought": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settleShareTitle": "{client}的代購",
+  "@settleShareTitle": {
+    "placeholders": {
+      "client": {
+        "type": "String"
+      }
+    }
+  },
+  "settleMarkBody": "勾選的 {count} 項會在筆記裡寫上「已收款：是」。",
+  "@settleMarkBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wishChangeFailed": "沒有換成：{error}",
+  "@wishChangeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "wishAdded": "已新增 {path}",
+  "@wishAdded": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "wishScheduled": "已把「{title}」排進 {date}",
+  "@wishScheduled": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "wishPointCount": "{count} 個點",
+  "@wishPointCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wishScheduledOn": "已排 {dates}",
+  "@wishScheduledOn": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "placeAdded": "已新增「{name}」",
+  "@placeAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cantSave": "無法儲存：{error}",
+  "@cantSave": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "placeOpenUrlFailed": "無法開啟網址: {url}",
+  "@placeOpenUrlFailed": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "placeDeleteQuestion": "刪除「{name}」？",
+  "@placeDeleteQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "placesNoCoordsCount": "沒座標 ({count})",
+  "@placesNoCoordsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "placesTotalCount": "共 {count} 個景點",
+  "@placesTotalCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coordsSaved": "已把座標寫進「{name}」",
+  "@coordsSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coordsSaveFailed": "無法寫入座標：{error}",
+  "@coordsSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "shareFailed": "分享失敗：{error}",
+  "@shareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "folderReadFailed": "無法讀取資料夾：{error}",
+  "@folderReadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "aiProvideCharCount": "{count} 字",
+  "@aiProvideCharCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiProvideHideCodes": "隱藏訂房代碼（{count} 處）",
+  "@aiProvideHideCodes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiProvideHideClients": "隱藏委託人（{count} 處）",
+  "@aiProvideHideClients": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiApplyWarned": "勾選的有 {count} 段有警告，套用前請先看過",
+  "@aiApplyWarned": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiApplyCount": "套用 {count} 段",
+  "@aiApplyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiApplied": "已套用 {count} 段",
+  "@aiApplied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiRemovedCount": "已移除 {count} 段",
+  "@aiRemovedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiRemovedTitle": "已從清單移除「{title}」",
+  "@aiRemovedTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "aiUnchangedLines": "…{count} 行沒有變動",
+  "@aiUnchangedLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiNotWritten": "沒有寫入：{error}",
+  "@aiNotWritten": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "exportPickDates": "選擇日期（{picked} / {total} 天）",
+  "@exportPickDates": {
+    "placeholders": {
+      "picked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "exportPdfFailed": "產生 PDF 失敗：{error}",
+  "@exportPdfFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "schemaUpdatedBackup": "已更新 schema.yml，原檔備份在 {backup}",
+  "@schemaUpdatedBackup": {
+    "placeholders": {
+      "backup": {
+        "type": "String"
+      }
+    }
+  },
+  "schemaWriteFailed": "無法寫入 schema.yml：{error}",
+  "@schemaWriteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "schemaRateLabel": "1 {from} = 幾 {to}",
+  "@schemaRateLabel": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "migrateWillChange": "會修改 {count} 份筆記：",
+  "@migrateWillChange": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeTidyNothing": "沒有需要整理的時間：都已是 {standard}",
+  "@timeTidyNothing": {
+    "placeholders": {
+      "standard": {
+        "type": "String"
+      }
+    }
+  },
+  "timeTidyAskBody": "既有行程有 {count} 行時間的寫法和標準格式不同。要現在預覽並整理嗎？（可以略過，之後從編輯器也能整理）",
+  "@timeTidyAskBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "expenseAddKeyword": "記一筆{keyword}",
+  "@expenseAddKeyword": {
+    "placeholders": {
+      "keyword": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseTodayKeyword": "今日{keyword}",
+  "@expenseTodayKeyword": {
+    "placeholders": {
+      "keyword": {
+        "type": "String"
+      }
+    }
+  },
+  "tripExpenseTotal": "旅途{keyword}合計",
+  "@tripExpenseTotal": {
+    "placeholders": {
+      "keyword": {
+        "type": "String"
+      }
+    }
+  },
+  "mapMissingCount": "{count} 個景點沒有座標",
+  "@mapMissingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapDayMap": "當天地圖（{count} 個景點）",
+  "@mapDayMap": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapStopsRange": "第 {from}–{to} 站",
+  "@mapStopsRange": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "mapTransitLegs": "一段一段看大眾運輸（{count} 段）",
+  "@mapTransitLegs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nearbyTitle": "這附近還有（{count}）",
+  "@nearbyTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nearbyFrom": "離{name}{distance}",
+  "@nearbyFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "plansItemCount": "{count} 項",
+  "@plansItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dayShoppingPassBy": "這天會經過、有要買的（{count}）",
+  "@dayShoppingPassBy": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stayCheckIn": "入住 {when}",
+  "@stayCheckIn": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "stayCheckOut": "退房 {when}",
+  "@stayCheckOut": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "stayConfirmation": "訂房代碼 {code}",
+  "@stayConfirmation": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "transportConfirmation": "訂位代號 {code}",
+  "@transportConfirmation": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "transportSeat": "座位 {seat}",
+  "@transportSeat": {
+    "placeholders": {
+      "seat": {
+        "type": "String"
+      }
+    }
+  },
+  "transportLuggage": "行李 {luggage}",
+  "@transportLuggage": {
+    "placeholders": {
+      "luggage": {
+        "type": "String"
+      }
+    }
+  },
+  "plansCount": "{count} 個方案",
+  "@plansCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planAdopted": "Plan {id} 已採用",
+  "@planAdopted": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "timelinePlaceLabel": "景點：{name}",
+  "@timelinePlaceLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "newDayTitle": "新增 {date}",
+  "@newDayTitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "newDayAddTo": "加進 {title}",
+  "@newDayAddTo": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "pickOneTitle": "就選這天：{title}",
+  "@pickOneTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryDetailLines": "說明 {count} 行",
+  "@summaryDetailLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pickOneExpenses": "有 {count} 筆花費，拿掉後不算進旅途合計",
+  "@pickOneExpenses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pickOneRemoveCount": "拿掉其他天的 {count} 項",
+  "@pickOneRemoveCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "placePickerLoadFailed": "讀取景點失敗：{error}",
+  "@placePickerLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "placePickerWholeArea": "整個區域：{name}",
+  "@placePickerWholeArea": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "postponeTitle": "順延 {date}",
+  "@postponeTitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "postponeMinutesShort": "{minutes} 分",
+  "@postponeMinutesShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "postponeLess": "少 {minutes} 分鐘",
+  "@postponeLess": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "postponeMore": "多 {minutes} 分鐘",
+  "@postponeMore": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "postponeCount": "順延 {count} 項",
+  "@postponeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopEditSaveClient": "把「{name}」存進委託人名單",
+  "@shopEditSaveClient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shopMigrateInto": "搬進「{target}」",
+  "@shopMigrateInto": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "moveInCount": "搬入（{count}）",
+  "@moveInCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moveFrom": "從 {title}",
+  "@moveFrom": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "todoMigrateInto": "搬入「{heading}」",
+  "@todoMigrateInto": {
+    "placeholders": {
+      "heading": {
+        "type": "String"
+      }
+    }
+  },
+  "todoWithChildren": "含 {count} 個子項目",
+  "@todoWithChildren": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todoReminderAt": "提醒：{when}",
+  "@todoReminderAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "todoDeleteWithChildren": "刪除這個待辦與它的 {count} 個子項目？",
+  "@todoDeleteWithChildren": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wishReturnTitle": "退回待選：{title}",
+  "@wishReturnTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "wishReturnExisting": "已經有：{path}",
+  "@wishReturnExisting": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "wishReturnNewFile": "建立新檔案：{path}",
+  "@wishReturnNewFile": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "wishReturnAppendNotes": "把說明補到檔案最後（{count} 行）",
+  "@wishReturnAppendNotes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wishReturnNotesDeleted": "這 {count} 行會跟著刪掉（原檔有備份）",
+  "@wishReturnNotesDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wishReturnExpenses": "有 {count} 筆花費，退回後不算進旅途合計",
+  "@wishReturnExpenses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wishScheduleTitle": "排進某天：{title}",
+  "@wishScheduleTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "moveDayTitle": "移到別天：{title}",
+  "@moveDayTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "moveDayKeepTime": "保留時間 {time}",
+  "@moveDayKeepTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryExpenseCount": "花費 {count} 筆",
+  "@summaryExpenseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "placeShoppingTitle": "要買的代購（{count}）",
+  "@placeShoppingTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "placesCountShort": "{count} 個景點",
+  "@placesCountShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapPlaceN": "景點 {n}",
+  "@mapPlaceN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "wikiNoteNotFound": "找不到筆記：{name}",
+  "@wikiNoteNotFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wikiPlaceNotFound": "找不到「{name}」的景點資料",
+  "@wikiPlaceNotFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "imageLoadFailed": "{name}（載入失敗）",
+  "@imageLoadFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "imageTapToLoad": "{name}（點一下從 {host} 載入）",
+  "@imageTapToLoad": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "openFailed": "無法開啟：{url}",
+  "@openFailed": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "folderTripCreated": "旅途建好了，共 {count} 個檔案",
+  "@folderTripCreated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "folderCreateFilesFailed": "無法建立檔案：{error}",
+  "@folderCreateFilesFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "folderFilesCreated": "已建立 {count} 個檔案",
+  "@folderFilesCreated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeTidyCount": "整理（{count} 行）",
+  "@timeTidyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

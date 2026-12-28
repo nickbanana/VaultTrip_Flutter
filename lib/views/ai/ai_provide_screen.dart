@@ -92,7 +92,9 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
       final error = data.error ?? ref.watch(parsedNotesProvider).error;
       return _scaffold(
         error != null
-            ? CenteredMessage('無法讀取筆記：$error')
+            ? CenteredMessage(
+                AppLocalizations.of(context).shareReadFailed(error),
+              )
             : Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -159,7 +161,9 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
               ...?export?.titles,
             ].join('、'),
           ),
-          subtitle: Text('${text.length} 字'),
+          subtitle: Text(
+            AppLocalizations.of(context).aiProvideCharCount(text.length),
+          ),
         ),
         if (problems.isNotEmpty)
           Padding(
@@ -171,7 +175,7 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
           ),
         if (_showCodes)
           SwitchListTile(
-            title: Text('隱藏訂房代碼（$codes 處）'),
+            title: Text(AppLocalizations.of(context).aiProvideHideCodes(codes)),
             value: _options.hideBookingCodes,
             onChanged: codes == 0
                 ? null
@@ -181,7 +185,9 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
           ),
         if (_showClients)
           SwitchListTile(
-            title: Text('隱藏委託人（$clients 處）'),
+            title: Text(
+              AppLocalizations.of(context).aiProvideHideClients(clients),
+            ),
             value: _options.hideClients,
             onChanged: clients == 0
                 ? null

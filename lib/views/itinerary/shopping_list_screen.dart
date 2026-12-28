@@ -276,15 +276,27 @@ class _SummaryCard extends StatelessWidget {
           runSpacing: 4,
           children: [
             Text(
-              '已買 ${summary.bought}／${summary.total}',
+              AppLocalizations.of(
+                context,
+              ).shoppingBoughtOf(summary.bought, summary.total),
               key: const Key('shopping-summary-progress'),
             ),
-            Text('預算 ${_money(unit, summary.budget)}'),
             Text(
-              '應收 ${_money(unit, summary.receivable)}',
+              AppLocalizations.of(
+                context,
+              ).shoppingBudgetAmount(_money(unit, summary.budget)),
+            ),
+            Text(
+              AppLocalizations.of(
+                context,
+              ).shoppingReceivableAmount(_money(unit, summary.receivable)),
               key: const Key('shopping-summary-receivable'),
             ),
-            Text('已收 ${_money(unit, summary.collected)}'),
+            Text(
+              AppLocalizations.of(
+                context,
+              ).shoppingCollectedAmount(_money(unit, summary.collected)),
+            ),
           ],
         ),
       ),
@@ -308,7 +320,10 @@ class _GroupHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final structured = group.items.where((i) => i.hasCheckbox).isNotEmpty;
     final stats = [
-      if (structured) '已買 ${group.boughtCount}／${group.items.length}',
+      if (structured)
+        AppLocalizations.of(
+          context,
+        ).shoppingBoughtOf(group.boughtCount, group.items.length),
       if (showMoney && structured && group.receivable > 0)
         '應收 ${_money(unit, group.receivable)}　已收 ${_money(unit, group.collected)}',
     ].join('　');
@@ -372,9 +387,13 @@ class _ItemTile extends StatelessWidget {
         ? const TextStyle(decoration: TextDecoration.lineThrough)
         : null;
     final price = item.done && item.paid != null
-        ? '實付 ${_money(unit, item.paid!)}'
+        ? AppLocalizations.of(
+            context,
+          ).shoppingPaidAmount(_money(unit, item.paid!))
         : item.budget != null
-        ? '預算 ${_money(unit, item.budget!)}'
+        ? AppLocalizations.of(
+            context,
+          ).shoppingBudgetAmount(_money(unit, item.budget!))
         : null;
     final sub = [
       if (item.quantity != 1) '×${item.quantity}',
@@ -419,7 +438,9 @@ class _ItemTile extends StatelessWidget {
                 key: Key('shopping-place-${item.index}'),
                 tooltip: item.placeLinks.length > 1
                     ? AppLocalizations.of(context).shoppingPickCandidate
-                    : '開啟景點：${item.placeName}',
+                    : AppLocalizations.of(
+                        context,
+                      ).shoppingOpenPlace(item.placeName!),
                 icon: const Icon(Icons.place_outlined),
                 onPressed: onOpenPlace,
               ),

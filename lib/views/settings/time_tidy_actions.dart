@@ -49,7 +49,7 @@ class TimeTidyActions {
     try {
       final scan = await _scan();
       if (scan.files.isEmpty) {
-        messenger.showMessage('沒有需要整理的時間：都已是 ${scan.standard}');
+        messenger.showMessage(l10n.timeTidyNothing(scan.standard));
         return;
       }
       if (!context.mounted) return;
@@ -92,7 +92,7 @@ class TimeTidyActions {
     final yes = await confirmDialog(
       context,
       title: AppLocalizations.of(context).timeTidyAskTitle,
-      message: '既有行程有 $count 行時間的寫法和標準格式不同。要現在預覽並整理嗎？（可以略過，之後從編輯器也能整理）',
+      message: AppLocalizations.of(context).timeTidyAskBody(count),
       cancelLabel: AppLocalizations.of(context).commonLater,
       cancelKey: const Key('tidy-later'),
       confirmLabel: AppLocalizations.of(context).timeTidyPreview,

@@ -68,7 +68,11 @@ class _LocationListScreenState extends ConsumerState<LocationListScreen> {
                         ),
                         ChoiceChip(
                           key: const Key('filter-noCoordinates'),
-                          label: Text('沒座標 (${missing.length})'),
+                          label: Text(
+                            AppLocalizations.of(
+                              context,
+                            ).placesNoCoordsCount(missing.length),
+                          ),
                           selected: showMissing,
                           onSelected: (_) =>
                               setState(() => _onlyMissing = true),
@@ -108,7 +112,10 @@ class _LocationListScreenState extends ConsumerState<LocationListScreen> {
             ],
           );
         },
-        error: (e, s) => CenteredMessage('發生錯誤：$e', padding: 16),
+        error: (e, s) => CenteredMessage(
+          AppLocalizations.of(context).homeError(e),
+          padding: 16,
+        ),
       ),
     );
   }
@@ -162,7 +169,9 @@ class _LocationListScreenState extends ConsumerState<LocationListScreen> {
               note.title,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
-            subtitle: Text('共 $totalItemCount 個景點'),
+            subtitle: Text(
+              AppLocalizations.of(context).placesTotalCount(totalItemCount),
+            ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               Navigator.of(context).push(

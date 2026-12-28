@@ -41,7 +41,9 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('記一筆${widget.schema.keyword}'),
+      title: Text(
+        AppLocalizations.of(context).expenseAddKeyword(widget.schema.keyword),
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

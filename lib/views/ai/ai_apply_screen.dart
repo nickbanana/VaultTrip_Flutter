@@ -145,7 +145,9 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
       final error = async.error ?? ref.watch(parsedNotesProvider).error;
       return _scaffold(
         error != null
-            ? CenteredMessage('無法讀取筆記：$error')
+            ? CenteredMessage(
+                AppLocalizations.of(context).shareReadFailed(error),
+              )
             : const Center(child: CircularProgressIndicator()),
       );
     }
@@ -194,7 +196,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Text(
-                      '勾選的有 $warned 段有警告，套用前請先看過',
+                      AppLocalizations.of(context).aiApplyWarned(warned),
                       key: const Key('ai-selected-warned'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -220,7 +222,9 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
                               ? AppLocalizations.of(context).aiApplyWriting
                               : selected.isEmpty
                               ? AppLocalizations.of(context).aiApplyNoneSelected
-                              : '套用 ${selected.length} 段',
+                              : AppLocalizations.of(
+                                  context,
+                                ).aiApplyCount(selected.length),
                         ),
                       ),
                     ),
@@ -496,7 +500,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Text(
-                  '…${to - from} 行沒有變動',
+                  AppLocalizations.of(context).aiUnchangedLines(to - from),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -561,7 +565,9 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
                 icon: Icon(
                   _showRemoved ? Icons.expand_less : Icons.expand_more,
                 ),
-                label: Text('已移除 ${ids.length} 段'),
+                label: Text(
+                  AppLocalizations.of(context).aiRemovedCount(ids.length),
+                ),
               ),
             ),
             TextButton(
@@ -602,7 +608,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('已從清單移除「$title」'),
+          content: Text(AppLocalizations.of(context).aiRemovedTitle(title)),
           action: SnackBarAction(
             label: AppLocalizations.of(context).aiApplyUndo,
             onPressed: () => removed.restore([_keys[id]]),
@@ -655,7 +661,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
           '還沒寫入：${names(e.remaining)}'
           '${e.backupFolder == null ? '' : '\n原檔備份在 ${e.backupFolder}'}';
     } catch (e) {
-      error = '沒有寫入：$e';
+      error = l10n.aiNotWritten(e);
     }
     await notes.updateAfterWrite();
     if (!mounted) return;
@@ -668,6 +674,8 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
     }
     setState(() => _saving = false);
     navigator.pop();
-    messenger.showMessage('已套用 ${selected.length} 段');
+    messenger.showMessage(
+      AppLocalizations.of(context).aiApplied(selected.length),
+    );
   }
 }

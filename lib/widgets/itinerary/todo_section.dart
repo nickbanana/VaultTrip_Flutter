@@ -107,7 +107,9 @@ class _TodoSectionViewState extends State<TodoSectionView> {
               _showDone ? Icons.expand_less : Icons.expand_more,
               size: 18,
             ),
-            label: Text('已完成（${done.length}）'),
+            label: Text(
+              AppLocalizations.of(context).todoDoneCount(done.length),
+            ),
           ),
           if (_showDone)
             for (final todo in done) _row(context, todo, today),

@@ -63,7 +63,11 @@ class _PlacePickerSheetState extends ConsumerState<PlacePickerSheet> {
           ),
           Expanded(
             child: error != null
-                ? Center(child: Text('讀取景點失敗：$error'))
+                ? Center(
+                    child: Text(
+                      AppLocalizations.of(context).placePickerLoadFailed(error),
+                    ),
+                  )
                 : !ready
                 ? const Center(child: CircularProgressIndicator())
                 : _buildList(
@@ -116,7 +120,9 @@ class _PlacePickerSheetState extends ConsumerState<PlacePickerSheet> {
           return ListTile(
             key: Key('place-list-${list.name}'),
             leading: const Icon(Icons.map_outlined),
-            title: Text('整個區域：${list.name}'),
+            title: Text(
+              AppLocalizations.of(context).placePickerWholeArea(list.name),
+            ),
             subtitle: Text(AppLocalizations.of(context).placePickerListHint),
             onTap: () => Navigator.of(context).pop(list.link),
           );

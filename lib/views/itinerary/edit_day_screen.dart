@@ -181,7 +181,7 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
     if (children > 0) {
       final confirmed = await confirmDialog(
         context,
-        title: '刪除這個項目與它的 $children 個子項目？',
+        title: AppLocalizations.of(context).editDeleteWithChildren(children),
         confirmLabel: AppLocalizations.of(context).commonDelete,
       );
       if (!confirmed || !mounted) return;
@@ -315,7 +315,7 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
           if (overlaps > 0)
             Expanded(
               child: Text(
-                '有 $overlaps 組時間重疊',
+                AppLocalizations.of(context).editOverlapCount(overlaps),
                 key: const Key('time-overlap-hint'),
                 style: TextStyle(color: scheme.error),
               ),
@@ -777,6 +777,6 @@ Future<void> openSectionEditor({
       ),
     );
   } catch (e) {
-    say('無法讀取：$e');
+    say(l10n.cantReadWithError(e));
   }
 }

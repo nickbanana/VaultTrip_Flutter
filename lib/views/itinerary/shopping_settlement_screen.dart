@@ -29,7 +29,9 @@ class ShoppingSettlementScreen extends ConsumerWidget {
     final fees = ref.watch(settlementFeesProvider).value;
     return schema == null || fees == null
         ? Scaffold(
-            appBar: AppBar(title: Text('和$client結算')),
+            appBar: AppBar(
+              title: Text(AppLocalizations.of(context).settleTitle(client)),
+            ),
             body: const Center(child: CircularProgressIndicator()),
           )
         : _Settlement(client: client, schema: schema, initialFees: fees);
@@ -139,7 +141,7 @@ class _SettlementState extends ConsumerState<_Settlement> {
     final ok = await confirmDialog(
       context,
       title: AppLocalizations.of(context).settleMarkTitle,
-      message: '勾選的 ${items.length} 項會在筆記裡寫上「已收款：是」。',
+      message: AppLocalizations.of(context).settleMarkBody(items.length),
       confirmLabel: AppLocalizations.of(context).settleMark,
       confirmKey: const Key('settle-received-confirm'),
     );
@@ -211,7 +213,9 @@ class _SettlementState extends ConsumerState<_Settlement> {
         InputDecoration(labelText: label, errorText: valid ? null : error);
 
     return Scaffold(
-      appBar: AppBar(title: Text('和${widget.client}結算')),
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context).settleTitle(widget.client)),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
@@ -226,7 +230,7 @@ class _SettlementState extends ConsumerState<_Settlement> {
             }, () => _edit(s, notes, all)),
           if (notBought > 0)
             Text(
-              '還有 $notBought 項沒買，不列入。',
+              AppLocalizations.of(context).settleNotBought(notBought),
               key: const Key('settle-not-bought'),
               style: theme.textTheme.bodySmall,
             ),
@@ -364,7 +368,12 @@ class _SettlementState extends ConsumerState<_Settlement> {
                       ? null
                       : () => ref
                             .read(noteSharerProvider)
-                            .shareText(text, title: '${widget.client}的代購'),
+                            .shareText(
+                              text,
+                              title: AppLocalizations.of(
+                                context,
+                              ).settleShareTitle(widget.client),
+                            ),
                 ),
               ),
             ],

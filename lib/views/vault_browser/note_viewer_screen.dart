@@ -55,7 +55,7 @@ class NoteViewerScreen extends ConsumerWidget {
           await sharer.shareFile(content, fileName: name);
       }
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('分享失敗：$e')));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.shareFailed(e))));
     }
   }
 

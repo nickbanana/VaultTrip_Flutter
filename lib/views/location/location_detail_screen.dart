@@ -96,9 +96,13 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
     }
 
     if (!await openExternalLink(cleanUrl) && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('無法開啟網址: $urlString')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context).placeOpenUrlFailed(urlString!),
+          ),
+        ),
+      );
     }
   }
 

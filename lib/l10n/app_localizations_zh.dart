@@ -1693,4 +1693,669 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get timeTidyPreview => '預覽並整理';
+
+  @override
+  String homeExpenseToday(String amount) {
+    return '今天 $amount';
+  }
+
+  @override
+  String homeExpenseTrip(String amount) {
+    return '旅途合計 $amount';
+  }
+
+  @override
+  String homeShoppingAllBought(int count) {
+    return '全部買好了（$count 項）';
+  }
+
+  @override
+  String homeShoppingLeft(int left, int bought, int total) {
+    return '還剩 $left 項沒買，已買 $bought／$total';
+  }
+
+  @override
+  String todoDoneCount(int count) {
+    return '已完成（$count）';
+  }
+
+  @override
+  String homeTodoShowRecent(int count) {
+    return '只顯示最近 $count 筆';
+  }
+
+  @override
+  String homeTodoMoreShowAll(int count) {
+    return '還有 $count 筆，顯示全部';
+  }
+
+  @override
+  String dayTimelineZoom(String level) {
+    return '時間軸：$level';
+  }
+
+  @override
+  String editOverlapCount(int count) {
+    return '有 $count 組時間重疊';
+  }
+
+  @override
+  String cantReadWithError(Object error) {
+    return '無法讀取：$error';
+  }
+
+  @override
+  String editDeleteWithChildren(int count) {
+    return '刪除這個項目與它的 $count 個子項目？';
+  }
+
+  @override
+  String shoppingBoughtOf(int bought, int total) {
+    return '已買 $bought／$total';
+  }
+
+  @override
+  String todoMoveInCount(int count) {
+    return '從其他區塊搬入（$count）';
+  }
+
+  @override
+  String todoEnabledBackup(String backup) {
+    return '已啟用待辦事項，原檔備份在 $backup';
+  }
+
+  @override
+  String dayDeleted(String title) {
+    return '已刪除「$title」';
+  }
+
+  @override
+  String dayDeleteQuestion(String title) {
+    return '刪除「$title」？';
+  }
+
+  @override
+  String dayDeleteLines(int count) {
+    return '會一併刪除底下 $count 行內容，無法復原。';
+  }
+
+  @override
+  String itineraryDayCount(int count) {
+    return '共 $count 天行程';
+  }
+
+  @override
+  String dayAlreadyExists(String date) {
+    return '已經有 $date 了';
+  }
+
+  @override
+  String wishSaveFailed(Object error) {
+    return '沒有存成：$error';
+  }
+
+  @override
+  String shoppingMoved(int count, String target, String backup) {
+    return '已搬 $count 項到 $target，原檔備份在 $backup';
+  }
+
+  @override
+  String todoMoved(int count, String backup) {
+    return '已搬入 $count 項待辦，原檔備份在 $backup';
+  }
+
+  @override
+  String postponed(int count, int minutes, String suffix) {
+    return '已把 $count 項延後 $minutes 分鐘$suffix';
+  }
+
+  @override
+  String movedTo(String to, String suffix) {
+    return '已移到 $to$suffix';
+  }
+
+  @override
+  String movedCopyKept(String to, String from) {
+    return '已加進 $to，但 $from 的那一份沒拿掉，現在兩天都有';
+  }
+
+  @override
+  String wishCopyKept(String to, String from) {
+    return '已加進 $to，但 $from 的那一份沒拿掉，現在兩邊都有';
+  }
+
+  @override
+  String pickOneRemoved(String days, String suffix) {
+    return '已從 $days 拿掉$suffix';
+  }
+
+  @override
+  String pickOneNoMatch(String mark) {
+    return '別天沒有同樣寫了「$mark」的這一項';
+  }
+
+  @override
+  String shoppingBudgetAmount(String amount) {
+    return '預算 $amount';
+  }
+
+  @override
+  String shoppingReceivableAmount(String amount) {
+    return '應收 $amount';
+  }
+
+  @override
+  String shoppingCollectedAmount(String amount) {
+    return '已收 $amount';
+  }
+
+  @override
+  String shoppingPaidAmount(String amount) {
+    return '實付 $amount';
+  }
+
+  @override
+  String shoppingOpenPlace(String name) {
+    return '開啟景點：$name';
+  }
+
+  @override
+  String settleTitle(String client) {
+    return '和$client結算';
+  }
+
+  @override
+  String settleNotBought(int count) {
+    return '還有 $count 項沒買，不列入。';
+  }
+
+  @override
+  String settleShareTitle(String client) {
+    return '$client的代購';
+  }
+
+  @override
+  String settleMarkBody(int count) {
+    return '勾選的 $count 項會在筆記裡寫上「已收款：是」。';
+  }
+
+  @override
+  String wishChangeFailed(Object error) {
+    return '沒有換成：$error';
+  }
+
+  @override
+  String wishAdded(String path) {
+    return '已新增 $path';
+  }
+
+  @override
+  String wishScheduled(String title, String date) {
+    return '已把「$title」排進 $date';
+  }
+
+  @override
+  String wishPointCount(int count) {
+    return '$count 個點';
+  }
+
+  @override
+  String wishScheduledOn(String dates) {
+    return '已排 $dates';
+  }
+
+  @override
+  String placeAdded(String name) {
+    return '已新增「$name」';
+  }
+
+  @override
+  String cantSave(Object error) {
+    return '無法儲存：$error';
+  }
+
+  @override
+  String placeOpenUrlFailed(String url) {
+    return '無法開啟網址: $url';
+  }
+
+  @override
+  String placeDeleteQuestion(String name) {
+    return '刪除「$name」？';
+  }
+
+  @override
+  String placesNoCoordsCount(int count) {
+    return '沒座標 ($count)';
+  }
+
+  @override
+  String placesTotalCount(int count) {
+    return '共 $count 個景點';
+  }
+
+  @override
+  String coordsSaved(String name) {
+    return '已把座標寫進「$name」';
+  }
+
+  @override
+  String coordsSaveFailed(Object error) {
+    return '無法寫入座標：$error';
+  }
+
+  @override
+  String shareFailed(Object error) {
+    return '分享失敗：$error';
+  }
+
+  @override
+  String folderReadFailed(Object error) {
+    return '無法讀取資料夾：$error';
+  }
+
+  @override
+  String aiProvideCharCount(int count) {
+    return '$count 字';
+  }
+
+  @override
+  String aiProvideHideCodes(int count) {
+    return '隱藏訂房代碼（$count 處）';
+  }
+
+  @override
+  String aiProvideHideClients(int count) {
+    return '隱藏委託人（$count 處）';
+  }
+
+  @override
+  String aiApplyWarned(int count) {
+    return '勾選的有 $count 段有警告，套用前請先看過';
+  }
+
+  @override
+  String aiApplyCount(int count) {
+    return '套用 $count 段';
+  }
+
+  @override
+  String aiApplied(int count) {
+    return '已套用 $count 段';
+  }
+
+  @override
+  String aiRemovedCount(int count) {
+    return '已移除 $count 段';
+  }
+
+  @override
+  String aiRemovedTitle(String title) {
+    return '已從清單移除「$title」';
+  }
+
+  @override
+  String aiUnchangedLines(int count) {
+    return '…$count 行沒有變動';
+  }
+
+  @override
+  String aiNotWritten(Object error) {
+    return '沒有寫入：$error';
+  }
+
+  @override
+  String exportPickDates(int picked, int total) {
+    return '選擇日期（$picked / $total 天）';
+  }
+
+  @override
+  String exportPdfFailed(Object error) {
+    return '產生 PDF 失敗：$error';
+  }
+
+  @override
+  String schemaUpdatedBackup(String backup) {
+    return '已更新 schema.yml，原檔備份在 $backup';
+  }
+
+  @override
+  String schemaWriteFailed(Object error) {
+    return '無法寫入 schema.yml：$error';
+  }
+
+  @override
+  String schemaRateLabel(String from, String to) {
+    return '1 $from = 幾 $to';
+  }
+
+  @override
+  String migrateWillChange(int count) {
+    return '會修改 $count 份筆記：';
+  }
+
+  @override
+  String timeTidyNothing(String standard) {
+    return '沒有需要整理的時間：都已是 $standard';
+  }
+
+  @override
+  String timeTidyAskBody(int count) {
+    return '既有行程有 $count 行時間的寫法和標準格式不同。要現在預覽並整理嗎？（可以略過，之後從編輯器也能整理）';
+  }
+
+  @override
+  String expenseAddKeyword(String keyword) {
+    return '記一筆$keyword';
+  }
+
+  @override
+  String expenseTodayKeyword(String keyword) {
+    return '今日$keyword';
+  }
+
+  @override
+  String tripExpenseTotal(String keyword) {
+    return '旅途$keyword合計';
+  }
+
+  @override
+  String mapMissingCount(int count) {
+    return '$count 個景點沒有座標';
+  }
+
+  @override
+  String mapDayMap(int count) {
+    return '當天地圖（$count 個景點）';
+  }
+
+  @override
+  String mapStopsRange(int from, int to) {
+    return '第 $from–$to 站';
+  }
+
+  @override
+  String mapTransitLegs(int count) {
+    return '一段一段看大眾運輸（$count 段）';
+  }
+
+  @override
+  String nearbyTitle(int count) {
+    return '這附近還有（$count）';
+  }
+
+  @override
+  String nearbyFrom(String name, String distance) {
+    return '離$name$distance';
+  }
+
+  @override
+  String plansItemCount(int count) {
+    return '$count 項';
+  }
+
+  @override
+  String dayShoppingPassBy(int count) {
+    return '這天會經過、有要買的（$count）';
+  }
+
+  @override
+  String stayCheckIn(String when) {
+    return '入住 $when';
+  }
+
+  @override
+  String stayCheckOut(String when) {
+    return '退房 $when';
+  }
+
+  @override
+  String stayConfirmation(String code) {
+    return '訂房代碼 $code';
+  }
+
+  @override
+  String transportConfirmation(String code) {
+    return '訂位代號 $code';
+  }
+
+  @override
+  String transportSeat(String seat) {
+    return '座位 $seat';
+  }
+
+  @override
+  String transportLuggage(String luggage) {
+    return '行李 $luggage';
+  }
+
+  @override
+  String plansCount(int count) {
+    return '$count 個方案';
+  }
+
+  @override
+  String planAdopted(String id) {
+    return 'Plan $id 已採用';
+  }
+
+  @override
+  String timelinePlaceLabel(String name) {
+    return '景點：$name';
+  }
+
+  @override
+  String newDayTitle(String date) {
+    return '新增 $date';
+  }
+
+  @override
+  String newDayAddTo(String title) {
+    return '加進 $title';
+  }
+
+  @override
+  String pickOneTitle(String title) {
+    return '就選這天：$title';
+  }
+
+  @override
+  String summaryDetailLines(int count) {
+    return '說明 $count 行';
+  }
+
+  @override
+  String pickOneExpenses(int count) {
+    return '有 $count 筆花費，拿掉後不算進旅途合計';
+  }
+
+  @override
+  String pickOneRemoveCount(int count) {
+    return '拿掉其他天的 $count 項';
+  }
+
+  @override
+  String placePickerLoadFailed(Object error) {
+    return '讀取景點失敗：$error';
+  }
+
+  @override
+  String placePickerWholeArea(String name) {
+    return '整個區域：$name';
+  }
+
+  @override
+  String postponeTitle(String date) {
+    return '順延 $date';
+  }
+
+  @override
+  String postponeMinutesShort(int minutes) {
+    return '$minutes 分';
+  }
+
+  @override
+  String postponeLess(int minutes) {
+    return '少 $minutes 分鐘';
+  }
+
+  @override
+  String postponeMore(int minutes) {
+    return '多 $minutes 分鐘';
+  }
+
+  @override
+  String postponeCount(int count) {
+    return '順延 $count 項';
+  }
+
+  @override
+  String shopEditSaveClient(String name) {
+    return '把「$name」存進委託人名單';
+  }
+
+  @override
+  String shopMigrateInto(String target) {
+    return '搬進「$target」';
+  }
+
+  @override
+  String moveInCount(int count) {
+    return '搬入（$count）';
+  }
+
+  @override
+  String moveFrom(String title) {
+    return '從 $title';
+  }
+
+  @override
+  String todoMigrateInto(String heading) {
+    return '搬入「$heading」';
+  }
+
+  @override
+  String todoWithChildren(int count) {
+    return '含 $count 個子項目';
+  }
+
+  @override
+  String todoReminderAt(String when) {
+    return '提醒：$when';
+  }
+
+  @override
+  String todoDeleteWithChildren(int count) {
+    return '刪除這個待辦與它的 $count 個子項目？';
+  }
+
+  @override
+  String wishReturnTitle(String title) {
+    return '退回待選：$title';
+  }
+
+  @override
+  String wishReturnExisting(String path) {
+    return '已經有：$path';
+  }
+
+  @override
+  String wishReturnNewFile(String path) {
+    return '建立新檔案：$path';
+  }
+
+  @override
+  String wishReturnAppendNotes(int count) {
+    return '把說明補到檔案最後（$count 行）';
+  }
+
+  @override
+  String wishReturnNotesDeleted(int count) {
+    return '這 $count 行會跟著刪掉（原檔有備份）';
+  }
+
+  @override
+  String wishReturnExpenses(int count) {
+    return '有 $count 筆花費，退回後不算進旅途合計';
+  }
+
+  @override
+  String wishScheduleTitle(String title) {
+    return '排進某天：$title';
+  }
+
+  @override
+  String moveDayTitle(String title) {
+    return '移到別天：$title';
+  }
+
+  @override
+  String moveDayKeepTime(String time) {
+    return '保留時間 $time';
+  }
+
+  @override
+  String summaryExpenseCount(int count) {
+    return '花費 $count 筆';
+  }
+
+  @override
+  String placeShoppingTitle(int count) {
+    return '要買的代購（$count）';
+  }
+
+  @override
+  String placesCountShort(int count) {
+    return '$count 個景點';
+  }
+
+  @override
+  String mapPlaceN(int n) {
+    return '景點 $n';
+  }
+
+  @override
+  String wikiNoteNotFound(String name) {
+    return '找不到筆記：$name';
+  }
+
+  @override
+  String wikiPlaceNotFound(String name) {
+    return '找不到「$name」的景點資料';
+  }
+
+  @override
+  String imageLoadFailed(String name) {
+    return '$name（載入失敗）';
+  }
+
+  @override
+  String imageTapToLoad(String name, String host) {
+    return '$name（點一下從 $host 載入）';
+  }
+
+  @override
+  String openFailed(String url) {
+    return '無法開啟：$url';
+  }
+
+  @override
+  String folderTripCreated(int count) {
+    return '旅途建好了，共 $count 個檔案';
+  }
+
+  @override
+  String folderCreateFilesFailed(Object error) {
+    return '無法建立檔案：$error';
+  }
+
+  @override
+  String folderFilesCreated(int count) {
+    return '已建立 $count 個檔案';
+  }
+
+  @override
+  String timeTidyCount(int count) {
+    return '整理（$count 行）';
+  }
 }

@@ -95,7 +95,7 @@ class _NewWishScreenState extends ConsumerState<NewWishScreen> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = '沒有存成：$e';
+        _error = AppLocalizations.of(context).wishSaveFailed(e);
       });
     }
   }

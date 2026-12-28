@@ -119,7 +119,7 @@ class _MigrationDialog extends StatelessWidget {
               for (final r in impact.renames) Text('• ${describeRename(r)}'),
               const SizedBox(height: 12),
               Text(
-                '會修改 ${files.length} 份筆記：',
+                AppLocalizations.of(context).migrateWillChange(files.length),
                 style: theme.textTheme.titleSmall,
               ),
               for (final f in files)

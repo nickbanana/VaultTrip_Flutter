@@ -43,7 +43,7 @@ class SchemaEditorScreen extends ConsumerWidget {
           content: Text(
             backup == null
                 ? l10n.aiApplyNoChange
-                : '已更新 schema.yml，原檔備份在 $backup',
+                : l10n.schemaUpdatedBackup(backup),
           ),
         ),
       );
@@ -66,7 +66,9 @@ class SchemaEditorScreen extends ConsumerWidget {
     } on VaultEditConflict {
       messenger.showSnackBar(SnackBar(content: Text(l10n.schemaEditorChanged)));
     } on VaultStorageException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('無法寫入 schema.yml：$e')));
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.schemaWriteFailed(e))),
+      );
     }
   }
 
@@ -232,7 +234,9 @@ class SchemaEditorScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(AppLocalizations.of(context).schemaEdit)),
       body: status.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, s) => Center(child: Text('無法載入 schema：$e')),
+        error: (e, s) => Center(
+          child: Text(AppLocalizations.of(context).settingsSchemaLoadFailed(e)),
+        ),
         data: (status) {
           if (status.origin != SchemaOrigin.folder) {
             return Padding(
@@ -592,7 +596,9 @@ class _RateDialogState extends State<_RateDialog> {
                 decimal: true,
               ),
               decoration: InputDecoration(
-                labelText: '1 ${widget.unit} = 幾 ${widget.rateUnit}',
+                labelText: AppLocalizations.of(
+                  context,
+                ).schemaRateLabel(widget.unit, widget.rateUnit),
                 errorText: _controller.text.trim().isNotEmpty && _value == null
                     ? AppLocalizations.of(context).newTripNumberAboveZero
                     : null,

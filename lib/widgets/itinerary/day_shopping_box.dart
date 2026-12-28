@@ -8,6 +8,7 @@ import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/views/itinerary/shopping_list_screen.dart';
 import 'package:vault_trip/widgets/itinerary/shopping_line.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 單日頁的「這天會經過、有要買的」：當天引用的景點裡，有還沒買的代購項目（地點連到該景點）。
 /// 沒有就不顯示；點了進代購清單。
@@ -51,7 +52,9 @@ class DayShoppingBox extends ConsumerWidget {
                   const Icon(Icons.shopping_basket_outlined, size: 20),
                   const SizedBox(width: 8),
                   Text(
-                    '這天會經過、有要買的（${found.length}）',
+                    AppLocalizations.of(
+                      context,
+                    ).dayShoppingPassBy(found.length),
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                 ],

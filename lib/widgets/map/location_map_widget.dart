@@ -114,7 +114,11 @@ class _LocationListMapWidgetState extends State<LocationListMapWidget> {
         Marker(
           markerId: MarkerId('marker_$i'),
           position: places[i].position,
-          infoWindow: InfoWindow(title: places[i].item.name ?? '景點 ${i + 1}'),
+          infoWindow: InfoWindow(
+            title:
+                places[i].item.name ??
+                AppLocalizations.of(context).mapPlaceN(i + 1),
+          ),
           icon: BitmapDescriptor.defaultMarkerWithHue(_markerHue(isDarkMode)),
         ),
     };
@@ -204,7 +208,9 @@ class _LocationListMapWidgetState extends State<LocationListMapWidget> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      '${positions.length} 個景點',
+                      AppLocalizations.of(
+                        context,
+                      ).placesCountShort(positions.length),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: Theme.of(context).colorScheme.onSurface,

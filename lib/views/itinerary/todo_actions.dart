@@ -156,7 +156,7 @@ class TodoActions {
         ),
       );
       await reloadParsedNotes(ref);
-      messenger.showMessage('已搬入 ${choice.moves.length} 項待辦，原檔備份在 $backup');
+      messenger.showMessage(l10n.todoMoved(choice.moves.length, backup));
     } catch (e) {
       await reportEditError(ref, messenger, e, l10n.moveInFailed);
     }

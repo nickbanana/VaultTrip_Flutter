@@ -70,13 +70,13 @@ Future<void> pickAndSaveCoordinates(
   void say(String message) => messenger.showMessage(message);
   try {
     await saveCoordinates(ref, target, picked);
-    say('已把座標寫進「${target.name}」');
+    say(l10n.coordsSaved(target.name));
   } on PlaceNotFoundException {
     say(l10n.coordsPlaceChanged);
   } on VaultEditConflict {
     say(l10n.coordsFileChanged);
   } catch (e) {
-    say('無法寫入座標：$e');
+    say(l10n.coordsSaveFailed(e));
   }
 }
 

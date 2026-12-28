@@ -3337,6 +3337,804 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'預覽並整理'**
   String get timeTidyPreview;
+
+  /// No description provided for @homeExpenseToday.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天 {amount}'**
+  String homeExpenseToday(String amount);
+
+  /// No description provided for @homeExpenseTrip.
+  ///
+  /// In zh, this message translates to:
+  /// **'旅途合計 {amount}'**
+  String homeExpenseTrip(String amount);
+
+  /// No description provided for @homeShoppingAllBought.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部買好了（{count} 項）'**
+  String homeShoppingAllBought(int count);
+
+  /// No description provided for @homeShoppingLeft.
+  ///
+  /// In zh, this message translates to:
+  /// **'還剩 {left} 項沒買，已買 {bought}／{total}'**
+  String homeShoppingLeft(int left, int bought, int total);
+
+  /// No description provided for @todoDoneCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成（{count}）'**
+  String todoDoneCount(int count);
+
+  /// No description provided for @homeTodoShowRecent.
+  ///
+  /// In zh, this message translates to:
+  /// **'只顯示最近 {count} 筆'**
+  String homeTodoShowRecent(int count);
+
+  /// No description provided for @homeTodoMoreShowAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'還有 {count} 筆，顯示全部'**
+  String homeTodoMoreShowAll(int count);
+
+  /// No description provided for @dayTimelineZoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'時間軸：{level}'**
+  String dayTimelineZoom(String level);
+
+  /// No description provided for @editOverlapCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {count} 組時間重疊'**
+  String editOverlapCount(int count);
+
+  /// No description provided for @cantReadWithError.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法讀取：{error}'**
+  String cantReadWithError(Object error);
+
+  /// No description provided for @editDeleteWithChildren.
+  ///
+  /// In zh, this message translates to:
+  /// **'刪除這個項目與它的 {count} 個子項目？'**
+  String editDeleteWithChildren(int count);
+
+  /// No description provided for @shoppingBoughtOf.
+  ///
+  /// In zh, this message translates to:
+  /// **'已買 {bought}／{total}'**
+  String shoppingBoughtOf(int bought, int total);
+
+  /// No description provided for @todoMoveInCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'從其他區塊搬入（{count}）'**
+  String todoMoveInCount(int count);
+
+  /// No description provided for @todoEnabledBackup.
+  ///
+  /// In zh, this message translates to:
+  /// **'已啟用待辦事項，原檔備份在 {backup}'**
+  String todoEnabledBackup(String backup);
+
+  /// No description provided for @dayDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已刪除「{title}」'**
+  String dayDeleted(String title);
+
+  /// No description provided for @dayDeleteQuestion.
+  ///
+  /// In zh, this message translates to:
+  /// **'刪除「{title}」？'**
+  String dayDeleteQuestion(String title);
+
+  /// No description provided for @dayDeleteLines.
+  ///
+  /// In zh, this message translates to:
+  /// **'會一併刪除底下 {count} 行內容，無法復原。'**
+  String dayDeleteLines(int count);
+
+  /// No description provided for @itineraryDayCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count} 天行程'**
+  String itineraryDayCount(int count);
+
+  /// No description provided for @dayAlreadyExists.
+  ///
+  /// In zh, this message translates to:
+  /// **'已經有 {date} 了'**
+  String dayAlreadyExists(String date);
+
+  /// No description provided for @wishSaveFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有存成：{error}'**
+  String wishSaveFailed(Object error);
+
+  /// No description provided for @shoppingMoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已搬 {count} 項到 {target}，原檔備份在 {backup}'**
+  String shoppingMoved(int count, String target, String backup);
+
+  /// No description provided for @todoMoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已搬入 {count} 項待辦，原檔備份在 {backup}'**
+  String todoMoved(int count, String backup);
+
+  /// No description provided for @postponed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已把 {count} 項延後 {minutes} 分鐘{suffix}'**
+  String postponed(int count, int minutes, String suffix);
+
+  /// No description provided for @movedTo.
+  ///
+  /// In zh, this message translates to:
+  /// **'已移到 {to}{suffix}'**
+  String movedTo(String to, String suffix);
+
+  /// No description provided for @movedCopyKept.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加進 {to}，但 {from} 的那一份沒拿掉，現在兩天都有'**
+  String movedCopyKept(String to, String from);
+
+  /// No description provided for @wishCopyKept.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加進 {to}，但 {from} 的那一份沒拿掉，現在兩邊都有'**
+  String wishCopyKept(String to, String from);
+
+  /// No description provided for @pickOneRemoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已從 {days} 拿掉{suffix}'**
+  String pickOneRemoved(String days, String suffix);
+
+  /// No description provided for @pickOneNoMatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'別天沒有同樣寫了「{mark}」的這一項'**
+  String pickOneNoMatch(String mark);
+
+  /// No description provided for @shoppingBudgetAmount.
+  ///
+  /// In zh, this message translates to:
+  /// **'預算 {amount}'**
+  String shoppingBudgetAmount(String amount);
+
+  /// No description provided for @shoppingReceivableAmount.
+  ///
+  /// In zh, this message translates to:
+  /// **'應收 {amount}'**
+  String shoppingReceivableAmount(String amount);
+
+  /// No description provided for @shoppingCollectedAmount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已收 {amount}'**
+  String shoppingCollectedAmount(String amount);
+
+  /// No description provided for @shoppingPaidAmount.
+  ///
+  /// In zh, this message translates to:
+  /// **'實付 {amount}'**
+  String shoppingPaidAmount(String amount);
+
+  /// No description provided for @shoppingOpenPlace.
+  ///
+  /// In zh, this message translates to:
+  /// **'開啟景點：{name}'**
+  String shoppingOpenPlace(String name);
+
+  /// No description provided for @settleTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'和{client}結算'**
+  String settleTitle(String client);
+
+  /// No description provided for @settleNotBought.
+  ///
+  /// In zh, this message translates to:
+  /// **'還有 {count} 項沒買，不列入。'**
+  String settleNotBought(int count);
+
+  /// No description provided for @settleShareTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'{client}的代購'**
+  String settleShareTitle(String client);
+
+  /// No description provided for @settleMarkBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'勾選的 {count} 項會在筆記裡寫上「已收款：是」。'**
+  String settleMarkBody(int count);
+
+  /// No description provided for @wishChangeFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有換成：{error}'**
+  String wishChangeFailed(Object error);
+
+  /// No description provided for @wishAdded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已新增 {path}'**
+  String wishAdded(String path);
+
+  /// No description provided for @wishScheduled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已把「{title}」排進 {date}'**
+  String wishScheduled(String title, String date);
+
+  /// No description provided for @wishPointCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 個點'**
+  String wishPointCount(int count);
+
+  /// No description provided for @wishScheduledOn.
+  ///
+  /// In zh, this message translates to:
+  /// **'已排 {dates}'**
+  String wishScheduledOn(String dates);
+
+  /// No description provided for @placeAdded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已新增「{name}」'**
+  String placeAdded(String name);
+
+  /// No description provided for @cantSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法儲存：{error}'**
+  String cantSave(Object error);
+
+  /// No description provided for @placeOpenUrlFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法開啟網址: {url}'**
+  String placeOpenUrlFailed(String url);
+
+  /// No description provided for @placeDeleteQuestion.
+  ///
+  /// In zh, this message translates to:
+  /// **'刪除「{name}」？'**
+  String placeDeleteQuestion(String name);
+
+  /// No description provided for @placesNoCoordsCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒座標 ({count})'**
+  String placesNoCoordsCount(int count);
+
+  /// No description provided for @placesTotalCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count} 個景點'**
+  String placesTotalCount(int count);
+
+  /// No description provided for @coordsSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已把座標寫進「{name}」'**
+  String coordsSaved(String name);
+
+  /// No description provided for @coordsSaveFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法寫入座標：{error}'**
+  String coordsSaveFailed(Object error);
+
+  /// No description provided for @shareFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享失敗：{error}'**
+  String shareFailed(Object error);
+
+  /// No description provided for @folderReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法讀取資料夾：{error}'**
+  String folderReadFailed(Object error);
+
+  /// No description provided for @aiProvideCharCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 字'**
+  String aiProvideCharCount(int count);
+
+  /// No description provided for @aiProvideHideCodes.
+  ///
+  /// In zh, this message translates to:
+  /// **'隱藏訂房代碼（{count} 處）'**
+  String aiProvideHideCodes(int count);
+
+  /// No description provided for @aiProvideHideClients.
+  ///
+  /// In zh, this message translates to:
+  /// **'隱藏委託人（{count} 處）'**
+  String aiProvideHideClients(int count);
+
+  /// No description provided for @aiApplyWarned.
+  ///
+  /// In zh, this message translates to:
+  /// **'勾選的有 {count} 段有警告，套用前請先看過'**
+  String aiApplyWarned(int count);
+
+  /// No description provided for @aiApplyCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'套用 {count} 段'**
+  String aiApplyCount(int count);
+
+  /// No description provided for @aiApplied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已套用 {count} 段'**
+  String aiApplied(int count);
+
+  /// No description provided for @aiRemovedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已移除 {count} 段'**
+  String aiRemovedCount(int count);
+
+  /// No description provided for @aiRemovedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已從清單移除「{title}」'**
+  String aiRemovedTitle(String title);
+
+  /// No description provided for @aiUnchangedLines.
+  ///
+  /// In zh, this message translates to:
+  /// **'…{count} 行沒有變動'**
+  String aiUnchangedLines(int count);
+
+  /// No description provided for @aiNotWritten.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有寫入：{error}'**
+  String aiNotWritten(Object error);
+
+  /// No description provided for @exportPickDates.
+  ///
+  /// In zh, this message translates to:
+  /// **'選擇日期（{picked} / {total} 天）'**
+  String exportPickDates(int picked, int total);
+
+  /// No description provided for @exportPdfFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'產生 PDF 失敗：{error}'**
+  String exportPdfFailed(Object error);
+
+  /// No description provided for @schemaUpdatedBackup.
+  ///
+  /// In zh, this message translates to:
+  /// **'已更新 schema.yml，原檔備份在 {backup}'**
+  String schemaUpdatedBackup(String backup);
+
+  /// No description provided for @schemaWriteFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法寫入 schema.yml：{error}'**
+  String schemaWriteFailed(Object error);
+
+  /// No description provided for @schemaRateLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'1 {from} = 幾 {to}'**
+  String schemaRateLabel(String from, String to);
+
+  /// No description provided for @migrateWillChange.
+  ///
+  /// In zh, this message translates to:
+  /// **'會修改 {count} 份筆記：'**
+  String migrateWillChange(int count);
+
+  /// No description provided for @timeTidyNothing.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有需要整理的時間：都已是 {standard}'**
+  String timeTidyNothing(String standard);
+
+  /// No description provided for @timeTidyAskBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'既有行程有 {count} 行時間的寫法和標準格式不同。要現在預覽並整理嗎？（可以略過，之後從編輯器也能整理）'**
+  String timeTidyAskBody(int count);
+
+  /// No description provided for @expenseAddKeyword.
+  ///
+  /// In zh, this message translates to:
+  /// **'記一筆{keyword}'**
+  String expenseAddKeyword(String keyword);
+
+  /// No description provided for @expenseTodayKeyword.
+  ///
+  /// In zh, this message translates to:
+  /// **'今日{keyword}'**
+  String expenseTodayKeyword(String keyword);
+
+  /// No description provided for @tripExpenseTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'旅途{keyword}合計'**
+  String tripExpenseTotal(String keyword);
+
+  /// No description provided for @mapMissingCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 個景點沒有座標'**
+  String mapMissingCount(int count);
+
+  /// No description provided for @mapDayMap.
+  ///
+  /// In zh, this message translates to:
+  /// **'當天地圖（{count} 個景點）'**
+  String mapDayMap(int count);
+
+  /// No description provided for @mapStopsRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {from}–{to} 站'**
+  String mapStopsRange(int from, int to);
+
+  /// No description provided for @mapTransitLegs.
+  ///
+  /// In zh, this message translates to:
+  /// **'一段一段看大眾運輸（{count} 段）'**
+  String mapTransitLegs(int count);
+
+  /// No description provided for @nearbyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'這附近還有（{count}）'**
+  String nearbyTitle(int count);
+
+  /// No description provided for @nearbyFrom.
+  ///
+  /// In zh, this message translates to:
+  /// **'離{name}{distance}'**
+  String nearbyFrom(String name, String distance);
+
+  /// No description provided for @plansItemCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 項'**
+  String plansItemCount(int count);
+
+  /// No description provided for @dayShoppingPassBy.
+  ///
+  /// In zh, this message translates to:
+  /// **'這天會經過、有要買的（{count}）'**
+  String dayShoppingPassBy(int count);
+
+  /// No description provided for @stayCheckIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'入住 {when}'**
+  String stayCheckIn(String when);
+
+  /// No description provided for @stayCheckOut.
+  ///
+  /// In zh, this message translates to:
+  /// **'退房 {when}'**
+  String stayCheckOut(String when);
+
+  /// No description provided for @stayConfirmation.
+  ///
+  /// In zh, this message translates to:
+  /// **'訂房代碼 {code}'**
+  String stayConfirmation(String code);
+
+  /// No description provided for @transportConfirmation.
+  ///
+  /// In zh, this message translates to:
+  /// **'訂位代號 {code}'**
+  String transportConfirmation(String code);
+
+  /// No description provided for @transportSeat.
+  ///
+  /// In zh, this message translates to:
+  /// **'座位 {seat}'**
+  String transportSeat(String seat);
+
+  /// No description provided for @transportLuggage.
+  ///
+  /// In zh, this message translates to:
+  /// **'行李 {luggage}'**
+  String transportLuggage(String luggage);
+
+  /// No description provided for @plansCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 個方案'**
+  String plansCount(int count);
+
+  /// No description provided for @planAdopted.
+  ///
+  /// In zh, this message translates to:
+  /// **'Plan {id} 已採用'**
+  String planAdopted(String id);
+
+  /// No description provided for @timelinePlaceLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'景點：{name}'**
+  String timelinePlaceLabel(String name);
+
+  /// No description provided for @newDayTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增 {date}'**
+  String newDayTitle(String date);
+
+  /// No description provided for @newDayAddTo.
+  ///
+  /// In zh, this message translates to:
+  /// **'加進 {title}'**
+  String newDayAddTo(String title);
+
+  /// No description provided for @pickOneTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'就選這天：{title}'**
+  String pickOneTitle(String title);
+
+  /// No description provided for @summaryDetailLines.
+  ///
+  /// In zh, this message translates to:
+  /// **'說明 {count} 行'**
+  String summaryDetailLines(int count);
+
+  /// No description provided for @pickOneExpenses.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {count} 筆花費，拿掉後不算進旅途合計'**
+  String pickOneExpenses(int count);
+
+  /// No description provided for @pickOneRemoveCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'拿掉其他天的 {count} 項'**
+  String pickOneRemoveCount(int count);
+
+  /// No description provided for @placePickerLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'讀取景點失敗：{error}'**
+  String placePickerLoadFailed(Object error);
+
+  /// No description provided for @placePickerWholeArea.
+  ///
+  /// In zh, this message translates to:
+  /// **'整個區域：{name}'**
+  String placePickerWholeArea(String name);
+
+  /// No description provided for @postponeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'順延 {date}'**
+  String postponeTitle(String date);
+
+  /// No description provided for @postponeMinutesShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'{minutes} 分'**
+  String postponeMinutesShort(int minutes);
+
+  /// No description provided for @postponeLess.
+  ///
+  /// In zh, this message translates to:
+  /// **'少 {minutes} 分鐘'**
+  String postponeLess(int minutes);
+
+  /// No description provided for @postponeMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'多 {minutes} 分鐘'**
+  String postponeMore(int minutes);
+
+  /// No description provided for @postponeCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'順延 {count} 項'**
+  String postponeCount(int count);
+
+  /// No description provided for @shopEditSaveClient.
+  ///
+  /// In zh, this message translates to:
+  /// **'把「{name}」存進委託人名單'**
+  String shopEditSaveClient(String name);
+
+  /// No description provided for @shopMigrateInto.
+  ///
+  /// In zh, this message translates to:
+  /// **'搬進「{target}」'**
+  String shopMigrateInto(String target);
+
+  /// No description provided for @moveInCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'搬入（{count}）'**
+  String moveInCount(int count);
+
+  /// No description provided for @moveFrom.
+  ///
+  /// In zh, this message translates to:
+  /// **'從 {title}'**
+  String moveFrom(String title);
+
+  /// No description provided for @todoMigrateInto.
+  ///
+  /// In zh, this message translates to:
+  /// **'搬入「{heading}」'**
+  String todoMigrateInto(String heading);
+
+  /// No description provided for @todoWithChildren.
+  ///
+  /// In zh, this message translates to:
+  /// **'含 {count} 個子項目'**
+  String todoWithChildren(int count);
+
+  /// No description provided for @todoReminderAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒：{when}'**
+  String todoReminderAt(String when);
+
+  /// No description provided for @todoDeleteWithChildren.
+  ///
+  /// In zh, this message translates to:
+  /// **'刪除這個待辦與它的 {count} 個子項目？'**
+  String todoDeleteWithChildren(int count);
+
+  /// No description provided for @wishReturnTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'退回待選：{title}'**
+  String wishReturnTitle(String title);
+
+  /// No description provided for @wishReturnExisting.
+  ///
+  /// In zh, this message translates to:
+  /// **'已經有：{path}'**
+  String wishReturnExisting(String path);
+
+  /// No description provided for @wishReturnNewFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'建立新檔案：{path}'**
+  String wishReturnNewFile(String path);
+
+  /// No description provided for @wishReturnAppendNotes.
+  ///
+  /// In zh, this message translates to:
+  /// **'把說明補到檔案最後（{count} 行）'**
+  String wishReturnAppendNotes(int count);
+
+  /// No description provided for @wishReturnNotesDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'這 {count} 行會跟著刪掉（原檔有備份）'**
+  String wishReturnNotesDeleted(int count);
+
+  /// No description provided for @wishReturnExpenses.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {count} 筆花費，退回後不算進旅途合計'**
+  String wishReturnExpenses(int count);
+
+  /// No description provided for @wishScheduleTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'排進某天：{title}'**
+  String wishScheduleTitle(String title);
+
+  /// No description provided for @moveDayTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'移到別天：{title}'**
+  String moveDayTitle(String title);
+
+  /// No description provided for @moveDayKeepTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'保留時間 {time}'**
+  String moveDayKeepTime(String time);
+
+  /// No description provided for @summaryExpenseCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'花費 {count} 筆'**
+  String summaryExpenseCount(int count);
+
+  /// No description provided for @placeShoppingTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'要買的代購（{count}）'**
+  String placeShoppingTitle(int count);
+
+  /// No description provided for @placesCountShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 個景點'**
+  String placesCountShort(int count);
+
+  /// No description provided for @mapPlaceN.
+  ///
+  /// In zh, this message translates to:
+  /// **'景點 {n}'**
+  String mapPlaceN(int n);
+
+  /// No description provided for @wikiNoteNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到筆記：{name}'**
+  String wikiNoteNotFound(String name);
+
+  /// No description provided for @wikiPlaceNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到「{name}」的景點資料'**
+  String wikiPlaceNotFound(String name);
+
+  /// No description provided for @imageLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}（載入失敗）'**
+  String imageLoadFailed(String name);
+
+  /// No description provided for @imageTapToLoad.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}（點一下從 {host} 載入）'**
+  String imageTapToLoad(String name, String host);
+
+  /// No description provided for @openFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法開啟：{url}'**
+  String openFailed(String url);
+
+  /// No description provided for @folderTripCreated.
+  ///
+  /// In zh, this message translates to:
+  /// **'旅途建好了，共 {count} 個檔案'**
+  String folderTripCreated(int count);
+
+  /// No description provided for @folderCreateFilesFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法建立檔案：{error}'**
+  String folderCreateFilesFailed(Object error);
+
+  /// No description provided for @folderFilesCreated.
+  ///
+  /// In zh, this message translates to:
+  /// **'已建立 {count} 個檔案'**
+  String folderFilesCreated(int count);
+
+  /// No description provided for @timeTidyCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'整理（{count} 行）'**
+  String timeTidyCount(int count);
 }
 
 class _AppLocalizationsDelegate

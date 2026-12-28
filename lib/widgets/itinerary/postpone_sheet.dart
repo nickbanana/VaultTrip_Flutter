@@ -66,7 +66,9 @@ class _PostponeSheetState extends State<_PostponeSheet> {
       child: Column(
         children: [
           ListTile(
-            title: Text('順延 ${widget.dateLabel}'),
+            title: Text(
+              AppLocalizations.of(context).postponeTitle(widget.dateLabel),
+            ),
             subtitle: Text(AppLocalizations.of(context).postponePreselect),
           ),
           Padding(
@@ -79,7 +81,9 @@ class _PostponeSheetState extends State<_PostponeSheet> {
                   for (final m in _presets)
                     ChoiceChip(
                       key: Key('postpone-$m'),
-                      label: Text('$m 分'),
+                      label: Text(
+                        AppLocalizations.of(context).postponeMinutesShort(m),
+                      ),
                       selected: !_custom && _minutes == m,
                       onSelected: (_) => setState(() {
                         _custom = false;
@@ -102,7 +106,7 @@ class _PostponeSheetState extends State<_PostponeSheet> {
               children: [
                 IconButton(
                   key: const Key('postpone-less'),
-                  tooltip: '少 $_step 分鐘',
+                  tooltip: AppLocalizations.of(context).postponeLess(_step),
                   icon: const Icon(Icons.remove),
                   onPressed: _minutes <= _step
                       ? null
@@ -111,7 +115,7 @@ class _PostponeSheetState extends State<_PostponeSheet> {
                 Text('$_minutes 分', key: const Key('postpone-minutes')),
                 IconButton(
                   key: const Key('postpone-more'),
-                  tooltip: '多 $_step 分鐘',
+                  tooltip: AppLocalizations.of(context).postponeMore(_step),
                   icon: const Icon(Icons.add),
                   onPressed: _minutes >= _maxMinutes
                       ? null
@@ -140,7 +144,7 @@ class _PostponeSheetState extends State<_PostponeSheet> {
                   child: Text(
                     count == 0
                         ? AppLocalizations.of(context).postponeNoneSelected
-                        : '順延 $count 項',
+                        : AppLocalizations.of(context).postponeCount(count),
                   ),
                 ),
               ),

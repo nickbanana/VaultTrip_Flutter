@@ -249,7 +249,7 @@ class ShoppingActions {
         );
       }
       await reloadParsedNotes(ref);
-      messenger.showMessage('已搬 ${picked.length} 項到 $target，原檔備份在 $backup');
+      messenger.showMessage(l10n.shoppingMoved(picked.length, target, backup));
     } catch (e) {
       await reportEditError(ref, messenger, e, l10n.moveFailed);
     }

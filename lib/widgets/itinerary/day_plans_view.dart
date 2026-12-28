@@ -115,7 +115,11 @@ class DayPlansView extends ConsumerWidget {
                   color: theme.colorScheme.outline,
                 ),
               ),
-              subtitle: Text('${_itemCount(body, p)} 項'),
+              subtitle: Text(
+                AppLocalizations.of(
+                  context,
+                ).plansItemCount(_itemCount(body, p)),
+              ),
               children: [
                 if (body.planContent(p).isNotEmpty)
                   Align(

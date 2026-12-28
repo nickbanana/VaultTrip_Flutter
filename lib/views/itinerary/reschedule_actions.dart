@@ -168,7 +168,7 @@ class RescheduleActions {
         others.add((day: day, unit: found.unit, summary: found.summary));
       }
       if (others.isEmpty) {
-        messenger.showMessage('別天沒有同樣寫了「$pickOneMark」的這一項');
+        messenger.showMessage(l10n.pickOneNoMatch(pickOneMark));
         return;
       }
       if (!context.mounted) return;
@@ -215,7 +215,7 @@ class RescheduleActions {
       await reloadParsedNotes(ref);
       final unmatched = chosen.any((o) => o.summary.unmatchedDeparture);
       final suffix = unmatched ? l10n.rescheduleLeaveKept : '';
-      messenger.showMessage('已從 ${days((_) => true)} 拿掉$suffix');
+      messenger.showMessage(l10n.pickOneRemoved(days((_) => true), suffix));
     } catch (e) {
       await reportEditError(ref, messenger, e, l10n.wishPickDayFailed);
     }
@@ -298,14 +298,14 @@ class RescheduleActions {
         );
       } on SourceNotRemovedException {
         await reloadParsedNotes(ref);
-        messenger.showMessage('已加進 $toLabel，但 $fromLabel 的那一份沒拿掉，現在兩天都有');
+        messenger.showMessage(l10n.movedCopyKept(toLabel, fromLabel));
         return;
       }
       await reloadParsedNotes(ref);
       final suffix = summary.unmatchedDeparture
           ? l10n.rescheduleLeaveNotMoved
           : '';
-      messenger.showMessage('已移到 $toLabel$suffix');
+      messenger.showMessage(l10n.movedTo(toLabel, suffix));
     } catch (e) {
       await reportEditError(ref, messenger, e, l10n.moveDayFailed);
     }
@@ -391,7 +391,7 @@ class RescheduleActions {
         final targetName = choice.existingPath == null
             ? stem
             : p.basenameWithoutExtension(choice.existingPath!);
-        messenger.showMessage('已加進 $targetName，但 $fromLabel 的那一份沒拿掉，現在兩邊都有');
+        messenger.showMessage(l10n.wishCopyKept(targetName, fromLabel));
         return;
       }
       await reloadParsedNotes(ref);
@@ -489,7 +489,7 @@ class RescheduleActions {
       await reloadParsedNotes(ref);
       final suffix = unmatched ? l10n.rescheduleLeaveNotChanged : '';
       messenger.showMessage(
-        '已把 ${choice.picked.length} 項延後 ${choice.minutes} 分鐘$suffix',
+        l10n.postponed(choice.picked.length, choice.minutes, suffix),
       );
     } catch (e) {
       await reportEditError(ref, messenger, e, l10n.postponeFailed);

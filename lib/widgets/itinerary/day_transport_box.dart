@@ -128,19 +128,21 @@ class _TransportRow extends StatelessWidget {
         if (transport.confirmation != null)
           line(
             Icons.confirmation_number_outlined,
-            '訂位代號 ${transport.confirmation}',
+            AppLocalizations.of(
+              context,
+            ).transportConfirmation(transport.confirmation!),
             key: Key('day-transport-code-$index'),
           ),
         if (transport.seat != null)
           line(
             Icons.event_seat_outlined,
-            '座位 ${transport.seat}',
+            AppLocalizations.of(context).transportSeat(transport.seat!),
             key: Key('day-transport-seat-$index'),
           ),
         if (transport.luggage != null)
           line(
             Icons.luggage_outlined,
-            '行李 ${transport.luggage}',
+            AppLocalizations.of(context).transportLuggage(transport.luggage!),
             key: Key('day-transport-luggage-$index'),
           ),
         for (final n in transport.notes) line(Icons.notes, n),
