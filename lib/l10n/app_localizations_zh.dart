@@ -1443,4 +1443,254 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cantRead => '無法讀取';
+
+  @override
+  String get aiApplyClipboardEmpty => '剪貼簿是空的。先在 AI 的對話裡複製回覆，再回來貼上。';
+
+  @override
+  String get aiApplyAllRemoved => '都移除了，沒有要套用的。';
+
+  @override
+  String get aiApplyWriting => '寫入中…';
+
+  @override
+  String get aiApplyNoneSelected => '沒有勾選要套用的';
+
+  @override
+  String get aiApplyTitle => '套用 AI 的修改';
+
+  @override
+  String get aiApplyRemoveFromList => '從清單移除（不會刪筆記）';
+
+  @override
+  String get aiApplyNoChange => '沒有變動';
+
+  @override
+  String get aiApplyPutIn => '放進';
+
+  @override
+  String get aiApplyCategory => '類別';
+
+  @override
+  String get aiApplyCreateNote => '建立新筆記';
+
+  @override
+  String get aiApplyNewFileName => '新筆記的檔名';
+
+  @override
+  String get aiApplyUndoAll => '全部復原';
+
+  @override
+  String get aiApplyUndo => '復原';
+
+  @override
+  String get aiApplyChangedRecheck => '筆記剛被修改，什麼都還沒寫入。下面是最新的差異，請重新看一次。';
+
+  @override
+  String get aiProvideLoading => '讀取中…';
+
+  @override
+  String get aiProvideStayFlightTransport => '附上當天的住宿、航班與交通';
+
+  @override
+  String get aiProvidePlaceDetails => '附上引用景點的地址與備註';
+
+  @override
+  String get aiProvideHideCodesNote =>
+      '只會隱藏有寫欄位名稱的代碼，寫在其他文字裡的不會，送出前請看一下。送出後由對方的 app 處理。';
+
+  @override
+  String get aiProvideLongUseFile => '內容較長，建議用「分享檔案」';
+
+  @override
+  String get aiProvideCopiedPaste => '已複製，回到 AI 貼上';
+
+  @override
+  String get aiProvideShareFile => '分享檔案';
+
+  @override
+  String get commonSelectNone => '全不選';
+
+  @override
+  String get exportOnlyThisTrip => '只這份行程';
+
+  @override
+  String get exportRestoreDefaults => '還原預設';
+
+  @override
+  String get exportTime => '時間';
+
+  @override
+  String get exportBackupFlights => '備案班次';
+
+  @override
+  String get exportOtherBlocks => '其他區塊';
+
+  @override
+  String get exportOtherBlocksHelp => '航班、交通、住宿、備註中寫到這一天的部分';
+
+  @override
+  String get exportConfirmCodes => '訂房代碼等確認碼';
+
+  @override
+  String get exportExpenses => '花費';
+
+  @override
+  String get exportAllItemsAtEnd => '全部項目放在最後';
+
+  @override
+  String get exportItemsPlannedToday => '預計這天買的項目';
+
+  @override
+  String get exportShoppingAmounts => '代購金額（預算、實付）';
+
+  @override
+  String get exportPlaceAddress => '景點附地址與地圖連結';
+
+  @override
+  String get exportAllPlans => '列出全部方案';
+
+  @override
+  String get exportAllPlansHelp => '關閉時，已採用方案以外的方案不輸出';
+
+  @override
+  String get exportPickOneDay => '請至少選一天。';
+
+  @override
+  String get schemaEditorChanged => 'schema.yml 剛被其他程式改過，請回上一頁重新進入再試';
+
+  @override
+  String get schemaEditSectionTitle => '區塊標題';
+
+  @override
+  String get schemaEditTitleBlank => '標題不可以空白';
+
+  @override
+  String get schemaEditSectionDup => '已經有同名的區塊';
+
+  @override
+  String get schemaEditRenameSectionHelp => '改名後，既有筆記裡的標題可以一起改。';
+
+  @override
+  String get schemaEditFieldLabel => '欄位標籤';
+
+  @override
+  String get schemaEditFieldDup => '已經有同名的欄位';
+
+  @override
+  String get schemaEditRenameFieldHelp => '只改標籤；改名後，既有筆記裡的欄位行可以一起改。';
+
+  @override
+  String get schemaEditorNone => '目前沒有可以編輯的 schema.yml。請先在設定頁建立，或修正檔案內容。';
+
+  @override
+  String get schemaEditDayItems => '單日項目';
+
+  @override
+  String get schemaEditTimeSeparator => '行首時間的分隔符號';
+
+  @override
+  String get schemaEditTidyTitle => '整理既有行程的時間寫法';
+
+  @override
+  String get schemaEditRate => '花費的匯率';
+
+  @override
+  String get schemaEditNoRate => '沒有設定匯率，不換算';
+
+  @override
+  String get schemaEditNewNoteLocation => '新筆記的位置';
+
+  @override
+  String get schemaEditNoLocation => '沒有設定，依現有的筆記判斷';
+
+  @override
+  String get schemaEditTopLevel => '最上層';
+
+  @override
+  String get schemaEditItinerarySections => '行程筆記的區塊';
+
+  @override
+  String get schemaEditPlaceSections => '景點清單的區塊';
+
+  @override
+  String get schemaEditPlaceFields => '景點項目的欄位';
+
+  @override
+  String get schemaEditorIntro => '區塊標題與欄位標籤可以改名（點一下）；其他設定目前只能查看，之後會陸續開放編輯。';
+
+  @override
+  String get schemaTypeItemList => '項目清單';
+
+  @override
+  String get schemaTypeFreeText => '自由文字';
+
+  @override
+  String get schemaEditFolder => '資料夾';
+
+  @override
+  String get schemaEditFolderCreated => '還不存在的，第一次新增時會建立';
+
+  @override
+  String get schemaEditFolderBlank => '空白是最上層；還不存在的，第一次新增時會建立';
+
+  @override
+  String get schemaEditAffectsNew => '只影響之後新增的，現有的筆記不會搬動。';
+
+  @override
+  String get schemaEditUpdateFromNet => '從網路更新';
+
+  @override
+  String get schemaEditCurrencyCode => '幣別代碼';
+
+  @override
+  String get schemaEditConvertTo => '換算成';
+
+  @override
+  String get schemaEditUpdateRate => '更新匯率';
+
+  @override
+  String get schemaEditCustomKeepSpaces => '自訂（前後空白會保留）';
+
+  @override
+  String get schemaEditAffectsNewTimes => '只影響之後新寫入的時間；已有的時間不會被改動。';
+
+  @override
+  String get migrateCheckFailed => 'schema 已更新，但無法檢查既有筆記';
+
+  @override
+  String get migrateFailed => '遷移失敗';
+
+  @override
+  String get migrateTitle => '讓既有筆記跟上新的 schema？';
+
+  @override
+  String get migrateAffects => 'schema 的改動會影響既有筆記';
+
+  @override
+  String get migrateBody => '筆記裡還是舊的寫法，不改的話 App 會認不得。要一起改成：';
+
+  @override
+  String get migrateOnlyLabels => '只改標題或標籤那幾個字；改之前會先備份原檔。';
+
+  @override
+  String get migrateManual => '需要自己處理：';
+
+  @override
+  String get commonLater => '稍後';
+
+  @override
+  String get commonGotIt => '知道了';
+
+  @override
+  String get migrateAction => '遷移';
+
+  @override
+  String get timeTidyFailed => '整理失敗';
+
+  @override
+  String get timeTidyAskTitle => '整理既有行程的時間？';
+
+  @override
+  String get timeTidyPreview => '預覽並整理';
 }

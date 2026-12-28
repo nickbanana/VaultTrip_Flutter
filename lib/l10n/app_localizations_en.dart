@@ -1536,4 +1536,276 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cantRead => 'Can\'t read';
+
+  @override
+  String get aiApplyClipboardEmpty =>
+      'The clipboard is empty. Copy the reply in the AI chat first, then come back and paste.';
+
+  @override
+  String get aiApplyAllRemoved => 'Everything was removed; nothing to apply.';
+
+  @override
+  String get aiApplyWriting => 'Writing…';
+
+  @override
+  String get aiApplyNoneSelected => 'Nothing selected to apply';
+
+  @override
+  String get aiApplyTitle => 'Apply AI\'s changes';
+
+  @override
+  String get aiApplyRemoveFromList =>
+      'Remove from the list (the note isn\'t deleted)';
+
+  @override
+  String get aiApplyNoChange => 'No changes';
+
+  @override
+  String get aiApplyPutIn => 'Put in';
+
+  @override
+  String get aiApplyCategory => 'Category';
+
+  @override
+  String get aiApplyCreateNote => 'Create new note';
+
+  @override
+  String get aiApplyNewFileName => 'New note\'s file name';
+
+  @override
+  String get aiApplyUndoAll => 'Undo all';
+
+  @override
+  String get aiApplyUndo => 'Undo';
+
+  @override
+  String get aiApplyChangedRecheck =>
+      'The note was just modified and nothing was written. Below are the latest differences; please review them again.';
+
+  @override
+  String get aiProvideLoading => 'Loading…';
+
+  @override
+  String get aiProvideStayFlightTransport =>
+      'Include that day\'s stays, flights and transport';
+
+  @override
+  String get aiProvidePlaceDetails =>
+      'Include the addresses and notes of cited places';
+
+  @override
+  String get aiProvideHideCodesNote =>
+      'Only codes written after a field name are hidden; codes inside other text are not, so check before sending. After sending, the other app takes over.';
+
+  @override
+  String get aiProvideLongUseFile =>
+      'The content is long; \"Share file\" is recommended';
+
+  @override
+  String get aiProvideCopiedPaste => 'Copied; go back to the AI and paste';
+
+  @override
+  String get aiProvideShareFile => 'Share file';
+
+  @override
+  String get commonSelectNone => 'Select none';
+
+  @override
+  String get exportOnlyThisTrip => 'Only this itinerary';
+
+  @override
+  String get exportRestoreDefaults => 'Restore defaults';
+
+  @override
+  String get exportTime => 'Time';
+
+  @override
+  String get exportBackupFlights => 'Backup flights';
+
+  @override
+  String get exportOtherBlocks => 'Other blocks';
+
+  @override
+  String get exportOtherBlocksHelp =>
+      'The parts of flights, transport, stays and notes that mention this day';
+
+  @override
+  String get exportConfirmCodes => 'Booking and confirmation codes';
+
+  @override
+  String get exportExpenses => 'Expenses';
+
+  @override
+  String get exportAllItemsAtEnd => 'All items at the end';
+
+  @override
+  String get exportItemsPlannedToday => 'Items planned for this day';
+
+  @override
+  String get exportShoppingAmounts => 'Shopping amounts (budget, paid)';
+
+  @override
+  String get exportPlaceAddress => 'Places with address and map link';
+
+  @override
+  String get exportAllPlans => 'List all plans';
+
+  @override
+  String get exportAllPlansHelp =>
+      'When off, plans other than the adopted one are left out';
+
+  @override
+  String get exportPickOneDay => 'Pick at least one day.';
+
+  @override
+  String get schemaEditorChanged =>
+      'schema.yml was just changed by another program. Go back and re-enter to try again';
+
+  @override
+  String get schemaEditSectionTitle => 'Section title';
+
+  @override
+  String get schemaEditTitleBlank => 'The title can\'t be blank';
+
+  @override
+  String get schemaEditSectionDup => 'A section with this name already exists';
+
+  @override
+  String get schemaEditRenameSectionHelp =>
+      'After renaming, the titles in existing notes can be changed too.';
+
+  @override
+  String get schemaEditFieldLabel => 'Field label';
+
+  @override
+  String get schemaEditFieldDup => 'A field with this name already exists';
+
+  @override
+  String get schemaEditRenameFieldHelp =>
+      'Only the label changes; after renaming, the field lines in existing notes can be changed too.';
+
+  @override
+  String get schemaEditorNone =>
+      'There\'s no schema.yml to edit. Create one in settings first, or fix the file.';
+
+  @override
+  String get schemaEditDayItems => 'Day items';
+
+  @override
+  String get schemaEditTimeSeparator => 'Separator after the leading time';
+
+  @override
+  String get schemaEditTidyTitle => 'Tidy time formats in existing itineraries';
+
+  @override
+  String get schemaEditRate => 'Expense exchange rate';
+
+  @override
+  String get schemaEditNoRate => 'No exchange rate set; no conversion';
+
+  @override
+  String get schemaEditNewNoteLocation => 'Location of new notes';
+
+  @override
+  String get schemaEditNoLocation => 'Not set; decided from existing notes';
+
+  @override
+  String get schemaEditTopLevel => 'Top level';
+
+  @override
+  String get schemaEditItinerarySections => 'Itinerary note sections';
+
+  @override
+  String get schemaEditPlaceSections => 'Place list sections';
+
+  @override
+  String get schemaEditPlaceFields => 'Place item fields';
+
+  @override
+  String get schemaEditorIntro =>
+      'Section titles and field labels can be renamed (tap one); other settings are view-only for now and will become editable over time.';
+
+  @override
+  String get schemaTypeItemList => 'Item list';
+
+  @override
+  String get schemaTypeFreeText => 'Free text';
+
+  @override
+  String get schemaEditFolder => 'Folder';
+
+  @override
+  String get schemaEditFolderCreated =>
+      'If it doesn\'t exist yet, it\'s created the first time something is added';
+
+  @override
+  String get schemaEditFolderBlank =>
+      'Blank means top level; if it doesn\'t exist yet, it\'s created the first time something is added';
+
+  @override
+  String get schemaEditAffectsNew =>
+      'Only affects things added later; existing notes aren\'t moved.';
+
+  @override
+  String get schemaEditUpdateFromNet => 'Update from the web';
+
+  @override
+  String get schemaEditCurrencyCode => 'Currency code';
+
+  @override
+  String get schemaEditConvertTo => 'Convert to';
+
+  @override
+  String get schemaEditUpdateRate => 'Update exchange rate';
+
+  @override
+  String get schemaEditCustomKeepSpaces =>
+      'Custom (leading and trailing spaces are kept)';
+
+  @override
+  String get schemaEditAffectsNewTimes =>
+      'Only affects times written later; existing times aren\'t changed.';
+
+  @override
+  String get migrateCheckFailed =>
+      'The schema was updated, but existing notes couldn\'t be checked';
+
+  @override
+  String get migrateFailed => 'Migration failed';
+
+  @override
+  String get migrateTitle =>
+      'Bring existing notes up to date with the new schema?';
+
+  @override
+  String get migrateAffects => 'The schema change affects existing notes';
+
+  @override
+  String get migrateBody =>
+      'The notes still use the old wording and the app won\'t recognize them unless changed. Change them to:';
+
+  @override
+  String get migrateOnlyLabels =>
+      'Only the title or label text changes; the original is backed up first.';
+
+  @override
+  String get migrateManual => 'You need to handle these yourself:';
+
+  @override
+  String get commonLater => 'Later';
+
+  @override
+  String get commonGotIt => 'Got it';
+
+  @override
+  String get migrateAction => 'Migrate';
+
+  @override
+  String get timeTidyFailed => 'Couldn\'t tidy';
+
+  @override
+  String get timeTidyAskTitle => 'Tidy the times in existing itineraries?';
+
+  @override
+  String get timeTidyPreview => 'Preview and tidy';
 }

@@ -22,6 +22,7 @@ import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart'
     show CalendarDay, collectCalendarDays;
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 開「匯出這一天」
 Future<void> openExportDayScreen(
@@ -219,18 +220,18 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
             TextButton(
               key: const Key('export-days-all'),
               onPressed: () => setState(() => _custom = {...keys}),
-              child: const Text('全選'),
+              child: Text(AppLocalizations.of(context).commonSelectAll),
             ),
             TextButton(
               key: const Key('export-days-none'),
               onPressed: () => setState(() => _custom = {}),
-              child: const Text('全不選'),
+              child: Text(AppLocalizations.of(context).commonSelectNone),
             ),
             if (entry != null && multiNotes)
               TextButton(
                 key: const Key('export-days-this-note'),
                 onPressed: () => setState(() => _custom = null),
-                child: const Text('只這份行程'),
+                child: Text(AppLocalizations.of(context).exportOnlyThisTrip),
               ),
           ],
         ),
@@ -301,69 +302,75 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(index == null ? '匯出整份行程' : '匯出這一天'),
+        title: Text(
+          index == null
+              ? AppLocalizations.of(context).tripExportAll
+              : AppLocalizations.of(context).dayExport,
+        ),
         actions: [
           TextButton(
             key: const Key('export-reset'),
             onPressed: notifier.reset,
-            child: const Text('還原預設'),
+            child: Text(AppLocalizations.of(context).exportRestoreDefaults),
           ),
         ],
       ),
       body: text == null
-          ? const Center(child: Text('這一天已經不存在。'))
+          ? Center(child: Text(AppLocalizations.of(context).dayGone))
           : ListView(
               padding: const EdgeInsets.only(bottom: 96),
               children: [
                 _dayPicker(context),
                 toggle(
                   'times',
-                  '時間',
+                  AppLocalizations.of(context).exportTime,
                   options.includeTimes,
                   (v) => options.copyWith(includeTimes: v),
                 ),
                 toggle(
                   'alternatives',
-                  '備案班次',
+                  AppLocalizations.of(context).exportBackupFlights,
                   options.includeAlternatives,
                   (v) => options.copyWith(includeAlternatives: v),
                 ),
                 toggle(
                   'sections',
-                  '其他區塊',
+                  AppLocalizations.of(context).exportOtherBlocks,
                   options.includeSections,
                   (v) => options.copyWith(includeSections: v),
-                  subtitle: '航班、交通、住宿、備註中寫到這一天的部分',
+                  subtitle: AppLocalizations.of(context).exportOtherBlocksHelp,
                 ),
                 toggle(
                   'codes',
-                  '訂房代碼等確認碼',
+                  AppLocalizations.of(context).exportConfirmCodes,
                   options.includeBookingCodes,
                   (v) => options.copyWith(includeBookingCodes: v),
                 ),
                 toggle(
                   'expenses',
-                  '花費',
+                  AppLocalizations.of(context).exportExpenses,
                   options.includeExpenses,
                   (v) => options.copyWith(includeExpenses: v),
                 ),
                 toggle(
                   'shopping',
-                  '代購清單',
+                  AppLocalizations.of(context).navShopping,
                   options.includeShopping,
                   (v) => options.copyWith(includeShopping: v),
-                  subtitle: index == null ? '全部項目放在最後' : '預計這天買的項目',
+                  subtitle: index == null
+                      ? AppLocalizations.of(context).exportAllItemsAtEnd
+                      : AppLocalizations.of(context).exportItemsPlannedToday,
                 ),
                 if (options.includeShopping)
                   toggle(
                     'shopping-prices',
-                    '代購金額（預算、實付）',
+                    AppLocalizations.of(context).exportShoppingAmounts,
                     options.includeShoppingPrices,
                     (v) => options.copyWith(includeShoppingPrices: v),
                   ),
                 toggle(
                   'place-details',
-                  '景點附地址與地圖連結',
+                  AppLocalizations.of(context).exportPlaceAddress,
                   options.placeStyle == PlaceExportStyle.withDetails,
                   (v) => options.copyWith(
                     placeStyle: v
@@ -373,20 +380,23 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
                 ),
                 toggle(
                   'all-plans',
-                  '列出全部方案',
+                  AppLocalizations.of(context).exportAllPlans,
                   options.planMode == PlanExportMode.all,
                   (v) => options.copyWith(
                     planMode: v
                         ? PlanExportMode.all
                         : PlanExportMode.adoptedOnly,
                   ),
-                  subtitle: '關閉時，已採用方案以外的方案不輸出',
+                  subtitle: AppLocalizations.of(context).exportAllPlansHelp,
                 ),
                 const Divider(),
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: text.isEmpty
-                      ? const Text('請至少選一天。', key: Key('export-none'))
+                      ? Text(
+                          AppLocalizations.of(context).exportPickOneDay,
+                          key: Key('export-none'),
+                        )
                       : SelectableText(text, key: const Key('export-preview')),
                 ),
               ],
@@ -402,12 +412,13 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
                       child: OutlinedButton.icon(
                         key: const Key('export-copy'),
                         icon: const Icon(Icons.copy),
-                        label: const Text('複製'),
+                        label: Text(AppLocalizations.of(context).commonCopy),
                         onPressed: () async {
                           final messenger = ScaffoldMessenger.of(context);
+                          final l10n = AppLocalizations.of(context);
                           await Clipboard.setData(ClipboardData(text: text));
                           messenger.showSnackBar(
-                            const SnackBar(content: Text('已複製')),
+                            SnackBar(content: Text(l10n.commonCopied)),
                           );
                         },
                       ),
@@ -426,7 +437,7 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
                       child: FilledButton.icon(
                         key: const Key('export-share'),
                         icon: const Icon(Icons.share),
-                        label: const Text('分享'),
+                        label: Text(AppLocalizations.of(context).viewerShare),
                         onPressed: () => ref
                             .read(noteSharerProvider)
                             .shareText(text, title: '行程'),

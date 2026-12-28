@@ -2839,6 +2839,504 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'無法讀取'**
   String get cantRead;
+
+  /// No description provided for @aiApplyClipboardEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'剪貼簿是空的。先在 AI 的對話裡複製回覆，再回來貼上。'**
+  String get aiApplyClipboardEmpty;
+
+  /// No description provided for @aiApplyAllRemoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'都移除了，沒有要套用的。'**
+  String get aiApplyAllRemoved;
+
+  /// No description provided for @aiApplyWriting.
+  ///
+  /// In zh, this message translates to:
+  /// **'寫入中…'**
+  String get aiApplyWriting;
+
+  /// No description provided for @aiApplyNoneSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有勾選要套用的'**
+  String get aiApplyNoneSelected;
+
+  /// No description provided for @aiApplyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'套用 AI 的修改'**
+  String get aiApplyTitle;
+
+  /// No description provided for @aiApplyRemoveFromList.
+  ///
+  /// In zh, this message translates to:
+  /// **'從清單移除（不會刪筆記）'**
+  String get aiApplyRemoveFromList;
+
+  /// No description provided for @aiApplyNoChange.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有變動'**
+  String get aiApplyNoChange;
+
+  /// No description provided for @aiApplyPutIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'放進'**
+  String get aiApplyPutIn;
+
+  /// No description provided for @aiApplyCategory.
+  ///
+  /// In zh, this message translates to:
+  /// **'類別'**
+  String get aiApplyCategory;
+
+  /// No description provided for @aiApplyCreateNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'建立新筆記'**
+  String get aiApplyCreateNote;
+
+  /// No description provided for @aiApplyNewFileName.
+  ///
+  /// In zh, this message translates to:
+  /// **'新筆記的檔名'**
+  String get aiApplyNewFileName;
+
+  /// No description provided for @aiApplyUndoAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部復原'**
+  String get aiApplyUndoAll;
+
+  /// No description provided for @aiApplyUndo.
+  ///
+  /// In zh, this message translates to:
+  /// **'復原'**
+  String get aiApplyUndo;
+
+  /// No description provided for @aiApplyChangedRecheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'筆記剛被修改，什麼都還沒寫入。下面是最新的差異，請重新看一次。'**
+  String get aiApplyChangedRecheck;
+
+  /// No description provided for @aiProvideLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'讀取中…'**
+  String get aiProvideLoading;
+
+  /// No description provided for @aiProvideStayFlightTransport.
+  ///
+  /// In zh, this message translates to:
+  /// **'附上當天的住宿、航班與交通'**
+  String get aiProvideStayFlightTransport;
+
+  /// No description provided for @aiProvidePlaceDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'附上引用景點的地址與備註'**
+  String get aiProvidePlaceDetails;
+
+  /// No description provided for @aiProvideHideCodesNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'只會隱藏有寫欄位名稱的代碼，寫在其他文字裡的不會，送出前請看一下。送出後由對方的 app 處理。'**
+  String get aiProvideHideCodesNote;
+
+  /// No description provided for @aiProvideLongUseFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'內容較長，建議用「分享檔案」'**
+  String get aiProvideLongUseFile;
+
+  /// No description provided for @aiProvideCopiedPaste.
+  ///
+  /// In zh, this message translates to:
+  /// **'已複製，回到 AI 貼上'**
+  String get aiProvideCopiedPaste;
+
+  /// No description provided for @aiProvideShareFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享檔案'**
+  String get aiProvideShareFile;
+
+  /// No description provided for @commonSelectNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'全不選'**
+  String get commonSelectNone;
+
+  /// No description provided for @exportOnlyThisTrip.
+  ///
+  /// In zh, this message translates to:
+  /// **'只這份行程'**
+  String get exportOnlyThisTrip;
+
+  /// No description provided for @exportRestoreDefaults.
+  ///
+  /// In zh, this message translates to:
+  /// **'還原預設'**
+  String get exportRestoreDefaults;
+
+  /// No description provided for @exportTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'時間'**
+  String get exportTime;
+
+  /// No description provided for @exportBackupFlights.
+  ///
+  /// In zh, this message translates to:
+  /// **'備案班次'**
+  String get exportBackupFlights;
+
+  /// No description provided for @exportOtherBlocks.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他區塊'**
+  String get exportOtherBlocks;
+
+  /// No description provided for @exportOtherBlocksHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'航班、交通、住宿、備註中寫到這一天的部分'**
+  String get exportOtherBlocksHelp;
+
+  /// No description provided for @exportConfirmCodes.
+  ///
+  /// In zh, this message translates to:
+  /// **'訂房代碼等確認碼'**
+  String get exportConfirmCodes;
+
+  /// No description provided for @exportExpenses.
+  ///
+  /// In zh, this message translates to:
+  /// **'花費'**
+  String get exportExpenses;
+
+  /// No description provided for @exportAllItemsAtEnd.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部項目放在最後'**
+  String get exportAllItemsAtEnd;
+
+  /// No description provided for @exportItemsPlannedToday.
+  ///
+  /// In zh, this message translates to:
+  /// **'預計這天買的項目'**
+  String get exportItemsPlannedToday;
+
+  /// No description provided for @exportShoppingAmounts.
+  ///
+  /// In zh, this message translates to:
+  /// **'代購金額（預算、實付）'**
+  String get exportShoppingAmounts;
+
+  /// No description provided for @exportPlaceAddress.
+  ///
+  /// In zh, this message translates to:
+  /// **'景點附地址與地圖連結'**
+  String get exportPlaceAddress;
+
+  /// No description provided for @exportAllPlans.
+  ///
+  /// In zh, this message translates to:
+  /// **'列出全部方案'**
+  String get exportAllPlans;
+
+  /// No description provided for @exportAllPlansHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'關閉時，已採用方案以外的方案不輸出'**
+  String get exportAllPlansHelp;
+
+  /// No description provided for @exportPickOneDay.
+  ///
+  /// In zh, this message translates to:
+  /// **'請至少選一天。'**
+  String get exportPickOneDay;
+
+  /// No description provided for @schemaEditorChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'schema.yml 剛被其他程式改過，請回上一頁重新進入再試'**
+  String get schemaEditorChanged;
+
+  /// No description provided for @schemaEditSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'區塊標題'**
+  String get schemaEditSectionTitle;
+
+  /// No description provided for @schemaEditTitleBlank.
+  ///
+  /// In zh, this message translates to:
+  /// **'標題不可以空白'**
+  String get schemaEditTitleBlank;
+
+  /// No description provided for @schemaEditSectionDup.
+  ///
+  /// In zh, this message translates to:
+  /// **'已經有同名的區塊'**
+  String get schemaEditSectionDup;
+
+  /// No description provided for @schemaEditRenameSectionHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'改名後，既有筆記裡的標題可以一起改。'**
+  String get schemaEditRenameSectionHelp;
+
+  /// No description provided for @schemaEditFieldLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'欄位標籤'**
+  String get schemaEditFieldLabel;
+
+  /// No description provided for @schemaEditFieldDup.
+  ///
+  /// In zh, this message translates to:
+  /// **'已經有同名的欄位'**
+  String get schemaEditFieldDup;
+
+  /// No description provided for @schemaEditRenameFieldHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'只改標籤；改名後，既有筆記裡的欄位行可以一起改。'**
+  String get schemaEditRenameFieldHelp;
+
+  /// No description provided for @schemaEditorNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'目前沒有可以編輯的 schema.yml。請先在設定頁建立，或修正檔案內容。'**
+  String get schemaEditorNone;
+
+  /// No description provided for @schemaEditDayItems.
+  ///
+  /// In zh, this message translates to:
+  /// **'單日項目'**
+  String get schemaEditDayItems;
+
+  /// No description provided for @schemaEditTimeSeparator.
+  ///
+  /// In zh, this message translates to:
+  /// **'行首時間的分隔符號'**
+  String get schemaEditTimeSeparator;
+
+  /// No description provided for @schemaEditTidyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'整理既有行程的時間寫法'**
+  String get schemaEditTidyTitle;
+
+  /// No description provided for @schemaEditRate.
+  ///
+  /// In zh, this message translates to:
+  /// **'花費的匯率'**
+  String get schemaEditRate;
+
+  /// No description provided for @schemaEditNoRate.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有設定匯率，不換算'**
+  String get schemaEditNoRate;
+
+  /// No description provided for @schemaEditNewNoteLocation.
+  ///
+  /// In zh, this message translates to:
+  /// **'新筆記的位置'**
+  String get schemaEditNewNoteLocation;
+
+  /// No description provided for @schemaEditNoLocation.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有設定，依現有的筆記判斷'**
+  String get schemaEditNoLocation;
+
+  /// No description provided for @schemaEditTopLevel.
+  ///
+  /// In zh, this message translates to:
+  /// **'最上層'**
+  String get schemaEditTopLevel;
+
+  /// No description provided for @schemaEditItinerarySections.
+  ///
+  /// In zh, this message translates to:
+  /// **'行程筆記的區塊'**
+  String get schemaEditItinerarySections;
+
+  /// No description provided for @schemaEditPlaceSections.
+  ///
+  /// In zh, this message translates to:
+  /// **'景點清單的區塊'**
+  String get schemaEditPlaceSections;
+
+  /// No description provided for @schemaEditPlaceFields.
+  ///
+  /// In zh, this message translates to:
+  /// **'景點項目的欄位'**
+  String get schemaEditPlaceFields;
+
+  /// No description provided for @schemaEditorIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'區塊標題與欄位標籤可以改名（點一下）；其他設定目前只能查看，之後會陸續開放編輯。'**
+  String get schemaEditorIntro;
+
+  /// No description provided for @schemaTypeItemList.
+  ///
+  /// In zh, this message translates to:
+  /// **'項目清單'**
+  String get schemaTypeItemList;
+
+  /// No description provided for @schemaTypeFreeText.
+  ///
+  /// In zh, this message translates to:
+  /// **'自由文字'**
+  String get schemaTypeFreeText;
+
+  /// No description provided for @schemaEditFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'資料夾'**
+  String get schemaEditFolder;
+
+  /// No description provided for @schemaEditFolderCreated.
+  ///
+  /// In zh, this message translates to:
+  /// **'還不存在的，第一次新增時會建立'**
+  String get schemaEditFolderCreated;
+
+  /// No description provided for @schemaEditFolderBlank.
+  ///
+  /// In zh, this message translates to:
+  /// **'空白是最上層；還不存在的，第一次新增時會建立'**
+  String get schemaEditFolderBlank;
+
+  /// No description provided for @schemaEditAffectsNew.
+  ///
+  /// In zh, this message translates to:
+  /// **'只影響之後新增的，現有的筆記不會搬動。'**
+  String get schemaEditAffectsNew;
+
+  /// No description provided for @schemaEditUpdateFromNet.
+  ///
+  /// In zh, this message translates to:
+  /// **'從網路更新'**
+  String get schemaEditUpdateFromNet;
+
+  /// No description provided for @schemaEditCurrencyCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'幣別代碼'**
+  String get schemaEditCurrencyCode;
+
+  /// No description provided for @schemaEditConvertTo.
+  ///
+  /// In zh, this message translates to:
+  /// **'換算成'**
+  String get schemaEditConvertTo;
+
+  /// No description provided for @schemaEditUpdateRate.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新匯率'**
+  String get schemaEditUpdateRate;
+
+  /// No description provided for @schemaEditCustomKeepSpaces.
+  ///
+  /// In zh, this message translates to:
+  /// **'自訂（前後空白會保留）'**
+  String get schemaEditCustomKeepSpaces;
+
+  /// No description provided for @schemaEditAffectsNewTimes.
+  ///
+  /// In zh, this message translates to:
+  /// **'只影響之後新寫入的時間；已有的時間不會被改動。'**
+  String get schemaEditAffectsNewTimes;
+
+  /// No description provided for @migrateCheckFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'schema 已更新，但無法檢查既有筆記'**
+  String get migrateCheckFailed;
+
+  /// No description provided for @migrateFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'遷移失敗'**
+  String get migrateFailed;
+
+  /// No description provided for @migrateTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'讓既有筆記跟上新的 schema？'**
+  String get migrateTitle;
+
+  /// No description provided for @migrateAffects.
+  ///
+  /// In zh, this message translates to:
+  /// **'schema 的改動會影響既有筆記'**
+  String get migrateAffects;
+
+  /// No description provided for @migrateBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'筆記裡還是舊的寫法，不改的話 App 會認不得。要一起改成：'**
+  String get migrateBody;
+
+  /// No description provided for @migrateOnlyLabels.
+  ///
+  /// In zh, this message translates to:
+  /// **'只改標題或標籤那幾個字；改之前會先備份原檔。'**
+  String get migrateOnlyLabels;
+
+  /// No description provided for @migrateManual.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要自己處理：'**
+  String get migrateManual;
+
+  /// No description provided for @commonLater.
+  ///
+  /// In zh, this message translates to:
+  /// **'稍後'**
+  String get commonLater;
+
+  /// No description provided for @commonGotIt.
+  ///
+  /// In zh, this message translates to:
+  /// **'知道了'**
+  String get commonGotIt;
+
+  /// No description provided for @migrateAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'遷移'**
+  String get migrateAction;
+
+  /// No description provided for @timeTidyFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'整理失敗'**
+  String get timeTidyFailed;
+
+  /// No description provided for @timeTidyAskTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'整理既有行程的時間？'**
+  String get timeTidyAskTitle;
+
+  /// No description provided for @timeTidyPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'預覽並整理'**
+  String get timeTidyPreview;
 }
 
 class _AppLocalizationsDelegate
