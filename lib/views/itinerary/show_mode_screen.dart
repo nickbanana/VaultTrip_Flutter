@@ -9,6 +9,7 @@ import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
+import 'package:vault_trip/services/itinerary/note_transports.dart';
 import 'package:vault_trip/services/itinerary/show_cards.dart';
 import 'package:vault_trip/services/itinerary/trip_notes.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
@@ -56,6 +57,12 @@ class ShowModeScreen extends ConsumerWidget {
               ))
                 s.stay,
             ],
+            transports: [
+              for (final t in uniqueTransports(
+                collectTransports(tripNotesWith(notes, note), schema),
+              ))
+                t.transport,
+            ],
             places: index == null
                 ? const []
                 : placesOnDay(
@@ -71,7 +78,7 @@ class ShowModeScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('出示模式', key: Key('show-mode-title'))),
       body: cards.isEmpty
           ? const CenteredMessage(
-              '這一天沒有可出示的資料。\n住宿、引用的景點與航班會出現在這裡。',
+              '這一天沒有可出示的資料。\n住宿、交通、引用的景點與航班會出現在這裡。',
               key: Key('show-mode-empty'),
             )
           : ListView(
