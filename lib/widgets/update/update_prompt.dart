@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:vault_trip/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/providers/app_update_provider.dart';
 import 'package:vault_trip/services/update/app_update_backend.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 查 Google Play 有沒有新版，用 SnackBar 提示。
 ///

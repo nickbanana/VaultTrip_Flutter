@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:vault_trip/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/budget.dart' show parseAmount;
 import 'package:vault_trip/providers/schema_provider.dart';
@@ -9,6 +8,7 @@ import 'package:vault_trip/services/itinerary/shopping_settlement.dart'
     show plainNumber;
 import 'package:vault_trip/services/onboarding/new_trip.dart';
 import 'package:vault_trip/utils/date_format.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 建立旅途表單的結果；取消是 null
 sealed class NewTripResult {

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:vault_trip/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +16,7 @@ import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 import 'package:vault_trip/views/location/location_detail_screen.dart';
 import 'package:vault_trip/views/location/location_item_detail_screen.dart';
 import 'package:vault_trip/views/vault_browser/note_viewer_screen.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 每組先顯示的筆數
 const _collapsedCount = 5;

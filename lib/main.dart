@@ -5,7 +5,6 @@ import 'package:vault_trip/services/ai/ai_link.dart';
 import 'package:vault_trip/services/ai/ai_reply.dart';
 import 'package:vault_trip/views/ai/ai_apply_screen.dart';
 import 'package:vault_trip/views/ai/ai_provide_screen.dart';
-import 'package:vault_trip/l10n/app_localizations.dart';
 import 'package:vault_trip/providers/diagnostics_provider.dart';
 import 'package:vault_trip/providers/locale_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
@@ -24,6 +23,7 @@ import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/widgets/home_widget/widget_sync.dart';
 import 'package:vault_trip/widgets/reminders/reminder_sync.dart';
 import 'package:vault_trip/widgets/update/update_prompt.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 final GlobalKey<MainPageState> _mainPageKey = GlobalKey<MainPageState>();
 

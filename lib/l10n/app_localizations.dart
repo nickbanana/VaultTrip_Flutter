@@ -1045,6 +1045,348 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'1 {from} = 幾 {to}（空白先不換算）'**
   String newTripRateLabel(String from, String to);
+
+  /// No description provided for @countdownBefore.
+  ///
+  /// In zh, this message translates to:
+  /// **'距離出發還有'**
+  String get countdownBefore;
+
+  /// No description provided for @countdownDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'天'**
+  String get countdownDays;
+
+  /// No description provided for @expenseAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'記一筆'**
+  String get expenseAdd;
+
+  /// No description provided for @expensePickDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'選日期'**
+  String get expensePickDate;
+
+  /// No description provided for @todoWhichItinerary.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增到哪一份行程？'**
+  String get todoWhichItinerary;
+
+  /// No description provided for @todoSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'待辦事項'**
+  String get todoSectionTitle;
+
+  /// No description provided for @todoEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒有待辦事項。'**
+  String get todoEmpty;
+
+  /// No description provided for @todoAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增待辦'**
+  String get todoAdd;
+
+  /// No description provided for @discardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'放棄修改？'**
+  String get discardTitle;
+
+  /// No description provided for @discardKeepEditing.
+  ///
+  /// In zh, this message translates to:
+  /// **'繼續編輯'**
+  String get discardKeepEditing;
+
+  /// No description provided for @discardConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'放棄'**
+  String get discardConfirm;
+
+  /// No description provided for @exportMenuTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'匯出或提供給 AI'**
+  String get exportMenuTooltip;
+
+  /// No description provided for @exportMenuAi.
+  ///
+  /// In zh, this message translates to:
+  /// **'提供給 AI'**
+  String get exportMenuAi;
+
+  /// No description provided for @searchFabLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜尋'**
+  String get searchFabLabel;
+
+  /// No description provided for @moreActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多動作'**
+  String get moreActions;
+
+  /// No description provided for @viewSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看原始檔'**
+  String get viewSource;
+
+  /// No description provided for @pathNotChosen.
+  ///
+  /// In zh, this message translates to:
+  /// **'未選擇'**
+  String get pathNotChosen;
+
+  /// No description provided for @folderNoSchemaTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有找到 schema.yml'**
+  String get folderNoSchemaTitle;
+
+  /// No description provided for @folderNoSchemaBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'目前使用內建 schema。要在資料夾建立一份 schema.yml 方便日後調整嗎？（不會覆蓋任何檔案）'**
+  String get folderNoSchemaBody;
+
+  /// No description provided for @folderCreateSchema.
+  ///
+  /// In zh, this message translates to:
+  /// **'建立 schema.yml'**
+  String get folderCreateSchema;
+
+  /// No description provided for @folderNotNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'先不要'**
+  String get folderNotNow;
+
+  /// No description provided for @schemaStatusNoFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未選擇旅途資料夾，目前使用內建 schema。'**
+  String get schemaStatusNoFolder;
+
+  /// No description provided for @schemaStatusBroken.
+  ///
+  /// In zh, this message translates to:
+  /// **'schema.yml 無法使用，目前改用內建 schema'**
+  String get schemaStatusBroken;
+
+  /// No description provided for @schemaStatusMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'資料夾內沒有 schema.yml，目前使用內建 schema。'**
+  String get schemaStatusMissing;
+
+  /// No description provided for @schemaStatusCreate.
+  ///
+  /// In zh, this message translates to:
+  /// **'在資料夾建立 schema.yml'**
+  String get schemaStatusCreate;
+
+  /// No description provided for @schemaStatusMissingFieldsHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'你的 schema.yml 還沒有，加入才會有對應功能。'**
+  String get schemaStatusMissingFieldsHelp;
+
+  /// No description provided for @schemaEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'編輯 schema'**
+  String get schemaEdit;
+
+  /// No description provided for @timeTidyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'整理時間寫法'**
+  String get timeTidyTitle;
+
+  /// No description provided for @timeTidyBackupNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改前會先把原檔備份到 .vault_trip/backups/。'**
+  String get timeTidyBackupNote;
+
+  /// No description provided for @selectAllNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'全選／全不選'**
+  String get selectAllNone;
+
+  /// No description provided for @placesEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有找到景點筆記。\n請確保您的筆記符合景點清單模板的結構。'**
+  String get placesEmpty;
+
+  /// No description provided for @placesAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get placesAll;
+
+  /// No description provided for @placesFillCoordinates.
+  ///
+  /// In zh, this message translates to:
+  /// **'逐個補座標'**
+  String get placesFillCoordinates;
+
+  /// No description provided for @missingCoordsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'補上缺的座標'**
+  String get missingCoordsTitle;
+
+  /// No description provided for @missingCoordsNoFields.
+  ///
+  /// In zh, this message translates to:
+  /// **'這份 schema 的景點沒有經緯度欄位，無法補座標。'**
+  String get missingCoordsNoFields;
+
+  /// No description provided for @missingCoordsAllDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'所有景點都有座標了。'**
+  String get missingCoordsAllDone;
+
+  /// No description provided for @missingCoordsNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'座標會寫進筆記。'**
+  String get missingCoordsNote;
+
+  /// No description provided for @coordsNoFields.
+  ///
+  /// In zh, this message translates to:
+  /// **'這份 schema 沒有經緯度欄位，無法寫入座標'**
+  String get coordsNoFields;
+
+  /// No description provided for @coordsPlaceChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'這個景點剛被改過，請回清單重新整理後再試'**
+  String get coordsPlaceChanged;
+
+  /// No description provided for @coordsFileChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'檔案剛被修改，請再試一次'**
+  String get coordsFileChanged;
+
+  /// No description provided for @mapPickerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'在地圖上選位置'**
+  String get mapPickerTitle;
+
+  /// No description provided for @mapPickerHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'點地圖放上標記'**
+  String get mapPickerHint;
+
+  /// No description provided for @mapPickerUse.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用這個位置'**
+  String get mapPickerUse;
+
+  /// No description provided for @mapTapForDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'點這裡看詳情'**
+  String get mapTapForDetails;
+
+  /// No description provided for @mapTapToAddToDay.
+  ///
+  /// In zh, this message translates to:
+  /// **'點這裡加入當天'**
+  String get mapTapToAddToDay;
+
+  /// No description provided for @mapNoData.
+  ///
+  /// In zh, this message translates to:
+  /// **'無地圖資料'**
+  String get mapNoData;
+
+  /// No description provided for @mapPlaceLocation.
+  ///
+  /// In zh, this message translates to:
+  /// **'景點位置'**
+  String get mapPlaceLocation;
+
+  /// No description provided for @mapNoDataHere.
+  ///
+  /// In zh, this message translates to:
+  /// **'此區域無地圖資料'**
+  String get mapNoDataHere;
+
+  /// No description provided for @mapOpenGoogleFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法開啟 Google 地圖'**
+  String get mapOpenGoogleFailed;
+
+  /// No description provided for @mapOpenFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法開啟地圖'**
+  String get mapOpenFailed;
+
+  /// No description provided for @mapOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'開啟地圖'**
+  String get mapOpen;
+
+  /// No description provided for @viewerCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已複製 Markdown'**
+  String get viewerCopied;
+
+  /// No description provided for @viewerShare.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享'**
+  String get viewerShare;
+
+  /// No description provided for @viewerCopyMarkdown.
+  ///
+  /// In zh, this message translates to:
+  /// **'複製 Markdown'**
+  String get viewerCopyMarkdown;
+
+  /// No description provided for @viewerShareText.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享 Markdown 文字'**
+  String get viewerShareText;
+
+  /// No description provided for @viewerShareFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享 .md 檔'**
+  String get viewerShareFile;
+
+  /// No description provided for @markdownImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'圖片'**
+  String get markdownImage;
 }
 
 class _AppLocalizationsDelegate

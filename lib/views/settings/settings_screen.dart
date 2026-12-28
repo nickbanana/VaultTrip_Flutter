@@ -7,7 +7,6 @@ import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/app_update_provider.dart';
 import 'package:vault_trip/providers/reminder_provider.dart';
-import 'package:vault_trip/l10n/app_localizations.dart';
 import 'package:vault_trip/providers/theme_provider.dart';
 import 'package:vault_trip/widgets/settings/language_picker.dart';
 import 'package:vault_trip/providers/timeline_zoom_provider.dart';
@@ -24,6 +23,7 @@ import 'package:vault_trip/views/settings/schema_editor_screen.dart';
 import 'package:vault_trip/views/vault_browser/vault_browser_screen.dart';
 import 'package:vault_trip/widgets/settings/schema_status_card.dart';
 import 'package:vault_trip/widgets/update/update_prompt.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 待辦提醒的開關。開啟時請求通知權限，沒授予就維持關閉並說明；
 /// 開啟後引導使用者允許精確鬧鐘、關掉電池最佳化，提醒才準時。

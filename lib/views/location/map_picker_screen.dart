@@ -1,6 +1,7 @@
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/widgets/map/map_style.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 在地圖上點一下選位置，回傳座標。
 /// 沒有 [initial] 時從 [fallbackCenter]（沒有就是世界地圖）開始。
@@ -29,7 +30,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
     final picked = _picked;
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      appBar: AppBar(title: const Text('在地圖上選位置')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).mapPickerTitle)),
       body: Stack(
         children: [
           GoogleMap(
@@ -44,7 +45,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
             zoomControlsEnabled: false,
           ),
           if (picked == null)
-            const Positioned(
+            Positioned(
               top: 12,
               left: 0,
               right: 0,
@@ -52,7 +53,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                 child: Card(
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    child: Text('點地圖放上標記'),
+                    child: Text(AppLocalizations.of(context).mapPickerHint),
                   ),
                 ),
               ),
@@ -66,7 +67,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
             onPressed: picked == null
                 ? null
                 : () => Navigator.of(context).pop(picked),
-            child: const Text('使用這個位置'),
+            child: Text(AppLocalizations.of(context).mapPickerUse),
           ),
         ),
       ),

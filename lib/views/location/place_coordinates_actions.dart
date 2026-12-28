@@ -12,6 +12,7 @@ import 'package:vault_trip/services/schema/place_locator.dart';
 import 'package:vault_trip/services/schema/place_patcher.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/location/map_picker_screen.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 把 [point] 寫進 [target] 的座標欄位（只改這兩個欄位，其他字元原樣保留）。
 /// 在最新的檔案內容裡重新定位景點；找不到時丟 [PlaceNotFoundException]，
@@ -24,7 +25,7 @@ Future<void> saveCoordinates(
   final schema = ref.read(activeSchemaProvider)!;
   final keys = schema.placeItem.roles[ItemRole.coordinates];
   if (keys == null || keys.length < 2) {
-    throw const PlaceInsertException('這份 schema 沒有經緯度欄位，無法寫入座標');
+    throw PlaceInsertException('這份 schema 沒有經緯度欄位，無法寫入座標');
   }
   final storage = await ref.read(vaultStorageProvider.future);
   final notes = ref.read(parsedNotesProvider.notifier);
@@ -59,6 +60,7 @@ Future<void> pickAndSaveCoordinates(
   LatLng? fallbackCenter,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context);
   final picked = await Navigator.of(context, rootNavigator: true).push<LatLng>(
     MaterialPageRoute(
       builder: (_) => MapPickerScreen(fallbackCenter: fallbackCenter),
@@ -70,9 +72,9 @@ Future<void> pickAndSaveCoordinates(
     await saveCoordinates(ref, target, picked);
     say('已把座標寫進「${target.name}」');
   } on PlaceNotFoundException {
-    say('這個景點剛被改過，請回清單重新整理後再試');
+    say(l10n.coordsPlaceChanged);
   } on VaultEditConflict {
-    say('檔案剛被修改，請再試一次');
+    say(l10n.coordsFileChanged);
   } catch (e) {
     say('無法寫入座標：$e');
   }

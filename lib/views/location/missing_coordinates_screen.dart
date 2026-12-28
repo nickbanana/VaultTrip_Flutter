@@ -6,6 +6,7 @@ import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/views/location/place_coordinates_actions.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 列出所有沒有座標的景點；點一個就開地圖選點，選了寫回筆記，清單隨即少一筆。
 class MissingCoordinatesScreen extends ConsumerWidget {
@@ -16,19 +17,23 @@ class MissingCoordinatesScreen extends ConsumerWidget {
     final schema = ref.watch(activeSchemaProvider);
     final notes = ref.watch(parsedNotesProvider).value?.notes;
     return Scaffold(
-      appBar: AppBar(title: const Text('補上缺的座標')),
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context).missingCoordsTitle),
+      ),
       body: Builder(
         builder: (context) {
           if (schema == null || notes == null) {
             return const Center(child: CircularProgressIndicator());
           }
           if (!canWriteCoordinates(schema)) {
-            return const CenteredMessage('這份 schema 的景點沒有經緯度欄位，無法補座標。');
+            return CenteredMessage(
+              AppLocalizations.of(context).missingCoordsNoFields,
+            );
           }
           final missing = placesMissingCoordinates(notes, schema);
           if (missing.isEmpty) {
-            return const CenteredMessage(
-              '所有景點都有座標了。',
+            return CenteredMessage(
+              AppLocalizations.of(context).missingCoordsAllDone,
               key: Key('missing-coordinates-empty'),
             );
           }

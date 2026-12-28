@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:vault_trip/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:vault_trip/widgets/common/centered_message.dart';
@@ -21,6 +20,7 @@ import 'package:vault_trip/services/share/tabelog_share.dart';
 import 'package:vault_trip/services/storage/new_note.dart';
 import 'package:vault_trip/services/storage/place_list_creator.dart';
 import 'package:vault_trip/views/location/add_place_screen.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 從 Google 地圖分享進來：解析網址、選清單，再進新增景點表單
 class ShareImportScreen extends ConsumerStatefulWidget {

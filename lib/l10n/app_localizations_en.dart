@@ -604,4 +604,186 @@ class AppLocalizationsEn extends AppLocalizations {
   String newTripRateLabel(String from, String to) {
     return '1 $from = how many $to (leave blank to skip conversion)';
   }
+
+  @override
+  String get countdownBefore => 'Until departure';
+
+  @override
+  String get countdownDays => 'days';
+
+  @override
+  String get expenseAdd => 'Add expense';
+
+  @override
+  String get expensePickDate => 'Pick date';
+
+  @override
+  String get todoWhichItinerary => 'Add to which itinerary?';
+
+  @override
+  String get todoSectionTitle => 'To-dos';
+
+  @override
+  String get todoEmpty => 'No to-dos yet.';
+
+  @override
+  String get todoAdd => 'Add to-do';
+
+  @override
+  String get discardTitle => 'Discard changes?';
+
+  @override
+  String get discardKeepEditing => 'Keep editing';
+
+  @override
+  String get discardConfirm => 'Discard';
+
+  @override
+  String get exportMenuTooltip => 'Export or share with AI';
+
+  @override
+  String get exportMenuAi => 'Share with AI';
+
+  @override
+  String get searchFabLabel => 'Search';
+
+  @override
+  String get moreActions => 'More actions';
+
+  @override
+  String get viewSource => 'View source';
+
+  @override
+  String get pathNotChosen => 'Not chosen';
+
+  @override
+  String get folderNoSchemaTitle => 'schema.yml not found';
+
+  @override
+  String get folderNoSchemaBody =>
+      'The built-in schema is in use. Create a schema.yml in the folder so you can adjust it later? (No files are overwritten.)';
+
+  @override
+  String get folderCreateSchema => 'Create schema.yml';
+
+  @override
+  String get folderNotNow => 'Not now';
+
+  @override
+  String get schemaStatusNoFolder =>
+      'No trip folder chosen; the built-in schema is in use.';
+
+  @override
+  String get schemaStatusBroken =>
+      'schema.yml can\'t be used; falling back to the built-in schema';
+
+  @override
+  String get schemaStatusMissing =>
+      'There is no schema.yml in the folder; the built-in schema is in use.';
+
+  @override
+  String get schemaStatusCreate => 'Create schema.yml in the folder';
+
+  @override
+  String get schemaStatusMissingFieldsHelp =>
+      'Your schema.yml doesn\'t have these yet; add them to get the matching features.';
+
+  @override
+  String get schemaEdit => 'Edit schema';
+
+  @override
+  String get timeTidyTitle => 'Tidy time formats';
+
+  @override
+  String get timeTidyBackupNote =>
+      'Original files are backed up to .vault_trip/backups/ before changes.';
+
+  @override
+  String get selectAllNone => 'Select all / none';
+
+  @override
+  String get placesEmpty =>
+      'No place notes found.\nMake sure your notes follow the place list template.';
+
+  @override
+  String get placesAll => 'All';
+
+  @override
+  String get placesFillCoordinates => 'Fill in coordinates one by one';
+
+  @override
+  String get missingCoordsTitle => 'Fill in missing coordinates';
+
+  @override
+  String get missingCoordsNoFields =>
+      'This schema\'s places have no latitude/longitude fields, so coordinates can\'t be filled in.';
+
+  @override
+  String get missingCoordsAllDone => 'Every place has coordinates.';
+
+  @override
+  String get missingCoordsNote => 'Coordinates are written into the notes.';
+
+  @override
+  String get coordsNoFields =>
+      'This schema has no latitude/longitude fields, so coordinates can\'t be written';
+
+  @override
+  String get coordsPlaceChanged =>
+      'This place was just changed. Go back to the list, refresh, and try again';
+
+  @override
+  String get coordsFileChanged =>
+      'The file was just modified. Please try again';
+
+  @override
+  String get mapPickerTitle => 'Pick a location on the map';
+
+  @override
+  String get mapPickerHint => 'Tap the map to drop a marker';
+
+  @override
+  String get mapPickerUse => 'Use this location';
+
+  @override
+  String get mapTapForDetails => 'Tap here for details';
+
+  @override
+  String get mapTapToAddToDay => 'Tap here to add to the day';
+
+  @override
+  String get mapNoData => 'No map data';
+
+  @override
+  String get mapPlaceLocation => 'Place location';
+
+  @override
+  String get mapNoDataHere => 'No map data for this area';
+
+  @override
+  String get mapOpenGoogleFailed => 'Couldn\'t open Google Maps';
+
+  @override
+  String get mapOpenFailed => 'Couldn\'t open the map';
+
+  @override
+  String get mapOpen => 'Open map';
+
+  @override
+  String get viewerCopied => 'Markdown copied';
+
+  @override
+  String get viewerShare => 'Share';
+
+  @override
+  String get viewerCopyMarkdown => 'Copy Markdown';
+
+  @override
+  String get viewerShareText => 'Share Markdown text';
+
+  @override
+  String get viewerShareFile => 'Share .md file';
+
+  @override
+  String get markdownImage => 'Image';
 }

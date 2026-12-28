@@ -5,16 +5,19 @@ import 'package:path/path.dart' as p;
 import '../../providers/settings_provider.dart';
 import '../../providers/vault_provider.dart';
 import 'note_viewer_screen.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 class VaultBrowserScreen extends ConsumerWidget {
   const VaultBrowserScreen({super.key});
 
   /// 標題：資料夾名稱；根目錄用旅途資料夾本身的名稱
-  String _title(String? currentPath, String? vaultPath) {
-    if (currentPath == null) return '筆記瀏覽';
+  String _title(BuildContext context, String? currentPath, String? vaultPath) {
+    if (currentPath == null) {
+      return AppLocalizations.of(context).settingsBrowseNotes;
+    }
     if (currentPath.isEmpty) {
       return (vaultPath == null || vaultPath.isEmpty)
-          ? '筆記瀏覽'
+          ? AppLocalizations.of(context).settingsBrowseNotes
           : vaultLocationName(vaultPath);
     }
     return p.basename(currentPath);
@@ -41,6 +44,7 @@ class VaultBrowserScreen extends ConsumerWidget {
               : null,
           title: Text(
             _title(
+              context,
               vaultState.currentPath,
               ref.watch(settingsProvider).value?.vaultPath,
             ),

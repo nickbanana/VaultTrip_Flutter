@@ -5,6 +5,7 @@ import 'package:markdown_widget/markdown_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/services/external_link.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 顯示筆記的 Markdown 一律要套用的設定（用 [base] 的樣式）：
 /// 遠端圖片點了才載入、連結只開允許的協定。
@@ -62,7 +63,9 @@ class _NoteImageState extends State<_NoteImage> {
   @override
   Widget build(BuildContext context) {
     final uri = Uri.tryParse(widget.url);
-    final name = widget.alt.trim().isEmpty ? '圖片' : widget.alt.trim();
+    final name = widget.alt.trim().isEmpty
+        ? AppLocalizations.of(context).markdownImage
+        : widget.alt.trim();
     // 筆記資料夾裡的圖片還不支援顯示，只寫名稱
     if (uri == null || !(uri.isScheme('http') || uri.isScheme('https'))) {
       return _label(context, Icons.image_not_supported_outlined, name);

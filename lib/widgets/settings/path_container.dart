@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 class PathContainer extends StatelessWidget {
   final String? path;
@@ -15,7 +16,7 @@ class PathContainer extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
-        path ?? '未選擇',
+        path ?? AppLocalizations.of(context).pathNotChosen,
         style: TextStyle(
           fontSize: 16,
           color: path == null ? Colors.grey : scheme.onSurface,

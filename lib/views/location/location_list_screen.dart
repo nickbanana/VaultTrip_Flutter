@@ -9,6 +9,7 @@ import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/views/location/missing_coordinates_screen.dart';
 import 'package:vault_trip/views/location/location_detail_screen.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 class LocationListScreen extends ConsumerStatefulWidget {
   const LocationListScreen({super.key});
@@ -33,15 +34,15 @@ class _LocationListScreenState extends ConsumerState<LocationListScreen> {
     // 補完最後一個後，篩選還停在「沒座標」就退回全部
     final showMissing = _onlyMissing && missing.isNotEmpty;
     return Scaffold(
-      appBar: AppBar(title: const Text('景點導覽')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).navPlaces)),
       floatingActionButton: const SearchFab(),
       body: parsedNotesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         data: (states) {
           final locationNotes = states.notes.whereType<LocationNote>().toList();
           if (locationNotes.isEmpty) {
-            return const CenteredMessage(
-              '沒有找到景點筆記。\n請確保您的筆記符合景點清單模板的結構。',
+            return CenteredMessage(
+              AppLocalizations.of(context).placesEmpty,
               padding: 16,
             );
           }
@@ -60,7 +61,7 @@ class _LocationListScreenState extends ConsumerState<LocationListScreen> {
                       children: [
                         ChoiceChip(
                           key: const Key('filter-all'),
-                          label: const Text('全部'),
+                          label: Text(AppLocalizations.of(context).placesAll),
                           selected: !showMissing,
                           onSelected: (_) =>
                               setState(() => _onlyMissing = false),
@@ -84,7 +85,9 @@ class _LocationListScreenState extends ConsumerState<LocationListScreen> {
                     child: TextButton.icon(
                       key: const Key('open-missing-coordinates'),
                       icon: const Icon(Icons.add_location_alt_outlined),
-                      label: const Text('逐個補座標'),
+                      label: Text(
+                        AppLocalizations.of(context).placesFillCoordinates,
+                      ),
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => const MissingCoordinatesScreen(),

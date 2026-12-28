@@ -10,6 +10,7 @@ import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/onboarding/trip_onboarding.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/views/onboarding/new_trip_screen.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 選旅途資料夾，並依資料夾的狀況引導：
 /// - 空資料夾：填表建立自己的旅途，或看範例
@@ -26,6 +27,7 @@ Future<void> pickFolderWithOnboarding(
   final container = ProviderScope.containerOf(context, listen: false);
   final navigator = Navigator.of(context, rootNavigator: true);
   final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(navigator.context);
   final picked = await container
       .read(settingsProvider.notifier)
       .selectAndSaveVaultPath();
@@ -72,12 +74,12 @@ Future<void> pickFolderWithOnboarding(
       if (!navigator.mounted) return;
       final create = await confirmDialog(
         navigator.context,
-        title: '沒有找到 schema.yml',
+        title: l10n.folderNoSchemaTitle,
         message:
             '$summary\n'
             '目前使用內建 schema。要在資料夾建立一份 schema.yml 方便日後調整嗎？（不會覆蓋任何檔案）',
-        confirmLabel: '建立 schema.yml',
-        cancelLabel: '先不要',
+        confirmLabel: l10n.folderCreateSchema,
+        cancelLabel: l10n.folderNotNow,
         filled: true,
       );
       if (!create) return;
@@ -93,7 +95,7 @@ Future<void> pickFolderWithOnboarding(
       await _reload(container);
       messenger.showSnackBar(
         SnackBar(
-          content: Text(created ? '已建立 schema.yml' : '資料夾內已有 schema.yml，未覆蓋'),
+          content: Text(created ? l10n.schemaCreated : l10n.schemaExists),
         ),
       );
     case FolderKind.hasSchema:

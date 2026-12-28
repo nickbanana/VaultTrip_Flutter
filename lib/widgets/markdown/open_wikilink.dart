@@ -11,6 +11,7 @@ import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
 import 'package:vault_trip/views/location/location_detail_screen.dart';
 import 'package:vault_trip/views/vault_browser/note_viewer_screen.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 景點連結的 subpath（`#淺草寺`）指到的景點名稱；沒有指到則為 null
 String? placeFocusName(String subpath) => subpath
@@ -83,6 +84,7 @@ Future<void> openPlaceDirections(
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context);
   void tell(String text) => messenger.showMessage(text);
 
   Uri? uri;
@@ -111,6 +113,6 @@ Future<void> openPlaceDirections(
   if (uri == null) {
     tell('找不到「${target.displayText}」的景點資料');
   } else if (!await openDirections(uri)) {
-    tell('無法開啟 Google 地圖');
+    tell(l10n.mapOpenGoogleFailed);
   }
 }

@@ -546,4 +546,176 @@ class AppLocalizationsZh extends AppLocalizations {
   String newTripRateLabel(String from, String to) {
     return '1 $from = 幾 $to（空白先不換算）';
   }
+
+  @override
+  String get countdownBefore => '距離出發還有';
+
+  @override
+  String get countdownDays => '天';
+
+  @override
+  String get expenseAdd => '記一筆';
+
+  @override
+  String get expensePickDate => '選日期';
+
+  @override
+  String get todoWhichItinerary => '新增到哪一份行程？';
+
+  @override
+  String get todoSectionTitle => '待辦事項';
+
+  @override
+  String get todoEmpty => '還沒有待辦事項。';
+
+  @override
+  String get todoAdd => '新增待辦';
+
+  @override
+  String get discardTitle => '放棄修改？';
+
+  @override
+  String get discardKeepEditing => '繼續編輯';
+
+  @override
+  String get discardConfirm => '放棄';
+
+  @override
+  String get exportMenuTooltip => '匯出或提供給 AI';
+
+  @override
+  String get exportMenuAi => '提供給 AI';
+
+  @override
+  String get searchFabLabel => '搜尋';
+
+  @override
+  String get moreActions => '更多動作';
+
+  @override
+  String get viewSource => '查看原始檔';
+
+  @override
+  String get pathNotChosen => '未選擇';
+
+  @override
+  String get folderNoSchemaTitle => '沒有找到 schema.yml';
+
+  @override
+  String get folderNoSchemaBody =>
+      '目前使用內建 schema。要在資料夾建立一份 schema.yml 方便日後調整嗎？（不會覆蓋任何檔案）';
+
+  @override
+  String get folderCreateSchema => '建立 schema.yml';
+
+  @override
+  String get folderNotNow => '先不要';
+
+  @override
+  String get schemaStatusNoFolder => '尚未選擇旅途資料夾，目前使用內建 schema。';
+
+  @override
+  String get schemaStatusBroken => 'schema.yml 無法使用，目前改用內建 schema';
+
+  @override
+  String get schemaStatusMissing => '資料夾內沒有 schema.yml，目前使用內建 schema。';
+
+  @override
+  String get schemaStatusCreate => '在資料夾建立 schema.yml';
+
+  @override
+  String get schemaStatusMissingFieldsHelp => '你的 schema.yml 還沒有，加入才會有對應功能。';
+
+  @override
+  String get schemaEdit => '編輯 schema';
+
+  @override
+  String get timeTidyTitle => '整理時間寫法';
+
+  @override
+  String get timeTidyBackupNote => '修改前會先把原檔備份到 .vault_trip/backups/。';
+
+  @override
+  String get selectAllNone => '全選／全不選';
+
+  @override
+  String get placesEmpty => '沒有找到景點筆記。\n請確保您的筆記符合景點清單模板的結構。';
+
+  @override
+  String get placesAll => '全部';
+
+  @override
+  String get placesFillCoordinates => '逐個補座標';
+
+  @override
+  String get missingCoordsTitle => '補上缺的座標';
+
+  @override
+  String get missingCoordsNoFields => '這份 schema 的景點沒有經緯度欄位，無法補座標。';
+
+  @override
+  String get missingCoordsAllDone => '所有景點都有座標了。';
+
+  @override
+  String get missingCoordsNote => '座標會寫進筆記。';
+
+  @override
+  String get coordsNoFields => '這份 schema 沒有經緯度欄位，無法寫入座標';
+
+  @override
+  String get coordsPlaceChanged => '這個景點剛被改過，請回清單重新整理後再試';
+
+  @override
+  String get coordsFileChanged => '檔案剛被修改，請再試一次';
+
+  @override
+  String get mapPickerTitle => '在地圖上選位置';
+
+  @override
+  String get mapPickerHint => '點地圖放上標記';
+
+  @override
+  String get mapPickerUse => '使用這個位置';
+
+  @override
+  String get mapTapForDetails => '點這裡看詳情';
+
+  @override
+  String get mapTapToAddToDay => '點這裡加入當天';
+
+  @override
+  String get mapNoData => '無地圖資料';
+
+  @override
+  String get mapPlaceLocation => '景點位置';
+
+  @override
+  String get mapNoDataHere => '此區域無地圖資料';
+
+  @override
+  String get mapOpenGoogleFailed => '無法開啟 Google 地圖';
+
+  @override
+  String get mapOpenFailed => '無法開啟地圖';
+
+  @override
+  String get mapOpen => '開啟地圖';
+
+  @override
+  String get viewerCopied => '已複製 Markdown';
+
+  @override
+  String get viewerShare => '分享';
+
+  @override
+  String get viewerCopyMarkdown => '複製 Markdown';
+
+  @override
+  String get viewerShareText => '分享 Markdown 文字';
+
+  @override
+  String get viewerShareFile => '分享 .md 檔';
+
+  @override
+  String get markdownImage => '圖片';
 }

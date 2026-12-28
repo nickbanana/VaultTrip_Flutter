@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 顯示目前使用哪一份 schema，並在旅途資料夾缺少 schema.yml 時提供建立按鈕
 class SchemaStatusCard extends StatelessWidget {
@@ -33,13 +34,13 @@ class SchemaStatusCard extends StatelessWidget {
     final hasError = status.error != null;
     final String message;
     if (!hasVault) {
-      message = '尚未選擇旅途資料夾，目前使用內建 schema。';
+      message = AppLocalizations.of(context).schemaStatusNoFolder;
     } else if (hasError) {
       message =
           'schema.yml 無法使用，目前改用內建 schema'
           '（唯讀，不會覆蓋你的檔案）。\n${status.error}';
     } else if (status.fileMissing) {
-      message = '資料夾內沒有 schema.yml，目前使用內建 schema。';
+      message = AppLocalizations.of(context).schemaStatusMissing;
     } else {
       message = '使用旅途資料夾內的 schema.yml（版本 ${status.schema.version}）。';
     }
@@ -62,7 +63,7 @@ class SchemaStatusCard extends StatelessWidget {
             const SizedBox(height: 10),
             ElevatedButton.icon(
               icon: const Icon(Icons.note_add_outlined),
-              label: const Text('在資料夾建立 schema.yml'),
+              label: Text(AppLocalizations.of(context).schemaStatusCreate),
               onPressed: onCreate,
             ),
           ],
@@ -78,7 +79,7 @@ class SchemaStatusCard extends StatelessWidget {
             FilledButton.tonalIcon(
               key: const Key('schema-add-missing'),
               icon: const Icon(Icons.playlist_add),
-              label: const Text('加入缺少的欄位'),
+              label: Text(AppLocalizations.of(context).addFieldsTitle),
               onPressed: onAddMissing,
             ),
           ],
@@ -87,7 +88,7 @@ class SchemaStatusCard extends StatelessWidget {
             OutlinedButton.icon(
               key: const Key('schema-edit'),
               icon: const Icon(Icons.edit_outlined),
-              label: const Text('編輯 schema'),
+              label: Text(AppLocalizations.of(context).schemaEdit),
               onPressed: onEdit,
             ),
           ],

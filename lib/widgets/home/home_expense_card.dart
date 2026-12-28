@@ -5,6 +5,7 @@ import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 首頁的記帳卡片：旅途中顯示今天與整趟的花費合計，可「記一筆」到今天，
 /// 或選旅途中的其他天補記。旅途結束後只顯示整趟合計；出發前、沒有花費時不顯示。
@@ -116,14 +117,14 @@ class HomeExpenseCard extends ConsumerWidget {
                         ? () => record(today)
                         : null,
                     icon: const Icon(Icons.add),
-                    label: const Text('記一筆'),
+                    label: Text(AppLocalizations.of(context).expenseAdd),
                   ),
                   const SizedBox(width: 8),
                   TextButton.icon(
                     key: const Key('home-expense-pick'),
                     onPressed: pickDate,
                     icon: const Icon(Icons.event),
-                    label: const Text('選日期'),
+                    label: Text(AppLocalizations.of(context).expensePickDate),
                   ),
                 ],
               ),

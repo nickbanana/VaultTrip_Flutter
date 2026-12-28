@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:vault_trip/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
@@ -12,6 +11,7 @@ import 'package:vault_trip/widgets/home/home_shopping_card.dart';
 import 'package:vault_trip/widgets/home/home_todo_section.dart';
 import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 首頁：出發前兩天以上顯示倒數；出發前一天起顯示今天與明天的行程
 class HomeScreen extends ConsumerWidget {
