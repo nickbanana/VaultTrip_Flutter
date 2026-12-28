@@ -14,6 +14,7 @@ import 'package:vault_trip/widgets/itinerary/day_expense_box.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
+import 'package:vault_trip/services/itinerary/note_transports.dart';
 import 'package:vault_trip/services/itinerary/trip_notes.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart'
     show collectCalendarDays;
@@ -30,6 +31,7 @@ import 'package:vault_trip/widgets/itinerary/day_shopping_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_sections_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_stay_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_todo_box.dart';
+import 'package:vault_trip/widgets/itinerary/day_transport_box.dart';
 
 /// 開某一天的單日頁
 Future<void> openDayScreen(
@@ -289,6 +291,25 @@ class _DayScreenState extends ConsumerState<DayScreen> {
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        key: const Key('day-add'),
+        icon: const Icon(Icons.add),
+        label: const Text('新增項目'),
+        onPressed: () {
+          final slot = slots[page];
+          final body = DayBody.parse(
+            DayItemView(schema.dayItem, slot.items[slot.index]).content ?? '',
+          );
+          DayItemActions(
+            ref: ref,
+            note: slot.note,
+            section: slot.section,
+            items: slot.items,
+            index: slot.index,
+            schema: schema,
+          ).addItem(context, body.suggestedStart(body.blocks.length).minutes);
+        },
+      ),
       body: PageView.builder(
         controller: pages,
         itemCount: slots.length,
@@ -361,78 +382,72 @@ class _DayPage extends ConsumerWidget {
       ref.watch(parsedNotesProvider).value?.notes ?? const [],
       note,
     );
-    return Stack(
+    return ListView(
+      key: Key('day-page-$pageKey'),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
       children: [
-        ListView(
-          key: Key('day-page-$pageKey'),
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
-          children: [
-            // 待辦與住宿找所有行程筆記：一天一份時，連住幾晚的飯店只寫在其中一份
-            if (day.date != null)
-              DayTodoBox(
-                todos: uniqueTodos(
-                  todosCovering(collectTodos(trip, schema), day.date!),
-                ),
-              ),
-            if (day.date != null)
-              DayStayBox(
-                stays: uniqueStays(
-                  staysOnNight(collectStays(trip, schema), day.date!),
-                ),
-              ),
-            if (day.date != null)
-              DayClosedBox(body: _mapBody(body, plans), date: day.date!),
-            DayMapBox(
-              body: _mapBody(body, plans),
-              dayKey: dayKey,
-              onAdd: (link) => actions.addLinkToDay(context, link),
-            ),
-            DayNearbyBox(
-              body: _mapBody(body, plans),
-              dayKey: dayKey,
-              onAdd: (link) => actions.addLinkToDay(context, link),
-            ),
-            DayShoppingBox(body: _mapBody(body, plans)),
-            if (plans != null)
-              actions.buildPlans(context, body, plans, hourHeight: hourHeight)
-            else if (content.isNotEmpty)
-              actions.buildContent(context, content, hourHeight: hourHeight)
-            else
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Text('這一天還沒有項目。', key: Key('day-empty')),
-              ),
-            if (day.date != null)
-              DaySectionsBox(
-                sections: [
-                  ...daySections(note, schema, day.date!),
-                  ...shoppingNoteSections(
-                    ref.watch(parsedNotesProvider).value?.notes ?? const [],
-                    schema,
-                    day.date!,
-                  ),
-                ],
-                sourcePath: note.filePath,
-              ),
-            DayExpenseBox(
-              expenses: expensesOfBody(body, schema.dayItem.expenses),
-              schema: schema.dayItem.expenses,
-              onAdd: () => actions.addExpense(context),
-            ),
-          ],
-        ),
-        Positioned(
-          right: 16,
-          bottom: 16,
-          child: FloatingActionButton.extended(
-            key: const Key('day-add'),
-            icon: const Icon(Icons.add),
-            label: const Text('新增項目'),
-            onPressed: () => actions.addItem(
-              context,
-              body.suggestedStart(body.blocks.length).minutes,
+        // 待辦與住宿找所有行程筆記：一天一份時，連住幾晚的飯店只寫在其中一份
+        if (day.date != null)
+          DayTodoBox(
+            todos: uniqueTodos(
+              todosCovering(collectTodos(trip, schema), day.date!),
             ),
           ),
+        if (day.date != null)
+          DayStayBox(
+            stays: uniqueStays(
+              staysOnNight(collectStays(trip, schema), day.date!),
+            ),
+          ),
+        if (day.date != null)
+          DayTransportBox(
+            date: day.date!,
+            transports: uniqueTransports(
+              transportsOnDay(collectTransports(trip, schema), day.date!),
+            ),
+          ),
+        if (day.date != null)
+          DayClosedBox(body: _mapBody(body, plans), date: day.date!),
+        DayMapBox(
+          body: _mapBody(body, plans),
+          dayKey: dayKey,
+          onAdd: (link) => actions.addLinkToDay(context, link),
+        ),
+        DayNearbyBox(
+          body: _mapBody(body, plans),
+          dayKey: dayKey,
+          onAdd: (link) => actions.addLinkToDay(context, link),
+        ),
+        DayShoppingBox(body: _mapBody(body, plans)),
+        if (plans != null)
+          actions.buildPlans(context, body, plans, hourHeight: hourHeight)
+        else if (content.isNotEmpty)
+          actions.buildContent(context, content, hourHeight: hourHeight)
+        else
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Text('這一天還沒有項目。', key: Key('day-empty')),
+          ),
+        if (day.date != null)
+          DaySectionsBox(
+            sections: [
+              // 有訂位的交通已經在上面的卡片，不重複列
+              ...withoutBookedTransports(
+                daySections(note, schema, day.date!),
+                schema,
+              ),
+              ...shoppingNoteSections(
+                ref.watch(parsedNotesProvider).value?.notes ?? const [],
+                schema,
+                day.date!,
+              ),
+            ],
+            sourcePath: note.filePath,
+          ),
+        DayExpenseBox(
+          expenses: expensesOfBody(body, schema.dayItem.expenses),
+          schema: schema.dayItem.expenses,
+          onAdd: () => actions.addExpense(context),
         ),
       ],
     );

@@ -1,9 +1,10 @@
 import '../schema/shopping_list.dart' show cleanLinks;
 import '../schema/stay_list.dart';
+import '../schema/transport_list.dart';
 import 'day_places.dart';
 import 'day_sections.dart';
 
-/// 出示模式卡片上的一行：標籤加要給人看的文字（地址、訂房代碼、航班…）
+/// 出示模式卡片上的一行：標籤加要給人看的文字（地址、訂房代碼、訂位代號…）
 class ShowEntry {
   final String label;
   final String value;
@@ -14,9 +15,9 @@ class ShowEntry {
   const ShowEntry(this.label, this.value, {this.isCode = false});
 }
 
-/// 出示模式的一張卡片：一間住宿、一個景點或一段航班
+/// 出示模式的一張卡片：一間住宿、一個景點、一段有訂位的交通或舊寫法的航班
 class ShowCard {
-  /// 種類：住宿、景點、航班
+  /// 種類：住宿、景點、交通、航班
   final String kind;
   final String title;
   final List<ShowEntry> entries;
@@ -33,10 +34,11 @@ bool isFlightHeading(String heading) {
 final RegExp _bullet = RegExp(r'^\s*(?:[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)');
 
 /// 把當天要給櫃台或司機看的資料整理成卡片：今晚住宿（和當天退房的住宿）、
-/// 當天引用的景點、寫到當天的航班。全部讀現有欄位，沒有的就不列；沒有任何資料回空清單。
+/// 當天搭的有訂位的交通、當天引用的景點、寫到當天的航班。全部讀現有欄位，沒有的就不列；沒有任何資料回空清單。
 List<ShowCard> buildShowCards({
   required DateTime date,
   required List<Stay> stays,
+  List<Transport> transports = const [],
   required List<ListedPlace> places,
   required List<DaySection> sections,
 }) {
@@ -58,6 +60,25 @@ List<ShowCard> buildShowCards({
         ShowEntry('訂房代碼', s.confirmation!.trim(), isCode: true),
     ];
     cards.add(ShowCard('住宿', name, entries));
+  }
+  for (final t in transports) {
+    if (!t.coversDate(date)) continue;
+    final name = t.name.trim();
+    if (name.isEmpty) continue;
+    String point(TransportPoint p) => [
+      transportTimeText(p, viewing: date),
+      if (p.place != null) cleanLinks(p.place!),
+    ].join(' ');
+    cards.add(
+      ShowCard('交通', name, [
+        if (t.departure case final p?) ShowEntry('出發', point(p)),
+        if (t.arrival case final p?) ShowEntry('抵達', point(p)),
+        if (t.confirmation != null && t.confirmation!.trim().isNotEmpty)
+          ShowEntry('訂位代號', t.confirmation!.trim(), isCode: true),
+        if (t.seat != null) ShowEntry('座位', t.seat!),
+        if (t.luggage != null) ShowEntry('行李', t.luggage!),
+      ]),
+    );
   }
   for (final p in places) {
     final address = p.view.address?.trim() ?? '';

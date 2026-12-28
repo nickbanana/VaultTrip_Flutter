@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/models/vault_schema.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vault_trip/utils/date_format.dart';
@@ -55,6 +56,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
   Widget build(BuildContext context) {
     final schema = ref.watch(activeSchemaProvider);
     final heading = schema?.itinerary.shoppingHeading;
+    final unit = (schema?.dayItem.expenses ?? ExpenseSchema.defaults).unit;
     final notes = ref.watch(parsedNotesProvider).value?.notes ?? const [];
     final all = schema == null
         ? const <NoteShopping>[]
@@ -109,7 +111,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
         children: [
-          _SummaryCard(summary: summary),
+          _SummaryCard(summary: summary, unit: unit),
           const SizedBox(height: 8),
           SegmentedButton<ShoppingGrouping>(
             key: const Key('shopping-grouping'),
@@ -156,12 +158,14 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
           for (final g in groups) ...[
             _GroupHeader(
               group: g,
+              unit: unit,
               showMoney: _grouping == ShoppingGrouping.client,
               onSettle: _settle(g),
             ),
             for (final item in g.items)
               _ItemTile(
                 item: item,
+                unit: unit,
                 onToggle: actions == null
                     ? null
                     : (v) => actions.toggleDone(
@@ -236,11 +240,12 @@ Future<void> _openPlace(
   openWikiLink(context, parseLinktext(link), sourcePath: sourcePath);
 }
 
-String _yen(double v) => '¥${formatAmount(v)}';
+String _money(String unit, double v) => '${formatAmount(v)} $unit';
 
 class _SummaryCard extends StatelessWidget {
   final ShoppingSummary summary;
-  const _SummaryCard({required this.summary});
+  final String unit;
+  const _SummaryCard({required this.summary, required this.unit});
 
   @override
   Widget build(BuildContext context) {
@@ -255,12 +260,12 @@ class _SummaryCard extends StatelessWidget {
               '已買 ${summary.bought}／${summary.total}',
               key: const Key('shopping-summary-progress'),
             ),
-            Text('預算 ${_yen(summary.budget)}'),
+            Text('預算 ${_money(unit, summary.budget)}'),
             Text(
-              '應收 ${_yen(summary.receivable)}',
+              '應收 ${_money(unit, summary.receivable)}',
               key: const Key('shopping-summary-receivable'),
             ),
-            Text('已收 ${_yen(summary.collected)}'),
+            Text('已收 ${_money(unit, summary.collected)}'),
           ],
         ),
       ),
@@ -271,9 +276,11 @@ class _SummaryCard extends StatelessWidget {
 class _GroupHeader extends StatelessWidget {
   final ShoppingGroup group;
   final bool showMoney;
+  final String unit;
   final VoidCallback? onSettle;
   const _GroupHeader({
     required this.group,
+    required this.unit,
     required this.showMoney,
     required this.onSettle,
   });
@@ -284,7 +291,7 @@ class _GroupHeader extends StatelessWidget {
     final stats = [
       if (structured) '已買 ${group.boughtCount}／${group.items.length}',
       if (showMoney && structured && group.receivable > 0)
-        '應收 ${_yen(group.receivable)}　已收 ${_yen(group.collected)}',
+        '應收 ${_money(unit, group.receivable)}　已收 ${_money(unit, group.collected)}',
     ].join('　');
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
@@ -319,12 +326,14 @@ class _GroupHeader extends StatelessWidget {
 
 class _ItemTile extends StatelessWidget {
   final ShoppingItem item;
+  final String unit;
   final ValueChanged<bool>? onToggle;
   final ValueChanged<bool>? onToggleReceived;
   final VoidCallback? onEdit;
   final VoidCallback? onOpenPlace;
   const _ItemTile({
     required this.item,
+    required this.unit,
     required this.onToggle,
     required this.onToggleReceived,
     required this.onEdit,
@@ -344,9 +353,9 @@ class _ItemTile extends StatelessWidget {
         ? const TextStyle(decoration: TextDecoration.lineThrough)
         : null;
     final price = item.done && item.paid != null
-        ? '實付 ${_yen(item.paid!)}'
+        ? '實付 ${_money(unit, item.paid!)}'
         : item.budget != null
-        ? '預算 ${_yen(item.budget!)}'
+        ? '預算 ${_money(unit, item.budget!)}'
         : null;
     final sub = [
       if (item.quantity != 1) '×${item.quantity}',

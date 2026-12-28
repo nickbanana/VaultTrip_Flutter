@@ -208,12 +208,18 @@ class SectionSchema {
   /// 與 [hasItems]、[todos]、[stays] 互斥；一種筆記最多一個。
   final bool shopping;
 
+  /// 是否是交通安排區塊（`transport: true`）：最上層項目是一段有訂位的交通（飛機、高鐵、客運、船…），
+  /// 底下縮排 `出發：`、`抵達：`、`訂位代號：` 等欄位。沒有這些欄位的項目照一般文字顯示。
+  /// 與 [hasItems]、[todos]、[stays]、[shopping] 互斥；一種筆記最多一個。
+  final bool transport;
+
   const SectionSchema({
     required this.heading,
     required this.hasItems,
     this.todos = false,
     this.stays = false,
     this.shopping = false,
+    this.transport = false,
   });
 }
 
@@ -248,6 +254,24 @@ class NoteSchema {
         .where(
           (s) =>
               !s.hasItems && !s.todos && !s.stays && s.heading.contains('代購'),
+        )
+        .map((s) => s.heading)
+        .firstOrNull;
+  }
+
+  /// 交通安排區塊的標題：有 `transport: true` 的區塊；舊的 `schema.yml` 沒寫時，
+  /// 退回標題含「交通」的自由文字區塊。沒有就是 null。
+  String? get transportHeading {
+    final flagged = sections.where((s) => s.transport).map((s) => s.heading);
+    if (flagged.isNotEmpty) return flagged.first;
+    return sections
+        .where(
+          (s) =>
+              !s.hasItems &&
+              !s.todos &&
+              !s.stays &&
+              !s.shopping &&
+              s.heading.contains('交通'),
         )
         .map((s) => s.heading)
         .firstOrNull;

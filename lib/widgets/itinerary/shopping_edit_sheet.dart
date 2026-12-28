@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/utils/date_format.dart';
 import 'package:vault_trip/widgets/common/confirm_dialog.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
@@ -79,6 +80,11 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
   late bool _received;
   DateTime? _date;
   bool _saveClient = false;
+
+  String get _unit =>
+      (ref.read(activeSchemaProvider)?.dayItem.expenses ??
+              ExpenseSchema.defaults)
+          .unit;
 
   @override
   void initState() {
@@ -312,9 +318,9 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
                     key: const Key('shopping-budget'),
                     controller: _budget,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: '預算（單價）',
-                      prefixText: '¥',
+                      suffixText: _unit,
                     ),
                   ),
                 ),
@@ -324,9 +330,9 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
                     key: const Key('shopping-paid'),
                     controller: _paid,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: '實付（單價）',
-                      prefixText: '¥',
+                      suffixText: _unit,
                     ),
                   ),
                 ),
