@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/providers/locale_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
@@ -37,7 +38,9 @@ final exactAlarmsAllowedProvider = FutureProvider<bool>(
 /// 用真正的作業系統判斷，不看 `defaultTargetPlatform`（widget 測試裡它預設是 Android）。
 final reminderBackendProvider = Provider<ReminderBackend>(
   (ref) => !kIsWeb && Platform.isAndroid
-      ? LocalNotificationBackend()
+      ? LocalNotificationBackend(
+          l10n: () => currentL10n(ref.read(languageProvider)),
+        )
       : const NoopReminderBackend(),
 );
 
@@ -86,6 +89,20 @@ class ReminderController {
     return _queue;
   }
 
+  /// 介面語言換了：已排的通知標題還是舊語言，全部取消再重排
+  Future<void> resyncForLanguage() {
+    final run = _queue.then((_) async {
+      final backend = ref.read(reminderBackendProvider);
+      if (!backend.supported) return;
+      await reconcileReminders(backend, const []);
+      await _sync();
+    });
+    _queue = run.catchError((Object e) {
+      debugPrint('語言切換後重排提醒失敗：$e');
+    });
+    return _queue;
+  }
+
   Future<void> _sync() async {
     final backend = ref.read(reminderBackendProvider);
     if (!backend.supported) return;
@@ -105,6 +122,7 @@ class ReminderController {
         collectTodos(notes, schema),
         DateTime.now(),
         stays: collectStays(notes, schema),
+        l10n: currentL10n(ref.read(languageProvider)),
       ),
     );
   }

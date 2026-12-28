@@ -14,8 +14,8 @@ import 'package:vault_trip/services/schema/day_time.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/widgets/itinerary/wishlist_folder_sheet.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
+import 'package:vault_trip/utils/date_format.dart';
 
-const List<String> _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
 const String _newChoice = '__new__';
 
 /// 退回待選面板的選擇結果
@@ -97,11 +97,13 @@ class _WishlistReturnSheetState extends ConsumerState<_WishlistReturnSheet> {
     final parts = <String>[];
     final d = widget.date;
     if (d != null) {
-      parts.add('${d.month}/${d.day}（${_weekdays[d.weekday - 1]}）');
+      parts.add(shortDateWithWeekday(AppLocalizations.of(context), d));
     }
     final t = widget.summary.time;
     if (t != null) parts.add(formatTimeRange(t));
-    return parts.isEmpty ? null : '原本：${parts.join()}';
+    return parts.isEmpty
+        ? null
+        : AppLocalizations.of(context).originalLabel(parts.join());
   }
 
   Future<void> _pickFolder(String current) async {

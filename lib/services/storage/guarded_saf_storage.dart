@@ -7,6 +7,7 @@ import 'migration_backup.dart';
 import 'saf_vault_storage.dart';
 import 'save_journal.dart';
 import 'vault_storage.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 
 /// [SafVaultStorage] 加上「存檔中斷」的保護。
 ///
@@ -91,12 +92,12 @@ class GuardedSafStorage implements VaultStorage {
             (await _journal.pending(
               _inner.treeUri,
             )).any((s) => s.path == target)) {
-          throw VaultStorageException(path, '這個檔案上次沒有存完，請再試一次');
+          throw VaultStorageException(path, activeL10n.errUnfinishedSave);
         }
         save = await _journal.begin(_inner.treeUri, target, content);
       } on FileSystemException catch (e) {
         // 留不下副本（例如空間不足）就不存，原檔保持完整
-        throw VaultStorageException(path, '無法準備存檔：${e.message}');
+        throw VaultStorageException(path, activeL10n.errPrepareSave(e.message));
       }
       try {
         await _inner.writeString(target, content);

@@ -23,6 +23,7 @@ import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/widgets/home_widget/widget_sync.dart';
 import 'package:vault_trip/widgets/reminders/reminder_sync.dart';
 import 'package:vault_trip/widgets/update/update_prompt.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 final GlobalKey<MainPageState> _mainPageKey = GlobalKey<MainPageState>();
@@ -77,6 +78,7 @@ class MyApp extends ConsumerWidget {
       // 內建的 DEBUG 角標換成看得懂的
       debugShowCheckedModeBanner: false,
       builder: (context, child) {
+        activeL10n = AppLocalizations.of(context);
         final app = legacyMaterialBridge(context, child);
         return kDebugMode ? _TestBuildBanner(child: app) : app;
       },

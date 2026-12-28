@@ -1,5 +1,6 @@
 import '../../models/vault_schema.dart';
 import 'schema_loader.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 
 /// 自動修改 schema.yml 時無法安全套用（版面不是預期的樣子）
 class SchemaPatchException implements Exception {
@@ -117,7 +118,7 @@ String enableTodoSectionInSchemaText(String text) {
     );
     final body = lines.sublist(starts[k], contentEnd(k));
     if (body.any((l) => RegExp(r'^\s*(-\s+)?todos:').hasMatch(l))) {
-      throw const SchemaPatchException('schema.yml 已經有待辦區塊');
+      throw SchemaPatchException(activeL10n.errSchemaHasTodo);
     }
     if (heading == todoSectionHeading) {
       lines.insert(starts[k] + 1, '$pad  todos: true');

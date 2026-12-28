@@ -2,13 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/services/itinerary/reschedule.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
+import 'package:vault_trip/utils/date_format.dart';
 
 /// 面板上別天的一項
 typedef PickOneRow = ({DateTime date, String noteTitle, UnitSummary summary});
 
 /// `3/14（日）`
-String _dayLabel(DateTime d) =>
-    '${d.month}/${d.day}（${'一二三四五六日'[d.weekday - 1]}）';
+String _dayLabel(BuildContext context, DateTime d) =>
+    shortDateWithWeekday(AppLocalizations.of(context), d);
 
 String _withTime(String label, TimeRange? time) =>
     time == null ? label : '$label ${formatTimeRange(time)}';
@@ -70,7 +71,7 @@ class _PickOneSheetState extends State<_PickOneSheet> {
             AppLocalizations.of(context).pickOneTitle(widget.keep.title),
           ),
           subtitle: Text(
-            '留下：${_withTime(date == null ? AppLocalizations.of(context).thisDay : _dayLabel(date), widget.keep.time)}',
+            '留下：${_withTime(date == null ? AppLocalizations.of(context).thisDay : _dayLabel(context, date), widget.keep.time)}',
           ),
         ),
         Padding(
@@ -88,7 +89,9 @@ class _PickOneSheetState extends State<_PickOneSheet> {
                   value: _picked.contains(i),
                   onChanged: (v) =>
                       setState(() => v! ? _picked.add(i) : _picked.remove(i)),
-                  title: Text(_withTime(_dayLabel(row.date), row.summary.time)),
+                  title: Text(
+                    _withTime(_dayLabel(context, row.date), row.summary.time),
+                  ),
                   subtitle: Text.rich(
                     TextSpan(
                       children: [

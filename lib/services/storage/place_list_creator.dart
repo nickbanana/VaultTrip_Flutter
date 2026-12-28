@@ -1,6 +1,7 @@
 import '../../models/vault_schema.dart';
 import '../schema/place_inserter.dart';
 import 'vault_storage.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 
 /// 空資料夾範例使用的景點資料夾；沒有任何清單可參考時，只有它存在才採用
 const placeListDirectory = '04_景點筆記';
@@ -63,15 +64,15 @@ Future<String> createPlaceList({
   String directory = '',
 }) async {
   final title = name.trim();
-  if (title.isEmpty) throw const PlaceInsertException('清單名稱必填');
+  if (title.isEmpty) throw PlaceInsertException(activeL10n.errListNameRequired);
   if (title.startsWith('.') || _badFileNameChars.hasMatch(title)) {
-    throw const PlaceInsertException('清單名稱不可包含 \\ / : * ? " < > | 或換行');
+    throw PlaceInsertException(activeL10n.errListNameChars);
   }
   final path = directory.isEmpty ? '$title.md' : '$directory/$title.md';
   final created = await storage.createIfMissing(
     path,
     newPlaceListContent(title, schema),
   );
-  if (!created) throw PlaceInsertException('已經有「$title」這份筆記');
+  if (!created) throw PlaceInsertException(activeL10n.errNoteExists(title));
   return path;
 }

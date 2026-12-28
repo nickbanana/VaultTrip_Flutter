@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:vault_trip/providers/locale_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
@@ -61,6 +62,9 @@ class _WidgetSyncState extends ConsumerState<WidgetSync> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(languageProvider, (_, _) {
+      ref.read(widgetControllerProvider).sync();
+    });
     ref.listen(parsedNotesProvider, (_, next) {
       if (next.hasValue) ref.read(widgetControllerProvider).sync();
     });

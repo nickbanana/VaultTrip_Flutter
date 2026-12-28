@@ -1,11 +1,12 @@
 import '../../models/vault_schema.dart';
 import 'schema_loader.dart';
 import 'schema_text_patcher.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 
 /// 把 [s] 寫成 YAML 的雙引號字串（只跳脫反斜線與雙引號；換行與控制字元不允許）
 String yamlDoubleQuoted(String s) {
   if (RegExp(r'[\x00-\x1f]').hasMatch(s)) {
-    throw const SchemaPatchException('文字不可以包含換行或控制字元');
+    throw SchemaPatchException(activeL10n.errTextControlChars);
   }
   return '"${s.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
 }
@@ -19,7 +20,9 @@ String yamlDoubleQuoted(String s) {
 /// 分隔字串不合 schema 的規則、或版面看不懂時丟 [SchemaPatchException]，不改任何東西。
 String setEntryTimeSeparator(String text, String separator) {
   final problem = SchemaLoader.entrySeparatorProblem(separator);
-  if (problem != null) throw SchemaPatchException('分隔符號$problem');
+  if (problem != null) {
+    throw SchemaPatchException('分隔符號$problem');
+  }
   final result = setSchemaScalar(text, const [
     'items',
     'day_item',
@@ -39,7 +42,7 @@ String setEntryTimeSeparator(String text, String separator) {
 /// 匯率必須是大於 0 的數字，或改完載入不是預期的值時丟 [SchemaPatchException]。
 String setExpenseRate(String text, double rate) {
   if (!rate.isFinite || rate <= 0) {
-    throw const SchemaPatchException('匯率必須是大於 0 的數字');
+    throw SchemaPatchException(activeL10n.errRatePositive);
   }
   final result = setSchemaScalar(text, const [
     'items',
@@ -60,7 +63,9 @@ String setExpenseRate(String text, double rate) {
 /// 做法同 [setEntryTimeSeparator]：只動這個值，沒有就補上。寫法不對丟 [SchemaPatchException]。
 String setNoteFolder(String text, NoteFolderKind kind, String folder) {
   final problem = SchemaLoader.folderProblem(kind, folder);
-  if (problem != null) throw SchemaPatchException(problem);
+  if (problem != null) {
+    throw SchemaPatchException(problem);
+  }
   final value = SchemaLoader.cleanFolder(folder);
   final result = setSchemaScalar(text, [
     'folders',
@@ -95,7 +100,9 @@ const String _manual = '無法自動修改：schema.yml 的寫法不是預期的
       }
       i++;
     }
-    if (i >= t.length) throw const SchemaPatchException(_manual);
+    if (i >= t.length) {
+      throw const SchemaPatchException(_manual);
+    }
     final after = t.substring(i + 1);
     final trimmedAfter = after.trimLeft();
     if (trimmedAfter.isNotEmpty && !trimmedAfter.startsWith('#')) {
@@ -115,7 +122,9 @@ const String _manual = '無法自動修改：schema.yml 的寫法不是預期的
 /// 路徑上缺的 key 會一路補到最後一個存在的 key 底下。
 /// 遇到看不懂的寫法（流程式 `{}`／`[]`、`|` 多行、帶引號的 key）就丟 [SchemaPatchException]。
 String setSchemaScalar(String text, List<String> path, String yamlValue) {
-  if (path.isEmpty) throw ArgumentError('path 不可為空');
+  if (path.isEmpty) {
+    throw ArgumentError('path 不可為空');
+  }
   final (:lines, :nl) = splitYamlLines(text);
 
   // 目前所在的 mapping：它的子行範圍 [from, to)，與它自己的縮排（根是 -1）
@@ -169,7 +178,9 @@ String setSchemaScalar(String text, List<String> path, String yamlValue) {
 
     // 中間的 key：必須是區塊式 mapping（冒號後面沒有內容）
     final r = _splitValueComment(rest);
-    if (r.value.isNotEmpty) throw const SchemaPatchException(_manual);
+    if (r.value.isNotEmpty) {
+      throw const SchemaPatchException(_manual);
+    }
     var end = found + 1;
     while (end < lines.length &&
         (isBlankOrComment(lines[end]) || yamlIndentOf(lines[end]) > indent)) {
@@ -221,7 +232,9 @@ String renameSectionHeading(
   required String heading,
 }) {
   final value = heading.trim();
-  if (value.isEmpty) throw const SchemaPatchException('標題不可以空白');
+  if (value.isEmpty) {
+    throw SchemaPatchException(activeL10n.schemaEditTitleBlank);
+  }
   final result = _replaceEntryValue(
     text,
     path: ['notes', note, 'sections'],
@@ -250,7 +263,9 @@ String renamePlaceFieldLabel(
 }) {
   final value = label.trim();
   final problem = fieldLabelProblem(value);
-  if (problem != null) throw SchemaPatchException(problem);
+  if (problem != null) {
+    throw SchemaPatchException(problem);
+  }
   final result = _replaceEntryValue(
     text,
     path: ['items', 'place_item', 'fields'],
@@ -281,7 +296,7 @@ VaultSchema _loadChecked(String text) {
   try {
     return SchemaLoader().parse(text);
   } on FormatException catch (e) {
-    throw SchemaPatchException('改完的 schema.yml 無法載入：${e.message}');
+    throw SchemaPatchException(activeL10n.errSchemaReloadFailed(e.message));
   }
 }
 
@@ -310,7 +325,9 @@ String _replaceEntryValue(
         break;
       }
     }
-    if (found == -1) throw const SchemaPatchException(_manual);
+    if (found == -1) {
+      throw const SchemaPatchException(_manual);
+    }
     final indent = yamlIndentOf(lines[found]);
     var end = found + 1;
     while (end < lines.length &&

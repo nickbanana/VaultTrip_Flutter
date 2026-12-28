@@ -1,6 +1,7 @@
 import '../../models/budget.dart';
 import '../../models/vault_schema.dart';
 import 'line_patterns.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 
 /// 無法把景點插入筆記（區塊不存在、欄位值會破壞結構…）
 class PlaceInsertException implements Exception {
@@ -122,7 +123,9 @@ String insertPlaceItem({
   required Map<String, String> values,
 }) {
   final error = validatePlaceValues(schema.placeItem, values);
-  if (error != null) throw PlaceInsertException(error);
+  if (error != null) {
+    throw PlaceInsertException(error);
+  }
   final nl = content.contains('\r\n') ? '\r\n' : '\n';
   return insertBlock(
     content: content,
@@ -144,7 +147,7 @@ String insertBlock({
     (s) => s.heading == sectionHeading && s.hasItems,
   );
   if (!isPlaceSection) {
-    throw PlaceInsertException('「$sectionHeading」不是放景點的區塊');
+    throw PlaceInsertException(activeL10n.errNotPlaceSection(sectionHeading));
   }
 
   // 找區塊範圍：lastEnd 是區塊內最後一個非空白行的結尾位置
@@ -174,7 +177,9 @@ String insertBlock({
     }
     offset += raw.length + 1;
   }
-  if (!found) throw PlaceInsertException('找不到區塊「$sectionHeading」');
+  if (!found) {
+    throw PlaceInsertException(activeL10n.errSectionNotFound(sectionHeading));
+  }
 
   final nl = content.contains('\r\n') ? '\r\n' : '\n';
   final blankBefore = lastIsHeading ? 2 : 1;

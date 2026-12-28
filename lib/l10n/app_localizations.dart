@@ -4147,6 +4147,198 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{name}週{weekday}公休'**
   String closedOn(String name, String weekday);
+
+  /// No description provided for @stayCancelDeadline.
+  ///
+  /// In zh, this message translates to:
+  /// **'住宿取消期限：{name}'**
+  String stayCancelDeadline(String name);
+
+  /// No description provided for @notifyChannelDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'行程待辦事項的提醒'**
+  String get notifyChannelDescription;
+
+  /// No description provided for @widgetExpiredHeader.
+  ///
+  /// In zh, this message translates to:
+  /// **'行程已過期'**
+  String get widgetExpiredHeader;
+
+  /// No description provided for @widgetExpiredTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'開啟 app 更新行程'**
+  String get widgetExpiredTitle;
+
+  /// No description provided for @widgetTodayLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天 {date}'**
+  String widgetTodayLabel(String date);
+
+  /// No description provided for @widgetNothingPlanned.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天沒有安排行程'**
+  String get widgetNothingPlanned;
+
+  /// No description provided for @widgetNothingMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天沒有更多行程'**
+  String get widgetNothingMore;
+
+  /// No description provided for @widgetNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一個'**
+  String get widgetNext;
+
+  /// No description provided for @widgetOngoing.
+  ///
+  /// In zh, this message translates to:
+  /// **'進行中'**
+  String get widgetOngoing;
+
+  /// No description provided for @errRateNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'查不到 {from} → {to} 的匯率，請確認幣別代碼'**
+  String errRateNotFound(String from, String to);
+
+  /// No description provided for @errRateBadStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'匯率服務回應異常（{code}）'**
+  String errRateBadStatus(int code);
+
+  /// No description provided for @errRateUnreadable.
+  ///
+  /// In zh, this message translates to:
+  /// **'看不懂匯率服務的回應'**
+  String get errRateUnreadable;
+
+  /// No description provided for @errRateTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'連線逾時，沿用原本的匯率'**
+  String get errRateTimeout;
+
+  /// No description provided for @errRateOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'連不上匯率服務（可能沒有網路），沿用原本的匯率'**
+  String get errRateOffline;
+
+  /// No description provided for @errRateUnreachable.
+  ///
+  /// In zh, this message translates to:
+  /// **'連不上匯率服務，沿用原本的匯率'**
+  String get errRateUnreachable;
+
+  /// No description provided for @errListNameRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'清單名稱必填'**
+  String get errListNameRequired;
+
+  /// No description provided for @errListNameChars.
+  ///
+  /// In zh, this message translates to:
+  /// **'清單名稱不可包含 \\ / : * ? \" < > | 或換行'**
+  String get errListNameChars;
+
+  /// No description provided for @errNoteExists.
+  ///
+  /// In zh, this message translates to:
+  /// **'已經有「{title}」這份筆記'**
+  String errNoteExists(String title);
+
+  /// No description provided for @errNotPlaceSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'「{heading}」不是放景點的區塊'**
+  String errNotPlaceSection(String heading);
+
+  /// No description provided for @errSectionNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到區塊「{heading}」'**
+  String errSectionNotFound(String heading);
+
+  /// No description provided for @errUnfinishedSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'這個檔案上次沒有存完，請再試一次'**
+  String get errUnfinishedSave;
+
+  /// No description provided for @errPrepareSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法準備存檔：{error}'**
+  String errPrepareSave(String error);
+
+  /// No description provided for @errNotUtf8.
+  ///
+  /// In zh, this message translates to:
+  /// **'不是有效的 UTF-8 文字檔：{error}'**
+  String errNotUtf8(String error);
+
+  /// No description provided for @errNotesHaveHeadings.
+  ///
+  /// In zh, this message translates to:
+  /// **'說明裡有單日或景點的標題，會被認成行程或景點清單'**
+  String get errNotesHaveHeadings;
+
+  /// No description provided for @errRatePositive.
+  ///
+  /// In zh, this message translates to:
+  /// **'匯率必須是大於 0 的數字'**
+  String get errRatePositive;
+
+  /// No description provided for @errTextControlChars.
+  ///
+  /// In zh, this message translates to:
+  /// **'文字不可以包含換行或控制字元'**
+  String get errTextControlChars;
+
+  /// No description provided for @errSchemaReloadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'改完的 schema.yml 無法載入：{error}'**
+  String errSchemaReloadFailed(String error);
+
+  /// No description provided for @errSchemaLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'schema.yml 無法載入：{error}'**
+  String errSchemaLoadFailed(String error);
+
+  /// No description provided for @errNoSchemaFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'旅途資料夾沒有 schema.yml'**
+  String get errNoSchemaFile;
+
+  /// No description provided for @errSchemaChangedElsewhere.
+  ///
+  /// In zh, this message translates to:
+  /// **'schema.yml 已經被其他程式改過，請確認後再改一次'**
+  String get errSchemaChangedElsewhere;
+
+  /// No description provided for @errSchemaHasTodo.
+  ///
+  /// In zh, this message translates to:
+  /// **'schema.yml 已經有待辦區塊'**
+  String get errSchemaHasTodo;
+
+  /// No description provided for @originalLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'原本：{value}'**
+  String originalLabel(String value);
 }
 
 class _AppLocalizationsDelegate

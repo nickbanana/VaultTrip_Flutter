@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/providers/locale_provider.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
@@ -42,7 +43,11 @@ class WidgetController {
       parsed.notes.whereType<ItineraryNote>(),
       schema,
     );
-    final frames = planWidgetFrames(collectWidgetEntries(days), now);
+    final frames = planWidgetFrames(
+      collectWidgetEntries(days),
+      now,
+      l10n: currentL10n(ref.read(languageProvider)),
+    );
     final signature = [
       for (final f in frames)
         '${f.from.millisecondsSinceEpoch}|${f.header}|${f.title}|${f.timeLabel}'
