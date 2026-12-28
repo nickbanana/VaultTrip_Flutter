@@ -2368,4 +2368,124 @@ class AppLocalizationsZh extends AppLocalizations {
   String closedOn(String name, String weekday) {
     return '$name週$weekday公休';
   }
+
+  @override
+  String stayCancelDeadline(String name) {
+    return '住宿取消期限：$name';
+  }
+
+  @override
+  String get notifyChannelDescription => '行程待辦事項的提醒';
+
+  @override
+  String get widgetExpiredHeader => '行程已過期';
+
+  @override
+  String get widgetExpiredTitle => '開啟 app 更新行程';
+
+  @override
+  String widgetTodayLabel(String date) {
+    return '今天 $date';
+  }
+
+  @override
+  String get widgetNothingPlanned => '今天沒有安排行程';
+
+  @override
+  String get widgetNothingMore => '今天沒有更多行程';
+
+  @override
+  String get widgetNext => '下一個';
+
+  @override
+  String get widgetOngoing => '進行中';
+
+  @override
+  String errRateNotFound(String from, String to) {
+    return '查不到 $from → $to 的匯率，請確認幣別代碼';
+  }
+
+  @override
+  String errRateBadStatus(int code) {
+    return '匯率服務回應異常（$code）';
+  }
+
+  @override
+  String get errRateUnreadable => '看不懂匯率服務的回應';
+
+  @override
+  String get errRateTimeout => '連線逾時，沿用原本的匯率';
+
+  @override
+  String get errRateOffline => '連不上匯率服務（可能沒有網路），沿用原本的匯率';
+
+  @override
+  String get errRateUnreachable => '連不上匯率服務，沿用原本的匯率';
+
+  @override
+  String get errListNameRequired => '清單名稱必填';
+
+  @override
+  String get errListNameChars => '清單名稱不可包含 \\ / : * ? \" < > | 或換行';
+
+  @override
+  String errNoteExists(String title) {
+    return '已經有「$title」這份筆記';
+  }
+
+  @override
+  String errNotPlaceSection(String heading) {
+    return '「$heading」不是放景點的區塊';
+  }
+
+  @override
+  String errSectionNotFound(String heading) {
+    return '找不到區塊「$heading」';
+  }
+
+  @override
+  String get errUnfinishedSave => '這個檔案上次沒有存完，請再試一次';
+
+  @override
+  String errPrepareSave(String error) {
+    return '無法準備存檔：$error';
+  }
+
+  @override
+  String errNotUtf8(String error) {
+    return '不是有效的 UTF-8 文字檔：$error';
+  }
+
+  @override
+  String get errNotesHaveHeadings => '說明裡有單日或景點的標題，會被認成行程或景點清單';
+
+  @override
+  String get errRatePositive => '匯率必須是大於 0 的數字';
+
+  @override
+  String get errTextControlChars => '文字不可以包含換行或控制字元';
+
+  @override
+  String errSchemaReloadFailed(String error) {
+    return '改完的 schema.yml 無法載入：$error';
+  }
+
+  @override
+  String errSchemaLoadFailed(String error) {
+    return 'schema.yml 無法載入：$error';
+  }
+
+  @override
+  String get errNoSchemaFile => '旅途資料夾沒有 schema.yml';
+
+  @override
+  String get errSchemaChangedElsewhere => 'schema.yml 已經被其他程式改過，請確認後再改一次';
+
+  @override
+  String get errSchemaHasTodo => 'schema.yml 已經有待辦區塊';
+
+  @override
+  String originalLabel(String value) {
+    return '原本：$value';
+  }
 }

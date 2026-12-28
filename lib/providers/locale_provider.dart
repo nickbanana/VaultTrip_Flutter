@@ -1,6 +1,9 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 const String _languageKey = 'app_language';
 
@@ -70,3 +73,14 @@ class LanguageNotifier extends Notifier<AppLanguage> {
 final languageProvider = NotifierProvider<LanguageNotifier, AppLanguage>(
   LanguageNotifier.new,
 );
+
+/// 目前介面語言的字串（沒有 `BuildContext` 的地方用，例如通知與桌面小工具）
+AppLocalizations currentL10n(AppLanguage language) {
+  final locale =
+      language.locale ??
+      resolveAppLocale(
+        PlatformDispatcher.instance.locales,
+        AppLocalizations.supportedLocales,
+      );
+  return lookupAppLocalizations(locale);
+}

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/providers/locale_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/reminder_provider.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
@@ -73,6 +74,9 @@ class _ReminderSyncState extends ConsumerState<ReminderSync>
   Widget build(BuildContext context) {
     ref.listen(parsedNotesProvider, (_, next) {
       if (next.hasValue) ref.read(reminderControllerProvider).sync();
+    });
+    ref.listen(languageProvider, (_, _) {
+      ref.read(reminderControllerProvider).resyncForLanguage();
     });
     ref.listen(remindersEnabledProvider, (_, next) {
       if (next.hasValue) ref.read(reminderControllerProvider).sync();

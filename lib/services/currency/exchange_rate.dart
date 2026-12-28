@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 
 /// 抓到的匯率：1 單位的 [from] 等於 [rate] 單位的 [to]
 @immutable
@@ -119,22 +120,24 @@ Future<FetchedRate> fetchExchangeRate(String from, String to) async {
         .timeout(const Duration(seconds: 15));
     if (response.statusCode == HttpStatus.notFound ||
         response.statusCode == HttpStatus.unprocessableEntity) {
-      throw ExchangeRateException('查不到 $from → $to 的匯率，請確認幣別代碼');
+      throw ExchangeRateException(activeL10n.errRateNotFound(from, to));
     }
     if (response.statusCode != HttpStatus.ok) {
-      throw ExchangeRateException('匯率服務回應異常（${response.statusCode}）');
+      throw ExchangeRateException(
+        activeL10n.errRateBadStatus(response.statusCode),
+      );
     }
     final parsed = parseExchangeRate(body, from, to);
     if (parsed == null) {
-      throw const ExchangeRateException('看不懂匯率服務的回應');
+      throw ExchangeRateException(activeL10n.errRateUnreadable);
     }
     return parsed;
   } on TimeoutException {
-    throw const ExchangeRateException('連線逾時，沿用原本的匯率');
+    throw ExchangeRateException(activeL10n.errRateTimeout);
   } on SocketException {
-    throw const ExchangeRateException('連不上匯率服務（可能沒有網路），沿用原本的匯率');
+    throw ExchangeRateException(activeL10n.errRateOffline);
   } on HandshakeException {
-    throw const ExchangeRateException('連不上匯率服務，沿用原本的匯率');
+    throw ExchangeRateException(activeL10n.errRateUnreachable);
   } finally {
     client.close(force: true);
   }

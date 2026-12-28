@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import 'vault_storage.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 
 /// 與 Android 端（`MainActivity.kt`）溝通的 channel 名稱
 const safChannelName = 'vault_trip/saf';
@@ -104,7 +105,7 @@ class SafVaultStorage implements VaultStorage {
     try {
       return utf8.decode(bytes);
     } on FormatException catch (e) {
-      throw VaultStorageException(path, '不是有效的 UTF-8 文字檔：${e.message}');
+      throw VaultStorageException(path, activeL10n.errNotUtf8(e.message));
     }
   }
 

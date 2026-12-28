@@ -1,6 +1,8 @@
 import '../itinerary/note_stays.dart';
 import '../itinerary/note_todos.dart';
 import 'reminder_time.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
+import 'package:vault_trip/l10n/zh_l10n.dart';
 
 /// 一則該排程的提醒。[at] 是沒有時區的時間，[zone] 是它所屬的時區（IANA 代碼）；
 /// [zone] 是 null 就跟著手機當下的時區。
@@ -62,7 +64,9 @@ List<PlannedReminder> planReminders(
   DateTime now, {
   Iterable<NoteStay> stays = const [],
   int limit = maxScheduledReminders,
+  AppLocalizations? l10n,
 }) {
+  final text = l10n ?? zhL10n;
   final seen = <String, int>{};
   final all = <PlannedReminder>[];
   for (final t in todos) {
@@ -78,7 +82,7 @@ List<PlannedReminder> planReminders(
         id: stableReminderId('$key|$n'),
         at: at,
         zone: zone,
-        title: t.todo.text.isEmpty ? '待辦提醒' : t.todo.text,
+        title: t.todo.text.isEmpty ? text.reminderTitle : t.todo.text,
         body: t.note.title,
         payload: path,
       ),
@@ -97,7 +101,7 @@ List<PlannedReminder> planReminders(
         id: stableReminderId('$key|$n'),
         at: at,
         zone: zone,
-        title: '住宿取消期限：${s.stay.name}',
+        title: text.stayCancelDeadline(s.stay.name),
         body: s.note.title,
         payload: path,
       ),

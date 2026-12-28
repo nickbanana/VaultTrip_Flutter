@@ -1876,5 +1876,124 @@
         "type": "String"
       }
     }
+  },
+  "stayCancelDeadline": "住宿取消期限：{name}",
+  "@stayCancelDeadline": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifyChannelDescription": "行程待辦事項的提醒",
+  "widgetExpiredHeader": "行程已過期",
+  "widgetExpiredTitle": "開啟 app 更新行程",
+  "widgetTodayLabel": "今天 {date}",
+  "@widgetTodayLabel": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetNothingPlanned": "今天沒有安排行程",
+  "widgetNothingMore": "今天沒有更多行程",
+  "widgetNext": "下一個",
+  "widgetOngoing": "進行中",
+  "errRateNotFound": "查不到 {from} → {to} 的匯率，請確認幣別代碼",
+  "@errRateNotFound": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "errRateBadStatus": "匯率服務回應異常（{code}）",
+  "@errRateBadStatus": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "errRateUnreadable": "看不懂匯率服務的回應",
+  "errRateTimeout": "連線逾時，沿用原本的匯率",
+  "errRateOffline": "連不上匯率服務（可能沒有網路），沿用原本的匯率",
+  "errRateUnreachable": "連不上匯率服務，沿用原本的匯率",
+  "errListNameRequired": "清單名稱必填",
+  "errListNameChars": "清單名稱不可包含 \\ / : * ? \" < > | 或換行",
+  "errNoteExists": "已經有「{title}」這份筆記",
+  "@errNoteExists": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "errNotPlaceSection": "「{heading}」不是放景點的區塊",
+  "@errNotPlaceSection": {
+    "placeholders": {
+      "heading": {
+        "type": "String"
+      }
+    }
+  },
+  "errSectionNotFound": "找不到區塊「{heading}」",
+  "@errSectionNotFound": {
+    "placeholders": {
+      "heading": {
+        "type": "String"
+      }
+    }
+  },
+  "errUnfinishedSave": "這個檔案上次沒有存完，請再試一次",
+  "errPrepareSave": "無法準備存檔：{error}",
+  "@errPrepareSave": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errNotUtf8": "不是有效的 UTF-8 文字檔：{error}",
+  "@errNotUtf8": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errNotesHaveHeadings": "說明裡有單日或景點的標題，會被認成行程或景點清單",
+  "errRatePositive": "匯率必須是大於 0 的數字",
+  "errTextControlChars": "文字不可以包含換行或控制字元",
+  "errSchemaReloadFailed": "改完的 schema.yml 無法載入：{error}",
+  "@errSchemaReloadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errSchemaLoadFailed": "schema.yml 無法載入：{error}",
+  "@errSchemaLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errNoSchemaFile": "旅途資料夾沒有 schema.yml",
+  "errSchemaChangedElsewhere": "schema.yml 已經被其他程式改過，請確認後再改一次",
+  "errSchemaHasTodo": "schema.yml 已經有待辦區塊",
+  "originalLabel": "原本：{value}",
+  "@originalLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
   }
 }

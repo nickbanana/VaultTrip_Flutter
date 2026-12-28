@@ -1,6 +1,7 @@
 import '../../models/vault_schema.dart';
 import 'schema_loader.dart';
 import 'schema_text_patcher.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 
 /// 內建 schema 有、[user] 的景點欄位裡沒有的欄位（新版 App 新增的欄位）。
 ///
@@ -130,7 +131,7 @@ VaultSchema _load(String text) {
   try {
     return SchemaLoader().parse(text);
   } on FormatException catch (e) {
-    throw SchemaPatchException('schema.yml 無法載入：${e.message}');
+    throw SchemaPatchException(activeL10n.errSchemaLoadFailed(e.message));
   }
 }
 

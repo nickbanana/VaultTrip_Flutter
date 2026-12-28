@@ -4,8 +4,7 @@ import 'package:vault_trip/services/schema/day_time.dart';
 import 'package:vault_trip/widgets/itinerary/day_picker_list.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
-
-const List<String> _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+import 'package:vault_trip/utils/date_format.dart';
 
 /// 選移到哪一天與要不要保留時間；取消回傳 null。
 Future<({CalendarDay day, bool keepTime})?> showMoveDaySheet(
@@ -47,11 +46,13 @@ class _MoveDaySheetState extends State<_MoveDaySheet> {
     final parts = <String>[];
     final d = widget.date;
     if (d != null) {
-      parts.add('${d.month}/${d.day}（${_weekdays[d.weekday - 1]}）');
+      parts.add(shortDateWithWeekday(AppLocalizations.of(context), d));
     }
     final t = widget.summary.time;
     if (t != null) parts.add(formatTimeRange(t));
-    return parts.isEmpty ? null : '原本：${parts.join()}';
+    return parts.isEmpty
+        ? null
+        : AppLocalizations.of(context).originalLabel(parts.join());
   }
 
   void _confirm() {

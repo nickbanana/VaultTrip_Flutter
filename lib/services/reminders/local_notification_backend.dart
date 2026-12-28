@@ -3,6 +3,9 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import 'package:vault_trip/l10n/app_localizations.dart';
+import 'package:vault_trip/l10n/zh_l10n.dart';
+
 import 'reminder_backend.dart';
 import 'reminder_payload.dart';
 import 'reminder_plan.dart';
@@ -22,6 +25,12 @@ AndroidScheduleMode reminderScheduleMode({required bool exact}) => exact
 class LocalNotificationBackend implements ReminderBackend {
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
+
+  /// 通知頻道的名稱與說明用的語言（每次取目前的介面語言）
+  final AppLocalizations Function() l10n;
+
+  LocalNotificationBackend({AppLocalizations Function()? l10n})
+    : l10n = l10n ?? (() => zhL10n);
 
   AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
       .resolvePlatformSpecificImplementation<
@@ -45,10 +54,10 @@ class LocalNotificationBackend implements ReminderBackend {
     // 主動建立通知頻道：不然要等到第一則通知排程或送出才有，
     // 系統設定的 app 通知頁會顯示「未發布任何通知」，看不出是否正常
     await _android?.createNotificationChannel(
-      const AndroidNotificationChannel(
+      AndroidNotificationChannel(
         _channelId,
-        '待辦提醒',
-        description: '行程待辦事項的提醒',
+        l10n().reminderTitle,
+        description: l10n().notifyChannelDescription,
         importance: Importance.high,
       ),
     );
@@ -144,11 +153,11 @@ class LocalNotificationBackend implements ReminderBackend {
       body: r.body,
       payload: encodeReminderPayload(r.payload, r.at, zone: r.zone),
       scheduledDate: _scheduledDate(r),
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
-          '待辦提醒',
-          channelDescription: '行程待辦事項的提醒',
+          l10n().reminderTitle,
+          channelDescription: l10n().notifyChannelDescription,
           importance: Importance.high,
           priority: Priority.high,
         ),

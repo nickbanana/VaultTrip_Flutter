@@ -2681,4 +2681,134 @@ class AppLocalizationsEn extends AppLocalizations {
   String closedOn(String name, String weekday) {
     return '$name is closed on $weekday';
   }
+
+  @override
+  String stayCancelDeadline(String name) {
+    return 'Stay cancellation deadline: $name';
+  }
+
+  @override
+  String get notifyChannelDescription => 'Reminders for itinerary to-dos';
+
+  @override
+  String get widgetExpiredHeader => 'Itinerary out of date';
+
+  @override
+  String get widgetExpiredTitle => 'Open the app to refresh';
+
+  @override
+  String widgetTodayLabel(String date) {
+    return 'Today $date';
+  }
+
+  @override
+  String get widgetNothingPlanned => 'Nothing planned today';
+
+  @override
+  String get widgetNothingMore => 'Nothing more today';
+
+  @override
+  String get widgetNext => 'Next';
+
+  @override
+  String get widgetOngoing => 'Now';
+
+  @override
+  String errRateNotFound(String from, String to) {
+    return 'Couldn\'t find the $from → $to exchange rate; check the currency codes';
+  }
+
+  @override
+  String errRateBadStatus(int code) {
+    return 'The exchange rate service returned an error ($code)';
+  }
+
+  @override
+  String get errRateUnreadable =>
+      'Couldn\'t understand the exchange rate service\'s response';
+
+  @override
+  String get errRateTimeout =>
+      'The connection timed out; keeping the existing rate';
+
+  @override
+  String get errRateOffline =>
+      'Couldn\'t reach the exchange rate service (maybe no network); keeping the existing rate';
+
+  @override
+  String get errRateUnreachable =>
+      'Couldn\'t reach the exchange rate service; keeping the existing rate';
+
+  @override
+  String get errListNameRequired => 'The list name is required';
+
+  @override
+  String get errListNameChars =>
+      'The list name can\'t contain \\ / : * ? \" < > | or line breaks';
+
+  @override
+  String errNoteExists(String title) {
+    return 'A note named \"$title\" already exists';
+  }
+
+  @override
+  String errNotPlaceSection(String heading) {
+    return '\"$heading\" isn\'t a section for places';
+  }
+
+  @override
+  String errSectionNotFound(String heading) {
+    return 'Section \"$heading\" not found';
+  }
+
+  @override
+  String get errUnfinishedSave =>
+      'This file wasn\'t fully saved last time. Please try again';
+
+  @override
+  String errPrepareSave(String error) {
+    return 'Couldn\'t prepare to save: $error';
+  }
+
+  @override
+  String errNotUtf8(String error) {
+    return 'Not a valid UTF-8 text file: $error';
+  }
+
+  @override
+  String get errNotesHaveHeadings =>
+      'The notes contain a day or place heading and would be taken for an itinerary or place list';
+
+  @override
+  String get errRatePositive =>
+      'The exchange rate must be a number greater than 0';
+
+  @override
+  String get errTextControlChars =>
+      'The text can\'t contain line breaks or control characters';
+
+  @override
+  String errSchemaReloadFailed(String error) {
+    return 'The edited schema.yml can\'t be loaded: $error';
+  }
+
+  @override
+  String errSchemaLoadFailed(String error) {
+    return 'schema.yml can\'t be loaded: $error';
+  }
+
+  @override
+  String get errNoSchemaFile => 'The trip folder has no schema.yml';
+
+  @override
+  String get errSchemaChangedElsewhere =>
+      'schema.yml was changed by another program. Please check it and try again';
+
+  @override
+  String get errSchemaHasTodo => 'schema.yml already has a to-do section';
+
+  @override
+  String originalLabel(String value) {
+    return 'Originally: $value';
+  }
 }

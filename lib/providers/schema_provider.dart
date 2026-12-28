@@ -12,6 +12,7 @@ import 'package:vault_trip/services/schema/schema_text_editor.dart'
 import 'package:vault_trip/services/schema/schema_text_patcher.dart';
 import 'package:vault_trip/services/storage/migration_backup.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 
 const String builtInSchemaAsset = 'assets/schemas/trip_schema_v1.yml';
 
@@ -124,7 +125,7 @@ class SchemaActions {
   Future<String?> editSchemaText(String Function(String text) transform) async {
     final storage = await _ref.read(vaultStorageProvider.future);
     final text = await storage.readStringIfExists(schemaFileName);
-    if (text == null) throw const SchemaPatchException('旅途資料夾沒有 schema.yml');
+    if (text == null) throw SchemaPatchException(activeL10n.errNoSchemaFile);
     if (transform(text) == text) return null; // 先確認能改、有變動，才備份
     final backup = await backupFiles(storage, [schemaFileName]);
     await editTextFile(
@@ -180,10 +181,10 @@ class SchemaActions {
     try {
       names = namesOf(SchemaLoader().parse(text));
     } on FormatException catch (e) {
-      throw SchemaPatchException('schema.yml 無法載入：${e.message}');
+      throw SchemaPatchException(activeL10n.errSchemaLoadFailed(e.message));
     }
     if (index >= names.length || names[index] != expected) {
-      throw const SchemaPatchException('schema.yml 已經被其他程式改過，請確認後再改一次');
+      throw SchemaPatchException(activeL10n.errSchemaChangedElsewhere);
     }
   }
 

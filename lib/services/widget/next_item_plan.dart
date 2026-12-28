@@ -4,6 +4,9 @@ import 'package:vault_trip/services/schema/day_time.dart';
 import 'package:vault_trip/services/schema/day_timeline.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart'
     show CalendarDay;
+import 'package:vault_trip/l10n/app_localizations.dart';
+import 'package:vault_trip/l10n/zh_l10n.dart';
+import 'package:vault_trip/utils/date_format.dart';
 
 /// 桌面小工具用的行程項目：某一天單日內容裡有行首時間的最上層項目
 class WidgetEntry {
@@ -143,11 +146,14 @@ List<WidgetEntry> collectWidgetEntries(Iterable<CalendarDay> days) {
   return all;
 }
 
-String _dayLabel(DateTime d) =>
-    '今天 ${d.month}/${d.day}（${'一二三四五六日'[d.weekday - 1]}）';
+String _dayLabel(AppLocalizations l10n, DateTime d) =>
+    l10n.widgetTodayLabel(shortDateWithWeekday(l10n, d));
 
-WidgetFrame _expiredFrame(DateTime from) =>
-    WidgetFrame(from: from, header: '行程已過期', title: '開啟 app 更新行程');
+WidgetFrame _expiredFrame(AppLocalizations l10n, DateTime from) => WidgetFrame(
+  from: from,
+  header: l10n.widgetExpiredHeader,
+  title: l10n.widgetExpiredTitle,
+);
 
 /// 算出從 [now] 起小工具該依序顯示的畫面。
 ///
@@ -159,7 +165,9 @@ List<WidgetFrame> planWidgetFrames(
   List<WidgetEntry> entries,
   DateTime now, {
   int days = widgetHorizonDays,
+  AppLocalizations? l10n,
 }) {
+  final text = l10n ?? zhL10n;
   final today = DateTime(now.year, now.month, now.day);
   final frames = <WidgetFrame>[];
   for (var d = 0; d < days; d++) {
@@ -175,17 +183,20 @@ List<WidgetFrame> planWidgetFrames(
     }.toList()..sort();
     for (final at in points) {
       final entry = day.where((e) => e.end.isAfter(at)).firstOrNull;
-      final label = _dayLabel(date);
+      final label = _dayLabel(text, date);
       frames.add(
         entry == null
             ? WidgetFrame(
                 from: at,
                 header: label,
-                title: day.isEmpty ? '今天沒有安排行程' : '今天沒有更多行程',
+                title: day.isEmpty
+                    ? text.widgetNothingPlanned
+                    : text.widgetNothingMore,
               )
             : WidgetFrame(
                 from: at,
-                header: '$label · ${entry.start.isAfter(at) ? '下一個' : '進行中'}',
+                header:
+                    '$label · ${entry.start.isAfter(at) ? text.widgetNext : text.widgetOngoing}',
                 title: entry.title,
                 timeLabel: entry.timeLabel,
                 entry: entry,
@@ -194,7 +205,7 @@ List<WidgetFrame> planWidgetFrames(
     }
   }
   final horizon = DateTime(today.year, today.month, today.day + days);
-  frames.add(_expiredFrame(horizon));
+  frames.add(_expiredFrame(text, horizon));
 
   // 連續相同的畫面合併；已經過去的畫面只留最後一個（現在在用的）
   final merged = <WidgetFrame>[];
@@ -211,6 +222,6 @@ List<WidgetFrame> planWidgetFrames(
   // 排不下時最後一個仍要是「已過期」，否則會一直停在舊的項目
   return [
     ...result.take(maxWidgetFrames - 1),
-    _expiredFrame(result[maxWidgetFrames - 1].from),
+    _expiredFrame(text, result[maxWidgetFrames - 1].from),
   ];
 }

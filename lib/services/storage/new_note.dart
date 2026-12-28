@@ -8,6 +8,7 @@ import '../schema/day_structure.dart';
 import '../schema/schema_parser.dart';
 import 'place_list_creator.dart';
 import 'vault_storage.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 
 /// [path] 所在的資料夾；在最上層是空字串
 String folderOf(String path) {
@@ -132,7 +133,7 @@ Future<String> createWish({
 }) async {
   final parsed = SchemaParser(schema).parse(filePath: 'x.md', content: content);
   if (parsed is! GenericNote) {
-    throw const FormatException('說明裡有單日或景點的標題，會被認成行程或景點清單');
+    throw FormatException(activeL10n.errNotesHaveHeadings);
   }
   final stem = safeFileStem(name.trim());
   for (var n = 1; n < 100; n++) {
