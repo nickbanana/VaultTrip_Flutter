@@ -100,7 +100,9 @@ Future<void> pickE2eFolder(PatrolIntegrationTester $) async {
   await $('選擇旅途資料夾').tap();
 
   // 系統的資料夾選擇器：進資料夾 → 使用此資料夾 → 允許
-  // （模擬器的選擇器預設就開在內部儲存空間最上層）
+  // （模擬器的選擇器預設就開在內部儲存空間最上層；手機會開在上次用過的資料夾，
+  // 例如平常的旅途資料夾，要先點路徑列的第一層回到最上層）
+  await _pickerToTopLevel($);
   await tapNativeAny($, '旅途資料夾', [AndroidSelector(text: e2eFolderName)]);
   print('--- 選擇器：進入資料夾後的原生 UI ---\n${await dumpNativeTree($)}');
   // 只點啟用中的按鈕：還停在儲存空間最上層時按鈕是停用的，等進了資料夾才點
@@ -127,6 +129,30 @@ Future<void> pickE2eFolder(PatrolIntegrationTester $) async {
     AndroidSelector(text: '允许'),
   ]);
   await $.pumpAndSettle();
+}
+
+/// 系統選擇器裡看不到 [e2eFolderName] 時，點路徑列的第一層回到儲存空間最上層。
+Future<void> _pickerToTopLevel(PatrolIntegrationTester $) async {
+  try {
+    await $.platform.android.waitUntilVisible(
+      AndroidSelector(text: e2eFolderName),
+      timeout: const Duration(seconds: 5),
+    );
+    return;
+  } catch (_) {
+    // 不在最上層
+  }
+  try {
+    await $.platform.android.tap(
+      AndroidSelector(
+        resourceName: 'com.google.android.documentsui:id/breadcrumb_text',
+        instance: 0,
+      ),
+      timeout: const Duration(seconds: 5),
+    );
+  } catch (_) {
+    // 沒有路徑列：交給後面的步驟回報，錯誤訊息會附原生 UI 階層
+  }
 }
 
 /// 設定頁已經顯示 e2e 資料夾（手機上手動選過、且保留了 App 資料）。
