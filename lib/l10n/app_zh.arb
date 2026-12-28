@@ -92,5 +92,99 @@
   },
   "welcomeTitle": "歡迎使用 Vault Trip",
   "welcomeBody": "先選一個旅途資料夾：可以是你的 Obsidian 旅途資料夾，也可以選一個空資料夾，填好日期就幫你建好新的旅途。",
-  "welcomePickFolder": "選擇旅途資料夾"
+  "welcomePickFolder": "選擇旅途資料夾",
+  "reminderTitle": "待辦提醒",
+  "reminderBody": "待辦寫了 ⏰ 時間，就在那個時間跳出通知。沒標 JST 的提醒依手機目前的時區計算，換時區會自動重排；在 Obsidian 改了待辦，要打開 app 才會更新通知。",
+  "reminderNoPermission": "沒有通知權限，無法開啟提醒。請到系統設定允許通知。",
+  "reminderExactOffTitle": "精確提醒未開啟",
+  "reminderExactOffBody": "目前提醒可能會晚，螢幕關著時可能晚更久。允許「鬧鐘與提醒」後會準時，狀態列會多一個鬧鐘圖示。",
+  "reminderGoEnable": "前往開啟",
+  "reminderBatteryTitle": "電池最佳化",
+  "reminderBatteryBody": "部分手機的省電機制會延後或清掉提醒。把本 app 設成「不限制」比較可靠。",
+  "reminderGoSettings": "前往設定",
+  "diagLogBody": "記錄全部 log（含效能），出問題時用",
+  "diagPerfTitle": "效能",
+  "diagPerfBody": "只記效能相關紀錄，例如重新解析旅途資料夾花多久",
+  "diagNote": "紀錄存在 App 內部，不會寫進旅途資料夾；超過約 1 MB 會捨棄最舊的。",
+  "diagShare": "分享紀錄",
+  "diagEmpty": "目前沒有紀錄",
+  "diagClear": "清除紀錄",
+  "diagCleared": "已清除紀錄",
+  "schemaCreated": "已建立 schema.yml",
+  "schemaExists": "資料夾內已有 schema.yml，未覆蓋",
+  "schemaCreateFailed": "無法建立 schema.yml：{error}",
+  "@schemaCreateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "addFieldsTitle": "加入缺少的欄位",
+  "addFieldsBody": "會在 schema.yml 的景點欄位加入：\n{fields}\n\n只新增、放在「備註」之前，不動你改過的內容；加入前會先備份 schema.yml，既有的景點筆記不用改。",
+  "@addFieldsBody": {
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
+  "commonCancel": "取消",
+  "commonAdd": "加入",
+  "addFieldsNone": "沒有需要加入的欄位",
+  "addFieldsDone": "已加入，原檔備份在 {backup}",
+  "@addFieldsDone": {
+    "placeholders": {
+      "backup": {
+        "type": "String"
+      }
+    }
+  },
+  "addFieldsFailed": "無法加入欄位：{error}",
+  "@addFieldsFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "settingsTitle": "設定",
+  "settingsTripData": "旅途資料",
+  "settingsVaultFolder": "旅途資料夾",
+  "accessLost": "資料夾的存取授權已失效（被撤銷，或資料夾被刪除、移走）。請重新選擇資料夾。",
+  "accessLegacy": "這是舊版設定的檔案路徑，新版不再要求「所有檔案存取」權限，請重新選擇資料夾。",
+  "settingsClearPath": "清除路徑設定",
+  "settingsSchemaHeading": "旅途 schema",
+  "settingsSchemaLoadFailed": "無法載入 schema：{error}",
+  "@settingsSchemaLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "settingsDisplay": "顯示",
+  "settingsAppearance": "外觀",
+  "settingsTimelineSize": "時間軸大小",
+  "settingsTimelineBody": "單日頁時間軸每小時的高度，會記住上次的選擇。單日頁右上角的「⋮」也能切換。",
+  "settingsReminders": "提醒",
+  "settingsUpdate": "App 更新",
+  "settingsUpdateBody": "啟動時會自動檢查 Google Play 有沒有新版。只有從 Google Play 安裝的版本才能更新。",
+  "settingsCheckUpdate": "檢查更新",
+  "settingsAi": "AI 協作",
+  "settingsAdvanced": "進階",
+  "settingsBrowseNotes": "筆記瀏覽",
+  "settingsBrowseNotesBody": "瀏覽旅途資料夾裡的檔案，查看或複製原始 Markdown",
+  "aiGuideTitle": "給 AI 的規則",
+  "aiGuideFirst": "貼進 Claude 專案的指示，設定一次就好",
+  "aiGuideOutdated": "規則有更新，請重新複製",
+  "aiGuideCurrent": "已複製過，目前是最新的",
+  "aiIndexTitle": "提供旅途總覽",
+  "aiIndexBody": "有哪些天、清單與待選行程，附上連結讓 AI 自己選",
+  "aiPasteTitle": "貼上 AI 的修改",
+  "aiPasteBody": "先在 AI 的對話裡複製回覆，看過差異再套用。用分享的也可以",
+  "themeSystem": "跟隨系統",
+  "themeLight": "淺色",
+  "themeDark": "深色",
+  "themeAmoled": "純黑"
 }

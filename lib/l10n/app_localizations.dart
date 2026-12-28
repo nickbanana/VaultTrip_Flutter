@@ -265,6 +265,360 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'選擇旅途資料夾'**
   String get welcomePickFolder;
+
+  /// No description provided for @reminderTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'待辦提醒'**
+  String get reminderTitle;
+
+  /// No description provided for @reminderBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'待辦寫了 ⏰ 時間，就在那個時間跳出通知。沒標 JST 的提醒依手機目前的時區計算，換時區會自動重排；在 Obsidian 改了待辦，要打開 app 才會更新通知。'**
+  String get reminderBody;
+
+  /// No description provided for @reminderNoPermission.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有通知權限，無法開啟提醒。請到系統設定允許通知。'**
+  String get reminderNoPermission;
+
+  /// No description provided for @reminderExactOffTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'精確提醒未開啟'**
+  String get reminderExactOffTitle;
+
+  /// No description provided for @reminderExactOffBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'目前提醒可能會晚，螢幕關著時可能晚更久。允許「鬧鐘與提醒」後會準時，狀態列會多一個鬧鐘圖示。'**
+  String get reminderExactOffBody;
+
+  /// No description provided for @reminderGoEnable.
+  ///
+  /// In zh, this message translates to:
+  /// **'前往開啟'**
+  String get reminderGoEnable;
+
+  /// No description provided for @reminderBatteryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'電池最佳化'**
+  String get reminderBatteryTitle;
+
+  /// No description provided for @reminderBatteryBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'部分手機的省電機制會延後或清掉提醒。把本 app 設成「不限制」比較可靠。'**
+  String get reminderBatteryBody;
+
+  /// No description provided for @reminderGoSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'前往設定'**
+  String get reminderGoSettings;
+
+  /// No description provided for @diagLogBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'記錄全部 log（含效能），出問題時用'**
+  String get diagLogBody;
+
+  /// No description provided for @diagPerfTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'效能'**
+  String get diagPerfTitle;
+
+  /// No description provided for @diagPerfBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'只記效能相關紀錄，例如重新解析旅途資料夾花多久'**
+  String get diagPerfBody;
+
+  /// No description provided for @diagNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'紀錄存在 App 內部，不會寫進旅途資料夾；超過約 1 MB 會捨棄最舊的。'**
+  String get diagNote;
+
+  /// No description provided for @diagShare.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享紀錄'**
+  String get diagShare;
+
+  /// No description provided for @diagEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'目前沒有紀錄'**
+  String get diagEmpty;
+
+  /// No description provided for @diagClear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除紀錄'**
+  String get diagClear;
+
+  /// No description provided for @diagCleared.
+  ///
+  /// In zh, this message translates to:
+  /// **'已清除紀錄'**
+  String get diagCleared;
+
+  /// No description provided for @schemaCreated.
+  ///
+  /// In zh, this message translates to:
+  /// **'已建立 schema.yml'**
+  String get schemaCreated;
+
+  /// No description provided for @schemaExists.
+  ///
+  /// In zh, this message translates to:
+  /// **'資料夾內已有 schema.yml，未覆蓋'**
+  String get schemaExists;
+
+  /// No description provided for @schemaCreateFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法建立 schema.yml：{error}'**
+  String schemaCreateFailed(Object error);
+
+  /// No description provided for @addFieldsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入缺少的欄位'**
+  String get addFieldsTitle;
+
+  /// No description provided for @addFieldsBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'會在 schema.yml 的景點欄位加入：\n{fields}\n\n只新增、放在「備註」之前，不動你改過的內容；加入前會先備份 schema.yml，既有的景點筆記不用改。'**
+  String addFieldsBody(String fields);
+
+  /// No description provided for @commonCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get commonCancel;
+
+  /// No description provided for @commonAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入'**
+  String get commonAdd;
+
+  /// No description provided for @addFieldsNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有需要加入的欄位'**
+  String get addFieldsNone;
+
+  /// No description provided for @addFieldsDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入，原檔備份在 {backup}'**
+  String addFieldsDone(String backup);
+
+  /// No description provided for @addFieldsFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法加入欄位：{error}'**
+  String addFieldsFailed(Object error);
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'設定'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsTripData.
+  ///
+  /// In zh, this message translates to:
+  /// **'旅途資料'**
+  String get settingsTripData;
+
+  /// No description provided for @settingsVaultFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'旅途資料夾'**
+  String get settingsVaultFolder;
+
+  /// No description provided for @accessLost.
+  ///
+  /// In zh, this message translates to:
+  /// **'資料夾的存取授權已失效（被撤銷，或資料夾被刪除、移走）。請重新選擇資料夾。'**
+  String get accessLost;
+
+  /// No description provided for @accessLegacy.
+  ///
+  /// In zh, this message translates to:
+  /// **'這是舊版設定的檔案路徑，新版不再要求「所有檔案存取」權限，請重新選擇資料夾。'**
+  String get accessLegacy;
+
+  /// No description provided for @settingsClearPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除路徑設定'**
+  String get settingsClearPath;
+
+  /// No description provided for @settingsSchemaHeading.
+  ///
+  /// In zh, this message translates to:
+  /// **'旅途 schema'**
+  String get settingsSchemaHeading;
+
+  /// No description provided for @settingsSchemaLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法載入 schema：{error}'**
+  String settingsSchemaLoadFailed(Object error);
+
+  /// No description provided for @settingsDisplay.
+  ///
+  /// In zh, this message translates to:
+  /// **'顯示'**
+  String get settingsDisplay;
+
+  /// No description provided for @settingsAppearance.
+  ///
+  /// In zh, this message translates to:
+  /// **'外觀'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsTimelineSize.
+  ///
+  /// In zh, this message translates to:
+  /// **'時間軸大小'**
+  String get settingsTimelineSize;
+
+  /// No description provided for @settingsTimelineBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'單日頁時間軸每小時的高度，會記住上次的選擇。單日頁右上角的「⋮」也能切換。'**
+  String get settingsTimelineBody;
+
+  /// No description provided for @settingsReminders.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒'**
+  String get settingsReminders;
+
+  /// No description provided for @settingsUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'App 更新'**
+  String get settingsUpdate;
+
+  /// No description provided for @settingsUpdateBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'啟動時會自動檢查 Google Play 有沒有新版。只有從 Google Play 安裝的版本才能更新。'**
+  String get settingsUpdateBody;
+
+  /// No description provided for @settingsCheckUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'檢查更新'**
+  String get settingsCheckUpdate;
+
+  /// No description provided for @settingsAi.
+  ///
+  /// In zh, this message translates to:
+  /// **'AI 協作'**
+  String get settingsAi;
+
+  /// No description provided for @settingsAdvanced.
+  ///
+  /// In zh, this message translates to:
+  /// **'進階'**
+  String get settingsAdvanced;
+
+  /// No description provided for @settingsBrowseNotes.
+  ///
+  /// In zh, this message translates to:
+  /// **'筆記瀏覽'**
+  String get settingsBrowseNotes;
+
+  /// No description provided for @settingsBrowseNotesBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'瀏覽旅途資料夾裡的檔案，查看或複製原始 Markdown'**
+  String get settingsBrowseNotesBody;
+
+  /// No description provided for @aiGuideTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'給 AI 的規則'**
+  String get aiGuideTitle;
+
+  /// No description provided for @aiGuideFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'貼進 Claude 專案的指示，設定一次就好'**
+  String get aiGuideFirst;
+
+  /// No description provided for @aiGuideOutdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'規則有更新，請重新複製'**
+  String get aiGuideOutdated;
+
+  /// No description provided for @aiGuideCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'已複製過，目前是最新的'**
+  String get aiGuideCurrent;
+
+  /// No description provided for @aiIndexTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'提供旅途總覽'**
+  String get aiIndexTitle;
+
+  /// No description provided for @aiIndexBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'有哪些天、清單與待選行程，附上連結讓 AI 自己選'**
+  String get aiIndexBody;
+
+  /// No description provided for @aiPasteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'貼上 AI 的修改'**
+  String get aiPasteTitle;
+
+  /// No description provided for @aiPasteBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'先在 AI 的對話裡複製回覆，看過差異再套用。用分享的也可以'**
+  String get aiPasteBody;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟隨系統'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In zh, this message translates to:
+  /// **'淺色'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In zh, this message translates to:
+  /// **'深色'**
+  String get themeDark;
+
+  /// No description provided for @themeAmoled.
+  ///
+  /// In zh, this message translates to:
+  /// **'純黑'**
+  String get themeAmoled;
 }
 
 class _AppLocalizationsDelegate

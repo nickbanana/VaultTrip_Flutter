@@ -117,4 +117,194 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get welcomePickFolder => '選擇旅途資料夾';
+
+  @override
+  String get reminderTitle => '待辦提醒';
+
+  @override
+  String get reminderBody =>
+      '待辦寫了 ⏰ 時間，就在那個時間跳出通知。沒標 JST 的提醒依手機目前的時區計算，換時區會自動重排；在 Obsidian 改了待辦，要打開 app 才會更新通知。';
+
+  @override
+  String get reminderNoPermission => '沒有通知權限，無法開啟提醒。請到系統設定允許通知。';
+
+  @override
+  String get reminderExactOffTitle => '精確提醒未開啟';
+
+  @override
+  String get reminderExactOffBody =>
+      '目前提醒可能會晚，螢幕關著時可能晚更久。允許「鬧鐘與提醒」後會準時，狀態列會多一個鬧鐘圖示。';
+
+  @override
+  String get reminderGoEnable => '前往開啟';
+
+  @override
+  String get reminderBatteryTitle => '電池最佳化';
+
+  @override
+  String get reminderBatteryBody => '部分手機的省電機制會延後或清掉提醒。把本 app 設成「不限制」比較可靠。';
+
+  @override
+  String get reminderGoSettings => '前往設定';
+
+  @override
+  String get diagLogBody => '記錄全部 log（含效能），出問題時用';
+
+  @override
+  String get diagPerfTitle => '效能';
+
+  @override
+  String get diagPerfBody => '只記效能相關紀錄，例如重新解析旅途資料夾花多久';
+
+  @override
+  String get diagNote => '紀錄存在 App 內部，不會寫進旅途資料夾；超過約 1 MB 會捨棄最舊的。';
+
+  @override
+  String get diagShare => '分享紀錄';
+
+  @override
+  String get diagEmpty => '目前沒有紀錄';
+
+  @override
+  String get diagClear => '清除紀錄';
+
+  @override
+  String get diagCleared => '已清除紀錄';
+
+  @override
+  String get schemaCreated => '已建立 schema.yml';
+
+  @override
+  String get schemaExists => '資料夾內已有 schema.yml，未覆蓋';
+
+  @override
+  String schemaCreateFailed(Object error) {
+    return '無法建立 schema.yml：$error';
+  }
+
+  @override
+  String get addFieldsTitle => '加入缺少的欄位';
+
+  @override
+  String addFieldsBody(String fields) {
+    return '會在 schema.yml 的景點欄位加入：\n$fields\n\n只新增、放在「備註」之前，不動你改過的內容；加入前會先備份 schema.yml，既有的景點筆記不用改。';
+  }
+
+  @override
+  String get commonCancel => '取消';
+
+  @override
+  String get commonAdd => '加入';
+
+  @override
+  String get addFieldsNone => '沒有需要加入的欄位';
+
+  @override
+  String addFieldsDone(String backup) {
+    return '已加入，原檔備份在 $backup';
+  }
+
+  @override
+  String addFieldsFailed(Object error) {
+    return '無法加入欄位：$error';
+  }
+
+  @override
+  String get settingsTitle => '設定';
+
+  @override
+  String get settingsTripData => '旅途資料';
+
+  @override
+  String get settingsVaultFolder => '旅途資料夾';
+
+  @override
+  String get accessLost => '資料夾的存取授權已失效（被撤銷，或資料夾被刪除、移走）。請重新選擇資料夾。';
+
+  @override
+  String get accessLegacy => '這是舊版設定的檔案路徑，新版不再要求「所有檔案存取」權限，請重新選擇資料夾。';
+
+  @override
+  String get settingsClearPath => '清除路徑設定';
+
+  @override
+  String get settingsSchemaHeading => '旅途 schema';
+
+  @override
+  String settingsSchemaLoadFailed(Object error) {
+    return '無法載入 schema：$error';
+  }
+
+  @override
+  String get settingsDisplay => '顯示';
+
+  @override
+  String get settingsAppearance => '外觀';
+
+  @override
+  String get settingsTimelineSize => '時間軸大小';
+
+  @override
+  String get settingsTimelineBody => '單日頁時間軸每小時的高度，會記住上次的選擇。單日頁右上角的「⋮」也能切換。';
+
+  @override
+  String get settingsReminders => '提醒';
+
+  @override
+  String get settingsUpdate => 'App 更新';
+
+  @override
+  String get settingsUpdateBody =>
+      '啟動時會自動檢查 Google Play 有沒有新版。只有從 Google Play 安裝的版本才能更新。';
+
+  @override
+  String get settingsCheckUpdate => '檢查更新';
+
+  @override
+  String get settingsAi => 'AI 協作';
+
+  @override
+  String get settingsAdvanced => '進階';
+
+  @override
+  String get settingsBrowseNotes => '筆記瀏覽';
+
+  @override
+  String get settingsBrowseNotesBody => '瀏覽旅途資料夾裡的檔案，查看或複製原始 Markdown';
+
+  @override
+  String get aiGuideTitle => '給 AI 的規則';
+
+  @override
+  String get aiGuideFirst => '貼進 Claude 專案的指示，設定一次就好';
+
+  @override
+  String get aiGuideOutdated => '規則有更新，請重新複製';
+
+  @override
+  String get aiGuideCurrent => '已複製過，目前是最新的';
+
+  @override
+  String get aiIndexTitle => '提供旅途總覽';
+
+  @override
+  String get aiIndexBody => '有哪些天、清單與待選行程，附上連結讓 AI 自己選';
+
+  @override
+  String get aiPasteTitle => '貼上 AI 的修改';
+
+  @override
+  String get aiPasteBody => '先在 AI 的對話裡複製回覆，看過差異再套用。用分享的也可以';
+
+  @override
+  String get themeSystem => '跟隨系統';
+
+  @override
+  String get themeLight => '淺色';
+
+  @override
+  String get themeDark => '深色';
+
+  @override
+  String get themeAmoled => '純黑';
 }
