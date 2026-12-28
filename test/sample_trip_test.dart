@@ -20,6 +20,7 @@ import 'package:vault_trip/services/itinerary/expenses.dart';
 import 'package:vault_trip/services/itinerary/nearby_places.dart';
 import 'package:vault_trip/services/maps_url.dart';
 import 'package:vault_trip/services/itinerary/note_stays.dart';
+import 'package:vault_trip/services/itinerary/note_transports.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/services/itinerary/place_reference.dart';
 import 'package:vault_trip/services/itinerary/reschedule.dart';
@@ -42,6 +43,8 @@ import 'package:vault_trip/services/schema/schema_change.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_migration.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
+import 'package:vault_trip/services/schema/stay_list.dart'
+    show confirmationKeys;
 import 'package:vault_trip/services/schema/todo_list.dart';
 import 'package:vault_trip/services/search/search_index.dart';
 import 'package:vault_trip/services/widget/next_item_plan.dart';
@@ -835,6 +838,67 @@ void main() {
       export(2, DayExportOptions.family.copyWith(includeAlternatives: false)),
       isNot(contains('備案')),
     );
+  });
+
+  group('有訂位的交通', () {
+    final trip = [itinerary, parse('行程-0316加碼一天.md') as ItineraryNote];
+    final all = uniqueTransports(collectTransports(trip, schema));
+
+    test('成田特快（3/14）：出發、抵達只寫時間、訂位代號、座位；3/14 的單日頁不再重複列文字', () {
+      final express = transportsOnDay(all, DateTime(2027, 3, 14)).single;
+      final t = express.transport;
+      expect(t.name, startsWith('成田特快'));
+      expect(t.departure!.at, DateTime(2027, 3, 14, 14, 30));
+      expect(t.departure!.place, '東京車站');
+      expect(t.arrival!.at, DateTime(2027, 3, 14, 15, 30));
+      expect(t.confirmation, 'NEX-4821');
+      expect(t.seat, '7 號車 12A');
+      expect(t.luggage, isNotNull);
+      final sections = withoutBookedTransports(
+        daySections(itinerary, schema, DateTime(2027, 3, 14)),
+        schema,
+      );
+      final rest = sections.singleWhere((s) => s.heading.contains('交通'));
+      expect(rest.text, isNot(contains('成田特快')));
+      expect(rest.matched, isNot(contains('成田特快')));
+    });
+
+    test('沒有訂位的交通（3/12 的文字）照舊顯示，不變成卡片', () {
+      expect(transportsOnDay(all, DateTime(2027, 3, 12)), isEmpty);
+      final day12 = withoutBookedTransports(
+        daySections(itinerary, schema, DateTime(2027, 3, 12)),
+        schema,
+      );
+      expect(
+        day12.firstWhere((s) => s.heading.contains('交通')).matched,
+        contains('成田機場 → 京成電鐵'),
+      );
+    });
+
+    test('夜行巴士寫在另一份筆記、跨日：3/16 有，抵達的 3/17 也有', () {
+      for (final d in [16, 17]) {
+        final bus = transportsOnDay(all, DateTime(2027, 3, d)).single;
+        expect(bus.transport.name, startsWith('夜行巴士'));
+        expect(bus.transport.confirmation, 'BUS-7788');
+      }
+      expect(transportsOnDay(all, DateTime(2027, 3, 15)), isEmpty);
+    });
+
+    test('出示模式：3/14 有交通卡片，訂位代號用大字', () {
+      final cards = buildShowCards(
+        date: DateTime(2027, 3, 14),
+        stays: const [],
+        transports: [for (final t in all) t.transport],
+        places: const [],
+        sections: const [],
+      );
+      final card = cards.singleWhere((c) => c.kind == '交通');
+      expect(card.entries.singleWhere((e) => e.isCode).value, 'NEX-4821');
+    });
+
+    test('訂位代號分享前會被當成隱藏的資料', () {
+      expect(confirmationKeys, contains('訂位代號'));
+    });
   });
 
   test('出示模式：3/12 有住宿代碼、引用的景點地址與去程航班；3/15 退房日也列住宿', () {

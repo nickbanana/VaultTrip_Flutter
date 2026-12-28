@@ -1,6 +1,7 @@
 import '../../models/parsed_notes.dart';
 import '../../models/vault_schema.dart';
 import '../schema/day_body.dart';
+import '../schema/transport_list.dart';
 
 /// 行程筆記裡的一個自由文字區塊（航班、交通、住宿、備註等）在某一天的樣子
 class DaySection {
@@ -114,3 +115,42 @@ List<DaySection> daySections(
           isShopping: s.heading == schema.itinerary.shoppingHeading,
         ),
 ];
+
+/// 交通區塊裡有訂位的項目已經用卡片顯示，從 [sections] 拿掉，單日頁才不會重複列。
+/// 拿掉後沒有內容的區塊不列；其餘區塊與沒有訂位的項目照舊。
+List<DaySection> withoutBookedTransports(
+  List<DaySection> sections,
+  VaultSchema schema,
+) {
+  final heading = schema.itinerary.transportHeading;
+  if (heading == null) return sections;
+  String? strip(String? text) {
+    if (text == null) return null;
+    final day = DayBody.parse(text);
+    final dropped = <int>{};
+    for (var i = 0; i < day.blocks.length; i++) {
+      if (!day.blocks[i].isItem || day.depthOf(i) != 0) continue;
+      final end = day.unitEnd(i);
+      final unit = [for (var j = i; j < end; j++) ...day.blocks[j].lines];
+      if (transportsOfSection(unit.join('\n')).any((t) => t.isBooked)) {
+        dropped.addAll([for (var j = i; j < end; j++) j]);
+      }
+    }
+    if (dropped.isEmpty) return text;
+    return [
+      for (var i = 0; i < day.blocks.length; i++)
+        if (!dropped.contains(i)) ...day.blocks[i].lines,
+    ].join('\n').trim();
+  }
+
+  return [
+    for (final s in sections)
+      if (s.heading != heading)
+        s
+      else if (strip(s.text) case final text? when text.isNotEmpty)
+        DaySection(s.heading, text, switch (strip(s.matched)) {
+          final m? when m.isNotEmpty => m,
+          _ => null,
+        }, isShopping: s.isShopping),
+  ];
+}
