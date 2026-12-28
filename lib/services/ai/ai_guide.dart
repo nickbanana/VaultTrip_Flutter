@@ -6,11 +6,12 @@ import 'ai_mask.dart';
 import 'ai_segment.dart';
 
 /// 規則的版本；改了格式就加一，AI 才知道手上的規則是不是舊的
-const int aiGuideVersion = 3;
+const int aiGuideVersion = 4;
 
 /// 每次給資料時放在最前面的簡短提醒，沒看過完整規則的對話也能用
 String aiReminder() =>
     '【蕉遊旅途資料】規則版本 $aiGuideVersion\n'
+    '這次貼的是最新資料，取代先前貼過的；以最後貼的為準。\n'
     '要修改時：只回傳有改的段落，每段整段重寫，放在一個程式碼區塊裡，\n'
     '保留 $aiSegmentMark 開頭的行與〔已隱藏N〕，沒改的行照抄。\n'
     '需要更多資料：$aiLinkBase#index';
@@ -68,6 +69,7 @@ String buildAiGuide(VaultSchema schema) {
 
 你協助我規劃旅途。資料在手機 app「蕉遊」裡，你看不到，要用連結請我提供。
 以蕉遊給的資料為準，沒有的不要猜。
+同一天、景點或清單貼過多次時，以最後貼的為準，先前的是舊資料，不要拿來比對或當依據。
 
 ## 1. 要資料
 
