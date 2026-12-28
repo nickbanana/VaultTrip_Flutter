@@ -1,3 +1,4 @@
+import 'support/l10n.dart';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -36,6 +37,10 @@ void main() {
           ),
         ],
         child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: const [Locale('zh', 'TW')],
+          locale: testLocale,
+
           builder: legacyMaterialBridge,
           home: LocationDetailScreen(note: note),
         ),

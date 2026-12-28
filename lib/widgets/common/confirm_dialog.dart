@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 問使用者要不要做一件事；按 [confirmLabel] 回傳 true，取消或點外面關掉都是 false。
 /// [filled] 為 true 時確認鈕用實心樣式（建議使用者選它的時候）。
@@ -6,7 +7,7 @@ Future<bool> confirmDialog(
   BuildContext context, {
   String? title,
   String? message,
-  String cancelLabel = '取消',
+  String? cancelLabel,
   required String confirmLabel,
   Key? cancelKey,
   Key? confirmKey,
@@ -23,7 +24,9 @@ Future<bool> confirmDialog(
           TextButton(
             key: cancelKey,
             onPressed: () => Navigator.pop(dialog, false),
-            child: Text(cancelLabel),
+            child: Text(
+              cancelLabel ?? AppLocalizations.of(dialog).commonCancel,
+            ),
           ),
           if (filled)
             FilledButton(
@@ -47,7 +50,7 @@ Future<bool> confirmDialog(
 /// 有修改還沒存就要離開時的確認
 Future<bool> confirmDiscardDialog(BuildContext context) => confirmDialog(
   context,
-  title: '放棄修改？',
-  cancelLabel: '繼續編輯',
-  confirmLabel: '放棄',
+  title: AppLocalizations.of(context).discardTitle,
+  cancelLabel: AppLocalizations.of(context).discardKeepEditing,
+  confirmLabel: AppLocalizations.of(context).discardConfirm,
 );

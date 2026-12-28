@@ -9,6 +9,7 @@ import 'package:vault_trip/services/storage/schema_migration_files.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart'
     show reloadParsedNotes, showDayEditError;
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 存了 schema 之後，視情況讓既有筆記跟上：
 /// 區塊或欄位改名，要把筆記裡的標題與欄位標籤一起改；刪除、改型別這類沒辦法
@@ -26,6 +27,7 @@ class SchemaMigrationActions {
     var impact = diffSchemas(before, after);
     if (impact.isEmpty) return;
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
 
     var files = const <SchemaMigrationFile>[];
     final unreadable = <String>[];
@@ -47,7 +49,7 @@ class SchemaMigrationActions {
       }
     } catch (e) {
       // 剛存好的 schema 不受影響，但要讓使用者知道筆記還是舊寫法
-      showDayEditError(messenger, e, 'schema 已更新，但無法檢查既有筆記');
+      showDayEditError(messenger, e, l10n.migrateCheckFailed);
       return;
     }
     if (unreadable.isNotEmpty) {
@@ -81,7 +83,7 @@ class SchemaMigrationActions {
         '已更新 ${outcome.files} 份筆記，原檔備份在 ${outcome.backup}$failed',
       );
     } catch (e) {
-      showDayEditError(messenger, e, '遷移失敗');
+      showDayEditError(messenger, e, l10n.migrateFailed);
     }
   }
 }
@@ -101,19 +103,23 @@ class _MigrationDialog extends StatelessWidget {
     final theme = Theme.of(context);
     final canMigrate = files.isNotEmpty;
     return AlertDialog(
-      title: Text(canMigrate ? '讓既有筆記跟上新的 schema？' : 'schema 的改動會影響既有筆記'),
+      title: Text(
+        canMigrate
+            ? AppLocalizations.of(context).migrateTitle
+            : AppLocalizations.of(context).migrateAffects,
+      ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (canMigrate) ...[
-              const Text('筆記裡還是舊的寫法，不改的話 App 會認不得。要一起改成：'),
+              Text(AppLocalizations.of(context).migrateBody),
               const SizedBox(height: 4),
               for (final r in impact.renames) Text('• ${describeRename(r)}'),
               const SizedBox(height: 12),
               Text(
-                '會修改 ${files.length} 份筆記：',
+                AppLocalizations.of(context).migrateWillChange(files.length),
                 style: theme.textTheme.titleSmall,
               ),
               for (final f in files)
@@ -121,11 +127,17 @@ class _MigrationDialog extends StatelessWidget {
                   '• ${f.title}（${[if (f.count.sections > 0) '標題 ${f.count.sections} 處', if (f.count.fields > 0) '欄位 ${f.count.fields} 行'].join('、')}）',
                 ),
               const SizedBox(height: 4),
-              Text('只改標題或標籤那幾個字；改之前會先備份原檔。', style: theme.textTheme.bodySmall),
+              Text(
+                AppLocalizations.of(context).migrateOnlyLabels,
+                style: theme.textTheme.bodySmall,
+              ),
             ],
             if (impact.warnings.isNotEmpty) ...[
               if (canMigrate) const SizedBox(height: 12),
-              Text('需要自己處理：', style: theme.textTheme.titleSmall),
+              Text(
+                AppLocalizations.of(context).migrateManual,
+                style: theme.textTheme.titleSmall,
+              ),
               for (final w in impact.warnings) Text('• $w'),
             ],
           ],
@@ -135,13 +147,17 @@ class _MigrationDialog extends StatelessWidget {
         TextButton(
           key: const Key('migrate-later'),
           onPressed: () => Navigator.pop(context, false),
-          child: Text(canMigrate ? '稍後' : '知道了'),
+          child: Text(
+            canMigrate
+                ? AppLocalizations.of(context).commonLater
+                : AppLocalizations.of(context).commonGotIt,
+          ),
         ),
         if (canMigrate)
           FilledButton(
             key: const Key('migrate-now'),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('遷移'),
+            child: Text(AppLocalizations.of(context).migrateAction),
           ),
       ],
     );

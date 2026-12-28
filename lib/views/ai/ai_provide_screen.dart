@@ -13,6 +13,7 @@ import 'package:vault_trip/services/ai/ai_link.dart';
 import 'package:vault_trip/views/ai/ai_apply_screen.dart';
 import 'package:vault_trip/widgets/common/centered_message.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 超過幾個字就建議分享成檔案
 const int _longText = 10000;
@@ -80,7 +81,9 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider).value;
     if (settings != null && (settings.vaultPath ?? '').isEmpty) {
-      return _scaffold(const CenteredMessage('請先選擇旅途資料夾'));
+      return _scaffold(
+        CenteredMessage(AppLocalizations.of(context).shareChooseFolderFirst),
+      );
     }
     final data = ref.watch(aiVaultDataProvider);
     final vault = data.value;
@@ -89,14 +92,16 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
       final error = data.error ?? ref.watch(parsedNotesProvider).error;
       return _scaffold(
         error != null
-            ? CenteredMessage('無法讀取筆記：$error')
-            : const Center(
+            ? CenteredMessage(
+                AppLocalizations.of(context).shareReadFailed(error),
+              )
+            : Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     CircularProgressIndicator(),
                     SizedBox(height: 16),
-                    Text('讀取中…'),
+                    Text(AppLocalizations.of(context).aiProvideLoading),
                   ],
                 ),
               ),
@@ -122,11 +127,11 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
 
   Widget _scaffold(Widget body, {Widget? bottom}) => Scaffold(
     appBar: AppBar(
-      title: const Text('提供給 AI'),
+      title: Text(AppLocalizations.of(context).exportMenuAi),
       actions: [
         IconButton(
           key: const Key('ai-paste'),
-          tooltip: '貼上 AI 的修改',
+          tooltip: AppLocalizations.of(context).aiPasteTitle,
           icon: const Icon(Icons.content_paste_go),
           onPressed: () =>
               AiApplyScreen.openFromClipboard(context, replace: true),
@@ -151,9 +156,14 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
       children: [
         ListTile(
           title: Text(
-            [if (_wantsGuide) '給 AI 的規則', ...?export?.titles].join('、'),
+            [
+              if (_wantsGuide) AppLocalizations.of(context).aiGuideTitle,
+              ...?export?.titles,
+            ].join('、'),
           ),
-          subtitle: Text('${text.length} 字'),
+          subtitle: Text(
+            AppLocalizations.of(context).aiProvideCharCount(text.length),
+          ),
         ),
         if (problems.isNotEmpty)
           Padding(
@@ -165,7 +175,7 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
           ),
         if (_showCodes)
           SwitchListTile(
-            title: Text('隱藏訂房代碼（$codes 處）'),
+            title: Text(AppLocalizations.of(context).aiProvideHideCodes(codes)),
             value: _options.hideBookingCodes,
             onChanged: codes == 0
                 ? null
@@ -175,7 +185,9 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
           ),
         if (_showClients)
           SwitchListTile(
-            title: Text('隱藏委託人（$clients 處）'),
+            title: Text(
+              AppLocalizations.of(context).aiProvideHideClients(clients),
+            ),
             value: _options.hideClients,
             onChanged: clients == 0
                 ? null
@@ -185,14 +197,16 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
           ),
         if (wantsDays)
           SwitchListTile(
-            title: const Text('附上當天的住宿、航班與交通'),
+            title: Text(
+              AppLocalizations.of(context).aiProvideStayFlightTransport,
+            ),
             value: _options.includeDayInfo,
             onChanged: (v) =>
                 setState(() => _options = _options.copyWith(includeDayInfo: v)),
           ),
         if (wantsDays)
           SwitchListTile(
-            title: const Text('附上引用景點的地址與備註'),
+            title: Text(AppLocalizations.of(context).aiProvidePlaceDetails),
             value: _options.includePlaceRefs,
             onChanged: (v) => setState(
               () => _options = _options.copyWith(includePlaceRefs: v),
@@ -202,7 +216,7 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Text(
-              '只會隱藏有寫欄位名稱的代碼，寫在其他文字裡的不會，送出前請看一下。送出後由對方的 app 處理。',
+              AppLocalizations.of(context).aiProvideHideCodesNote,
               style: theme.textTheme.bodySmall,
             ),
           ),
@@ -257,23 +271,30 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (long)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(bottom: 8),
-                child: Text('內容較長，建議用「分享檔案」'),
+                child: Text(AppLocalizations.of(context).aiProvideLongUseFile),
               ),
             Row(
               children: [
-                button('ai-copy', Icons.copy, '複製', () async {
-                  final messenger = ScaffoldMessenger.of(context);
-                  await Clipboard.setData(ClipboardData(text: text));
-                  messenger.showMessage('已複製，回到 AI 貼上');
-                  return true;
-                }, primary: !long),
+                button(
+                  'ai-copy',
+                  Icons.copy,
+                  AppLocalizations.of(context).commonCopy,
+                  () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final l10n = AppLocalizations.of(context);
+                    await Clipboard.setData(ClipboardData(text: text));
+                    messenger.showMessage(l10n.aiProvideCopiedPaste);
+                    return true;
+                  },
+                  primary: !long,
+                ),
                 const SizedBox(width: 8),
                 button(
                   'ai-share',
                   Icons.share,
-                  '分享',
+                  AppLocalizations.of(context).viewerShare,
                   () => sharer.shareText(text, title: '旅途資料'),
                   primary: false,
                 ),
@@ -281,7 +302,7 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
                 button(
                   'ai-file',
                   Icons.description_outlined,
-                  '分享檔案',
+                  AppLocalizations.of(context).aiProvideShareFile,
                   // Gemini 的分享只收 text/plain；用 text/markdown 選單裡不會有它
                   () => sharer.shareBytes(
                     utf8.encode(text),

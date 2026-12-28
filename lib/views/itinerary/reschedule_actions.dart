@@ -29,6 +29,8 @@ import 'package:vault_trip/widgets/itinerary/move_day_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/pick_one_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/postpone_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/wishlist_return_sheet.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
+import 'package:vault_trip/utils/date_format.dart';
 
 /// 現在時間；測試用固定的取代
 final postponeClockProvider = Provider<DateTime Function()>(
@@ -93,6 +95,7 @@ class RescheduleActions {
     List<String> lines,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       final storage = await ref.read(vaultStorageProvider.future);
       final linkIndex = await ref.read(wikiLinkIndexProvider.future);
@@ -166,7 +169,7 @@ class RescheduleActions {
         others.add((day: day, unit: found.unit, summary: found.summary));
       }
       if (others.isEmpty) {
-        messenger.showMessage('別天沒有同樣寫了「$pickOneMark」的這一項');
+        messenger.showMessage(l10n.pickOneNoMatch(pickOneMark));
         return;
       }
       if (!context.mounted) return;
@@ -212,10 +215,10 @@ class RescheduleActions {
       }
       await reloadParsedNotes(ref);
       final unmatched = chosen.any((o) => o.summary.unmatchedDeparture);
-      final suffix = unmatched ? '，有出門提醒沒有刪掉，請自己確認' : '';
-      messenger.showMessage('已從 ${days((_) => true)} 拿掉$suffix');
+      final suffix = unmatched ? l10n.rescheduleLeaveKept : '';
+      messenger.showMessage(l10n.pickOneRemoved(days((_) => true), suffix));
     } catch (e) {
-      await reportEditError(ref, messenger, e, '就選這天失敗');
+      await reportEditError(ref, messenger, e, l10n.wishPickDayFailed);
     }
   }
 
@@ -226,6 +229,7 @@ class RescheduleActions {
     List<String> lines,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       final storage = await ref.read(vaultStorageProvider.future);
       final content = await storage.readString(note.filePath);
@@ -279,7 +283,9 @@ class RescheduleActions {
       }
 
       final toLabel = '${pick.day.date.month}/${pick.day.date.day}';
-      final fromLabel = date == null ? '原本那天' : '${date.month}/${date.day}';
+      final fromLabel = date == null
+          ? l10n.rescheduleOriginalDay
+          : '${date.month}/${date.day}';
       try {
         await moveUnitToDay(
           storage: storage,
@@ -293,14 +299,16 @@ class RescheduleActions {
         );
       } on SourceNotRemovedException {
         await reloadParsedNotes(ref);
-        messenger.showMessage('已加進 $toLabel，但 $fromLabel 的那一份沒拿掉，現在兩天都有');
+        messenger.showMessage(l10n.movedCopyKept(toLabel, fromLabel));
         return;
       }
       await reloadParsedNotes(ref);
-      final suffix = summary.unmatchedDeparture ? '，出門提醒沒有跟著改，請自己確認' : '';
-      messenger.showMessage('已移到 $toLabel$suffix');
+      final suffix = summary.unmatchedDeparture
+          ? l10n.rescheduleLeaveNotMoved
+          : '';
+      messenger.showMessage(l10n.movedTo(toLabel, suffix));
     } catch (e) {
-      await reportEditError(ref, messenger, e, '移到別天失敗');
+      await reportEditError(ref, messenger, e, l10n.moveDayFailed);
     }
   }
 
@@ -311,6 +319,7 @@ class RescheduleActions {
     List<String> lines,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       final storage = await ref.read(vaultStorageProvider.future);
       final content = await storage.readString(note.filePath);
@@ -362,7 +371,9 @@ class RescheduleActions {
         date: date,
         hasPlace: hasPlace,
       );
-      final fromLabel = date == null ? '原本那天' : '${date.month}/${date.day}';
+      final fromLabel = date == null
+          ? l10n.rescheduleOriginalDay
+          : '${date.month}/${date.day}';
       final String returnedPath;
       try {
         returnedPath = await returnUnitToWishlist(
@@ -381,16 +392,18 @@ class RescheduleActions {
         final targetName = choice.existingPath == null
             ? stem
             : p.basenameWithoutExtension(choice.existingPath!);
-        messenger.showMessage('已加進 $targetName，但 $fromLabel 的那一份沒拿掉，現在兩邊都有');
+        messenger.showMessage(l10n.wishCopyKept(targetName, fromLabel));
         return;
       }
       await reloadParsedNotes(ref);
-      final suffix = summary.unmatchedDeparture ? '，出門提醒沒有跟著改，請自己確認' : '';
+      final suffix = summary.unmatchedDeparture
+          ? l10n.rescheduleLeaveNotMoved
+          : '';
       messenger.showMessage(
         '已退回待選：${p.basenameWithoutExtension(returnedPath)}$suffix',
       );
     } catch (e) {
-      await reportEditError(ref, messenger, e, '退回待選失敗');
+      await reportEditError(ref, messenger, e, l10n.returnToWishlistFailed);
     }
   }
 
@@ -401,6 +414,7 @@ class RescheduleActions {
     ({int index, List<String> lines})? from,
   }) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       final storage = await ref.read(vaultStorageProvider.future);
       final content = await storage.readString(note.filePath);
@@ -440,7 +454,9 @@ class RescheduleActions {
         notBefore: from == null && isToday ? now.hour * 60 + now.minute : null,
       );
       if (list.items.isEmpty) {
-        messenger.showMessage(isToday ? '今天沒有還沒開始的項目' : '這一天沒有寫時間的項目');
+        messenger.showMessage(
+          isToday ? l10n.postponeNoUpcoming : l10n.postponeNoTimed,
+        );
         return;
       }
       if (!context.mounted) return;
@@ -448,8 +464,8 @@ class RescheduleActions {
         context,
         day: list,
         dateLabel: date == null
-            ? '這一天'
-            : '${date.month}/${date.day}（${'一二三四五六日'[date.weekday - 1]}）',
+            ? AppLocalizations.of(context).thisDay
+            : shortDateWithWeekday(AppLocalizations.of(context), date),
       );
       if (choice == null) return;
 
@@ -472,12 +488,12 @@ class RescheduleActions {
         },
       );
       await reloadParsedNotes(ref);
-      final suffix = unmatched ? '，有出門提醒沒有跟著改，請自己確認' : '';
+      final suffix = unmatched ? l10n.rescheduleLeaveNotChanged : '';
       messenger.showMessage(
-        '已把 ${choice.picked.length} 項延後 ${choice.minutes} 分鐘$suffix',
+        l10n.postponed(choice.picked.length, choice.minutes, suffix),
       );
     } catch (e) {
-      await reportEditError(ref, messenger, e, '順延失敗');
+      await reportEditError(ref, messenger, e, l10n.postponeFailed);
     }
   }
 

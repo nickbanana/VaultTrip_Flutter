@@ -1,3 +1,4 @@
+import 'support/l10n.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +14,10 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
   await tester.pumpWidget(
     ProviderScope(
       child: MaterialApp(
+        localizationsDelegates: testLocalizationsDelegates,
+        supportedLocales: const [Locale('zh', 'TW')],
+        locale: testLocale,
+
         builder: legacyMaterialBridge,
         home: Scaffold(body: SingleChildScrollView(child: child)),
       ),

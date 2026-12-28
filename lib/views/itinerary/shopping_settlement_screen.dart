@@ -15,6 +15,7 @@ import 'package:vault_trip/services/schema/shopping_list.dart';
 import 'package:vault_trip/views/itinerary/shopping_actions.dart';
 import 'package:vault_trip/widgets/common/confirm_dialog.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 和一位委託人結算：選已買的項目，換算、加手續費，整理成文字分享
 class ShoppingSettlementScreen extends ConsumerWidget {
@@ -28,7 +29,9 @@ class ShoppingSettlementScreen extends ConsumerWidget {
     final fees = ref.watch(settlementFeesProvider).value;
     return schema == null || fees == null
         ? Scaffold(
-            appBar: AppBar(title: Text('和$client結算')),
+            appBar: AppBar(
+              title: Text(AppLocalizations.of(context).settleTitle(client)),
+            ),
             body: const Center(child: CircularProgressIndicator()),
           )
         : _Settlement(client: client, schema: schema, initialFees: fees);
@@ -125,7 +128,7 @@ class _SettlementState extends ConsumerState<_Settlement> {
     } on ExchangeRateException catch (e) {
       note = e.message;
     } catch (_) {
-      note = '更新失敗，沿用原本的匯率';
+      note = AppLocalizations.of(context).settleRateUpdateFailed;
     }
     if (!mounted) return;
     setState(() {
@@ -137,9 +140,9 @@ class _SettlementState extends ConsumerState<_Settlement> {
   Future<void> _markReceived(List<NoteShopping> items) async {
     final ok = await confirmDialog(
       context,
-      title: '標為已收款？',
-      message: '勾選的 ${items.length} 項會在筆記裡寫上「已收款：是」。',
-      confirmLabel: '標為已收款',
+      title: AppLocalizations.of(context).settleMarkTitle,
+      message: AppLocalizations.of(context).settleMarkBody(items.length),
+      confirmLabel: AppLocalizations.of(context).settleMark,
       confirmKey: const Key('settle-received-confirm'),
     );
     if (!ok || !mounted) return;
@@ -152,7 +155,7 @@ class _SettlementState extends ConsumerState<_Settlement> {
     if (!mounted) return;
     setState(() => _saving = false);
     if (!saved) return;
-    messenger.showMessage('已標為已收款');
+    messenger.showMessage(AppLocalizations.of(context).settleMarked);
     Navigator.pop(context);
   }
 
@@ -210,14 +213,16 @@ class _SettlementState extends ConsumerState<_Settlement> {
         InputDecoration(labelText: label, errorText: valid ? null : error);
 
     return Scaffold(
-      appBar: AppBar(title: Text('和${widget.client}結算')),
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context).settleTitle(widget.client)),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           if (bought.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
-              child: Text('沒有已買的項目。'),
+              child: Text(AppLocalizations.of(context).settleNoBought),
             ),
           for (final (i, s) in bought.indexed)
             _itemTile(i, s, isPicked(i), (v) {
@@ -225,7 +230,7 @@ class _SettlementState extends ConsumerState<_Settlement> {
             }, () => _edit(s, notes, all)),
           if (notBought > 0)
             Text(
-              '還有 $notBought 項沒買，不列入。',
+              AppLocalizations.of(context).settleNotBought(notBought),
               key: const Key('settle-not-bought'),
               style: theme.textTheme.bodySmall,
             ),
@@ -243,7 +248,7 @@ class _SettlementState extends ConsumerState<_Settlement> {
                   decoration: field(
                     '1 ${_expenses.unit} = 幾 ${_expenses.rateUnit}（空白不換算）',
                     _rateValid,
-                    '請輸入大於 0 的數字',
+                    AppLocalizations.of(context).newTripNumberAboveZero,
                   ),
                   onChanged: (_) => setState(() => _rateNote = null),
                 ),
@@ -252,7 +257,11 @@ class _SettlementState extends ConsumerState<_Settlement> {
                 TextButton(
                   key: const Key('settle-rate-fetch'),
                   onPressed: _fetching ? null : () => _fetchRate(from, to),
-                  child: Text(_fetching ? '更新中…' : '抓最新'),
+                  child: Text(
+                    _fetching
+                        ? AppLocalizations.of(context).newTripUpdating
+                        : AppLocalizations.of(context).newTripFetchLatest,
+                  ),
                 ),
             ],
           ),
@@ -266,7 +275,7 @@ class _SettlementState extends ConsumerState<_Settlement> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (final (key, label, controller) in [
-                ('percent', '手續費（%）', _percent),
+                ('percent', AppLocalizations.of(context).settleFee, _percent),
                 ('fixed', '固定手續費（$feeUnit）', _fixed),
               ]) ...[
                 if (key == 'fixed') const SizedBox(width: 12),
@@ -280,7 +289,7 @@ class _SettlementState extends ConsumerState<_Settlement> {
                     decoration: field(
                       label,
                       _amount(controller) != null,
-                      '請輸入數字',
+                      AppLocalizations.of(context).settleEnterNumber,
                     ),
                     onChanged: (_) => _feesChanged(),
                   ),
@@ -291,8 +300,8 @@ class _SettlementState extends ConsumerState<_Settlement> {
           SwitchListTile(
             key: const Key('settle-itemized'),
             contentPadding: EdgeInsets.zero,
-            title: const Text('列出匯率與手續費'),
-            subtitle: const Text('關掉就只給合計與應付金額'),
+            title: Text(AppLocalizations.of(context).settleShowRates),
+            subtitle: Text(AppLocalizations.of(context).settleShowRatesHelp),
             value: _itemized,
             onChanged: (v) {
               _itemized = v;
@@ -300,14 +309,20 @@ class _SettlementState extends ConsumerState<_Settlement> {
             },
           ),
           const SizedBox(height: 8),
-          Text('分享的內容', style: theme.textTheme.labelLarge),
+          Text(
+            AppLocalizations.of(context).settleShareContent,
+            style: theme.textTheme.labelLarge,
+          ),
           const SizedBox(height: 4),
           Card(
             margin: EdgeInsets.zero,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
-                text ?? (chosen.isEmpty ? '還沒有勾選的項目。' : '匯率或手續費不是有效的數字。'),
+                text ??
+                    (chosen.isEmpty
+                        ? AppLocalizations.of(context).settleNoneSelected
+                        : AppLocalizations.of(context).settleInvalidNumbers),
                 key: const Key('settle-text'),
               ),
             ),
@@ -316,7 +331,7 @@ class _SettlementState extends ConsumerState<_Settlement> {
           OutlinedButton.icon(
             key: const Key('settle-received'),
             icon: const Icon(Icons.paid_outlined),
-            label: const Text('收到錢了，把勾選的標為已收款'),
+            label: Text(AppLocalizations.of(context).settleReceivedMark),
             onPressed: chosen.isEmpty || _saving
                 ? null
                 : () => _markReceived(chosen),
@@ -332,13 +347,14 @@ class _SettlementState extends ConsumerState<_Settlement> {
                 child: OutlinedButton.icon(
                   key: const Key('settle-copy'),
                   icon: const Icon(Icons.copy),
-                  label: const Text('複製'),
+                  label: Text(AppLocalizations.of(context).commonCopy),
                   onPressed: text == null
                       ? null
                       : () async {
                           final messenger = ScaffoldMessenger.of(context);
+                          final l10n = AppLocalizations.of(context);
                           await Clipboard.setData(ClipboardData(text: text));
-                          messenger.showMessage('已複製');
+                          messenger.showMessage(l10n.commonCopied);
                         },
                 ),
               ),
@@ -347,12 +363,17 @@ class _SettlementState extends ConsumerState<_Settlement> {
                 child: FilledButton.icon(
                   key: const Key('settle-share'),
                   icon: const Icon(Icons.share),
-                  label: const Text('分享'),
+                  label: Text(AppLocalizations.of(context).viewerShare),
                   onPressed: text == null
                       ? null
                       : () => ref
                             .read(noteSharerProvider)
-                            .shareText(text, title: '${widget.client}的代購'),
+                            .shareText(
+                              text,
+                              title: AppLocalizations.of(
+                                context,
+                              ).settleShareTitle(widget.client),
+                            ),
                 ),
               ),
             ],
@@ -397,7 +418,7 @@ class _SettlementState extends ConsumerState<_Settlement> {
           color: Theme.of(context).colorScheme.error,
         ),
         title: Text(name),
-        subtitle: const Text('沒填實付，不算進金額。點一下補上'),
+        subtitle: Text(AppLocalizations.of(context).settleNoActual),
         onTap: onEdit,
       );
     }
@@ -406,7 +427,9 @@ class _SettlementState extends ConsumerState<_Settlement> {
       contentPadding: EdgeInsets.zero,
       controlAffinity: ListTileControlAffinity.leading,
       title: Text(name),
-      subtitle: item.received ? const Text('已收款') : null,
+      subtitle: item.received
+          ? Text(AppLocalizations.of(context).settleReceived)
+          : null,
       secondary: Text('${formatAmount(total)} ${_expenses.unit}'),
       value: picked,
       onChanged: _saving ? null : (v) => onPicked(v!),

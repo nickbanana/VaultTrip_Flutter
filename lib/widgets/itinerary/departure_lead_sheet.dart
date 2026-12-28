@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 出門提醒可選的提前分鐘數
 const List<int> departureLeadOptions = [15, 30, 60, 90, 120];
@@ -13,7 +14,7 @@ Future<int?> showDepartureLeadSheet(BuildContext context) =>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const ListTile(title: Text('出門前多久提醒？')),
+            ListTile(title: Text(AppLocalizations.of(context).leadSheetTitle)),
             for (final minutes in departureLeadOptions)
               ListTile(
                 key: Key('departure-lead-$minutes'),

@@ -1,3 +1,4 @@
+import 'support/l10n.dart';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -83,6 +84,10 @@ void main() {
           noteSharerProvider.overrideWithValue(sharer),
         ],
         child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: const [Locale('zh', 'TW')],
+          locale: testLocale,
+
           builder: legacyMaterialBridge,
           home: DayScreen(note: note, section: '📋 行程概要', index: 0),
         ),
@@ -156,6 +161,10 @@ void main() {
           noteSharerProvider.overrideWithValue(_FakeSharer()),
         ],
         child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: const [Locale('zh', 'TW')],
+          locale: testLocale,
+
           builder: legacyMaterialBridge,
           home: ExportDayScreen(note: note, section: '', index: null),
         ),
@@ -230,6 +239,10 @@ void main() {
           noteSharerProvider.overrideWithValue(_FakeSharer()),
         ],
         child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: const [Locale('zh', 'TW')],
+          locale: testLocale,
+
           builder: legacyMaterialBridge,
           home: ExportDayScreen(note: note('a.md'), section: '', index: null),
         ),

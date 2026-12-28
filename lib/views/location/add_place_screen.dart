@@ -17,6 +17,7 @@ import 'package:vault_trip/services/schema/place_locator.dart';
 import 'package:vault_trip/services/schema/place_patcher.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/location/map_picker_screen.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// [note] 裡可以放景點的區塊標題（依檔案順序）
 List<String> placeSectionsOf(LocationNote note, VaultSchema schema) {
@@ -146,7 +147,9 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
           if (!changed(key)) continue;
           final parsed = parseCoordinateInput(text(key));
           if (parsed == null && text(key).isNotEmpty) {
-            throw const PlaceInsertException('認不出座標');
+            throw PlaceInsertException(
+              AppLocalizations.of(context).placeBadCoords,
+            );
           }
           changes[field.keys[0]] = parsed?.latitude ?? '';
           changes[field.keys[1]] = parsed?.longitude ?? '';
@@ -237,7 +240,9 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
           final input = text(key);
           final parsed = parseCoordinateInput(input.isEmpty ? url : input);
           if (parsed == null && input.isNotEmpty) {
-            throw const PlaceInsertException('認不出座標');
+            throw PlaceInsertException(
+              AppLocalizations.of(context).placeBadCoords,
+            );
           }
           values[field.keys[0]] = parsed?.latitude ?? '';
           values[field.keys[1]] = parsed?.longitude ?? '';
@@ -287,8 +292,8 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
       if (_isDuplicate(item, values) &&
           !await confirmDialog(
             context,
-            title: '清單裡已經有這個地點',
-            confirmLabel: '仍要新增',
+            title: AppLocalizations.of(context).placeDuplicate,
+            confirmLabel: AppLocalizations.of(context).placeAddAnyway,
           )) {
         return;
       }
@@ -305,16 +310,16 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
       await notes.updateAfterWrite();
       if (!mounted) return;
       final nameKey = item.roles[ItemRole.name]!.first;
-      _showMessage('已新增「${values[nameKey]}」');
+      _showMessage(AppLocalizations.of(context).placeAdded(values[nameKey]!));
       Navigator.of(context).pop(true);
     } on PlaceInsertException catch (e) {
       if (mounted) _showMessage(e.message);
     } on PlaceNotFoundException {
       if (mounted) _showMessage(placeNotEditableMessage);
     } on VaultEditConflict {
-      if (mounted) _showMessage('檔案剛被修改，請再按一次儲存');
+      if (mounted) _showMessage(AppLocalizations.of(context).placeSaveAgain);
     } catch (e) {
-      if (mounted) _showMessage('無法儲存：$e');
+      if (mounted) _showMessage(AppLocalizations.of(context).cantSave(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -363,7 +368,7 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
     }
     final isNote = item.roles[ItemRole.note]?.first == key;
     final label = switch (field.type) {
-      FieldType.latlng => '座標或含座標的網址',
+      FieldType.latlng => AppLocalizations.of(context).placeCoordsOrUrl,
       _ when field.unit != null => '${field.label}（${field.unit}）',
       _ => field.label,
     };
@@ -378,7 +383,7 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
       maxLines: isNote ? null : 1,
       suffixIcon: field.type == FieldType.latlng
           ? IconButton(
-              tooltip: '在地圖上選位置',
+              tooltip: AppLocalizations.of(context).mapPickerTitle,
               icon: const Icon(Icons.add_location_alt_outlined),
               onPressed: () => _pickOnMap(item, key),
             )
@@ -414,13 +419,15 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
         : placeSectionsOf(widget.note, schema);
     if (schema == null || sections.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: const Text('新增景點')),
+        appBar: AppBar(title: Text(AppLocalizations.of(context).placeAdd)),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     final item = schema.placeItem;
     final section = _section ?? widget.editing?.section ?? sections.first;
-    final title = widget.editing == null ? '新增景點' : '編輯景點';
+    final title = widget.editing == null
+        ? AppLocalizations.of(context).placeAdd
+        : AppLocalizations.of(context).placeEdit;
     _prefill(item);
 
     return Scaffold(
@@ -446,8 +453,8 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
                 child: DropdownButtonFormField<String>(
                   initialValue: section,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: '區塊',
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).placeSection,
                     border: OutlineInputBorder(),
                   ),
                   items: [
@@ -460,13 +467,15 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
               for (final key in item.headerKeys)
                 _input(
                   key,
-                  item.roles[ItemRole.name]?.first == key ? '名稱（必填）' : key,
+                  item.roles[ItemRole.name]?.first == key
+                      ? AppLocalizations.of(context).placeNameRequired
+                      : key,
                 ),
               for (final field in item.fields) _field(item, field),
               const SizedBox(height: 8),
               FilledButton(
                 onPressed: _saving ? null : () => _save(schema, section),
-                child: const Text('儲存'),
+                child: Text(AppLocalizations.of(context).commonSave),
               ),
             ],
           ),

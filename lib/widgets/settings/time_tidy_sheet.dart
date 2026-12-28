@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/services/storage/time_tidy_files.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 整理時間寫法的預覽面板：依行程、單日分組，逐行勾選（預設全選）。
 /// 每行顯示「原本 → 整理後」。按「整理」才回傳選到的行（沒有選到的行程不列）；
@@ -66,7 +67,10 @@ class _TimeTidySheetState extends State<_TimeTidySheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('整理時間寫法', style: theme.textTheme.titleMedium),
+                Text(
+                  AppLocalizations.of(context).timeTidyTitle,
+                  style: theme.textTheme.titleMedium,
+                ),
                 const SizedBox(height: 4),
                 Text(
                   '把行首的時間統一成 ${widget.standard}。只改時間那一段，其他文字不動；'
@@ -108,7 +112,9 @@ class _TimeTidySheetState extends State<_TimeTidySheet> {
                               _off.addAll(all);
                             }
                           }),
-                          child: const Text('全選／全不選'),
+                          child: Text(
+                            AppLocalizations.of(context).selectAllNone,
+                          ),
                         ),
                       ],
                     ),
@@ -148,7 +154,7 @@ class _TimeTidySheetState extends State<_TimeTidySheet> {
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('取消'),
+                  child: Text(AppLocalizations.of(context).commonCancel),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
@@ -156,7 +162,9 @@ class _TimeTidySheetState extends State<_TimeTidySheet> {
                   onPressed: _selectedCount == 0
                       ? null
                       : () => Navigator.pop(context, _result),
-                  child: Text('整理（$_selectedCount 行）'),
+                  child: Text(
+                    AppLocalizations.of(context).timeTidyCount(_selectedCount),
+                  ),
                 ),
               ],
             ),

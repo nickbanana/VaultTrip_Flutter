@@ -19,6 +19,7 @@ import 'package:vault_trip/utils/number_format.dart';
 import 'package:vault_trip/widgets/map/location_map_widget.dart';
 import 'package:vault_trip/widgets/map/map_parts.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 class LocationItemDetailScreen extends ConsumerStatefulWidget {
   final PlaceItemView item;
@@ -82,7 +83,7 @@ class _LocationItemDetailScreenState
     } on PlaceNotFoundException {
       if (mounted) _showMessage(placeNotEditableMessage);
     } on VaultEditConflict {
-      if (mounted) _showMessage('檔案剛被修改，請再試一次');
+      if (mounted) _showMessage(AppLocalizations.of(context).coordsFileChanged);
     } catch (e) {
       if (mounted) _showMessage('$failure：$e');
     } finally {
@@ -90,7 +91,7 @@ class _LocationItemDetailScreenState
     }
   }
 
-  Future<void> _edit() => _withPlace('無法讀取', (
+  Future<void> _edit() => _withPlace(AppLocalizations.of(context).cantRead, (
     storage,
     schema,
     content,
@@ -109,33 +110,35 @@ class _LocationItemDetailScreenState
     if (saved == true && mounted) Navigator.of(context).pop();
   });
 
-  Future<void> _delete() =>
-      _withPlace('無法刪除', (storage, schema, content, place) async {
-        final name = widget.item.name ?? '無名稱';
-        final confirmed = await confirmDialog(
-          context,
-          title: '刪除「$name」？',
-          confirmLabel: '刪除',
-        );
-        if (!confirmed || !mounted) return;
-        final notes = ref.read(parsedNotesProvider.notifier);
-        await removePlace(
-          storage: storage,
-          path: widget.sourcePath,
-          schema: schema,
-          ref: place,
-        );
-        await notes.updateAfterWrite();
-        if (!mounted) return;
-        _showMessage('已刪除「$name」');
-        Navigator.of(context).pop();
-      });
+  Future<void> _delete() => _withPlace(
+    AppLocalizations.of(context).dayDeleteFailed,
+    (storage, schema, content, place) async {
+      final name = widget.item.name ?? AppLocalizations.of(context).placeNoName;
+      final confirmed = await confirmDialog(
+        context,
+        title: AppLocalizations.of(context).placeDeleteQuestion(name),
+        confirmLabel: AppLocalizations.of(context).commonDelete,
+      );
+      if (!confirmed || !mounted) return;
+      final notes = ref.read(parsedNotesProvider.notifier);
+      await removePlace(
+        storage: storage,
+        path: widget.sourcePath,
+        schema: schema,
+        ref: place,
+      );
+      await notes.updateAfterWrite();
+      if (!mounted) return;
+      _showMessage(AppLocalizations.of(context).dayDeleted(name));
+      Navigator.of(context).pop();
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
     final sourcePath = widget.sourcePath;
-    final name = item.name ?? '無名稱';
+    final name = item.name ?? AppLocalizations.of(context).placeNoName;
     final itemData = item.data;
     final keys = itemData.keys.toList();
 
@@ -145,17 +148,17 @@ class _LocationItemDetailScreenState
         actions: [
           if (item.directionsUri case final uri?)
             IconButton(
-              tooltip: '導航（大眾運輸）',
+              tooltip: AppLocalizations.of(context).navigateTransit,
               icon: const Icon(Icons.directions_transit),
               onPressed: () => openDirectionsOrTell(context, uri),
             ),
           IconButton(
-            tooltip: '編輯',
+            tooltip: AppLocalizations.of(context).commonEdit,
             icon: const Icon(Icons.edit_outlined),
             onPressed: _edit,
           ),
           IconButton(
-            tooltip: '刪除',
+            tooltip: AppLocalizations.of(context).commonDelete,
             icon: const Icon(Icons.delete_outline),
             onPressed: _delete,
           ),

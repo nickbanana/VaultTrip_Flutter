@@ -12,6 +12,7 @@ import 'package:vault_trip/views/location/add_place_screen.dart';
 import 'package:vault_trip/widgets/itinerary/place_picker_sheet.dart';
 import 'package:vault_trip/models/budget.dart';
 import 'package:vault_trip/services/schema/shopping_list.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 代購編輯面板的結果：存檔（草稿與是否已買）或刪除
 class ShoppingEditResult {
@@ -168,9 +169,11 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
         .whereType<LocationNote>()
         .toList();
     if (lists.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('旅途裡還沒有景點清單，沒辦法新增景點')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).shopEditNoPlaceList),
+        ),
+      );
       return;
     }
     final target = lists.length == 1
@@ -178,7 +181,7 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
         : await showDialog<LocationNote>(
             context: context,
             builder: (ctx) => SimpleDialog(
-              title: const Text('加進哪一份景點清單？'),
+              title: Text(AppLocalizations.of(context).shopEditWhichPlaceList),
               children: [
                 for (final n in lists)
                   SimpleDialogOption(
@@ -229,12 +232,14 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
   }
 
   Future<void> _confirmDelete() async {
-    final extra = widget.item!.notes.isEmpty ? '' : '，連同底下的說明';
+    final extra = widget.item!.notes.isEmpty
+        ? ''
+        : AppLocalizations.of(context).shopEditWithNotes;
     final ok = await confirmDialog(
       context,
-      title: '刪除這筆代購？',
+      title: AppLocalizations.of(context).shopEditDeleteTitle,
       message: '「${widget.item!.name}」會從筆記刪除$extra。',
-      confirmLabel: '刪除',
+      confirmLabel: AppLocalizations.of(context).commonDelete,
     );
     if (ok && mounted) {
       Navigator.pop(context, const ShoppingEditResult.delete());
@@ -257,20 +262,26 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              existing ? '編輯代購' : '新增代購',
+              existing
+                  ? AppLocalizations.of(context).shopEditTitle
+                  : AppLocalizations.of(context).shopAddTitle,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
             TextField(
               key: const Key('shopping-name'),
               controller: _name,
-              decoration: const InputDecoration(labelText: '品名'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).shopItemName,
+              ),
             ),
             const SizedBox(height: 8),
             TextField(
               key: const Key('shopping-client'),
               controller: _client,
-              decoration: const InputDecoration(labelText: '委託人（沒寫就是自己的）'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).shopClientHint,
+              ),
             ),
             if (widget.clients.isNotEmpty)
               Wrap(
@@ -288,14 +299,18 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
                 key: const Key('shopping-save-client'),
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
-                title: Text('把「${_client.text.trim()}」存進委託人名單'),
+                title: Text(
+                  AppLocalizations.of(
+                    context,
+                  ).shopEditSaveClient(_client.text.trim()),
+                ),
                 value: _saveClient,
                 onChanged: (v) => setState(() => _saveClient = v ?? false),
               ),
             const SizedBox(height: 8),
             Row(
               children: [
-                const Text('數量'),
+                Text(AppLocalizations.of(context).shopQuantity),
                 IconButton(
                   key: const Key('shopping-qty-minus'),
                   icon: const Icon(Icons.remove),
@@ -319,7 +334,7 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
                     controller: _budget,
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
-                      labelText: '預算（單價）',
+                      labelText: AppLocalizations.of(context).shopBudget,
                       suffixText: _unit,
                     ),
                   ),
@@ -331,7 +346,7 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
                     controller: _paid,
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
-                      labelText: '實付（單價）',
+                      labelText: AppLocalizations.of(context).shopActual,
                       suffixText: _unit,
                     ),
                   ),
@@ -342,7 +357,9 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
             TextField(
               key: const Key('shopping-place'),
               controller: _place,
-              decoration: const InputDecoration(labelText: '地點（可加多個候選景點）'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).shopPlaceMulti,
+              ),
             ),
             if (_placeLinks.isNotEmpty)
               Wrap(
@@ -368,13 +385,13 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
                 ActionChip(
                   key: const Key('shopping-pick-place'),
                   avatar: const Icon(Icons.place_outlined, size: 18),
-                  label: const Text('選景點'),
+                  label: Text(AppLocalizations.of(context).shopPickPlace),
                   onPressed: _pickPlace,
                 ),
                 ActionChip(
                   key: const Key('shopping-add-place'),
                   avatar: const Icon(Icons.add_location_alt_outlined, size: 18),
-                  label: const Text('新增景點'),
+                  label: Text(AppLocalizations.of(context).placeAdd),
                   onPressed: _addPlace,
                 ),
               ],
@@ -382,14 +399,18 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
             ListTile(
               key: const Key('shopping-date'),
               contentPadding: EdgeInsets.zero,
-              title: const Text('預計購買日'),
-              subtitle: Text(_date == null ? '還沒定哪天' : formatDate(_date!)),
+              title: Text(AppLocalizations.of(context).shopPlannedDate),
+              subtitle: Text(
+                _date == null
+                    ? AppLocalizations.of(context).shopDateUndecided
+                    : formatDate(_date!),
+              ),
               onTap: _pickDate,
               trailing: _date == null
                   ? const Icon(Icons.event_outlined)
                   : IconButton(
                       key: const Key('shopping-date-clear'),
-                      tooltip: '清除日期',
+                      tooltip: AppLocalizations.of(context).shopClearDate,
                       icon: const Icon(Icons.close),
                       onPressed: () => setState(() => _date = null),
                     ),
@@ -402,25 +423,29 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
               autocorrect: false,
               minLines: 1,
               maxLines: 4,
-              decoration: const InputDecoration(labelText: '參考網址（一行一個）'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).shopUrls,
+              ),
             ),
             const SizedBox(height: 8),
             TextField(
               key: const Key('shopping-remark'),
               controller: _remark,
-              decoration: const InputDecoration(labelText: '備註'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).shopNote,
+              ),
             ),
             SwitchListTile(
               key: const Key('shopping-done'),
               contentPadding: EdgeInsets.zero,
-              title: const Text('已買'),
+              title: Text(AppLocalizations.of(context).shoppingBought),
               value: _done,
               onChanged: (v) => setState(() => _done = v),
             ),
             SwitchListTile(
               key: const Key('shopping-received'),
               contentPadding: EdgeInsets.zero,
-              title: const Text('已收款'),
+              title: Text(AppLocalizations.of(context).settleReceived),
               value: _received,
               onChanged: (v) => setState(() => _received = v),
             ),
@@ -431,17 +456,17 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
                   TextButton(
                     key: const Key('shopping-delete'),
                     onPressed: _confirmDelete,
-                    child: const Text('刪除'),
+                    child: Text(AppLocalizations.of(context).commonDelete),
                   ),
                 const Spacer(),
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('取消'),
+                  child: Text(AppLocalizations.of(context).commonCancel),
                 ),
                 FilledButton(
                   key: const Key('shopping-save'),
                   onPressed: _name.text.trim().isEmpty ? null : _save,
-                  child: const Text('儲存'),
+                  child: Text(AppLocalizations.of(context).commonSave),
                 ),
               ],
             ),

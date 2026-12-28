@@ -4,6 +4,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/widgets/map/map_parts.dart';
 import 'package:vault_trip/widgets/map/map_style.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 單日頁的地圖上的一站：序號從 1 起，標記的氣泡標題是「序號 名稱」；
 /// 點氣泡時呼叫 [onTap]（例如開景點詳情）
@@ -44,7 +45,9 @@ class _DayMapWidgetState extends State<DayMapWidget> {
         position: stop.position,
         infoWindow: InfoWindow(
           title: '${stop.number} ${stop.name}',
-          snippet: stop.onTap == null ? null : '點這裡看詳情',
+          snippet: stop.onTap == null
+              ? null
+              : AppLocalizations.of(context).mapTapForDetails,
           onTap: stop.onTap,
         ),
         icon: BitmapDescriptor.defaultMarkerWithHue(
@@ -57,7 +60,7 @@ class _DayMapWidgetState extends State<DayMapWidget> {
         position: c.position,
         infoWindow: InfoWindow(
           title: c.name,
-          snippet: '點這裡加入當天',
+          snippet: AppLocalizations.of(context).mapTapToAddToDay,
           onTap: c.onAdd,
         ),
         icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),

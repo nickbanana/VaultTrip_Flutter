@@ -14,6 +14,7 @@ import 'package:vault_trip/services/storage/ai_apply_files.dart';
 import 'package:vault_trip/services/storage/new_note.dart';
 import 'package:vault_trip/widgets/common/centered_message.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 看過 AI 改了什麼，勾選後才寫進筆記
 class AiApplyScreen extends ConsumerStatefulWidget {
@@ -104,7 +105,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
       return _scaffold(
         CenteredMessage(
           widget.reply.trim().isEmpty
-              ? '剪貼簿是空的。先在 AI 的對話裡複製回覆，再回來貼上。'
+              ? AppLocalizations.of(context).aiApplyClipboardEmpty
               : '找不到 AI 的修改。\n請複製「$aiSegmentMark」開頭到「$aiSegmentMark end」的內容，複製整則回覆也可以。',
         ),
       );
@@ -126,7 +127,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
           padding: const EdgeInsets.all(12),
           children: [
             const SizedBox(height: 48),
-            const CenteredMessage('都移除了，沒有要套用的。'),
+            CenteredMessage(AppLocalizations.of(context).aiApplyAllRemoved),
             _removedList(removed),
           ],
         ),
@@ -134,7 +135,9 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
     }
     final settings = ref.watch(settingsProvider).value;
     if (settings != null && (settings.vaultPath ?? '').isEmpty) {
-      return _scaffold(const CenteredMessage('請先選擇旅途資料夾'));
+      return _scaffold(
+        CenteredMessage(AppLocalizations.of(context).shareChooseFolderFirst),
+      );
     }
     final async = ref.watch(aiVaultDataProvider);
     final data = async.value;
@@ -142,7 +145,9 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
       final error = async.error ?? ref.watch(parsedNotesProvider).error;
       return _scaffold(
         error != null
-            ? CenteredMessage('無法讀取筆記：$error')
+            ? CenteredMessage(
+                AppLocalizations.of(context).shareReadFailed(error),
+              )
             : const Center(child: CircularProgressIndicator()),
       );
     }
@@ -191,7 +196,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Text(
-                      '勾選的有 $warned 段有警告，套用前請先看過',
+                      AppLocalizations.of(context).aiApplyWarned(warned),
                       key: const Key('ai-selected-warned'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -214,10 +219,12 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
                                   _apply(data, segments, placements, selected),
                         child: Text(
                           _saving
-                              ? '寫入中…'
+                              ? AppLocalizations.of(context).aiApplyWriting
                               : selected.isEmpty
-                              ? '沒有勾選要套用的'
-                              : '套用 ${selected.length} 段',
+                              ? AppLocalizations.of(context).aiApplyNoneSelected
+                              : AppLocalizations.of(
+                                  context,
+                                ).aiApplyCount(selected.length),
                         ),
                       ),
                     ),
@@ -256,7 +263,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
             value: all ? true : (selected.isEmpty ? false : null),
             onChanged: onTap == null ? null : (_) => toggle(),
           ),
-          const Text('全選'),
+          Text(AppLocalizations.of(context).commonSelectAll),
           const SizedBox(width: 8),
         ],
       ),
@@ -264,7 +271,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
   }
 
   Widget _scaffold(Widget body, {Widget? bottom}) => Scaffold(
-    appBar: AppBar(title: const Text('套用 AI 的修改')),
+    appBar: AppBar(title: Text(AppLocalizations.of(context).aiApplyTitle)),
     body: body,
     bottomNavigationBar: bottom,
   );
@@ -314,7 +321,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
                 ),
                 IconButton(
                   key: Key('ai-remove-$index'),
-                  tooltip: '從清單移除（不會刪筆記）',
+                  tooltip: AppLocalizations.of(context).aiApplyRemoveFromList,
                   icon: const Icon(Icons.delete_outline),
                   onPressed: _saving
                       ? null
@@ -325,7 +332,11 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
             if (change.problem case final problem?)
               _message(Icons.block, problem, theme.colorScheme.error),
             if (change.state == AiChangeState.unchanged)
-              _message(Icons.check, '沒有變動', theme.colorScheme.onSurfaceVariant),
+              _message(
+                Icons.check,
+                AppLocalizations.of(context).aiApplyNoChange,
+                theme.colorScheme.onSurfaceVariant,
+              ),
             for (final w in change.warnings)
               _message(Icons.warning_amber_rounded, w, theme.colorScheme.error),
             for (final n in change.notes)
@@ -372,7 +383,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
             _dropdown(
               index,
               name: 'ai-list',
-              label: '放進',
+              label: AppLocalizations.of(context).aiApplyPutIn,
               value: placement.notePath ?? createNew,
               options: {
                 createNew: '建立新清單：${target.list.split('/').last}',
@@ -383,7 +394,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
             ),
           _dropdown(
             index,
-            label: '類別',
+            label: AppLocalizations.of(context).aiApplyCategory,
             value: placement.placeSection!,
             options: {for (final s in change.sectionOptions) s: s},
             onChanged: (v) =>
@@ -400,11 +411,11 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
       children: [
         _dropdown(
           index,
-          label: '放進',
+          label: AppLocalizations.of(context).aiApplyPutIn,
           value: isNew ? createNew : placement.notePath!,
           options: {
             for (final path in change.noteOptions) path: aiNoteName(path),
-            createNew: '建立新筆記',
+            createNew: AppLocalizations.of(context).aiApplyCreateNote,
           },
           onChanged: (v) => set(
             v == createNew
@@ -419,8 +430,8 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
               text: placement.newFileStem,
             ),
             enabled: !_saving,
-            decoration: const InputDecoration(
-              labelText: '新筆記的檔名',
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context).aiApplyNewFileName,
               suffixText: '.md',
             ),
             onChanged: (v) => set(AiPlacement(newFileStem: v)),
@@ -489,7 +500,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Text(
-                  '…${to - from} 行沒有變動',
+                  AppLocalizations.of(context).aiUnchangedLines(to - from),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -554,12 +565,14 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
                 icon: Icon(
                   _showRemoved ? Icons.expand_less : Icons.expand_more,
                 ),
-                label: Text('已移除 ${ids.length} 段'),
+                label: Text(
+                  AppLocalizations.of(context).aiRemovedCount(ids.length),
+                ),
               ),
             ),
             TextButton(
               onPressed: _saving ? null : () => restore(ids),
-              child: const Text('全部復原'),
+              child: Text(AppLocalizations.of(context).aiApplyUndoAll),
             ),
           ],
         ),
@@ -580,7 +593,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
               trailing: TextButton(
                 key: Key('ai-restore-$id'),
                 onPressed: _saving ? null : () => restore([id]),
-                child: const Text('復原'),
+                child: Text(AppLocalizations.of(context).aiApplyUndo),
               ),
             ),
       ],
@@ -595,9 +608,9 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('已從清單移除「$title」'),
+          content: Text(AppLocalizations.of(context).aiRemovedTitle(title)),
           action: SnackBarAction(
-            label: '復原',
+            label: AppLocalizations.of(context).aiApplyUndo,
             onPressed: () => removed.restore([_keys[id]]),
           ),
         ),
@@ -617,6 +630,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
     });
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final notes = ref.read(parsedNotesProvider.notifier);
     String? error;
     try {
@@ -636,7 +650,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
         files: files,
       );
     } on AiApplyOutdated {
-      error = '筆記剛被修改，什麼都還沒寫入。下面是最新的差異，請重新看一次。';
+      error = l10n.aiApplyChangedRecheck;
       _chosen.clear();
     } on AiApplyInterrupted catch (e) {
       String names(List<String> paths) =>
@@ -647,7 +661,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
           '還沒寫入：${names(e.remaining)}'
           '${e.backupFolder == null ? '' : '\n原檔備份在 ${e.backupFolder}'}';
     } catch (e) {
-      error = '沒有寫入：$e';
+      error = l10n.aiNotWritten(e);
     }
     await notes.updateAfterWrite();
     if (!mounted) return;
@@ -660,6 +674,8 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
     }
     setState(() => _saving = false);
     navigator.pop();
-    messenger.showMessage('已套用 ${selected.length} 段');
+    messenger.showMessage(
+      AppLocalizations.of(context).aiApplied(selected.length),
+    );
   }
 }

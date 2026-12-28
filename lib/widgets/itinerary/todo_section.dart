@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/services/reminders/reminder_time.dart';
 import 'package:vault_trip/services/schema/reminder_zones.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 待辦的日期標籤：`10/18`、`10/15–10/18`；沒有日期為 null
 String? todoDateLabel(Todo todo) {
@@ -89,9 +90,12 @@ class _TodoSectionViewState extends State<TodoSectionView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (open.isEmpty && done.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(bottom: 4),
-            child: Text('還沒有待辦事項。', style: TextStyle(color: Colors.grey)),
+            child: Text(
+              AppLocalizations.of(context).todoEmpty,
+              style: TextStyle(color: Colors.grey),
+            ),
           ),
         for (final todo in open) _row(context, todo, today),
         if (done.isNotEmpty) ...[
@@ -103,7 +107,9 @@ class _TodoSectionViewState extends State<TodoSectionView> {
               _showDone ? Icons.expand_less : Icons.expand_more,
               size: 18,
             ),
-            label: Text('已完成（${done.length}）'),
+            label: Text(
+              AppLocalizations.of(context).todoDoneCount(done.length),
+            ),
           ),
           if (_showDone)
             for (final todo in done) _row(context, todo, today),
@@ -112,7 +118,7 @@ class _TodoSectionViewState extends State<TodoSectionView> {
           key: const Key('todo-add'),
           onPressed: widget.onAdd,
           icon: const Icon(Icons.add),
-          label: const Text('新增待辦'),
+          label: Text(AppLocalizations.of(context).todoAdd),
         ),
       ],
     );
@@ -176,7 +182,9 @@ class TodoRow extends StatelessWidget {
                     TextSpan(
                       children: [
                         TextSpan(
-                          text: todo.text.isEmpty ? '（沒有內容）' : todo.text,
+                          text: todo.text.isEmpty
+                              ? AppLocalizations.of(context).commonNoContent
+                              : todo.text,
                           style: todo.done
                               ? TextStyle(
                                   decoration: TextDecoration.lineThrough,

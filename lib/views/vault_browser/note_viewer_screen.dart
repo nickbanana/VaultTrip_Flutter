@@ -6,6 +6,7 @@ import 'package:vault_trip/providers/note_provider.dart';
 import 'package:vault_trip/providers/note_sharer_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 enum _ShareMode { copy, text, file }
 
@@ -37,13 +38,14 @@ class NoteViewerScreen extends ConsumerWidget {
     _ShareMode mode,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final sharer = ref.read(noteSharerProvider);
     final name = p.basename(filePath);
     try {
       switch (mode) {
         case _ShareMode.copy:
           await Clipboard.setData(ClipboardData(text: content));
-          messenger.showMessage('已複製 Markdown');
+          messenger.showMessage(l10n.viewerCopied);
         case _ShareMode.text:
           await sharer.shareText(
             content,
@@ -53,7 +55,7 @@ class NoteViewerScreen extends ConsumerWidget {
           await sharer.shareFile(content, fileName: name);
       }
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('分享失敗：$e')));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.shareFailed(e))));
     }
   }
 
@@ -66,21 +68,24 @@ class NoteViewerScreen extends ConsumerWidget {
         actions: [
           if (asyncContent.hasValue)
             PopupMenuButton<_ShareMode>(
-              key: const Key('note-share'),
-              tooltip: '分享',
-              icon: const Icon(Icons.share),
+              key: Key('note-share'),
+              tooltip: AppLocalizations.of(context).viewerShare,
+              icon: Icon(Icons.share),
               onSelected: (mode) =>
                   _share(context, ref, asyncContent.requireValue, mode),
-              itemBuilder: (_) => const [
+              itemBuilder: (_) => [
                 PopupMenuItem(
                   value: _ShareMode.copy,
-                  child: Text('複製 Markdown'),
+                  child: Text(AppLocalizations.of(context).viewerCopyMarkdown),
                 ),
                 PopupMenuItem(
                   value: _ShareMode.text,
-                  child: Text('分享 Markdown 文字'),
+                  child: Text(AppLocalizations.of(context).viewerShareText),
                 ),
-                PopupMenuItem(value: _ShareMode.file, child: Text('分享 .md 檔')),
+                PopupMenuItem(
+                  value: _ShareMode.file,
+                  child: Text(AppLocalizations.of(context).viewerShareFile),
+                ),
               ],
             ),
         ],

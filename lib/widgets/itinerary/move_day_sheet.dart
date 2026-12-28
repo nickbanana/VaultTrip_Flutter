@@ -3,6 +3,7 @@ import 'package:vault_trip/services/itinerary/reschedule.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
 import 'package:vault_trip/widgets/itinerary/day_picker_list.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 const List<String> _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
 
@@ -70,9 +71,12 @@ class _MoveDaySheetState extends State<_MoveDaySheet> {
     final hasTime = summary.time != null;
     final keep = hasTime && _keepTime;
     final carried = [
-      if (summary.detailCount > 0) '說明 ${summary.detailCount} 行',
-      if (summary.expenseCount > 0) '花費 ${summary.expenseCount} 筆',
-      if (summary.departure != null && (!hasTime || keep)) '出門提醒',
+      if (summary.detailCount > 0)
+        AppLocalizations.of(context).summaryDetailLines(summary.detailCount),
+      if (summary.expenseCount > 0)
+        AppLocalizations.of(context).summaryExpenseCount(summary.expenseCount),
+      if (summary.departure != null && (!hasTime || keep))
+        AppLocalizations.of(context).leaveReminder,
     ];
     final deleteDeparture = summary.departure != null && hasTime && !keep;
     final origin = _originText();
@@ -82,7 +86,9 @@ class _MoveDaySheetState extends State<_MoveDaySheet> {
       child: Column(
         children: [
           ListTile(
-            title: Text('移到別天：${summary.title}'),
+            title: Text(
+              AppLocalizations.of(context).moveDayTitle(summary.title),
+            ),
             subtitle: origin == null ? null : Text(origin),
           ),
           Expanded(
@@ -100,7 +106,11 @@ class _MoveDaySheetState extends State<_MoveDaySheet> {
                     dense: true,
                     controlAffinity: ListTileControlAffinity.leading,
                     value: _keepTime,
-                    title: Text('保留時間 ${formatTimeRange(summary.time!)}'),
+                    title: Text(
+                      AppLocalizations.of(
+                        context,
+                      ).moveDayKeepTime(formatTimeRange(summary.time!)),
+                    ),
                     onChanged: (v) => setState(() => _keepTime = v ?? true),
                   ),
                 if (carried.isNotEmpty)
@@ -117,7 +127,7 @@ class _MoveDaySheetState extends State<_MoveDaySheet> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
                     child: Text(
-                      '出門提醒會刪除',
+                      AppLocalizations.of(context).moveDayLeaveDeleted,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.error,
                       ),
@@ -137,7 +147,7 @@ class _MoveDaySheetState extends State<_MoveDaySheet> {
                   onPressed: picked == null || _submitted ? null : _confirm,
                   child: Text(
                     picked == null
-                        ? '移到別天'
+                        ? AppLocalizations.of(context).moveToOtherDay
                         : '移到 ${picked.date.month}/${picked.date.day}',
                   ),
                 ),

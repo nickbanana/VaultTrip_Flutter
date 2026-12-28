@@ -1,3 +1,5 @@
+import 'package:vault_trip/l10n/app_localizations.dart';
+import 'support/l10n.dart';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,6 +57,10 @@ void main() {
           ),
         ],
         child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: testLocale,
+
           builder: legacyMaterialBridge,
           home: HomeScreen(clock: () => now ?? DateTime(2025, 10, 17, 9)),
         ),

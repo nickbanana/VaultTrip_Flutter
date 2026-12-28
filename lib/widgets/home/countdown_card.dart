@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 出發前的大型倒數卡片
 class CountdownCard extends StatelessWidget {
@@ -28,7 +29,7 @@ class CountdownCard extends StatelessWidget {
             Icon(Icons.flight_takeoff, size: 40, color: color),
             const SizedBox(height: 16),
             Text(
-              '距離出發還有',
+              AppLocalizations.of(context).countdownBefore,
               style: theme.textTheme.titleLarge?.copyWith(color: color),
             ),
             // 天數很多或系統字體放大時縮小，避免超出卡片
@@ -44,7 +45,7 @@ class CountdownCard extends StatelessWidget {
               ),
             ),
             Text(
-              '天',
+              AppLocalizations.of(context).countdownDays,
               style: theme.textTheme.headlineSmall?.copyWith(color: color),
             ),
             const SizedBox(height: 24),

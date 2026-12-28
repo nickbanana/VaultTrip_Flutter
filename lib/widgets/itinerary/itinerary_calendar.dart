@@ -8,6 +8,7 @@ import 'package:vault_trip/views/itinerary/day_screen.dart';
 import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
 import 'package:vault_trip/widgets/itinerary/day_todo_box.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 行程裡的某一天（來自某份行程筆記的單日項目）
 class CalendarDay {
@@ -88,7 +89,8 @@ class ItineraryCalendar extends StatefulWidget {
 }
 
 class _ItineraryCalendarState extends State<ItineraryCalendar> {
-  static const _weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+  /// 週日排在最前面（[DateTime.weekday]：7 是週日）
+  static const _weekdays = [7, 1, 2, 3, 4, 5, 6];
 
   late DateTime _month; // 該月 1 號
   DateTime? _selected;
@@ -187,7 +189,7 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               IconButton(
-                tooltip: '上個月',
+                tooltip: AppLocalizations.of(context).calendarPrevMonth,
                 icon: const Icon(Icons.chevron_left),
                 onPressed: _canChangeMonth(-1) ? () => _changeMonth(-1) : null,
               ),
@@ -199,14 +201,14 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
                     style: theme.textTheme.titleMedium,
                   ),
                   IconButton(
-                    tooltip: '回到今天',
+                    tooltip: AppLocalizations.of(context).calendarToday,
                     icon: const Icon(Icons.today),
                     onPressed: widget.days.isEmpty ? null : _goToToday,
                   ),
                 ],
               ),
               IconButton(
-                tooltip: '下個月',
+                tooltip: AppLocalizations.of(context).calendarNextMonth,
                 icon: const Icon(Icons.chevron_right),
                 onPressed: _canChangeMonth(1) ? () => _changeMonth(1) : null,
               ),
@@ -220,7 +222,7 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
                   Expanded(
                     child: Center(
                       child: Text(
-                        w,
+                        AppLocalizations.of(context).weekdayShort('$w'),
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -347,11 +349,13 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
 
   Widget _detail(BuildContext context, List<CalendarDay> selectedDays) {
     if (_selected == null) {
-      return const Center(child: Text('點選日期查看當天行程'));
+      return Center(child: Text(AppLocalizations.of(context).calendarTapHint));
     }
     final todos = todosCovering(widget.todos, _selected!);
     if (selectedDays.isEmpty && todos.isEmpty) {
-      return const Center(child: Text('這天沒有行程'));
+      return Center(
+        child: Text(AppLocalizations.of(context).calendarNoItinerary),
+      );
     }
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),

@@ -3,6 +3,7 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/views/itinerary/shopping_list_screen.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 首頁的代購卡片：已買幾項、還剩幾項，點了進代購清單。沒有代購項目就不顯示。
 class HomeShoppingCard extends StatelessWidget {
@@ -28,11 +29,13 @@ class HomeShoppingCard extends StatelessWidget {
       key: const Key('home-shopping'),
       child: ListTile(
         leading: const Icon(Icons.shopping_basket_outlined),
-        title: const Text('代購清單'),
+        title: Text(AppLocalizations.of(context).navShopping),
         subtitle: Text(
           left == 0
-              ? '全部買好了（${items.length} 項）'
-              : '還剩 $left 項沒買，已買 $bought／${items.length}',
+              ? AppLocalizations.of(context).homeShoppingAllBought(items.length)
+              : AppLocalizations.of(
+                  context,
+                ).homeShoppingLeft(left, bought, items.length),
         ),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => openShoppingList(context),

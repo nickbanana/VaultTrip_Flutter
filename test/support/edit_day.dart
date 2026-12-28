@@ -2,6 +2,7 @@
 /// （edit_day_screen_test、edit_day_item_test、edit_day_timeline_test）
 library;
 
+import 'l10n.dart';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -67,6 +68,10 @@ Future<void> openDetail(
         ),
       ],
       child: MaterialApp(
+        localizationsDelegates: testLocalizationsDelegates,
+        supportedLocales: const [Locale('zh', 'TW')],
+        locale: testLocale,
+
         builder: legacyMaterialBridge,
         home: ItineraryDetailScreen(note: note),
       ),

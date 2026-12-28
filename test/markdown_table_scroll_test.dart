@@ -1,5 +1,6 @@
 // ignore_for_file: depend_on_referenced_packages
 
+import 'package:vault_trip/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,6 +49,12 @@ Future<void> pumpMarkdown(
         noteContentProvider.overrideWith((ref, path) async => '目標內容'),
       ],
       child: MaterialApp(
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+
         builder: legacyMaterialBridge,
         home: Scaffold(
           body: asBlock
@@ -108,6 +115,12 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+
             builder: legacyMaterialBridge,
             home: Scaffold(
               body: ListView(

@@ -3,6 +3,7 @@ import 'package:vault_trip/services/itinerary/note_transports.dart';
 import 'package:vault_trip/services/schema/stay_list.dart' show hasLink;
 import 'package:vault_trip/services/schema/transport_list.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 單日頁上方的「今天的交通」卡片：名稱、出發與抵達（當地時間）、訂位代號、座位、行李。
 /// 當天沒有有訂位的交通就不佔空間；訂位代號、座位可以選取複製。
@@ -35,7 +36,7 @@ class DayTransportBox extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '今天的交通',
+            AppLocalizations.of(context).transportToday,
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -115,31 +116,33 @@ class _TransportRow extends StatelessWidget {
         if (dep != null)
           line(
             Icons.trending_flat,
-            point('出發', dep),
+            point(AppLocalizations.of(context).transportDeparture, dep),
             key: Key('day-transport-departure-$index'),
           ),
         if (arr != null)
           line(
             Icons.flag_outlined,
-            point('抵達', arr),
+            point(AppLocalizations.of(context).transportArrival, arr),
             key: Key('day-transport-arrival-$index'),
           ),
         if (transport.confirmation != null)
           line(
             Icons.confirmation_number_outlined,
-            '訂位代號 ${transport.confirmation}',
+            AppLocalizations.of(
+              context,
+            ).transportConfirmation(transport.confirmation!),
             key: Key('day-transport-code-$index'),
           ),
         if (transport.seat != null)
           line(
             Icons.event_seat_outlined,
-            '座位 ${transport.seat}',
+            AppLocalizations.of(context).transportSeat(transport.seat!),
             key: Key('day-transport-seat-$index'),
           ),
         if (transport.luggage != null)
           line(
             Icons.luggage_outlined,
-            '行李 ${transport.luggage}',
+            AppLocalizations.of(context).transportLuggage(transport.luggage!),
             key: Key('day-transport-luggage-$index'),
           ),
         for (final n in transport.notes) line(Icons.notes, n),

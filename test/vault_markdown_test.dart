@@ -1,5 +1,6 @@
 // ignore_for_file: depend_on_referenced_packages
 
+import 'support/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,7 +47,11 @@ Future<void> pumpOverview(
           (ref, path) async => path == overview ? content : hotelContent,
         ),
       ],
-      child: const MaterialApp(
+      child: MaterialApp(
+        localizationsDelegates: testLocalizationsDelegates,
+        supportedLocales: const [Locale('zh', 'TW')],
+        locale: testLocale,
+
         builder: legacyMaterialBridge,
         home: NoteViewerScreen(filePath: overview),
       ),
@@ -156,7 +161,11 @@ void main() {
             (ref, path) async => content ?? (throw Exception('讀不到檔案')),
           ),
         ],
-        child: const MaterialApp(
+        child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: const [Locale('zh', 'TW')],
+          locale: testLocale,
+
           builder: legacyMaterialBridge,
           home: NoteViewerScreen(filePath: overview),
         ),

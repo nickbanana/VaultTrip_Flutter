@@ -1,3 +1,4 @@
+import 'support/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -224,6 +225,10 @@ void main() {
     Future<void> pump(DateTime d) => tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: const [Locale('zh', 'TW')],
+          locale: testLocale,
+
           home: Scaffold(
             body: DayTransportBox(date: d, transports: transportsOnDay(all, d)),
           ),

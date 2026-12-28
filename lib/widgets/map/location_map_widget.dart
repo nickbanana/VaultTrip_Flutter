@@ -4,6 +4,7 @@ import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
 import 'package:vault_trip/widgets/map/map_parts.dart';
 import 'package:vault_trip/widgets/map/map_style.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 景點的經緯度：優先用 schema 的座標角色，沒有時再從連結取得
 LatLng? _latLngOf(PlaceItemView item) {
@@ -29,10 +30,13 @@ class LocationItemMapWidget extends StatelessWidget {
     final coordinates = _latLngOf(item);
 
     if (coordinates == null) {
-      return MapPlaceholder(message: '無地圖資料', height: _itemMapHeight);
+      return MapPlaceholder(
+        message: AppLocalizations.of(context).mapNoData,
+        height: _itemMapHeight,
+      );
     }
 
-    final name = item.name ?? '景點位置';
+    final name = item.name ?? AppLocalizations.of(context).mapPlaceLocation;
 
     return SizedBox(
       height: _itemMapHeight,
@@ -110,7 +114,11 @@ class _LocationListMapWidgetState extends State<LocationListMapWidget> {
         Marker(
           markerId: MarkerId('marker_$i'),
           position: places[i].position,
-          infoWindow: InfoWindow(title: places[i].item.name ?? '景點 ${i + 1}'),
+          infoWindow: InfoWindow(
+            title:
+                places[i].item.name ??
+                AppLocalizations.of(context).mapPlaceN(i + 1),
+          ),
           icon: BitmapDescriptor.defaultMarkerWithHue(_markerHue(isDarkMode)),
         ),
     };
@@ -155,7 +163,10 @@ class _LocationListMapWidgetState extends State<LocationListMapWidget> {
     final positions = [for (final place in _places) place.position];
 
     if (positions.isEmpty) {
-      return MapPlaceholder(message: '此區域無地圖資料', height: _listMapHeight);
+      return MapPlaceholder(
+        message: AppLocalizations.of(context).mapNoDataHere,
+        height: _listMapHeight,
+      );
     }
     final center = _center(positions);
     final focus = _focusIndex;
@@ -197,7 +208,9 @@ class _LocationListMapWidgetState extends State<LocationListMapWidget> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      '${positions.length} 個景點',
+                      AppLocalizations.of(
+                        context,
+                      ).placesCountShort(positions.length),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: Theme.of(context).colorScheme.onSurface,

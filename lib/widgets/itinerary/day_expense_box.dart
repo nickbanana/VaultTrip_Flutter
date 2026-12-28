@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 單日頁的花費卡片：依項目分組列出每一筆（品項與金額），底下是當天合計與換算。
 /// 沒有花費時只顯示一個「記一筆」按鈕。
@@ -25,7 +26,9 @@ class DayExpenseBox extends StatelessWidget {
       key: const Key('day-expense-add'),
       onPressed: onAdd,
       icon: const Icon(Icons.add, size: 18),
-      label: Text('記一筆${schema.keyword}'),
+      label: Text(
+        AppLocalizations.of(context).expenseAddKeyword(schema.keyword),
+      ),
     );
     if (expenses.isEmpty) {
       return Align(alignment: Alignment.centerLeft, child: add);
@@ -44,7 +47,7 @@ class DayExpenseBox extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '今日${schema.keyword}',
+            AppLocalizations.of(context).expenseTodayKeyword(schema.keyword),
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -55,7 +58,7 @@ class DayExpenseBox extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    group.title ?? '其他',
+                    group.title ?? AppLocalizations.of(context).newTripOther,
                     style: theme.textTheme.titleSmall,
                   ),
                 ),
@@ -75,7 +78,9 @@ class DayExpenseBox extends StatelessWidget {
                     Expanded(
                       child: Text(
                         [
-                          e.label.isEmpty ? '（未填品項）' : e.label,
+                          e.label.isEmpty
+                              ? AppLocalizations.of(context).expenseNoItem
+                              : e.label,
                           if (e.category != null) '· ${e.category}',
                         ].join(' '),
                         style: theme.textTheme.bodyMedium,
@@ -92,7 +97,10 @@ class DayExpenseBox extends StatelessWidget {
           const Divider(height: 16),
           Row(
             children: [
-              Text('合計', style: theme.textTheme.titleSmall),
+              Text(
+                AppLocalizations.of(context).expenseTotal,
+                style: theme.textTheme.titleSmall,
+              ),
               const Spacer(),
               Text(
                 formatMoney(schema, expenses.total),

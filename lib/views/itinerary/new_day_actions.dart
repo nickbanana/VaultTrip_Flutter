@@ -16,6 +16,8 @@ import 'package:vault_trip/views/itinerary/day_screen.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
 import 'package:vault_trip/widgets/itinerary/new_day_dialog.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
+import 'package:vault_trip/utils/date_format.dart';
 
 /// 行程導覽的「新增一天」：選日期、選放哪裡，建好直接開那天的單日頁。
 /// 那天已經有了就只是打開它。
@@ -26,6 +28,7 @@ Future<void> addDayFromList(
   VaultSchema schema,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context);
   if (schema.dayItem.dateKeys == null) {
     messenger.showMessage(noDayDateMessage);
     return;
@@ -40,7 +43,7 @@ Future<void> addDayFromList(
     ),
     firstDate: DateTime(2000),
     lastDate: DateTime(2100),
-    helpText: '新增哪一天？',
+    helpText: AppLocalizations.of(context).dayNewWhich,
   );
   if (picked == null || !context.mounted) return;
   final date = DateUtils.dateOnly(picked);
@@ -53,7 +56,11 @@ Future<void> addDayFromList(
   );
   final existing = days.where((d) => d.date == date).firstOrNull;
   if (existing != null) {
-    messenger.showMessage('已經有 ${date.month}/${date.day} 了');
+    messenger.showMessage(
+      AppLocalizations.of(
+        context,
+      ).dayAlreadyExists('${date.month}/${date.day}'),
+    );
     await open(existing);
     return;
   }
@@ -62,7 +69,7 @@ Future<void> addDayFromList(
   final folder = folderForItinerary(schema, nearest);
   final choice = await showNewDayDialog(
     context,
-    dateLabel: '${date.month}/${date.day}（${'一二三四五六日'[date.weekday - 1]}）',
+    dateLabel: shortDateWithWeekday(AppLocalizations.of(context), date),
     newPath: availableNotePath(
       folder: folder,
       stem: itineraryStem(date),
@@ -97,6 +104,6 @@ Future<void> addDayFromList(
     ).where((d) => d.note.filePath == path && d.date == date).firstOrNull;
     if (added != null && context.mounted) await open(added);
   } catch (e) {
-    await reportEditError(ref, messenger, e, '無法新增');
+    await reportEditError(ref, messenger, e, l10n.dayAddFailed);
   }
 }

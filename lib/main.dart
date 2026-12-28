@@ -6,6 +6,7 @@ import 'package:vault_trip/services/ai/ai_reply.dart';
 import 'package:vault_trip/views/ai/ai_apply_screen.dart';
 import 'package:vault_trip/views/ai/ai_provide_screen.dart';
 import 'package:vault_trip/providers/diagnostics_provider.dart';
+import 'package:vault_trip/providers/locale_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/tab_provider.dart';
 import 'package:vault_trip/providers/theme_provider.dart';
@@ -22,6 +23,7 @@ import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/widgets/home_widget/widget_sync.dart';
 import 'package:vault_trip/widgets/reminders/reminder_sync.dart';
 import 'package:vault_trip/widgets/update/update_prompt.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 final GlobalKey<MainPageState> _mainPageKey = GlobalKey<MainPageState>();
 
@@ -31,6 +33,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final themeMode = await loadSavedThemeMode();
   final timelineZoom = await loadSavedTimelineZoom();
+  final language = await loadSavedLanguage();
   final diagnostics = await loadDiagnosticsLog();
   // 「Log」開著時，全部 debugPrint 也寫進紀錄
   final originalDebugPrint = debugPrint;
@@ -42,6 +45,7 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         initialThemeModeProvider.overrideWithValue(themeMode),
+        initialLanguageProvider.overrideWithValue(language),
         initialTimelineZoomProvider.overrideWithValue(timelineZoom),
         diagnosticsLogProvider.overrideWithValue(diagnostics),
       ],
@@ -49,9 +53,6 @@ Future<void> main() async {
     ),
   );
 }
-
-// 不寫成 zh_Hant_TW：日期資料沒有這個代碼，會退回 zh（週一排在最前面）
-const Locale _locale = Locale('zh', 'TW');
 
 class MyApp extends ConsumerWidget {
   const MyApp({super.key});
@@ -61,10 +62,15 @@ class MyApp extends ConsumerWidget {
     final mode = ref.watch(themeProvider);
     return MaterialApp(
       title: 'Vault Trip',
-      // 畫面只有繁體中文，日期、時間選擇器這些內建元件也固定用繁體中文
-      locale: _locale,
-      supportedLocales: const [_locale],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // 介面語言：繁體中文（預設）與英文；日期、時間選擇器這些內建元件跟著換。
+      // 繁中不寫成 zh_Hant_TW：日期資料沒有這個代碼，會退回 zh（週一排在最前面）
+      locale: ref.watch(languageProvider).locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localeListResolutionCallback: resolveAppLocale,
+      localizationsDelegates: [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       themeMode: mode.materialThemeMode,
       theme: buildLightTheme(),
       darkTheme: buildDarkTheme(amoled: mode == AppThemeMode.amoled),
@@ -94,7 +100,7 @@ class _TestBuildBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Banner(
-    message: '測試版',
+    message: AppLocalizations.of(context).testBuildBanner,
     location: BannerLocation.topEnd,
     color: const Color(0xFFB71C1C),
     child: child,
@@ -235,6 +241,7 @@ class MainPageState extends ConsumerState<MainPage> {
         tab.popToFirst();
       }
     });
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: Stack(
         fit: StackFit.expand,
@@ -245,27 +252,27 @@ class MainPageState extends ConsumerState<MainPage> {
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
-            label: '首頁',
+            label: l10n.navHome,
           ),
           NavigationDestination(
             icon: Icon(Icons.calendar_today_outlined),
             selectedIcon: Icon(Icons.calendar_today),
-            label: '行程導覽',
+            label: l10n.navItinerary,
           ),
           NavigationDestination(
             icon: Icon(Icons.map_outlined),
             selectedIcon: Icon(Icons.map),
-            label: '景點導覽',
+            label: l10n.navPlaces,
           ),
           NavigationDestination(
             icon: Icon(Icons.shopping_basket_outlined),
             selectedIcon: Icon(Icons.shopping_basket),
-            label: '代購清單',
+            label: l10n.navShopping,
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),
             selectedIcon: Icon(Icons.settings),
-            label: '設定',
+            label: l10n.navSettings,
           ),
         ],
         selectedIndex: _selectedIndex,

@@ -4,6 +4,7 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 bool _sameDaySlot(CalendarDay a, CalendarDay b) =>
     a.note.filePath == b.note.filePath &&
@@ -46,7 +47,7 @@ class DayPickerList extends ConsumerWidget {
     if (days.isEmpty) {
       return ListTile(
         key: Key('$keyPrefix-no-days'),
-        title: const Text('還沒有可以加的日子（行程要有日期）'),
+        title: Text(AppLocalizations.of(context).pickDayNone),
       );
     }
     return RadioGroup<CalendarDay>(

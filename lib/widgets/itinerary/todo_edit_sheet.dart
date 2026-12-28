@@ -5,6 +5,7 @@ import 'package:vault_trip/services/reminders/reminder_time.dart';
 import 'package:vault_trip/services/schema/reminder_zones.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
 import 'package:vault_trip/widgets/itinerary/todo_section.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 待辦編輯面板的結果：存檔（內容與日期）或刪除
 class TodoEditResult {
@@ -165,7 +166,7 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
             children: [
               ChoiceChip(
                 key: const Key('todo-reminder-zone-local'),
-                label: const Text('手機時區'),
+                label: Text(AppLocalizations.of(context).todoPhoneZone),
                 selected: _reminderZone == null,
                 onSelected: (_) => _setZone(null),
               ),
@@ -193,7 +194,7 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
           TextButton.icon(
             key: const Key('todo-reminder-alarm'),
             icon: const Icon(Icons.alarm_add_outlined, size: 18),
-            label: const Text('加到手機鬧鐘'),
+            label: Text(AppLocalizations.of(context).todoAddPhoneAlarm),
             onPressed: inRange
                 ? () async {
                     final message = await widget.onPhoneAlarm!(
@@ -207,9 +208,9 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
                 : null,
           ),
           if (!inRange)
-            const Expanded(
+            Expanded(
               child: Text(
-                '鬧鐘只能設 24 小時內的時間',
+                AppLocalizations.of(context).alarmWithin24h,
                 key: Key('todo-reminder-alarm-hint'),
               ),
             )
@@ -234,8 +235,10 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
             icon: const Icon(Icons.notifications_outlined, size: 18),
             label: Text(
               value == null
-                  ? '提醒：沒有'
-                  : '提醒：${reminderText(value, zone: _reminderZone)}',
+                  ? AppLocalizations.of(context).todoReminderNone
+                  : AppLocalizations.of(
+                      context,
+                    ).todoReminderAt(reminderText(value, zone: _reminderZone)),
             ),
             style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft),
             onPressed: _pickReminder,
@@ -244,7 +247,7 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
         if (value != null)
           IconButton(
             key: const Key('todo-reminder-clear'),
-            tooltip: '清除提醒',
+            tooltip: AppLocalizations.of(context).todoClearReminder,
             icon: const Icon(Icons.close),
             onPressed: () => setState(() {
               _reminder = null;
@@ -262,8 +265,10 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
     if (widget.childCount > 0) {
       final ok = await confirmDialog(
         context,
-        message: '刪除這個待辦與它的 ${widget.childCount} 個子項目？',
-        confirmLabel: '刪除',
+        message: AppLocalizations.of(
+          context,
+        ).todoDeleteWithChildren(widget.childCount),
+        confirmLabel: AppLocalizations.of(context).commonDelete,
       );
       if (!ok) return;
     }
@@ -320,12 +325,14 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
               key: const Key('todo-text'),
               controller: _text,
               autofocus: !widget.existing,
-              decoration: const InputDecoration(labelText: '待辦內容'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).todoContent,
+              ),
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 12),
             _dateRow(
-              label: '開始日',
+              label: AppLocalizations.of(context).todoStartDate,
               key: const Key('todo-start'),
               clearKey: const Key('todo-start-clear'),
               value: _start,
@@ -333,7 +340,7 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
             ),
             const SizedBox(height: 8),
             _dateRow(
-              label: '截止日',
+              label: AppLocalizations.of(context).todoDueDate,
               key: const Key('todo-due'),
               clearKey: const Key('todo-due-clear'),
               value: _due,
@@ -345,7 +352,7 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  '開始日晚於截止日',
+                  AppLocalizations.of(context).todoStartAfterDue,
                   key: const Key('todo-date-error'),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
@@ -357,13 +364,13 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
                   TextButton.icon(
                     key: const Key('todo-delete'),
                     icon: const Icon(Icons.delete_outline),
-                    label: const Text('刪除'),
+                    label: Text(AppLocalizations.of(context).commonDelete),
                     onPressed: _confirmDelete,
                   ),
                 const Spacer(),
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('取消'),
+                  child: Text(AppLocalizations.of(context).commonCancel),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
@@ -382,7 +389,7 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
                                 : _reminderZone,
                           ),
                         ),
-                  child: const Text('完成'),
+                  child: Text(AppLocalizations.of(context).commonDone),
                 ),
               ],
             ),

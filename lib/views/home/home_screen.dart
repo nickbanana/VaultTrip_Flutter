@@ -11,6 +11,7 @@ import 'package:vault_trip/widgets/home/home_shopping_card.dart';
 import 'package:vault_trip/widgets/home/home_todo_section.dart';
 import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 首頁：出發前兩天以上顯示倒數；出發前一天起顯示今天與明天的行程
 class HomeScreen extends ConsumerWidget {
@@ -26,15 +27,16 @@ class HomeScreen extends ConsumerWidget {
     if (settings.hasValue && !hasVault) {
       return const _Welcome();
     }
+    final l10n = AppLocalizations.of(context);
     final notesAsync = ref.watch(parsedNotesProvider);
     final schema = ref.watch(activeSchemaProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('首頁')),
+      appBar: AppBar(title: Text(l10n.homeTitle)),
       floatingActionButton: const SearchFab(),
       body: notesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, s) => Center(child: Text('發生錯誤：$e')),
+        error: (e, s) => Center(child: Text(l10n.homeError(e))),
         data: (states) {
           if (schema == null) {
             return const Center(child: CircularProgressIndicator());
@@ -60,21 +62,24 @@ class HomeScreen extends ConsumerWidget {
                 if (daysLeft >= 2)
                   CountdownCard(
                     daysLeft: daysLeft,
-                    firstDayLabel:
-                        '第一天 ${_ymd(days.first.date)}（${_weekday(days.first.date)}）',
+                    firstDayLabel: l10n.homeFirstDay(
+                      _ymd(days.first.date),
+                      l10n.weekdayShort('${days.first.date.weekday}'),
+                    ),
                   )
                 else ...[
                   _DaySection(
-                    label: '今天',
+                    label: l10n.homeToday,
                     date: today,
                     days: days,
-                    emptyHint: _emptyHint(days, today, isToday: true),
+                    emptyHint: _emptyHint(l10n, days, today, isToday: true),
                   ),
                   _DaySection(
-                    label: '明天',
+                    label: l10n.homeTomorrow,
                     date: DateTime(today.year, today.month, today.day + 1),
                     days: days,
                     emptyHint: _emptyHint(
+                      l10n,
                       days,
                       DateTime(today.year, today.month, today.day + 1),
                       isToday: false,
@@ -118,33 +123,38 @@ class _UnreadableNotes extends StatelessWidget {
         Icons.warning_amber,
         color: Theme.of(context).colorScheme.error,
       ),
-      title: Text('${paths.length} 份筆記讀不出來，沒有顯示'),
-      subtitle: Text('${paths.join('、')}\n請確認檔案是 UTF-8 編碼。'),
+      title: Text(
+        AppLocalizations.of(context).homeUnreadableTitle(paths.length),
+      ),
+      subtitle: Text(
+        AppLocalizations.of(context).homeUnreadableBody(paths.join('、')),
+      ),
     ),
   );
 }
 
 /// 這天沒有行程時顯示的說明；行程尚未開始或已結束時，說明整趟旅程的狀態
 String _emptyHint(
+  AppLocalizations l10n,
   List<CalendarDay> days,
   DateTime date, {
   required bool isToday,
 }) {
-  final which = isToday ? '今天' : '明天';
-  if (days.isEmpty) return '沒有找到行程筆記';
+  final which = isToday
+      ? l10n.homeTodayInSentence
+      : l10n.homeTomorrowInSentence;
+  if (days.isEmpty) return l10n.homeNoNotes;
   final first = days.first.date;
   final last = days.last.date;
   if (date.isBefore(first)) {
     final left = _daysBetween(date, first);
-    return '$which還沒出發，距離第一天（${_ymd(first)}）還有 $left 天';
+    return l10n.homeNotStarted(which, _ymd(first), left);
   }
-  if (date.isAfter(last)) return '行程已結束（最後一天是 ${_ymd(last)}）';
-  return '$which沒有安排行程';
+  if (date.isAfter(last)) return l10n.homeTripEnded(_ymd(last));
+  return l10n.homeNothingPlanned(which);
 }
 
 String _ymd(DateTime d) => '${d.year}/${d.month}/${d.day}';
-
-String _weekday(DateTime d) => '一二三四五六日'[d.weekday - 1];
 
 int _daysBetween(DateTime from, DateTime to) => DateTime.utc(
   to.year,
@@ -220,8 +230,9 @@ class _Welcome extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('首頁')),
+      appBar: AppBar(title: Text(l10n.homeTitle)),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
@@ -230,11 +241,10 @@ class _Welcome extends ConsumerWidget {
             children: [
               Icon(Icons.luggage, size: 64, color: theme.colorScheme.primary),
               const SizedBox(height: 16),
-              Text('歡迎使用 Vault Trip', style: theme.textTheme.titleLarge),
+              Text(l10n.welcomeTitle, style: theme.textTheme.titleLarge),
               const SizedBox(height: 8),
               Text(
-                '先選一個旅途資料夾：可以是你的 Obsidian 旅途資料夾，'
-                '也可以選一個空資料夾，填好日期就幫你建好新的旅途。',
+                l10n.welcomeBody,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -243,7 +253,7 @@ class _Welcome extends ConsumerWidget {
               const SizedBox(height: 24),
               FilledButton.icon(
                 icon: const Icon(Icons.folder_open),
-                label: const Text('選擇旅途資料夾'),
+                label: Text(l10n.welcomePickFolder),
                 onPressed: () => pickFolderWithOnboarding(context, ref),
               ),
             ],

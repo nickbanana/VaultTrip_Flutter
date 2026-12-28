@@ -20,6 +20,7 @@ import 'package:vault_trip/services/share/tabelog_share.dart';
 import 'package:vault_trip/services/storage/new_note.dart';
 import 'package:vault_trip/services/storage/place_list_creator.dart';
 import 'package:vault_trip/views/location/add_place_screen.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 從 Google 地圖分享進來：解析網址、選清單，再進新增景點表單
 class ShareImportScreen extends ConsumerStatefulWidget {
@@ -106,7 +107,9 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
           initialCoordinates: latitude == null || longitude == null
               ? null
               : (latitude: latitude, longitude: longitude),
-          notice: _point == null ? '取不到座標，請手動補上' : null,
+          notice: _point == null
+              ? AppLocalizations.of(context).shareNoCoordinates
+              : null,
         ),
       ),
     );
@@ -114,7 +117,7 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('加入景點')),
+    appBar: AppBar(title: Text(AppLocalizations.of(context).shareAddPlace)),
     body: _body(),
   );
 
@@ -130,17 +133,25 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
   );
 
   Widget _body() {
-    if (_url == null) return CenteredMessage('只支援 Google 地圖與 Tabelog 的分享');
+    if (_url == null) {
+      return CenteredMessage(AppLocalizations.of(context).shareUnsupported);
+    }
     final settings = ref.watch(settingsProvider).value;
     if (settings != null && (settings.vaultPath ?? '').isEmpty) {
-      return CenteredMessage('請先選擇旅途資料夾');
+      return CenteredMessage(
+        AppLocalizations.of(context).shareChooseFolderFirst,
+      );
     }
     final notes = ref.watch(parsedNotesProvider);
     final schema = ref.watch(activeSchemaProvider);
-    if (notes.hasError) return CenteredMessage('無法讀取筆記：${notes.error}');
+    if (notes.hasError) {
+      return CenteredMessage(
+        AppLocalizations.of(context).shareReadFailed(notes.error!),
+      );
+    }
     final state = notes.value;
     if (!_resolved || settings == null || state == null || schema == null) {
-      return _loading('解析中…');
+      return _loading(AppLocalizations.of(context).shareParsing);
     }
     return _list(state.notes.whereType<LocationNote>(), schema);
   }
@@ -174,8 +185,10 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
           padding: const EdgeInsets.all(8),
           child: Text(
             entries.isEmpty
-                ? '還沒有景點清單，先建立一份'
-                : '要把「${_place?.name ?? '這個地點'}」加到哪一份清單？',
+                ? AppLocalizations.of(context).shareNoPlaceList
+                : AppLocalizations.of(context).shareWhichList(
+                    _place?.name ?? AppLocalizations.of(context).shareThisPlace,
+                  ),
           ),
         ),
         for (final (index, entry) in entries.indexed)
@@ -185,8 +198,11 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
               subtitle: entry.distance == null
                   ? null
                   : Text(
-                      '${index == 0 ? '最近 · ' : ''}'
-                      '${_formatDistance(entry.distance!)}',
+                      index == 0
+                          ? AppLocalizations.of(context).shareNearest(
+                              _formatDistance(context, entry.distance!),
+                            )
+                          : _formatDistance(context, entry.distance!),
                     ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _openForm(entry.note),
@@ -195,7 +211,7 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
         Card(
           child: ListTile(
             leading: const Icon(Icons.add),
-            title: const Text('建立新清單'),
+            title: Text(AppLocalizations.of(context).shareCreateList),
             enabled: !_creating,
             onTap: () => _createList(schema),
           ),
@@ -249,12 +265,16 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
           .whereType<LocationNote>()
           .where((note) => note.filePath == path)
           .firstOrNull;
-      if (note == null) throw const PlaceInsertException('找不到剛建立的清單');
+      if (note == null) {
+        throw PlaceInsertException(
+          AppLocalizations.of(context).shareListNotFound,
+        );
+      }
       _openForm(note);
     } on PlaceInsertException catch (e) {
       _showMessage(e.message);
     } catch (e) {
-      _showMessage('無法建立清單：$e');
+      _showMessage(AppLocalizations.of(context).shareCreateListFailed(e));
     } finally {
       if (mounted) setState(() => _creating = false);
     }
@@ -266,9 +286,12 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
   }
 }
 
-String _formatDistance(double meters) => meters < 1000
-    ? '${meters.round()} 公尺'
-    : '${(meters / 1000).toStringAsFixed(1)} 公里';
+String _formatDistance(BuildContext context, double meters) {
+  final l10n = AppLocalizations.of(context);
+  return meters < 1000
+      ? l10n.distanceMeters(meters.round())
+      : l10n.distanceKm((meters / 1000).toStringAsFixed(1));
+}
 
 typedef NewListAnswer = ({String name, String directory});
 
@@ -298,25 +321,33 @@ class _NewListDialogState extends State<_NewListDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('建立新清單'),
+    title: Text(AppLocalizations.of(context).shareCreateList),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         TextField(
           controller: _controller,
           autofocus: true,
-          decoration: const InputDecoration(labelText: '清單名稱'),
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).shareListName,
+          ),
         ),
         const SizedBox(height: 16),
         DropdownButtonFormField<String>(
           initialValue: _directory,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: '放在哪個資料夾'),
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).shareWhichFolder,
+          ),
           items: [
             for (final dir in widget.directories)
               DropdownMenuItem(
                 value: dir,
-                child: Text(dir.isEmpty ? '（根目錄）' : dir),
+                child: Text(
+                  dir.isEmpty
+                      ? AppLocalizations.of(context).shareRootFolder
+                      : dir,
+                ),
               ),
           ],
           onChanged: (value) =>
@@ -327,14 +358,14 @@ class _NewListDialogState extends State<_NewListDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('取消'),
+        child: Text(AppLocalizations.of(context).commonCancel),
       ),
       TextButton(
         onPressed: () => Navigator.pop(context, (
           name: _controller.text,
           directory: _directory,
         )),
-        child: const Text('建立'),
+        child: Text(AppLocalizations.of(context).commonCreate),
       ),
     ],
   );

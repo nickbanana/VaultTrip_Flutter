@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 選待選行程的資料夾（從旅途既有的資料夾裡選一個）；取消回傳 null。
 Future<String?> showWishlistFolderSheet(
@@ -18,14 +19,14 @@ Future<String?> showWishlistFolderSheet(
       child: ListView(
         shrinkWrap: true,
         children: [
-          const ListTile(
-            title: Text('選待選行程的資料夾'),
-            subtitle: Text('一個檔案就是一個待選行程'),
+          ListTile(
+            title: Text(AppLocalizations.of(context).wishFolderTitle),
+            subtitle: Text(AppLocalizations.of(context).wishFolderHelp),
           ),
           if (directories.isEmpty)
-            const ListTile(
+            ListTile(
               key: Key('wishlist-no-folders'),
-              title: Text('旅途裡沒有資料夾'),
+              title: Text(AppLocalizations.of(context).wishFolderNone),
             ),
           for (final d in directories)
             ListTile(

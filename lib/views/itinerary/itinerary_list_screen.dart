@@ -18,6 +18,8 @@ import 'itinerary_detail_screen.dart';
 import 'new_day_actions.dart';
 import 'reschedule_actions.dart' show postponeClockProvider;
 import 'wishlist_screen.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
+import 'package:vault_trip/utils/date_format.dart';
 
 class ItineraryListScreen extends ConsumerStatefulWidget {
   const ItineraryListScreen({super.key});
@@ -39,22 +41,24 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('行程導覽'),
+        title: Text(AppLocalizations.of(context).navItinerary),
         actions: [
           IconButton(
             key: const Key('list-wishlist'),
-            tooltip: '待選行程',
+            tooltip: AppLocalizations.of(context).wishlistTitle,
             icon: const Icon(Icons.bookmark_border),
             onPressed: () => openWishlist(context),
           ),
           IconButton(
             key: const Key('trips-export'),
-            tooltip: '匯出行程',
+            tooltip: AppLocalizations.of(context).itineraryExport,
             icon: const Icon(Icons.ios_share),
             onPressed: () => openExportTripScreen(context),
           ),
           IconButton(
-            tooltip: _calendarMode ? '清單模式' : '月曆模式',
+            tooltip: _calendarMode
+                ? AppLocalizations.of(context).listModeList
+                : AppLocalizations.of(context).listModeCalendar,
             icon: Icon(_calendarMode ? Icons.view_list : Icons.calendar_month),
             onPressed: () => setState(() => _calendarMode = !_calendarMode),
           ),
@@ -72,10 +76,10 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
             return Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(16),
                   child: Text(
-                    '沒有找到行程筆記。\n可以新增第一天，或確認筆記符合行程模板的結構。',
+                    AppLocalizations.of(context).itineraryEmpty,
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -112,7 +116,10 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
             ),
           );
         },
-        error: (e, s) => CenteredMessage('發生錯誤：$e', padding: 16),
+        error: (e, s) => CenteredMessage(
+          AppLocalizations.of(context).homeError(e),
+          padding: 16,
+        ),
       ),
     );
   }
@@ -198,7 +205,10 @@ class _DayListState extends ConsumerState<_DayList> {
           if (list.undated.isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 20, 4, 4),
-              child: Text('認不出日期的行程', style: theme.textTheme.titleSmall),
+              child: Text(
+                AppLocalizations.of(context).itineraryUndated,
+                style: theme.textTheme.titleSmall,
+              ),
             ),
             for (final note in list.undated)
               _NoteHeader(
@@ -223,7 +233,7 @@ class _AddDayButton extends ConsumerWidget {
     child: TextButton.icon(
       key: const Key('day-list-add'),
       icon: const Icon(Icons.add),
-      label: const Text('新增一天'),
+      label: Text(AppLocalizations.of(context).dayNew),
       onPressed: () => addDayFromList(context, ref, notes, schema),
     ),
   );
@@ -248,10 +258,13 @@ class _NoteHeader extends StatelessWidget {
       note.title,
       style: const TextStyle(fontWeight: FontWeight.bold),
     ),
-    subtitle: Text('共 $dayCount 天行程'),
-    trailing: const Row(
+    subtitle: Text(AppLocalizations.of(context).itineraryDayCount(dayCount)),
+    trailing: Row(
       mainAxisSize: MainAxisSize.min,
-      children: [Text('整份'), Icon(Icons.chevron_right)],
+      children: [
+        Text(AppLocalizations.of(context).itineraryWhole),
+        Icon(Icons.chevron_right),
+      ],
     ),
     onTap: onTap,
   );
@@ -286,14 +299,12 @@ class _DayCard extends StatelessWidget {
           TextSpan(
             children: [
               TextSpan(
-                text:
-                    '${date.month}/${date.day}'
-                    '（${'一二三四五六日'[date.weekday - 1]}）',
+                text: shortDateWithWeekday(AppLocalizations.of(context), date),
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               if (isToday)
                 TextSpan(
-                  text: '今天',
+                  text: AppLocalizations.of(context).homeToday,
                   style: TextStyle(
                     color: scheme.primary,
                     fontWeight: FontWeight.bold,
@@ -316,7 +327,9 @@ class _DayCard extends StatelessWidget {
                 style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
               ),
             Text(
-              titles.isEmpty ? '還沒有項目' : titles.join('、'),
+              titles.isEmpty
+                  ? AppLocalizations.of(context).itineraryNoItems
+                  : titles.join('、'),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),

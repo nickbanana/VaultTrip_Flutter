@@ -7,6 +7,7 @@ import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/itinerary/nearby_places.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 單日頁的「這附近還有」：當天景點一公里內、還沒排進任何一天的景點，
 /// 點「加入」就把它加進這一天。距離是直線距離，只用景點現有的座標；
@@ -69,8 +70,8 @@ class DayNearbyBox extends ConsumerWidget {
         onExpansionChanged: (open) =>
             ref.read(dayNearbyOnMapProvider.notifier).set(dayKey, open),
         leading: const Icon(Icons.near_me_outlined),
-        title: Text('這附近還有（${nearby.length}）'),
-        subtitle: const Text('還沒排進任何一天的景點，展開後也標在當天地圖上'),
+        title: Text(AppLocalizations.of(context).nearbyTitle(nearby.length)),
+        subtitle: Text(AppLocalizations.of(context).nearbyHelp),
         shape: const Border(),
         collapsedShape: const Border(),
         children: [
@@ -79,11 +80,15 @@ class DayNearbyBox extends ConsumerWidget {
               key: Key('day-nearby-${n.place.name}'),
               dense: true,
               title: Text(n.place.name),
-              subtitle: Text('離${n.nearName}${_distance(n.meters)}'),
+              subtitle: Text(
+                AppLocalizations.of(
+                  context,
+                ).nearbyFrom(n.nearName, _distance(n.meters)),
+              ),
               trailing: TextButton.icon(
                 key: Key('day-nearby-add-${n.place.name}'),
                 icon: const Icon(Icons.add),
-                label: const Text('加入'),
+                label: Text(AppLocalizations.of(context).commonAdd),
                 onPressed: () => onAdd(n.wikilink),
               ),
             ),

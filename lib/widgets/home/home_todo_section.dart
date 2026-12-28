@@ -7,6 +7,7 @@ import 'package:vault_trip/services/itinerary/note_todos.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
 import 'package:vault_trip/views/itinerary/todo_actions.dart';
 import 'package:vault_trip/widgets/itinerary/todo_section.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 首頁的待辦區塊：彙整所有行程筆記的待辦，一處看完。
 /// 分組：進行中（含逾期）、還沒到、沒有日期；已完成的預設收起。
@@ -45,7 +46,7 @@ class _HomeTodoSectionState extends ConsumerState<HomeTodoSection> {
       final picked = await showDialog<ItineraryNote>(
         context: context,
         builder: (context) => SimpleDialog(
-          title: const Text('新增到哪一份行程？'),
+          title: Text(AppLocalizations.of(context).todoWhichItinerary),
           children: [
             for (final (i, note) in notes.indexed)
               SimpleDialogOption(
@@ -118,7 +119,7 @@ class _HomeTodoSectionState extends ConsumerState<HomeTodoSection> {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              '待辦事項',
+              AppLocalizations.of(context).todoSectionTitle,
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
@@ -131,10 +132,10 @@ class _HomeTodoSectionState extends ConsumerState<HomeTodoSection> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (all.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(8),
                       child: Text(
-                        '還沒有待辦事項。',
+                        AppLocalizations.of(context).todoEmpty,
                         style: TextStyle(color: Colors.grey),
                       ),
                     ),
@@ -158,8 +159,14 @@ class _HomeTodoSectionState extends ConsumerState<HomeTodoSection> {
                           ),
                           child: Text(
                             _showAllUpcoming
-                                ? '只顯示最近 $homeUpcomingLimit 筆'
-                                : '還有 ${items.length - homeUpcomingLimit} 筆，顯示全部',
+                                ? AppLocalizations.of(
+                                    context,
+                                  ).homeTodoShowRecent(homeUpcomingLimit)
+                                : AppLocalizations.of(
+                                    context,
+                                  ).homeTodoMoreShowAll(
+                                    items.length - homeUpcomingLimit,
+                                  ),
                           ),
                         ),
                     ],
@@ -174,7 +181,9 @@ class _HomeTodoSectionState extends ConsumerState<HomeTodoSection> {
                         _showDone ? Icons.expand_less : Icons.expand_more,
                         size: 18,
                       ),
-                      label: Text('已完成（${done.length}）'),
+                      label: Text(
+                        AppLocalizations.of(context).todoDoneCount(done.length),
+                      ),
                     ),
                     if (_showDone)
                       for (final e in done) row(e),
@@ -183,7 +192,7 @@ class _HomeTodoSectionState extends ConsumerState<HomeTodoSection> {
                     key: const Key('home-todo-add'),
                     onPressed: _add,
                     icon: const Icon(Icons.add),
-                    label: const Text('新增待辦'),
+                    label: Text(AppLocalizations.of(context).todoAdd),
                   ),
                 ],
               ),

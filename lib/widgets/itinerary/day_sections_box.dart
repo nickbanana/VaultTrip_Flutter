@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 單日頁上顯示行程筆記的其他區塊（航班、交通、住宿、備註等）。
 /// 區塊裡有項目寫到這一天（例如 `3/12：成田機場 → 淺草`）時，只顯示那幾項、預設展開；
@@ -63,7 +64,7 @@ class DaySectionsBox extends StatelessWidget {
             child: ExpansionTile(
               // 預設是置中，內容短的時候會浮在中間
               expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-              title: const Text('其他資訊'),
+              title: Text(AppLocalizations.of(context).dayOtherInfo),
               subtitle: Text(rest.map((s) => s.heading).join('、')),
               children: [
                 for (final (i, s) in rest.indexed)

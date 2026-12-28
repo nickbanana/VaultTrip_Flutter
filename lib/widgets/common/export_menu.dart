@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
 import 'package:vault_trip/views/ai/ai_provide_screen.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 標題列的「匯出」選單：匯出、提供給 AI。標題列放不下兩個按鈕，所以收在一起。
 class ExportMenu extends StatelessWidget {
@@ -21,7 +22,7 @@ class ExportMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final request = aiRequest;
     return PopupMenuButton<VoidCallback>(
-      tooltip: '匯出或提供給 AI',
+      tooltip: AppLocalizations.of(context).exportMenuTooltip,
       icon: const Icon(Icons.ios_share),
       onSelected: (action) => action(),
       itemBuilder: (_) => [
@@ -36,10 +37,10 @@ class ExportMenu extends StatelessWidget {
         if (request != null)
           PopupMenuItem(
             value: () => AiProvideScreen.open(context, [request]),
-            child: const ListTile(
+            child: ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.auto_awesome_outlined),
-              title: Text('提供給 AI'),
+              title: Text(AppLocalizations.of(context).exportMenuAi),
             ),
           ),
       ],

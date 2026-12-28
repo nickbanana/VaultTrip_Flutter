@@ -19,6 +19,7 @@ import 'package:vault_trip/widgets/itinerary/details_input.dart';
 import 'package:vault_trip/widgets/itinerary/expense_dialog.dart';
 import 'package:vault_trip/widgets/itinerary/place_picker_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/time_sheet.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 編輯單日裡的一個項目（儲存成功 pop(true)）：景點、標題、時間（可全日）、說明。
 ///
@@ -195,7 +196,11 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
       Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {
-        showDayEditError(ScaffoldMessenger.of(context), e, '儲存失敗');
+        showDayEditError(
+          ScaffoldMessenger.of(context),
+          e,
+          AppLocalizations.of(context).saveFailed,
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -221,7 +226,7 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
     final confirmed = await confirmDialog(
       context,
       title: children > 0 ? '刪除這個項目與它的 $children 個子項目？' : '刪除這個項目？',
-      confirmLabel: '刪除',
+      confirmLabel: AppLocalizations.of(context).commonDelete,
       confirmKey: const Key('item-edit-delete-confirm'),
     );
     if (!confirmed || !mounted) return;
@@ -251,10 +256,14 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_isNew ? '新增項目' : '編輯項目'),
+          title: Text(
+            _isNew
+                ? AppLocalizations.of(context).itemAdd
+                : AppLocalizations.of(context).itemEdit,
+          ),
           actions: [
             IconButton(
-              tooltip: '儲存',
+              tooltip: AppLocalizations.of(context).commonSave,
               onPressed: _canSave ? _save : null,
               icon: _saving
                   ? const SizedBox.square(
@@ -280,7 +289,7 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
                 leading: const Icon(Icons.place_outlined),
                 title: place == null
                     ? Text(
-                        '選擇景點（選填）',
+                        AppLocalizations.of(context).itemChoosePlace,
                         style: TextStyle(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -297,7 +306,7 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
                     ? const Icon(Icons.chevron_right)
                     : IconButton(
                         key: const Key('item-edit-place-clear'),
-                        tooltip: '清除景點',
+                        tooltip: AppLocalizations.of(context).itemClearPlace,
                         icon: const Icon(Icons.close),
                         onPressed: () => setState(() => _place = null),
                       ),
@@ -309,7 +318,9 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
               key: const Key('item-edit-title'),
               controller: _titleCtl,
               decoration: InputDecoration(
-                labelText: place == null ? '標題' : '標題（選填，留空就用景點名）',
+                labelText: place == null
+                    ? AppLocalizations.of(context).itemTitle
+                    : AppLocalizations.of(context).itemTitleOptional,
                 border: const OutlineInputBorder(),
               ),
               textInputAction: TextInputAction.next,
@@ -321,8 +332,8 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
             SwitchListTile(
               key: const Key('item-edit-all-day'),
               contentPadding: EdgeInsets.zero,
-              title: const Text('全日'),
-              subtitle: const Text('不設定時間'),
+              title: Text(AppLocalizations.of(context).itemAllDay),
+              subtitle: Text(AppLocalizations.of(context).itemNoTime),
               value: time == null,
               onChanged: _toggleAllDay,
             ),
@@ -332,7 +343,9 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.schedule),
                 title: Text(formatTimeRange(time, separator: '–')),
-                subtitle: time.end == null ? const Text('結束時間未設定') : null,
+                subtitle: time.end == null
+                    ? Text(AppLocalizations.of(context).itemNoEndTime)
+                    : null,
                 trailing: const Icon(Icons.chevron_right),
                 onTap: _pickTime,
               ),
@@ -344,9 +357,9 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
               maxLines: null,
               keyboardType: TextInputType.multiline,
               inputFormatters: const [KeepIndentFormatter()],
-              decoration: const InputDecoration(
-                labelText: '說明',
-                helperText: '一行一點；行首多打空白就是下一層；景點用「引用景點」插入',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).itemNotes,
+                helperText: AppLocalizations.of(context).itemNotesHelp,
                 alignLabelWithHint: true,
                 border: OutlineInputBorder(),
               ),
@@ -358,25 +371,25 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
                   key: const Key('item-edit-indent'),
                   onPressed: () => _applyToDetails(indentSelectedLines),
                   icon: const Icon(Icons.format_indent_increase),
-                  label: const Text('縮排'),
+                  label: Text(AppLocalizations.of(context).editIndent),
                 ),
                 TextButton.icon(
                   key: const Key('item-edit-outdent'),
                   onPressed: () => _applyToDetails(outdentSelectedLines),
                   icon: const Icon(Icons.format_indent_decrease),
-                  label: const Text('取消縮排'),
+                  label: Text(AppLocalizations.of(context).editOutdent),
                 ),
                 TextButton.icon(
                   key: const Key('item-edit-details-place'),
                   onPressed: _insertPlaceInDetails,
                   icon: const Icon(Icons.place_outlined),
-                  label: const Text('引用景點'),
+                  label: Text(AppLocalizations.of(context).editCitePlace),
                 ),
                 TextButton.icon(
                   key: const Key('item-edit-add-expense'),
                   onPressed: _addExpense,
                   icon: const Icon(Icons.payments_outlined),
-                  label: const Text('記一筆花費'),
+                  label: Text(AppLocalizations.of(context).itemAddExpense),
                 ),
               ],
             ),
@@ -388,7 +401,7 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
                     ? null
                     : () => widget.onAddTodo!(context, _draft),
                 icon: const Icon(Icons.checklist),
-                label: const Text('新增待辦'),
+                label: Text(AppLocalizations.of(context).todoAdd),
               ),
             ],
             if (!_isNew) ...[
@@ -400,7 +413,7 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
                 ),
                 onPressed: _saving ? null : _delete,
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('刪除這個項目'),
+                label: Text(AppLocalizations.of(context).itemDelete),
               ),
             ],
           ],

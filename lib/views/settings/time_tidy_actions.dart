@@ -10,6 +10,7 @@ import 'package:vault_trip/services/storage/time_tidy_files.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart'
     show reloadParsedNotes, showDayEditError;
 import 'package:vault_trip/widgets/settings/time_tidy_sheet.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 整理既有行程裡行首時間的寫法（統一成 `HH:mm`、24 小時制、半形冒號，
 /// 範圍分隔用 schema 的 `entry_time.separator`）。
@@ -44,10 +45,11 @@ class TimeTidyActions {
   /// 掃描、預覽、整理。沒有需要整理的就只提示。
   Future<void> run(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       final scan = await _scan();
       if (scan.files.isEmpty) {
-        messenger.showMessage('沒有需要整理的時間：都已是 ${scan.standard}');
+        messenger.showMessage(l10n.timeTidyNothing(scan.standard));
         return;
       }
       if (!context.mounted) return;
@@ -73,7 +75,7 @@ class TimeTidyActions {
         '原檔備份在 ${outcome.backup}$failed',
       );
     } catch (e) {
-      showDayEditError(messenger, e, '整理失敗');
+      showDayEditError(messenger, e, l10n.timeTidyFailed);
     }
   }
 
@@ -89,11 +91,11 @@ class TimeTidyActions {
     if (count == 0 || !context.mounted) return;
     final yes = await confirmDialog(
       context,
-      title: '整理既有行程的時間？',
-      message: '既有行程有 $count 行時間的寫法和標準格式不同。要現在預覽並整理嗎？（可以略過，之後從編輯器也能整理）',
-      cancelLabel: '稍後',
+      title: AppLocalizations.of(context).timeTidyAskTitle,
+      message: AppLocalizations.of(context).timeTidyAskBody(count),
+      cancelLabel: AppLocalizations.of(context).commonLater,
       cancelKey: const Key('tidy-later'),
-      confirmLabel: '預覽並整理',
+      confirmLabel: AppLocalizations.of(context).timeTidyPreview,
       confirmKey: const Key('tidy-now'),
       filled: true,
     );

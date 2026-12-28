@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/providers/day_plan_selection_provider.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 採用或取消採用某個方案時的回呼：方案標頭的 block index、當時的原文行，與要不要採用
 typedef AdoptPlanCallback =
@@ -114,7 +115,11 @@ class DayPlansView extends ConsumerWidget {
                   color: theme.colorScheme.outline,
                 ),
               ),
-              subtitle: Text('${_itemCount(body, p)} 項'),
+              subtitle: Text(
+                AppLocalizations.of(
+                  context,
+                ).plansItemCount(_itemCount(body, p)),
+              ),
               children: [
                 if (body.planContent(p).isNotEmpty)
                   Align(
@@ -190,7 +195,7 @@ class _PlanCard extends StatelessWidget {
                           v ?? false,
                         ),
                       ),
-                      const Text('採用'),
+                      Text(AppLocalizations.of(context).plansAdopt),
                       const SizedBox(width: 8),
                     ],
                   ),

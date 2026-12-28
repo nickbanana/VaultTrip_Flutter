@@ -1,3 +1,5 @@
+import 'package:vault_trip/l10n/app_localizations.dart';
+import '../support/l10n.dart';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -197,6 +199,10 @@ void main() {
       bool hasVault = true,
     }) => tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: testLocalizationsDelegates,
+        supportedLocales: const [Locale('zh', 'TW')],
+        locale: testLocale,
+
         builder: legacyMaterialBridge,
         home: Scaffold(
           body: SchemaStatusCard(status: status, hasVault: hasVault),
@@ -252,7 +258,11 @@ void main() {
               (ref) async => _read(_builtInPath),
             ),
           ],
-          child: const MaterialApp(
+          child: MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: testLocale,
+
             builder: legacyMaterialBridge,
             home: SettingsScreen(),
           ),
@@ -290,7 +300,11 @@ void main() {
               (ref) async => _read(_builtInPath),
             ),
           ],
-          child: const MaterialApp(
+          child: MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: testLocale,
+
             builder: legacyMaterialBridge,
             home: SettingsScreen(),
           ),
