@@ -5,6 +5,7 @@ import 'package:markdown_widget/markdown_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/services/external_link.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 顯示筆記的 Markdown 一律要套用的設定（用 [base] 的樣式）：
@@ -27,7 +28,9 @@ List<WidgetConfig> safeContentConfigs(
       if (await openExternalLink(url)) return;
       final uri = Uri.tryParse(url);
       messenger.showMessage(
-        uri != null && isAllowedExternalLink(uri) ? '無法開啟：$url' : '不支援的連結：$url',
+        uri != null && isAllowedExternalLink(uri)
+            ? activeL10n.linkOpenFailed(url)
+            : activeL10n.linkUnsupported(url),
       );
     },
   ),

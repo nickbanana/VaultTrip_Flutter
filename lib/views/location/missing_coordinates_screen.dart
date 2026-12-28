@@ -47,8 +47,9 @@ class MissingCoordinatesScreen extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                 child: Text(
-                  '${missing.length} 個景點沒有座標。點一個，在地圖上點選位置，'
-                  '座標會寫進筆記。',
+                  AppLocalizations.of(
+                    context,
+                  ).missingCoordsIntro(missing.length),
                 ),
               ),
               for (final place in missing)

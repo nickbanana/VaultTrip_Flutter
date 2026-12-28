@@ -443,7 +443,12 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
                         label: Text(AppLocalizations.of(context).viewerShare),
                         onPressed: () => ref
                             .read(noteSharerProvider)
-                            .shareText(text, title: '行程'),
+                            .shareText(
+                              text,
+                              title: AppLocalizations.of(
+                                context,
+                              ).exportShareSubject,
+                            ),
                       ),
                     ),
                   ],

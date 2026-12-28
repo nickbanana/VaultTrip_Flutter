@@ -145,8 +145,10 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
   Widget _content(AiExport? export, String text) {
     final theme = Theme.of(context);
     final problems = [
-      for (final u in widget.link.unknown) '看不懂：$u',
-      for (final m in export?.missing ?? const <String>[]) '找不到：$m',
+      for (final u in widget.link.unknown)
+        AppLocalizations.of(context).aiLinkUnknown(u),
+      for (final m in export?.missing ?? const <String>[])
+        AppLocalizations.of(context).aiLinkMissing(m),
     ];
     final wantsDays = _dataRequests.any((r) => r is AiDays);
     final codes = export?.bookingCodes ?? 0, clients = export?.clients ?? 0;
@@ -295,7 +297,10 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
                   'ai-share',
                   Icons.share,
                   AppLocalizations.of(context).viewerShare,
-                  () => sharer.shareText(text, title: '旅途資料'),
+                  () => sharer.shareText(
+                    text,
+                    title: AppLocalizations.of(context).aiShareSubject,
+                  ),
                   primary: false,
                 ),
                 const SizedBox(width: 8),

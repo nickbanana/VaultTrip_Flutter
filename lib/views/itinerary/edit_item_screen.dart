@@ -225,7 +225,9 @@ class _EditItemScreenState extends ConsumerState<EditItemScreen> {
     final children = _body.childCount(_index);
     final confirmed = await confirmDialog(
       context,
-      title: children > 0 ? '刪除這個項目與它的 $children 個子項目？' : '刪除這個項目？',
+      title: children > 0
+          ? AppLocalizations.of(context).itemDeleteWithChildren(children)
+          : AppLocalizations.of(context).itemDeleteTitle,
       confirmLabel: AppLocalizations.of(context).commonDelete,
       confirmKey: const Key('item-edit-delete-confirm'),
     );

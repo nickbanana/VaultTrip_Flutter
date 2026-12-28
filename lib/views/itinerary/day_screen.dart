@@ -291,7 +291,9 @@ class _DayScreenState extends ConsumerState<DayScreen> {
                   checked: i == ref.read(timelineZoomProvider),
                   value: i,
                   child: Text(
-                    AppLocalizations.of(context).dayTimelineZoom(level.label),
+                    AppLocalizations.of(context).dayTimelineZoom(
+                      level.label(AppLocalizations.of(context)),
+                    ),
                   ),
                 ),
             ],
@@ -393,6 +395,9 @@ class _DayPage extends ConsumerWidget {
       key: Key('day-page-$pageKey'),
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
       children: [
+        // 公休會打亂當天的安排，放最上面才不會漏看
+        if (day.date != null)
+          DayClosedBox(body: _mapBody(body, plans), date: day.date!),
         // 待辦與住宿找所有行程筆記：一天一份時，連住幾晚的飯店只寫在其中一份
         if (day.date != null)
           DayTodoBox(
@@ -413,8 +418,6 @@ class _DayPage extends ConsumerWidget {
               transportsOnDay(collectTransports(trip, schema), day.date!),
             ),
           ),
-        if (day.date != null)
-          DayClosedBox(body: _mapBody(body, plans), date: day.date!),
         DayMapBox(
           body: _mapBody(body, plans),
           dayKey: dayKey,

@@ -10,6 +10,7 @@ import 'package:vault_trip/services/storage/time_tidy_files.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart'
     show reloadParsedNotes, showDayEditError;
 import 'package:vault_trip/widgets/settings/time_tidy_sheet.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 整理既有行程裡行首時間的寫法（統一成 `HH:mm`、24 小時制、半形冒號，
@@ -34,7 +35,7 @@ class TimeTidyActions {
     );
     return (
       files: files,
-      standard: 'HH:mm（24 小時制），範圍用「${schema.dayItem.entryTime.separator}」',
+      standard: activeL10n.timeTidyStandard(schema.dayItem.entryTime.separator),
     );
   }
 
@@ -69,10 +70,12 @@ class TimeTidyActions {
       await reloadParsedNotes(ref);
       final failed = outcome.failed.isEmpty
           ? ''
-          : '；${outcome.failed.length} 份行程寫入失敗（${outcome.failed.values.first}）';
+          : activeL10n.timeTidyFailedSuffix(
+              outcome.failed.length,
+              outcome.failed.values.first,
+            );
       messenger.showMessage(
-        '已整理 ${outcome.lines} 行（${outcome.files} 份行程），'
-        '原檔備份在 ${outcome.backup}$failed',
+        '${activeL10n.timeTidyDone(outcome.lines, outcome.files, outcome.backup)}$failed',
       );
     } catch (e) {
       showDayEditError(messenger, e, l10n.timeTidyFailed);

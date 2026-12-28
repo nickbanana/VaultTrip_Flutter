@@ -94,16 +94,15 @@ class _WishlistReturnSheetState extends ConsumerState<_WishlistReturnSheet> {
   bool _submitted = false;
 
   String? _originText() {
-    final parts = <String>[];
+    final l10n = AppLocalizations.of(context);
     final d = widget.date;
-    if (d != null) {
-      parts.add(shortDateWithWeekday(AppLocalizations.of(context), d));
-    }
     final t = widget.summary.time;
-    if (t != null) parts.add(formatTimeRange(t));
-    return parts.isEmpty
-        ? null
-        : AppLocalizations.of(context).originalLabel(parts.join());
+    final date = d == null ? null : shortDateWithWeekday(l10n, d);
+    final time = t == null ? null : formatTimeRange(t);
+    final origin = date != null && time != null
+        ? l10n.dateThenTime(date, time)
+        : date ?? time;
+    return origin == null ? null : l10n.originalLabel(origin);
   }
 
   Future<void> _pickFolder(String current) async {

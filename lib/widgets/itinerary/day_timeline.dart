@@ -744,7 +744,8 @@ class _EventBox extends StatelessWidget {
                     ),
                   if (alternatives > 0)
                     TextSpan(
-                      text: '  $alternatives 個備案',
+                      text:
+                          '  ${AppLocalizations.of(context).alternativesCount(alternatives)}',
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: scheme.tertiary,
                         fontWeight: FontWeight.w700,

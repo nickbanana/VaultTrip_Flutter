@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/services/reminders/reminder_time.dart';
 import 'package:vault_trip/services/schema/reminder_zones.dart';
 import 'package:vault_trip/services/schema/todo_list.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 待辦的日期標籤：`10/18`、`10/15–10/18`；沒有日期為 null
@@ -27,7 +28,7 @@ String reminderText(DateTime d, {String? zone}) {
   final sameDay =
       home.year == d.year && home.month == d.month && home.day == d.day;
   final homeText = sameDay ? hm(home) : '${home.month}/${home.day} ${hm(home)}';
-  return '$base $label（台灣 $homeText）';
+  return activeL10n.homeTimeNote('$base $label', homeText);
 }
 
 /// 依顯示順序排列 [items]（每個含一筆待辦）：進行中（逾期的在前）→ 還沒到（日期近的在前）→
@@ -194,7 +195,9 @@ class TodoRow extends StatelessWidget {
                         ),
                         if (label != null)
                           TextSpan(
-                            text: overdue ? '  $label 已逾期' : '  $label',
+                            text: overdue
+                                ? '  ${AppLocalizations.of(context).overdueLabel(label)}'
+                                : '  $label',
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: overdue ? theme.colorScheme.error : muted,
                             ),

@@ -73,8 +73,7 @@ class _TimeTidySheetState extends State<_TimeTidySheet> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '把行首的時間統一成 ${widget.standard}。只改時間那一段，其他文字不動；'
-                  '修改前會先把原檔備份到 .vault_trip/backups/。',
+                  AppLocalizations.of(context).timeTidyIntro(widget.standard),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),

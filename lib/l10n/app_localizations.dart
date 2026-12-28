@@ -4339,6 +4339,750 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'原本：{value}'**
   String originalLabel(String value);
+
+  /// No description provided for @aiApplyNothingFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到 AI 的修改。\n請複製「{mark}」開頭到「{mark} end」的內容，複製整則回覆也可以。'**
+  String aiApplyNothingFound(String mark);
+
+  /// No description provided for @aiApplySemantic.
+  ///
+  /// In zh, this message translates to:
+  /// **'套用 {title}'**
+  String aiApplySemantic(String title);
+
+  /// No description provided for @aiApplyNewList.
+  ///
+  /// In zh, this message translates to:
+  /// **'建立新清單：{name}'**
+  String aiApplyNewList(String name);
+
+  /// No description provided for @commonNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有'**
+  String get commonNone;
+
+  /// No description provided for @listSeparator.
+  ///
+  /// In zh, this message translates to:
+  /// **'、'**
+  String get listSeparator;
+
+  /// No description provided for @aiApplyInterrupted.
+  ///
+  /// In zh, this message translates to:
+  /// **'寫到一半失敗：{error}\n已寫入：{written}\n還沒寫入：{remaining}'**
+  String aiApplyInterrupted(String error, String written, String remaining);
+
+  /// No description provided for @aiApplyBackupAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'原檔備份在 {path}'**
+  String aiApplyBackupAt(String path);
+
+  /// No description provided for @aiLinkUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'看不懂：{value}'**
+  String aiLinkUnknown(String value);
+
+  /// No description provided for @aiLinkMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到：{value}'**
+  String aiLinkMissing(String value);
+
+  /// No description provided for @aiShareSubject.
+  ///
+  /// In zh, this message translates to:
+  /// **'旅途資料'**
+  String get aiShareSubject;
+
+  /// No description provided for @exportShareSubject.
+  ///
+  /// In zh, this message translates to:
+  /// **'行程'**
+  String get exportShareSubject;
+
+  /// No description provided for @errFileJustChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'檔案剛被修改，請再試一次'**
+  String get errFileJustChanged;
+
+  /// No description provided for @errWithReason.
+  ///
+  /// In zh, this message translates to:
+  /// **'{what}：{error}'**
+  String errWithReason(String what, String error);
+
+  /// No description provided for @errStaleReloaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'內容剛在別處改過，已重新載入，請再試一次。還是不行就到 Obsidian 修改'**
+  String get errStaleReloaded;
+
+  /// No description provided for @errSectionNotEditable.
+  ///
+  /// In zh, this message translates to:
+  /// **'這個區塊無法在此修改：內容已變更。請回行程頁下拉重新整理，或到 Obsidian 修改'**
+  String get errSectionNotEditable;
+
+  /// No description provided for @errDayNotEditable.
+  ///
+  /// In zh, this message translates to:
+  /// **'這一天無法在此修改：內容已變更。請回行程頁下拉重新整理，或到 Obsidian 修改'**
+  String get errDayNotEditable;
+
+  /// No description provided for @errPlaceNotEditable.
+  ///
+  /// In zh, this message translates to:
+  /// **'這個景點無法在此修改：內容已變更，或由兩段合併顯示。請回清單重新整理，或到 Obsidian 修改'**
+  String get errPlaceNotEditable;
+
+  /// No description provided for @errNoDayDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'單日標題沒有年月日欄位，無法使用月曆與新增單日。可在 schema.yml 的 day_item.roles.date 指定'**
+  String get errNoDayDate;
+
+  /// No description provided for @editEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'{what}還沒有內容。\n按「新增項目」或「引用景點」開始。'**
+  String editEmpty(String what);
+
+  /// No description provided for @itemDeleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'刪除這個項目？'**
+  String get itemDeleteTitle;
+
+  /// No description provided for @itemDeleteWithChildren.
+  ///
+  /// In zh, this message translates to:
+  /// **'刪除這個項目與它的 {n} 個子項目？'**
+  String itemDeleteWithChildren(int n);
+
+  /// No description provided for @editNamed.
+  ///
+  /// In zh, this message translates to:
+  /// **'編輯 {name}'**
+  String editNamed(String name);
+
+  /// No description provided for @moreNamed.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多 {name}'**
+  String moreNamed(String name);
+
+  /// No description provided for @dayPageNamed.
+  ///
+  /// In zh, this message translates to:
+  /// **'單日頁 {name}'**
+  String dayPageNamed(String name);
+
+  /// No description provided for @boughtOfFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'已買 {bought}／{total}'**
+  String boughtOfFull(int bought, int total);
+
+  /// No description provided for @todoEnableMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'會在旅途資料夾的 schema.yml 加入「✅ 待辦事項」區塊（只加兩行，其餘不動）。修改前會先把原檔備份到 .vault_trip/backups/ 底下。'**
+  String get todoEnableMessage;
+
+  /// No description provided for @timesUnsorted.
+  ///
+  /// In zh, this message translates to:
+  /// **'時間沒有依順序排列'**
+  String get timesUnsorted;
+
+  /// No description provided for @timesOverlap.
+  ///
+  /// In zh, this message translates to:
+  /// **'{n} 組時間重疊'**
+  String timesOverlap(int n);
+
+  /// No description provided for @wishNameHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'川越一日'**
+  String get wishNameHint;
+
+  /// No description provided for @willSaveAs.
+  ///
+  /// In zh, this message translates to:
+  /// **'存成 {path}'**
+  String willSaveAs(String path);
+
+  /// No description provided for @pickOnePartly.
+  ///
+  /// In zh, this message translates to:
+  /// **'已從 {done} 拿掉，但 {left} 還在，請再試一次'**
+  String pickOnePartly(String done, String left);
+
+  /// No description provided for @returnedToWishlist.
+  ///
+  /// In zh, this message translates to:
+  /// **'已退回待選：{name}'**
+  String returnedToWishlist(String name);
+
+  /// No description provided for @errSaveFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'儲存失敗'**
+  String get errSaveFailed;
+
+  /// No description provided for @errRosterFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'存進名單失敗'**
+  String get errRosterFailed;
+
+  /// No description provided for @shoppingGroupMoney.
+  ///
+  /// In zh, this message translates to:
+  /// **'應收 {receivable}　已收 {collected}'**
+  String shoppingGroupMoney(String receivable, String collected);
+
+  /// No description provided for @rateLatest.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新'**
+  String get rateLatest;
+
+  /// No description provided for @settleRateFetched.
+  ///
+  /// In zh, this message translates to:
+  /// **'{date} 的匯率，只用在這次結算'**
+  String settleRateFetched(String date);
+
+  /// No description provided for @settleRateLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'1 {from} = 幾 {to}（空白不換算）'**
+  String settleRateLabel(String from, String to);
+
+  /// No description provided for @settleFixedFee.
+  ///
+  /// In zh, this message translates to:
+  /// **'固定手續費（{unit}）'**
+  String settleFixedFee(String unit);
+
+  /// No description provided for @phoneAlarmAdded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已送給手機的時鐘 app，請在時鐘確認鬧鐘'**
+  String get phoneAlarmAdded;
+
+  /// No description provided for @phoneAlarmOutOfRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'鬧鐘只能設 24 小時內的時間'**
+  String get phoneAlarmOutOfRange;
+
+  /// No description provided for @phoneAlarmUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到可以設鬧鐘的時鐘 app'**
+  String get phoneAlarmUnavailable;
+
+  /// No description provided for @wishNoFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒有待選行程的資料夾。\n可以直接新增，會建立「{folder}」；\n或選一個現有的資料夾，一個檔案就是一個待選行程。'**
+  String wishNoFolder(String folder);
+
+  /// No description provided for @wishFolderEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'「{folder}」裡沒有待選行程。\n可以直接新增，或換一個資料夾。'**
+  String wishFolderEmpty(String folder);
+
+  /// No description provided for @placeSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已儲存「{name}」'**
+  String placeSaved(String name);
+
+  /// No description provided for @filterAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get filterAll;
+
+  /// No description provided for @filterReserved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已預約'**
+  String get filterReserved;
+
+  /// No description provided for @filterUnreserved.
+  ///
+  /// In zh, this message translates to:
+  /// **'未預約'**
+  String get filterUnreserved;
+
+  /// No description provided for @filterNoCoordinates.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒座標'**
+  String get filterNoCoordinates;
+
+  /// No description provided for @budgetOf.
+  ///
+  /// In zh, this message translates to:
+  /// **'預算 {amount}'**
+  String budgetOf(String amount);
+
+  /// No description provided for @budgetTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'預算合計 {total}（已預約 {reserved}，未預約 {unreserved}）'**
+  String budgetTotal(String total, String reserved, String unreserved);
+
+  /// No description provided for @missingCoordsIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'{n} 個景點沒有座標。點一個，在地圖上點選位置，座標會寫進筆記。'**
+  String missingCoordsIntro(int n);
+
+  /// No description provided for @errNoLatLngField.
+  ///
+  /// In zh, this message translates to:
+  /// **'這份 schema 沒有經緯度欄位，無法寫入座標'**
+  String get errNoLatLngField;
+
+  /// No description provided for @newTripRateOf.
+  ///
+  /// In zh, this message translates to:
+  /// **'{date} 的匯率'**
+  String newTripRateOf(String date);
+
+  /// No description provided for @newTripAreasHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'東京、箱根'**
+  String get newTripAreasHint;
+
+  /// No description provided for @newTripNameHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'東京冬遊'**
+  String get newTripNameHint;
+
+  /// No description provided for @newTripFileNames.
+  ///
+  /// In zh, this message translates to:
+  /// **'{first} … {last}（{n} 份）'**
+  String newTripFileNames(String first, String last, int n);
+
+  /// No description provided for @schemaEditIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改只會動 schema.yml 裡對應的那個值，註解與排版不變；存檔前會先把原檔備份在 .vault_trip/backups/。'**
+  String get schemaEditIntro;
+
+  /// No description provided for @schemaEditTimeExample.
+  ///
+  /// In zh, this message translates to:
+  /// **'新寫入的時間範圍：{range}'**
+  String schemaEditTimeExample(String range);
+
+  /// No description provided for @schemaEditTidyBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'統一成 HH:mm（24 小時制），範圍用「{separator}」；先預覽、逐行勾選，修改前備份原檔'**
+  String schemaEditTidyBody(String separator);
+
+  /// No description provided for @schemaEditRateValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{rate}（固定匯率，只求大概）'**
+  String schemaEditRateValue(String rate);
+
+  /// No description provided for @fieldTypeText.
+  ///
+  /// In zh, this message translates to:
+  /// **'文字'**
+  String get fieldTypeText;
+
+  /// No description provided for @fieldTypeLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'連結'**
+  String get fieldTypeLink;
+
+  /// No description provided for @fieldTypeLatLng.
+  ///
+  /// In zh, this message translates to:
+  /// **'經緯度'**
+  String get fieldTypeLatLng;
+
+  /// No description provided for @fieldTypeNumber.
+  ///
+  /// In zh, this message translates to:
+  /// **'數字'**
+  String get fieldTypeNumber;
+
+  /// No description provided for @fieldTypeCheckbox.
+  ///
+  /// In zh, this message translates to:
+  /// **'核取方塊'**
+  String get fieldTypeCheckbox;
+
+  /// No description provided for @folderKindItinerary.
+  ///
+  /// In zh, this message translates to:
+  /// **'行程'**
+  String get folderKindItinerary;
+
+  /// No description provided for @folderKindPlaces.
+  ///
+  /// In zh, this message translates to:
+  /// **'景點清單'**
+  String get folderKindPlaces;
+
+  /// No description provided for @folderKindWishlist.
+  ///
+  /// In zh, this message translates to:
+  /// **'待選行程'**
+  String get folderKindWishlist;
+
+  /// No description provided for @schemaEditFolderTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新的{kind}放哪裡'**
+  String schemaEditFolderTitle(String kind);
+
+  /// No description provided for @schemaEditRateFetched.
+  ///
+  /// In zh, this message translates to:
+  /// **'已填入 {date} 的匯率（{from} → {to}），確認後按「儲存」才會寫入'**
+  String schemaEditRateFetched(String date, String from, String to);
+
+  /// No description provided for @migrateUnreadable.
+  ///
+  /// In zh, this message translates to:
+  /// **'這些筆記讀不出來，沒有檢查：{names}'**
+  String migrateUnreadable(String names);
+
+  /// No description provided for @migrateFailedSuffix.
+  ///
+  /// In zh, this message translates to:
+  /// **'；{n} 份筆記寫入失敗（{error}）'**
+  String migrateFailedSuffix(int n, String error);
+
+  /// No description provided for @migrateDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已更新 {n} 份筆記，原檔備份在 {path}'**
+  String migrateDone(int n, String path);
+
+  /// No description provided for @renameSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'區塊標題：{from} → {to}'**
+  String renameSection(String from, String to);
+
+  /// No description provided for @renameField.
+  ///
+  /// In zh, this message translates to:
+  /// **'景點欄位：{from} → {to}'**
+  String renameField(String from, String to);
+
+  /// No description provided for @migrateHeadings.
+  ///
+  /// In zh, this message translates to:
+  /// **'標題 {n} 處'**
+  String migrateHeadings(int n);
+
+  /// No description provided for @migrateFields.
+  ///
+  /// In zh, this message translates to:
+  /// **'欄位 {n} 行'**
+  String migrateFields(int n);
+
+  /// No description provided for @titleWithDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'{title}（{detail}）'**
+  String titleWithDetail(String title, String detail);
+
+  /// No description provided for @timeTidyStandard.
+  ///
+  /// In zh, this message translates to:
+  /// **'HH:mm（24 小時制），範圍用「{separator}」'**
+  String timeTidyStandard(String separator);
+
+  /// No description provided for @timeTidyFailedSuffix.
+  ///
+  /// In zh, this message translates to:
+  /// **'；{n} 份行程寫入失敗（{error}）'**
+  String timeTidyFailedSuffix(int n, String error);
+
+  /// No description provided for @timeTidyDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已整理 {lines} 行（{files} 份行程），原檔備份在 {path}'**
+  String timeTidyDone(int lines, int files, String path);
+
+  /// No description provided for @viewerReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'讀取檔案失敗:\n{error}'**
+  String viewerReadFailed(String error);
+
+  /// No description provided for @expensePickDateFor.
+  ///
+  /// In zh, this message translates to:
+  /// **'選擇要記{keyword}的日期'**
+  String expensePickDateFor(String keyword);
+
+  /// No description provided for @todoCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'進行中'**
+  String get todoCurrent;
+
+  /// No description provided for @todoUpcoming.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒到'**
+  String get todoUpcoming;
+
+  /// No description provided for @todoUndated.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有日期'**
+  String get todoUndated;
+
+  /// No description provided for @distanceUnder100.
+  ///
+  /// In zh, this message translates to:
+  /// **'不到 100 公尺'**
+  String get distanceUnder100;
+
+  /// No description provided for @distanceAboutM.
+  ///
+  /// In zh, this message translates to:
+  /// **'約 {n} 公尺'**
+  String distanceAboutM(int n);
+
+  /// No description provided for @distanceAboutKm.
+  ///
+  /// In zh, this message translates to:
+  /// **'約 {n} 公里'**
+  String distanceAboutKm(String n);
+
+  /// No description provided for @planBackup.
+  ///
+  /// In zh, this message translates to:
+  /// **'備案'**
+  String get planBackup;
+
+  /// No description provided for @stayCancelBy.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消期限 {when}'**
+  String stayCancelBy(String when);
+
+  /// No description provided for @alternativesCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{n} 個備案'**
+  String alternativesCount(int n);
+
+  /// No description provided for @leadMinutes.
+  ///
+  /// In zh, this message translates to:
+  /// **'{n} 分鐘前'**
+  String leadMinutes(int n);
+
+  /// No description provided for @leadHours.
+  ///
+  /// In zh, this message translates to:
+  /// **'{n} 小時前'**
+  String leadHours(int n);
+
+  /// No description provided for @leadHoursMinutes.
+  ///
+  /// In zh, this message translates to:
+  /// **'{h} 小時 {m} 分鐘前'**
+  String leadHoursMinutes(int h, int m);
+
+  /// No description provided for @yearMonth.
+  ///
+  /// In zh, this message translates to:
+  /// **'{year} 年 {month} 月'**
+  String yearMonth(String year, String month);
+
+  /// No description provided for @moveCarried.
+  ///
+  /// In zh, this message translates to:
+  /// **'會一起搬：{items}'**
+  String moveCarried(String items);
+
+  /// No description provided for @moveToDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'移到 {date}'**
+  String moveToDate(String date);
+
+  /// No description provided for @pickOneKeep.
+  ///
+  /// In zh, this message translates to:
+  /// **'留下：{value}'**
+  String pickOneKeep(String value);
+
+  /// No description provided for @minutesShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'{n} 分'**
+  String minutesShort(int n);
+
+  /// No description provided for @overlapWith.
+  ///
+  /// In zh, this message translates to:
+  /// **'⚠ 和 {time} {title} 重疊'**
+  String overlapWith(String time, String title);
+
+  /// No description provided for @shopDeleteMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'「{name}」會從筆記刪除{extra}。'**
+  String shopDeleteMessage(String name, String extra);
+
+  /// No description provided for @shopMigrateIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'選擇要從行程筆記搬走的代購項目：原位置會移除，內容、狀態與子行原樣搬過去。修改前會先把原檔備份到 .vault_trip/backups/。'**
+  String get shopMigrateIntro;
+
+  /// No description provided for @labelValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{label}：{value}'**
+  String labelValue(String label, String value);
+
+  /// No description provided for @clearNamed.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除{label}'**
+  String clearNamed(String label);
+
+  /// No description provided for @todoMigrateIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'選擇要從其他區塊搬進來的核取項目：原位置會移除，勾選狀態與日期照舊。修改前會先把原檔備份到 .vault_trip/backups/。'**
+  String get todoMigrateIntro;
+
+  /// No description provided for @todoMigrateDue.
+  ///
+  /// In zh, this message translates to:
+  /// **'替沒有日期的加上截止日：{date}'**
+  String todoMigrateDue(String date);
+
+  /// No description provided for @homeTimeNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'{time}（台灣 {home}）'**
+  String homeTimeNote(String time, String home);
+
+  /// No description provided for @overdueLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'{date} 已逾期'**
+  String overdueLabel(String date);
+
+  /// No description provided for @linkOpenFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法開啟：{url}'**
+  String linkOpenFailed(String url);
+
+  /// No description provided for @linkUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'不支援的連結：{url}'**
+  String linkUnsupported(String url);
+
+  /// No description provided for @folderCreateSchemaAsk.
+  ///
+  /// In zh, this message translates to:
+  /// **'目前使用內建 schema。要在資料夾建立一份 schema.yml 方便日後調整嗎？（不會覆蓋任何檔案）'**
+  String get folderCreateSchemaAsk;
+
+  /// No description provided for @folderCreateFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法建立檔案：{error}'**
+  String folderCreateFailed(String error);
+
+  /// No description provided for @folderRecognized.
+  ///
+  /// In zh, this message translates to:
+  /// **'辨識到：行程 {itineraries} 份、景點清單 {places} 份、其他 {others} 份。'**
+  String folderRecognized(int itineraries, int places, int others);
+
+  /// No description provided for @schemaStatusBroken.
+  ///
+  /// In zh, this message translates to:
+  /// **'schema.yml 無法使用，目前改用內建 schema（唯讀，不會覆蓋你的檔案）。\n{error}'**
+  String schemaStatusBroken(String error);
+
+  /// No description provided for @schemaStatusFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用旅途資料夾內的 schema.yml（版本 {version}）。'**
+  String schemaStatusFolder(String version);
+
+  /// No description provided for @schemaMissingFields.
+  ///
+  /// In zh, this message translates to:
+  /// **'新版內建多了景點欄位：{fields}。你的 schema.yml 還沒有，加入才會有對應功能。'**
+  String schemaMissingFields(String fields);
+
+  /// No description provided for @timeTidyIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'把行首的時間統一成 {standard}。只改時間那一段，其他文字不動；修改前會先把原檔備份到 .vault_trip/backups/。'**
+  String timeTidyIntro(String standard);
+
+  /// No description provided for @zoomSmall.
+  ///
+  /// In zh, this message translates to:
+  /// **'小'**
+  String get zoomSmall;
+
+  /// No description provided for @zoomMedium.
+  ///
+  /// In zh, this message translates to:
+  /// **'中'**
+  String get zoomMedium;
+
+  /// No description provided for @zoomLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'大'**
+  String get zoomLarge;
+
+  /// No description provided for @dateThenTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'{date}{time}'**
+  String dateThenTime(String date, String time);
+
+  /// No description provided for @approxAmount.
+  ///
+  /// In zh, this message translates to:
+  /// **'約 {amount}'**
+  String approxAmount(String amount);
 }
 
 class _AppLocalizationsDelegate

@@ -93,7 +93,7 @@ class _ItineraryListScreenState extends ConsumerState<ItineraryListScreen> {
           }
           if (_calendarMode) {
             if (schema.dayItem.dateKeys == null) {
-              return const Center(
+              return Center(
                 child: Padding(
                   padding: EdgeInsets.all(24),
                   child: Text(noDayDateMessage),

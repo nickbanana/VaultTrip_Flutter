@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:vault_trip/l10n/active_l10n.dart';
 
 import '../../models/item_views.dart';
 import '../../models/vault_schema.dart';
@@ -31,8 +32,7 @@ class DaySectionNotFoundException implements Exception {
 }
 
 /// 單日標題沒有日期欄位時的說明
-const noDayDateMessage =
-    '單日標題沒有年月日欄位，無法使用月曆與新增單日。可在 schema.yml 的 day_item.roles.date 指定';
+String get noDayDateMessage => activeL10n.errNoDayDate;
 
 const _weekdays = '一二三四五六日';
 

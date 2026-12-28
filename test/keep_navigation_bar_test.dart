@@ -20,6 +20,7 @@ import 'package:vault_trip/views/itinerary/itinerary_list_screen.dart';
 import 'package:vault_trip/views/itinerary/shopping_list_screen.dart';
 import 'package:vault_trip/views/itinerary/wishlist_screen.dart';
 import 'package:vault_trip/views/search/search_screen.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 
 import 'support/fakes.dart';
 
@@ -113,6 +114,49 @@ void main() {
     expect(find.byType(DayScreen), findsNothing);
     expect(find.byType(ItineraryListScreen), findsOneWidget);
     expect(selected(tester), 1);
+  });
+
+  testWidgets('單日頁的提示出現時，「新增項目」往上讓開（有底部導覽列）', (tester) async {
+    await pumpMain(tester);
+    await openDay(tester);
+    final add = find.byKey(const Key('day-add'));
+    final before = tester.getRect(add);
+    ScaffoldMessenger.of(
+      tester.element(add),
+    ).showSnackBar(const SnackBar(content: Text('已移到 3/15')));
+    await tester.pumpAndSettle();
+    final bar = tester.getRect(find.byType(SnackBar));
+    expect(tester.getRect(add).bottom, lessThanOrEqualTo(bar.top));
+    expect(tester.getRect(add).top, lessThan(before.top));
+    expect(
+      bar.bottom,
+      lessThanOrEqualTo(tester.getRect(find.byType(NavigationBar)).top),
+    );
+  });
+
+  testWidgets('整頁畫面關掉後的提示，也不蓋住「新增項目」', (tester) async {
+    await pumpMain(tester);
+    await openDay(tester);
+    final add = find.byKey(const Key('day-add'));
+    final navigator = Navigator.of(tester.element(add), rootNavigator: true);
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => popWithMessage(context, '已儲存'),
+            child: const Text('存檔'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('存檔'));
+    await tester.pumpAndSettle();
+    expect(find.text('已儲存'), findsOneWidget);
+    expect(
+      tester.getRect(add).bottom,
+      lessThanOrEqualTo(tester.getRect(find.byType(SnackBar)).top),
+    );
   });
 
   testWidgets('搜尋與待選行程也保留導覽列', (tester) async {

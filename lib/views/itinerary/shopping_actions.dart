@@ -14,6 +14,7 @@ import 'package:vault_trip/views/itinerary/day_item_actions.dart'
     show reloadParsedNotes, reportEditError;
 import 'package:vault_trip/widgets/itinerary/shopping_edit_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/shopping_migration_sheet.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 旅途資料夾根目錄的委託人名單檔（先寫死，之後要改成可在 schema 指定）
@@ -52,7 +53,7 @@ class ShoppingActions {
       await reloadParsedNotes(ref);
       return true;
     } catch (e) {
-      await reportEditError(ref, messenger, e, '儲存失敗');
+      await reportEditError(ref, messenger, e, activeL10n.errSaveFailed);
       return false;
     }
   }
@@ -271,7 +272,7 @@ class ShoppingActions {
       );
       await reloadParsedNotes(ref);
     } catch (e) {
-      await reportEditError(ref, messenger, e, '存進名單失敗');
+      await reportEditError(ref, messenger, e, activeL10n.errRosterFailed);
     }
   }
 }

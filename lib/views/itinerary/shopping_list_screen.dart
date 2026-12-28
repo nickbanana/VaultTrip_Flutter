@@ -325,7 +325,10 @@ class _GroupHeader extends StatelessWidget {
           context,
         ).shoppingBoughtOf(group.boughtCount, group.items.length),
       if (showMoney && structured && group.receivable > 0)
-        '應收 ${_money(unit, group.receivable)}　已收 ${_money(unit, group.collected)}',
+        AppLocalizations.of(context).shoppingGroupMoney(
+          _money(unit, group.receivable),
+          _money(unit, group.collected),
+        ),
     ].join('　');
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),

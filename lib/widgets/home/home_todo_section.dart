@@ -106,9 +106,9 @@ class _HomeTodoSectionState extends ConsumerState<HomeTodoSection> {
     );
 
     final groups = [
-      ('進行中', group(TodoBucket.current)),
-      ('還沒到', group(TodoBucket.upcoming)),
-      ('沒有日期', group(TodoBucket.undated)),
+      (TodoBucket.current, AppLocalizations.of(context).todoCurrent),
+      (TodoBucket.upcoming, AppLocalizations.of(context).todoUpcoming),
+      (TodoBucket.undated, AppLocalizations.of(context).todoUndated),
     ];
 
     return Padding(
@@ -139,16 +139,19 @@ class _HomeTodoSectionState extends ConsumerState<HomeTodoSection> {
                         style: TextStyle(color: Colors.grey),
                       ),
                     ),
-                  for (final (title, items) in groups)
+                  for (final (bucket, title, items) in [
+                    for (final (b, t) in groups) (b, t, group(b)),
+                  ])
                     if (items.isNotEmpty) ...[
                       label(title),
                       // 「還沒到」可能很長：先只顯示日期最近的幾筆
                       for (final e
-                          in title == '還沒到' && !_showAllUpcoming
+                          in bucket == TodoBucket.upcoming && !_showAllUpcoming
                               ? items.take(homeUpcomingLimit)
                               : items)
                         row(e),
-                      if (title == '還沒到' && items.length > homeUpcomingLimit)
+                      if (bucket == TodoBucket.upcoming &&
+                          items.length > homeUpcomingLimit)
                         TextButton(
                           key: const Key('home-todo-upcoming-toggle'),
                           style: TextButton.styleFrom(

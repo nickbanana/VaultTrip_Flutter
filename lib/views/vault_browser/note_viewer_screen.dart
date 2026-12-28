@@ -97,7 +97,9 @@ class NoteViewerScreen extends ConsumerWidget {
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16.0),
-            children: [Text('讀取檔案失敗:\n$error')],
+            children: [
+              Text(AppLocalizations.of(context).viewerReadFailed('$error')),
+            ],
           ),
         ),
         data: (content) => RefreshIndicator(

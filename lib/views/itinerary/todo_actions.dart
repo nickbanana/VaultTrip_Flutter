@@ -16,6 +16,7 @@ import 'package:vault_trip/views/itinerary/day_item_actions.dart'
     show reloadParsedNotes, reportEditError;
 import 'package:vault_trip/widgets/itinerary/todo_edit_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/todo_migration_sheet.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 行程筆記裡待辦區塊的編輯：勾選、編輯（內容、日期、刪除）、新增。
@@ -39,9 +40,9 @@ class TodoActions {
           .read(reminderControllerProvider)
           .addPhoneAlarm(at: at, zone: zone, label: label);
       return switch (result) {
-        PhoneAlarmResult.added => '已送給手機的時鐘 app，請在時鐘確認鬧鐘',
-        PhoneAlarmResult.outOfRange => '鬧鐘只能設 24 小時內的時間',
-        PhoneAlarmResult.unavailable => '找不到可以設鬧鐘的時鐘 app',
+        PhoneAlarmResult.added => activeL10n.phoneAlarmAdded,
+        PhoneAlarmResult.outOfRange => activeL10n.phoneAlarmOutOfRange,
+        PhoneAlarmResult.unavailable => activeL10n.phoneAlarmUnavailable,
       };
     };
   }
@@ -64,7 +65,7 @@ class TodoActions {
       await reloadParsedNotes(ref);
       return true;
     } catch (e) {
-      await reportEditError(ref, messenger, e, '儲存失敗');
+      await reportEditError(ref, messenger, e, activeL10n.errSaveFailed);
     }
     return false;
   }

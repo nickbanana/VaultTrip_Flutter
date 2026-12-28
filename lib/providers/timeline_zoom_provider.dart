@@ -1,12 +1,14 @@
 import 'package:flutter/foundation.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 時間軸的縮放（每小時的高度）：小、中、大
-const List<({String label, double hourHeight})> timelineZoomLevels = [
-  (label: '小', hourHeight: 56),
-  (label: '中', hourHeight: 80),
-  (label: '大', hourHeight: 112),
+final List<({String Function(AppLocalizations) label, double hourHeight})>
+timelineZoomLevels = [
+  (label: (l) => l.zoomSmall, hourHeight: 56),
+  (label: (l) => l.zoomMedium, hourHeight: 80),
+  (label: (l) => l.zoomLarge, hourHeight: 112),
 ];
 
 /// 預設的縮放（中）

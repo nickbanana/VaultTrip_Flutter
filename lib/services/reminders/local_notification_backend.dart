@@ -53,6 +53,12 @@ class LocalNotificationBackend implements ReminderBackend {
     );
     // 主動建立通知頻道：不然要等到第一則通知排程或送出才有，
     // 系統設定的 app 通知頁會顯示「未發布任何通知」，看不出是否正常
+    await updateLanguage();
+  }
+
+  /// 建立通知頻道；已經有的話，系統只更新名稱與說明
+  @override
+  Future<void> updateLanguage() async {
     await _android?.createNotificationChannel(
       AndroidNotificationChannel(
         _channelId,

@@ -160,7 +160,7 @@ class _StayRow extends StatelessWidget {
         if (cancel != null)
           line(
             Icons.event_busy_outlined,
-            '取消期限 ${DayStayBox._when(cancel, stay.cancelByHasTime, zone: stay.cancelZone)}'
+            '${AppLocalizations.of(context).stayCancelBy(DayStayBox._when(cancel, stay.cancelByHasTime, zone: stay.cancelZone))}'
             '${cancelClosed ? AppLocalizations.of(context).dayStayPast : ''}',
             key: Key('day-stay-cancel-$index'),
             style: cancelClosed

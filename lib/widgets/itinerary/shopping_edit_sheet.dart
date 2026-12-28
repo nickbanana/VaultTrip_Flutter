@@ -238,7 +238,9 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
     final ok = await confirmDialog(
       context,
       title: AppLocalizations.of(context).shopEditDeleteTitle,
-      message: '「${widget.item!.name}」會從筆記刪除$extra。',
+      message: AppLocalizations.of(
+        context,
+      ).shopDeleteMessage(widget.item!.name, extra),
       confirmLabel: AppLocalizations.of(context).commonDelete,
     );
     if (ok && mounted) {

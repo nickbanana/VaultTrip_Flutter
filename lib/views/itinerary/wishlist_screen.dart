@@ -133,14 +133,15 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
           }
           if (folder == null) {
             return _Empty(
-              message:
-                  '還沒有待選行程的資料夾。\n可以直接新增，會建立「$defaultWishlistFolder」；\n或選一個現有的資料夾，一個檔案就是一個待選行程。',
+              message: AppLocalizations.of(
+                context,
+              ).wishNoFolder(defaultWishlistFolder),
               onPick: _pickFolder,
             );
           }
           if (trips.isEmpty) {
             return _Empty(
-              message: '「$folder」裡沒有待選行程。\n可以直接新增，或換一個資料夾。',
+              message: AppLocalizations.of(context).wishFolderEmpty(folder),
               onPick: _pickFolder,
             );
           }

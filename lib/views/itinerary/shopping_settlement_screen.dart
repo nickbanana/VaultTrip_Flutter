@@ -15,6 +15,7 @@ import 'package:vault_trip/services/schema/shopping_list.dart';
 import 'package:vault_trip/views/itinerary/shopping_actions.dart';
 import 'package:vault_trip/widgets/common/confirm_dialog.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 和一位委託人結算：選已買的項目，換算、加手續費，整理成文字分享
@@ -124,7 +125,9 @@ class _SettlementState extends ConsumerState<_Settlement> {
       final fetched = await ref.read(exchangeRateFetcherProvider)(from, to);
       if (!mounted) return;
       _rate.text = plainNumber(fetched.rate);
-      note = '${fetched.date ?? '最新'} 的匯率，只用在這次結算';
+      note = activeL10n.settleRateFetched(
+        fetched.date ?? activeL10n.rateLatest,
+      );
     } on ExchangeRateException catch (e) {
       note = e.message;
     } catch (_) {
@@ -246,7 +249,9 @@ class _SettlementState extends ConsumerState<_Settlement> {
                     decimal: true,
                   ),
                   decoration: field(
-                    '1 ${_expenses.unit} = 幾 ${_expenses.rateUnit}（空白不換算）',
+                    AppLocalizations.of(
+                      context,
+                    ).settleRateLabel(_expenses.unit, _expenses.rateUnit),
                     _rateValid,
                     AppLocalizations.of(context).newTripNumberAboveZero,
                   ),
@@ -276,7 +281,11 @@ class _SettlementState extends ConsumerState<_Settlement> {
             children: [
               for (final (key, label, controller) in [
                 ('percent', AppLocalizations.of(context).settleFee, _percent),
-                ('fixed', '固定手續費（$feeUnit）', _fixed),
+                (
+                  'fixed',
+                  AppLocalizations.of(context).settleFixedFee(feeUnit),
+                  _fixed,
+                ),
               ]) ...[
                 if (key == 'fixed') const SizedBox(width: 12),
                 Expanded(

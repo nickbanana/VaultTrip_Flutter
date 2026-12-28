@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 出門提醒可選的提前分鐘數
@@ -27,7 +28,7 @@ Future<int?> showDepartureLeadSheet(BuildContext context) =>
     );
 
 String _label(int minutes) {
-  if (minutes < 60) return '$minutes 分鐘前';
-  if (minutes % 60 == 0) return '${minutes ~/ 60} 小時前';
-  return '${minutes ~/ 60} 小時 ${minutes % 60} 分鐘前';
+  if (minutes < 60) return activeL10n.leadMinutes(minutes);
+  if (minutes % 60 == 0) return activeL10n.leadHours(minutes ~/ 60);
+  return activeL10n.leadHoursMinutes(minutes ~/ 60, minutes % 60);
 }

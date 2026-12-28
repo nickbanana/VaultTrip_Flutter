@@ -2488,4 +2488,538 @@ class AppLocalizationsZh extends AppLocalizations {
   String originalLabel(String value) {
     return '原本：$value';
   }
+
+  @override
+  String aiApplyNothingFound(String mark) {
+    return '找不到 AI 的修改。\n請複製「$mark」開頭到「$mark end」的內容，複製整則回覆也可以。';
+  }
+
+  @override
+  String aiApplySemantic(String title) {
+    return '套用 $title';
+  }
+
+  @override
+  String aiApplyNewList(String name) {
+    return '建立新清單：$name';
+  }
+
+  @override
+  String get commonNone => '沒有';
+
+  @override
+  String get listSeparator => '、';
+
+  @override
+  String aiApplyInterrupted(String error, String written, String remaining) {
+    return '寫到一半失敗：$error\n已寫入：$written\n還沒寫入：$remaining';
+  }
+
+  @override
+  String aiApplyBackupAt(String path) {
+    return '原檔備份在 $path';
+  }
+
+  @override
+  String aiLinkUnknown(String value) {
+    return '看不懂：$value';
+  }
+
+  @override
+  String aiLinkMissing(String value) {
+    return '找不到：$value';
+  }
+
+  @override
+  String get aiShareSubject => '旅途資料';
+
+  @override
+  String get exportShareSubject => '行程';
+
+  @override
+  String get errFileJustChanged => '檔案剛被修改，請再試一次';
+
+  @override
+  String errWithReason(String what, String error) {
+    return '$what：$error';
+  }
+
+  @override
+  String get errStaleReloaded => '內容剛在別處改過，已重新載入，請再試一次。還是不行就到 Obsidian 修改';
+
+  @override
+  String get errSectionNotEditable =>
+      '這個區塊無法在此修改：內容已變更。請回行程頁下拉重新整理，或到 Obsidian 修改';
+
+  @override
+  String get errDayNotEditable => '這一天無法在此修改：內容已變更。請回行程頁下拉重新整理，或到 Obsidian 修改';
+
+  @override
+  String get errPlaceNotEditable =>
+      '這個景點無法在此修改：內容已變更，或由兩段合併顯示。請回清單重新整理，或到 Obsidian 修改';
+
+  @override
+  String get errNoDayDate =>
+      '單日標題沒有年月日欄位，無法使用月曆與新增單日。可在 schema.yml 的 day_item.roles.date 指定';
+
+  @override
+  String editEmpty(String what) {
+    return '$what還沒有內容。\n按「新增項目」或「引用景點」開始。';
+  }
+
+  @override
+  String get itemDeleteTitle => '刪除這個項目？';
+
+  @override
+  String itemDeleteWithChildren(int n) {
+    return '刪除這個項目與它的 $n 個子項目？';
+  }
+
+  @override
+  String editNamed(String name) {
+    return '編輯 $name';
+  }
+
+  @override
+  String moreNamed(String name) {
+    return '更多 $name';
+  }
+
+  @override
+  String dayPageNamed(String name) {
+    return '單日頁 $name';
+  }
+
+  @override
+  String boughtOfFull(int bought, int total) {
+    return '已買 $bought／$total';
+  }
+
+  @override
+  String get todoEnableMessage =>
+      '會在旅途資料夾的 schema.yml 加入「✅ 待辦事項」區塊（只加兩行，其餘不動）。修改前會先把原檔備份到 .vault_trip/backups/ 底下。';
+
+  @override
+  String get timesUnsorted => '時間沒有依順序排列';
+
+  @override
+  String timesOverlap(int n) {
+    return '$n 組時間重疊';
+  }
+
+  @override
+  String get wishNameHint => '川越一日';
+
+  @override
+  String willSaveAs(String path) {
+    return '存成 $path';
+  }
+
+  @override
+  String pickOnePartly(String done, String left) {
+    return '已從 $done 拿掉，但 $left 還在，請再試一次';
+  }
+
+  @override
+  String returnedToWishlist(String name) {
+    return '已退回待選：$name';
+  }
+
+  @override
+  String get errSaveFailed => '儲存失敗';
+
+  @override
+  String get errRosterFailed => '存進名單失敗';
+
+  @override
+  String shoppingGroupMoney(String receivable, String collected) {
+    return '應收 $receivable　已收 $collected';
+  }
+
+  @override
+  String get rateLatest => '最新';
+
+  @override
+  String settleRateFetched(String date) {
+    return '$date 的匯率，只用在這次結算';
+  }
+
+  @override
+  String settleRateLabel(String from, String to) {
+    return '1 $from = 幾 $to（空白不換算）';
+  }
+
+  @override
+  String settleFixedFee(String unit) {
+    return '固定手續費（$unit）';
+  }
+
+  @override
+  String get phoneAlarmAdded => '已送給手機的時鐘 app，請在時鐘確認鬧鐘';
+
+  @override
+  String get phoneAlarmOutOfRange => '鬧鐘只能設 24 小時內的時間';
+
+  @override
+  String get phoneAlarmUnavailable => '找不到可以設鬧鐘的時鐘 app';
+
+  @override
+  String wishNoFolder(String folder) {
+    return '還沒有待選行程的資料夾。\n可以直接新增，會建立「$folder」；\n或選一個現有的資料夾，一個檔案就是一個待選行程。';
+  }
+
+  @override
+  String wishFolderEmpty(String folder) {
+    return '「$folder」裡沒有待選行程。\n可以直接新增，或換一個資料夾。';
+  }
+
+  @override
+  String placeSaved(String name) {
+    return '已儲存「$name」';
+  }
+
+  @override
+  String get filterAll => '全部';
+
+  @override
+  String get filterReserved => '已預約';
+
+  @override
+  String get filterUnreserved => '未預約';
+
+  @override
+  String get filterNoCoordinates => '沒座標';
+
+  @override
+  String budgetOf(String amount) {
+    return '預算 $amount';
+  }
+
+  @override
+  String budgetTotal(String total, String reserved, String unreserved) {
+    return '預算合計 $total（已預約 $reserved，未預約 $unreserved）';
+  }
+
+  @override
+  String missingCoordsIntro(int n) {
+    return '$n 個景點沒有座標。點一個，在地圖上點選位置，座標會寫進筆記。';
+  }
+
+  @override
+  String get errNoLatLngField => '這份 schema 沒有經緯度欄位，無法寫入座標';
+
+  @override
+  String newTripRateOf(String date) {
+    return '$date 的匯率';
+  }
+
+  @override
+  String get newTripAreasHint => '東京、箱根';
+
+  @override
+  String get newTripNameHint => '東京冬遊';
+
+  @override
+  String newTripFileNames(String first, String last, int n) {
+    return '$first … $last（$n 份）';
+  }
+
+  @override
+  String get schemaEditIntro =>
+      '修改只會動 schema.yml 裡對應的那個值，註解與排版不變；存檔前會先把原檔備份在 .vault_trip/backups/。';
+
+  @override
+  String schemaEditTimeExample(String range) {
+    return '新寫入的時間範圍：$range';
+  }
+
+  @override
+  String schemaEditTidyBody(String separator) {
+    return '統一成 HH:mm（24 小時制），範圍用「$separator」；先預覽、逐行勾選，修改前備份原檔';
+  }
+
+  @override
+  String schemaEditRateValue(String rate) {
+    return '$rate（固定匯率，只求大概）';
+  }
+
+  @override
+  String get fieldTypeText => '文字';
+
+  @override
+  String get fieldTypeLink => '連結';
+
+  @override
+  String get fieldTypeLatLng => '經緯度';
+
+  @override
+  String get fieldTypeNumber => '數字';
+
+  @override
+  String get fieldTypeCheckbox => '核取方塊';
+
+  @override
+  String get folderKindItinerary => '行程';
+
+  @override
+  String get folderKindPlaces => '景點清單';
+
+  @override
+  String get folderKindWishlist => '待選行程';
+
+  @override
+  String schemaEditFolderTitle(String kind) {
+    return '新的$kind放哪裡';
+  }
+
+  @override
+  String schemaEditRateFetched(String date, String from, String to) {
+    return '已填入 $date 的匯率（$from → $to），確認後按「儲存」才會寫入';
+  }
+
+  @override
+  String migrateUnreadable(String names) {
+    return '這些筆記讀不出來，沒有檢查：$names';
+  }
+
+  @override
+  String migrateFailedSuffix(int n, String error) {
+    return '；$n 份筆記寫入失敗（$error）';
+  }
+
+  @override
+  String migrateDone(int n, String path) {
+    return '已更新 $n 份筆記，原檔備份在 $path';
+  }
+
+  @override
+  String renameSection(String from, String to) {
+    return '區塊標題：$from → $to';
+  }
+
+  @override
+  String renameField(String from, String to) {
+    return '景點欄位：$from → $to';
+  }
+
+  @override
+  String migrateHeadings(int n) {
+    return '標題 $n 處';
+  }
+
+  @override
+  String migrateFields(int n) {
+    return '欄位 $n 行';
+  }
+
+  @override
+  String titleWithDetail(String title, String detail) {
+    return '$title（$detail）';
+  }
+
+  @override
+  String timeTidyStandard(String separator) {
+    return 'HH:mm（24 小時制），範圍用「$separator」';
+  }
+
+  @override
+  String timeTidyFailedSuffix(int n, String error) {
+    return '；$n 份行程寫入失敗（$error）';
+  }
+
+  @override
+  String timeTidyDone(int lines, int files, String path) {
+    return '已整理 $lines 行（$files 份行程），原檔備份在 $path';
+  }
+
+  @override
+  String viewerReadFailed(String error) {
+    return '讀取檔案失敗:\n$error';
+  }
+
+  @override
+  String expensePickDateFor(String keyword) {
+    return '選擇要記$keyword的日期';
+  }
+
+  @override
+  String get todoCurrent => '進行中';
+
+  @override
+  String get todoUpcoming => '還沒到';
+
+  @override
+  String get todoUndated => '沒有日期';
+
+  @override
+  String get distanceUnder100 => '不到 100 公尺';
+
+  @override
+  String distanceAboutM(int n) {
+    return '約 $n 公尺';
+  }
+
+  @override
+  String distanceAboutKm(String n) {
+    return '約 $n 公里';
+  }
+
+  @override
+  String get planBackup => '備案';
+
+  @override
+  String stayCancelBy(String when) {
+    return '取消期限 $when';
+  }
+
+  @override
+  String alternativesCount(int n) {
+    return '$n 個備案';
+  }
+
+  @override
+  String leadMinutes(int n) {
+    return '$n 分鐘前';
+  }
+
+  @override
+  String leadHours(int n) {
+    return '$n 小時前';
+  }
+
+  @override
+  String leadHoursMinutes(int h, int m) {
+    return '$h 小時 $m 分鐘前';
+  }
+
+  @override
+  String yearMonth(String year, String month) {
+    return '$year 年 $month 月';
+  }
+
+  @override
+  String moveCarried(String items) {
+    return '會一起搬：$items';
+  }
+
+  @override
+  String moveToDate(String date) {
+    return '移到 $date';
+  }
+
+  @override
+  String pickOneKeep(String value) {
+    return '留下：$value';
+  }
+
+  @override
+  String minutesShort(int n) {
+    return '$n 分';
+  }
+
+  @override
+  String overlapWith(String time, String title) {
+    return '⚠ 和 $time $title 重疊';
+  }
+
+  @override
+  String shopDeleteMessage(String name, String extra) {
+    return '「$name」會從筆記刪除$extra。';
+  }
+
+  @override
+  String get shopMigrateIntro =>
+      '選擇要從行程筆記搬走的代購項目：原位置會移除，內容、狀態與子行原樣搬過去。修改前會先把原檔備份到 .vault_trip/backups/。';
+
+  @override
+  String labelValue(String label, String value) {
+    return '$label：$value';
+  }
+
+  @override
+  String clearNamed(String label) {
+    return '清除$label';
+  }
+
+  @override
+  String get todoMigrateIntro =>
+      '選擇要從其他區塊搬進來的核取項目：原位置會移除，勾選狀態與日期照舊。修改前會先把原檔備份到 .vault_trip/backups/。';
+
+  @override
+  String todoMigrateDue(String date) {
+    return '替沒有日期的加上截止日：$date';
+  }
+
+  @override
+  String homeTimeNote(String time, String home) {
+    return '$time（台灣 $home）';
+  }
+
+  @override
+  String overdueLabel(String date) {
+    return '$date 已逾期';
+  }
+
+  @override
+  String linkOpenFailed(String url) {
+    return '無法開啟：$url';
+  }
+
+  @override
+  String linkUnsupported(String url) {
+    return '不支援的連結：$url';
+  }
+
+  @override
+  String get folderCreateSchemaAsk =>
+      '目前使用內建 schema。要在資料夾建立一份 schema.yml 方便日後調整嗎？（不會覆蓋任何檔案）';
+
+  @override
+  String folderCreateFailed(String error) {
+    return '無法建立檔案：$error';
+  }
+
+  @override
+  String folderRecognized(int itineraries, int places, int others) {
+    return '辨識到：行程 $itineraries 份、景點清單 $places 份、其他 $others 份。';
+  }
+
+  @override
+  String schemaStatusBroken(String error) {
+    return 'schema.yml 無法使用，目前改用內建 schema（唯讀，不會覆蓋你的檔案）。\n$error';
+  }
+
+  @override
+  String schemaStatusFolder(String version) {
+    return '使用旅途資料夾內的 schema.yml（版本 $version）。';
+  }
+
+  @override
+  String schemaMissingFields(String fields) {
+    return '新版內建多了景點欄位：$fields。你的 schema.yml 還沒有，加入才會有對應功能。';
+  }
+
+  @override
+  String timeTidyIntro(String standard) {
+    return '把行首的時間統一成 $standard。只改時間那一段，其他文字不動；修改前會先把原檔備份到 .vault_trip/backups/。';
+  }
+
+  @override
+  String get zoomSmall => '小';
+
+  @override
+  String get zoomMedium => '中';
+
+  @override
+  String get zoomLarge => '大';
+
+  @override
+  String dateThenTime(String date, String time) {
+    return '$date$time';
+  }
+
+  @override
+  String approxAmount(String amount) {
+    return '約 $amount';
+  }
 }

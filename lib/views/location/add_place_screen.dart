@@ -17,6 +17,7 @@ import 'package:vault_trip/services/schema/place_locator.dart';
 import 'package:vault_trip/services/schema/place_patcher.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/location/map_picker_screen.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// [note] 裡可以放景點的區塊標題（依檔案順序）
@@ -29,8 +30,7 @@ List<String> placeSectionsOf(LocationNote note, VaultSchema schema) {
 }
 
 /// 景點無法定位時的說明（內容變了，或畫面上的是兩段合併的結果）
-const placeNotEditableMessage =
-    '這個景點無法在此修改：內容已變更，或由兩段合併顯示。請回清單重新整理，或到 Obsidian 修改';
+String get placeNotEditableMessage => activeL10n.errPlaceNotEditable;
 
 /// 新增景點，或編輯 [editing] 指的既有景點（儲存成功 pop(true)）；欄位依 schema 產生
 class AddPlaceScreen extends ConsumerStatefulWidget {
@@ -202,10 +202,13 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
     );
     await notes.updateAfterWrite();
     if (!mounted) return;
-    _showMessage(
-      '已儲存「${_controller(item.roles[ItemRole.name]!.first).text.trim()}」',
+    popWithMessage(
+      context,
+      AppLocalizations.of(
+        context,
+      ).placeSaved(_controller(item.roles[ItemRole.name]!.first).text.trim()),
+      true,
     );
-    Navigator.of(context).pop(true);
   }
 
   TextEditingController _controller(String key) =>
@@ -310,8 +313,11 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
       await notes.updateAfterWrite();
       if (!mounted) return;
       final nameKey = item.roles[ItemRole.name]!.first;
-      _showMessage(AppLocalizations.of(context).placeAdded(values[nameKey]!));
-      Navigator.of(context).pop(true);
+      popWithMessage(
+        context,
+        AppLocalizations.of(context).placeAdded(values[nameKey]!),
+        true,
+      );
     } on PlaceInsertException catch (e) {
       if (mounted) _showMessage(e.message);
     } on PlaceNotFoundException {

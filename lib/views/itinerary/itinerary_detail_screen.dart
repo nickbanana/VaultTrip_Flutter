@@ -35,6 +35,7 @@ import 'package:vault_trip/views/itinerary/edit_day_screen.dart';
 import 'package:vault_trip/widgets/markdown/safe_content.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 import '../../models/parsed_notes.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 顯示單一、已解析的行程筆記的詳細內容
@@ -120,7 +121,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
                         ),
                       if (value is String)
                         IconButton(
-                          tooltip: '編輯 $key',
+                          tooltip: AppLocalizations.of(context).editNamed(key),
                           icon: const Icon(Icons.edit_outlined),
                           onPressed: () => openSectionEditor(
                             context: context,
@@ -164,7 +165,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
-        '已買 $bought／${items.length}',
+        activeL10n.boughtOfFull(bought, items.length),
         key: const Key('shopping-card-summary'),
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
@@ -248,9 +249,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
     final ok = await confirmDialog(
       context,
       title: AppLocalizations.of(context).todoEnableTitle,
-      message:
-          '會在旅途資料夾的 schema.yml 加入「✅ 待辦事項」區塊（只加兩行，其餘不動）。'
-          '修改前會先把原檔備份到 .vault_trip/backups/ 底下。',
+      message: AppLocalizations.of(context).todoEnableMessage,
       confirmLabel: AppLocalizations.of(context).commonEnable,
       confirmKey: const Key('enable-todos-confirm'),
     );
@@ -274,7 +273,10 @@ class ItineraryDetailScreen extends ConsumerWidget {
     if (value is List) {
       final items = value.cast<Map<String, dynamic>>();
       if (items.isEmpty) {
-        return Text('此區塊沒有內容。', style: TextStyle(color: Colors.grey));
+        return Text(
+          activeL10n.blockEmpty,
+          style: TextStyle(color: Colors.grey),
+        );
       }
       // 只有單日項目列表才需要 schema（用來組出日期標題）
       return Consumer(
@@ -292,7 +294,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
       return VaultMarkdownBlock(data: value, sourcePath: current.filePath);
     }
 
-    return Text('此區塊沒有內容。', style: TextStyle(color: Colors.grey));
+    return Text(activeL10n.blockEmpty, style: TextStyle(color: Colors.grey));
   }
 
   Widget _buildDays(
@@ -360,7 +362,9 @@ class ItineraryDetailScreen extends ConsumerWidget {
               ),
               IconButton(
                 key: Key('open-day-$index'),
-                tooltip: '單日頁 ${_plainTitle(day.title)}',
+                tooltip: AppLocalizations.of(
+                  context,
+                ).dayPageNamed(_plainTitle(day.title)),
                 icon: const Icon(Icons.open_in_full),
                 onPressed: () => openDayScreen(
                   context,
@@ -370,7 +374,9 @@ class ItineraryDetailScreen extends ConsumerWidget {
                 ),
               ),
               IconButton(
-                tooltip: '編輯 ${day.title.replaceFirst(RegExp(r'^#+\s*'), '')}',
+                tooltip: AppLocalizations.of(
+                  context,
+                ).editNamed(_plainTitle(day.title)),
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: () => _editDay(
                   context,
@@ -384,7 +390,9 @@ class ItineraryDetailScreen extends ConsumerWidget {
                 ),
               ),
               PopupMenuButton<String>(
-                tooltip: '更多 ${_plainTitle(day.title)}',
+                tooltip: AppLocalizations.of(
+                  context,
+                ).moreNamed(_plainTitle(day.title)),
                 onSelected: (_) => _deleteDay(
                   context,
                   ref,
@@ -473,7 +481,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
               key: const Key('time-hint-unsorted'),
               visualDensity: VisualDensity.compact,
               avatar: const Icon(Icons.swap_vert, size: 16),
-              label: Text('時間沒有依順序排列'),
+              label: Text(activeL10n.timesUnsorted),
               onPressed: onTap,
             ),
           if (overlaps > 0)
@@ -481,7 +489,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
               key: const Key('time-hint-overlap'),
               visualDensity: VisualDensity.compact,
               avatar: const Icon(Icons.warning_amber_outlined, size: 16),
-              label: Text('$overlaps 組時間重疊'),
+              label: Text(activeL10n.timesOverlap(overlaps)),
               onPressed: onTap,
             ),
         ],

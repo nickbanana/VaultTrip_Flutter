@@ -69,8 +69,7 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '選擇要從行程筆記搬走的代購項目：原位置會移除，內容、狀態與子行原樣搬過去。'
-                  '修改前會先把原檔備份到 .vault_trip/backups/。',
+                  AppLocalizations.of(context).shopMigrateIntro,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),

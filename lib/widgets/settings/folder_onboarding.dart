@@ -10,6 +10,7 @@ import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/onboarding/trip_onboarding.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/views/onboarding/new_trip_screen.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 選旅途資料夾，並依資料夾的狀況引導：
@@ -81,7 +82,7 @@ Future<void> pickFolderWithOnboarding(
         title: l10n.folderNoSchemaTitle,
         message:
             '$summary\n'
-            '目前使用內建 schema。要在資料夾建立一份 schema.yml 方便日後調整嗎？（不會覆蓋任何檔案）',
+            '${l10n.folderCreateSchemaAsk}',
         confirmLabel: l10n.folderCreateSchema,
         cancelLabel: l10n.folderNotNow,
         filled: true,
@@ -93,7 +94,9 @@ Future<void> pickFolderWithOnboarding(
             .read(schemaActionsProvider)
             .createFolderSchema();
       } on VaultStorageException catch (e) {
-        messenger.showSnackBar(SnackBar(content: Text('無法建立檔案：$e')));
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.folderCreateFailed('$e'))),
+        );
         return;
       }
       await _reload(container);
@@ -119,5 +122,5 @@ Future<String> _recognizedSummary(ProviderContainer container) async {
   final itineraries = notes.whereType<ItineraryNote>().length;
   final places = notes.whereType<LocationNote>().length;
   final others = notes.length - itineraries - places;
-  return '辨識到：行程 $itineraries 份、景點清單 $places 份、其他 $others 份。';
+  return activeL10n.folderRecognized(itineraries, places, others);
 }

@@ -89,11 +89,12 @@ class ReminderController {
     return _queue;
   }
 
-  /// 介面語言換了：已排的通知標題還是舊語言，全部取消再重排
+  /// 介面語言換了：通知頻道換成新語言；已排的通知標題還是舊語言，全部取消再重排
   Future<void> resyncForLanguage() {
     final run = _queue.then((_) async {
       final backend = ref.read(reminderBackendProvider);
       if (!backend.supported) return;
+      await backend.updateLanguage();
       await reconcileReminders(backend, const []);
       await _sync();
     });

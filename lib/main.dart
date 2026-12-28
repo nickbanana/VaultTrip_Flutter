@@ -20,6 +20,7 @@ import 'package:vault_trip/views/itinerary/itinerary_list_screen.dart';
 import 'package:vault_trip/views/location/location_list_screen.dart';
 import 'package:vault_trip/views/settings/settings_screen.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
+import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/widgets/home_widget/widget_sync.dart';
 import 'package:vault_trip/widgets/reminders/reminder_sync.dart';
 import 'package:vault_trip/widgets/update/update_prompt.dart';
@@ -245,9 +246,14 @@ class MainPageState extends ConsumerState<MainPage> {
     });
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [for (var i = 0; i < _tabs.length; i++) _tabView(i)],
+      // 分頁自己的訊息區：提示顯示在分頁的頁面裡，右下角的按鈕才會讓開。
+      // 用最外層的會顯示在這個 Scaffold，蓋住分頁裡的按鈕
+      body: ScaffoldMessenger(
+        key: tabMessengerKey,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [for (var i = 0; i < _tabs.length; i++) _tabView(i)],
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         destinations: [

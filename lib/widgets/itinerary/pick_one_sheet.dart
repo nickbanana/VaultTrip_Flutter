@@ -71,7 +71,14 @@ class _PickOneSheetState extends State<_PickOneSheet> {
             AppLocalizations.of(context).pickOneTitle(widget.keep.title),
           ),
           subtitle: Text(
-            '留下：${_withTime(date == null ? AppLocalizations.of(context).thisDay : _dayLabel(context, date), widget.keep.time)}',
+            AppLocalizations.of(context).pickOneKeep(
+              _withTime(
+                date == null
+                    ? AppLocalizations.of(context).thisDay
+                    : _dayLabel(context, date),
+                widget.keep.time,
+              ),
+            ),
           ),
         ),
         Padding(

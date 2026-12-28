@@ -36,13 +36,17 @@ class LocationDetailScreen extends ConsumerStatefulWidget {
 
 /// 預約狀態與座標篩選
 enum _ReservedFilter {
-  all('全部'),
-  reserved('已預約'),
-  unreserved('未預約'),
-  noCoordinates('沒座標');
+  all,
+  reserved,
+  unreserved,
+  noCoordinates;
 
-  final String label;
-  const _ReservedFilter(this.label);
+  String label(AppLocalizations l10n) => switch (this) {
+    all => l10n.filterAll,
+    reserved => l10n.filterReserved,
+    unreserved => l10n.filterUnreserved,
+    noCoordinates => l10n.filterNoCoordinates,
+  };
 
   bool matches(PlaceItemView item) => switch (this) {
     _ReservedFilter.all => true,
@@ -216,7 +220,9 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                       subtitle: subtotal.isEmpty
                           ? null
                           : Text(
-                              '預算 ${formatAmount(subtotal.total)}${unit == null ? '' : ' $unit'}',
+                              AppLocalizations.of(context).budgetOf(
+                                '${formatAmount(subtotal.total)}${unit == null ? '' : ' $unit'}',
+                              ),
                             ),
                       children: items.map((item) {
                         // 透過 schema 的角色取值，不依賴 key 的名稱
@@ -316,7 +322,9 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
                                 ),
                               ),
                               IconButton(
-                                tooltip: '編輯 $categoryKey',
+                                tooltip: AppLocalizations.of(
+                                  context,
+                                ).editNamed(categoryKey),
                                 icon: const Icon(Icons.edit_outlined),
                                 onPressed: () => openSectionEditor(
                                   context: context,
@@ -392,8 +400,8 @@ class _FilterBar extends StatelessWidget {
                     key: Key('filter-${option.name}'),
                     label: Text(
                       option == _ReservedFilter.noCoordinates
-                          ? '${option.label} ($missingCount)'
-                          : option.label,
+                          ? '${option.label(AppLocalizations.of(context))} ($missingCount)'
+                          : option.label(AppLocalizations.of(context)),
                     ),
                     selected: filter == option,
                     onSelected: (_) => onChanged(option),
@@ -415,9 +423,11 @@ class _FilterBar extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                '預算合計 ${formatAmount(summary.total)}$suffix'
-                '（已預約 ${formatAmount(summary.reservedTotal)}$suffix，'
-                '未預約 ${formatAmount(summary.unreservedTotal)}$suffix）',
+                AppLocalizations.of(context).budgetTotal(
+                  '${formatAmount(summary.total)}$suffix',
+                  '${formatAmount(summary.reservedTotal)}$suffix',
+                  '${formatAmount(summary.unreservedTotal)}$suffix',
+                ),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

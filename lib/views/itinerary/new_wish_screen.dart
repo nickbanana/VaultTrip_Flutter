@@ -138,9 +138,10 @@ class _NewWishScreenState extends ConsumerState<NewWishScreen> {
               controller: _name,
               decoration: InputDecoration(
                 labelText: AppLocalizations.of(context).wishName,
-                hintText: '川越一日',
-                helperText:
-                    '存成 $folder/${name.isEmpty ? AppLocalizations.of(context).wishName : name}.md',
+                hintText: AppLocalizations.of(context).wishNameHint,
+                helperText: AppLocalizations.of(context).willSaveAs(
+                  '$folder/${name.isEmpty ? AppLocalizations.of(context).wishName : name}.md',
+                ),
                 errorText: problem,
                 errorMaxLines: 2,
               ),

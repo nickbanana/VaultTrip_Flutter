@@ -28,6 +28,9 @@ class FakeBackend extends FakeScheduler implements ReminderBackend {
   bool get supported => true;
   @override
   Future<void> init(void Function(String path) onOpen) async {}
+  int languageUpdates = 0;
+  @override
+  Future<void> updateLanguage() async => languageUpdates++;
   @override
   Future<bool> requestPermission() async => grant;
   @override
@@ -121,6 +124,21 @@ void main() {
     expect(await c.read(reminderControllerProvider).setEnabled(true), isFalse);
     expect(await c.read(remindersEnabledProvider.future), isFalse);
     expect(backend.store, isEmpty);
+  });
+
+  test('換介面語言：更新通知頻道的文字，提醒重排；提醒關著也更新頻道', () async {
+    final c = container();
+    final ctl = c.read(reminderControllerProvider);
+    await ctl.resyncForLanguage();
+    expect(backend.languageUpdates, 1);
+    expect(backend.store, isEmpty);
+
+    await ctl.setEnabled(true);
+    final id = backend.store.keys.single;
+    backend.log.clear();
+    await ctl.resyncForLanguage();
+    expect(backend.languageUpdates, 2);
+    expect(backend.log, ['cancel $id', 'schedule $id']);
   });
 
   test('檔案改了待辦再同步：取消舊的、補上新的；沒變就不動', () async {
