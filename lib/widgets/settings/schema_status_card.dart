@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 
 /// 顯示目前使用哪一份 schema，並在旅途資料夾缺少 schema.yml 時提供建立按鈕
@@ -10,12 +11,20 @@ class SchemaStatusCard extends StatelessWidget {
   /// 旅途資料夾的 schema.yml 可用時，開編輯畫面
   final VoidCallback? onEdit;
 
+  /// 內建 schema 新增、這份 schema.yml 還沒有的景點欄位
+  final List<FieldSchema> missingFields;
+
+  /// 按「加入缺少的欄位」
+  final VoidCallback? onAddMissing;
+
   const SchemaStatusCard({
     super.key,
     required this.status,
     required this.hasVault,
     this.onCreate,
     this.onEdit,
+    this.missingFields = const [],
+    this.onAddMissing,
   });
 
   @override
@@ -55,6 +64,22 @@ class SchemaStatusCard extends StatelessWidget {
               icon: const Icon(Icons.note_add_outlined),
               label: const Text('在資料夾建立 schema.yml'),
               onPressed: onCreate,
+            ),
+          ],
+          if (status.origin == SchemaOrigin.folder &&
+              missingFields.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              '新版內建多了景點欄位：${missingFields.map((f) => f.label).join('、')}。'
+              '你的 schema.yml 還沒有，加入才會有對應功能。',
+              key: const Key('schema-missing-fields'),
+            ),
+            const SizedBox(height: 6),
+            FilledButton.tonalIcon(
+              key: const Key('schema-add-missing'),
+              icon: const Icon(Icons.playlist_add),
+              label: const Text('加入缺少的欄位'),
+              onPressed: onAddMissing,
             ),
           ],
           if (status.origin == SchemaOrigin.folder && onEdit != null) ...[

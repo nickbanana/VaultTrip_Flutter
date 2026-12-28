@@ -5,6 +5,7 @@ import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/services/schema/schema_change.dart';
+import 'package:vault_trip/services/schema/schema_field_additions.dart';
 import 'package:vault_trip/services/schema/schema_loader.dart';
 import 'package:vault_trip/services/schema/schema_text_editor.dart'
     as schema_editor;
@@ -202,6 +203,18 @@ class SchemaActions {
         );
       });
 
+  /// 把內建 schema 新增、旅途資料夾的 schema.yml 還沒有的景點欄位補進去（只新增，
+  /// 不動其他內容）。回傳備份資料夾的路徑；沒有缺的回傳 null。
+  Future<String?> addMissingPlaceFields() async {
+    final builtIn = SchemaLoader().parse(
+      await _ref.read(builtInSchemaSourceProvider.future),
+    );
+    return editSchemaText((text) {
+      final missing = missingPlaceFields(SchemaLoader().parse(text), builtIn);
+      return addPlaceFieldsToSchemaText(text, missing, builtIn);
+    });
+  }
+
   /// 設定花費換算的固定匯率。回傳備份資料夾的路徑；沒有變動回傳 null。
   Future<String?> setExpenseRate(double rate) =>
       editSchemaText((text) => schema_editor.setExpenseRate(text, rate));
@@ -217,6 +230,19 @@ class SchemaActions {
 }
 
 final schemaActionsProvider = Provider((ref) => SchemaActions(ref));
+
+/// 旅途資料夾的 schema.yml 缺少的內建景點欄位（新版 App 新增的）；用內建 schema
+/// 或沒有缺就是空清單
+final missingPlaceFieldsProvider = FutureProvider<List<FieldSchema>>((
+  ref,
+) async {
+  final status = await ref.watch(schemaStatusProvider.future);
+  if (status.origin != SchemaOrigin.folder) return const [];
+  final builtIn = SchemaLoader().parse(
+    await ref.watch(builtInSchemaSourceProvider.future),
+  );
+  return missingPlaceFields(status.schema, builtIn);
+});
 
 /// 目前使用的 schema；載入中或失敗時為 null
 final activeSchemaProvider = Provider<VaultSchema?>(
