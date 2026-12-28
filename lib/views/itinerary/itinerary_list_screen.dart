@@ -19,6 +19,7 @@ import 'new_day_actions.dart';
 import 'reschedule_actions.dart' show postponeClockProvider;
 import 'wishlist_screen.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
+import 'package:vault_trip/utils/date_format.dart';
 
 class ItineraryListScreen extends ConsumerStatefulWidget {
   const ItineraryListScreen({super.key});
@@ -298,9 +299,7 @@ class _DayCard extends StatelessWidget {
           TextSpan(
             children: [
               TextSpan(
-                text:
-                    '${date.month}/${date.day}'
-                    '（${'一二三四五六日'[date.weekday - 1]}）',
+                text: shortDateWithWeekday(AppLocalizations.of(context), date),
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               if (isToday)

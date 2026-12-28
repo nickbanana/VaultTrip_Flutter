@@ -30,6 +30,7 @@ import 'package:vault_trip/widgets/itinerary/pick_one_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/postpone_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/wishlist_return_sheet.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
+import 'package:vault_trip/utils/date_format.dart';
 
 /// 現在時間；測試用固定的取代
 final postponeClockProvider = Provider<DateTime Function()>(
@@ -464,7 +465,7 @@ class RescheduleActions {
         day: list,
         dateLabel: date == null
             ? AppLocalizations.of(context).thisDay
-            : '${date.month}/${date.day}（${'一二三四五六日'[date.weekday - 1]}）',
+            : shortDateWithWeekday(AppLocalizations.of(context), date),
       );
       if (choice == null) return;
 

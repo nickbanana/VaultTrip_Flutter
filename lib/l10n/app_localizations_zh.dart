@@ -2358,4 +2358,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String timeTidyCount(int count) {
     return '整理（$count 行）';
   }
+
+  @override
+  String dateWithWeekday(String date, String weekday) {
+    return '$date（$weekday）';
+  }
+
+  @override
+  String closedOn(String name, String weekday) {
+    return '$name週$weekday公休';
+  }
 }

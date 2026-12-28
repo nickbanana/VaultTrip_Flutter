@@ -89,7 +89,8 @@ class ItineraryCalendar extends StatefulWidget {
 }
 
 class _ItineraryCalendarState extends State<ItineraryCalendar> {
-  static const _weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+  /// 週日排在最前面（[DateTime.weekday]：7 是週日）
+  static const _weekdays = [7, 1, 2, 3, 4, 5, 6];
 
   late DateTime _month; // 該月 1 號
   DateTime? _selected;
@@ -221,7 +222,7 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
                   Expanded(
                     child: Center(
                       child: Text(
-                        w,
+                        AppLocalizations.of(context).weekdayShort('$w'),
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),

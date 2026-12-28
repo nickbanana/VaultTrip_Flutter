@@ -33,6 +33,7 @@ import 'package:vault_trip/widgets/itinerary/day_stay_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_todo_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_transport_box.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
+import 'package:vault_trip/utils/date_format.dart';
 
 /// 開某一天的單日頁
 Future<void> openDayScreen(
@@ -105,7 +106,7 @@ class _DayScreenState extends ConsumerState<DayScreen> {
   String _plain(String title) => title.replaceFirst(RegExp(r'^#+\s*'), '');
 
   String _shortDate(DateTime d) =>
-      '${d.month}/${d.day}（${'一二三四五六日'[d.weekday - 1]}）';
+      shortDateWithWeekday(AppLocalizations.of(context), d);
 
   void _go(int page) => _pages?.animateToPage(
     page,

@@ -4135,6 +4135,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'整理（{count} 行）'**
   String timeTidyCount(int count);
+
+  /// No description provided for @dateWithWeekday.
+  ///
+  /// In zh, this message translates to:
+  /// **'{date}（{weekday}）'**
+  String dateWithWeekday(String date, String weekday);
+
+  /// No description provided for @closedOn.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}週{weekday}公休'**
+  String closedOn(String name, String weekday);
 }
 
 class _AppLocalizationsDelegate

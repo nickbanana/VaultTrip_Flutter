@@ -1,3 +1,4 @@
+import 'package:vault_trip/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
@@ -48,7 +49,13 @@ class DayClosedBox extends ConsumerWidget {
           Expanded(
             child: Text(
               [
-                for (final p in closed) '${p.name}週${_weekdayLabel(date)}公休',
+                for (final p in closed)
+                  AppLocalizations.of(context).closedOn(
+                    p.name,
+                    AppLocalizations.of(
+                      context,
+                    ).weekdayShort('${date.weekday}'),
+                  ),
               ].join('\n'),
               style: TextStyle(color: scheme.onErrorContainer),
             ),
@@ -57,7 +64,4 @@ class DayClosedBox extends ConsumerWidget {
       ),
     );
   }
-
-  static String _weekdayLabel(DateTime d) =>
-      const ['一', '二', '三', '四', '五', '六', '日'][d.weekday - 1];
 }

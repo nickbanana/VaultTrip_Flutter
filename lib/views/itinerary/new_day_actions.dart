@@ -17,6 +17,7 @@ import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
 import 'package:vault_trip/widgets/itinerary/new_day_dialog.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
+import 'package:vault_trip/utils/date_format.dart';
 
 /// 行程導覽的「新增一天」：選日期、選放哪裡，建好直接開那天的單日頁。
 /// 那天已經有了就只是打開它。
@@ -68,7 +69,7 @@ Future<void> addDayFromList(
   final folder = folderForItinerary(schema, nearest);
   final choice = await showNewDayDialog(
     context,
-    dateLabel: '${date.month}/${date.day}（${'一二三四五六日'[date.weekday - 1]}）',
+    dateLabel: shortDateWithWeekday(AppLocalizations.of(context), date),
     newPath: availableNotePath(
       folder: folder,
       stem: itineraryStem(date),

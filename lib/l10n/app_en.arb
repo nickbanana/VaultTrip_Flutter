@@ -672,5 +672,7 @@
   "folderTripCreated": "Trip created with {count, plural, =1{1 file} other{{count} files}}",
   "folderCreateFilesFailed": "Couldn't create the files: {error}",
   "folderFilesCreated": "Created {count, plural, =1{1 file} other{{count} files}}",
-  "timeTidyCount": "Tidy ({count, plural, =1{1 line} other{{count} lines}})"
+  "timeTidyCount": "Tidy ({count, plural, =1{1 line} other{{count} lines}})",
+  "dateWithWeekday": "{date} ({weekday})",
+  "closedOn": "{name} is closed on {weekday}"
 }

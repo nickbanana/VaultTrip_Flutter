@@ -1,7 +1,13 @@
+import 'package:vault_trip/l10n/app_localizations.dart';
+
 /// `2027/03/12`
 String formatDate(DateTime d) =>
     '${d.year}/${d.month.toString().padLeft(2, '0')}/'
     '${d.day.toString().padLeft(2, '0')}';
+
+/// 畫面上的短日期加星期：`3/14（日）`（英文 `3/14 (Sun)`）
+String shortDateWithWeekday(AppLocalizations l10n, DateTime d) => l10n
+    .dateWithWeekday('${d.month}/${d.day}', l10n.weekdayShort('${d.weekday}'));
 
 /// `2027-03-12`（寫進筆記的格式）
 String isoDate(DateTime d) =>

@@ -2671,4 +2671,14 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Tidy ($_temp0)';
   }
+
+  @override
+  String dateWithWeekday(String date, String weekday) {
+    return '$date ($weekday)';
+  }
+
+  @override
+  String closedOn(String name, String weekday) {
+    return '$name is closed on $weekday';
+  }
 }

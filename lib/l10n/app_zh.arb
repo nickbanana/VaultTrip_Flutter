@@ -1854,5 +1854,27 @@
         "type": "int"
       }
     }
+  },
+  "dateWithWeekday": "{date}（{weekday}）",
+  "@dateWithWeekday": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "closedOn": "{name}週{weekday}公休",
+  "@closedOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "weekday": {
+        "type": "String"
+      }
+    }
   }
 }
