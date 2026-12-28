@@ -36,13 +36,15 @@ class SchemaStatusCard extends StatelessWidget {
     if (!hasVault) {
       message = AppLocalizations.of(context).schemaStatusNoFolder;
     } else if (hasError) {
-      message =
-          'schema.yml 無法使用，目前改用內建 schema'
-          '（唯讀，不會覆蓋你的檔案）。\n${status.error}';
+      message = AppLocalizations.of(
+        context,
+      ).schemaStatusBroken('${status.error}');
     } else if (status.fileMissing) {
       message = AppLocalizations.of(context).schemaStatusMissing;
     } else {
-      message = '使用旅途資料夾內的 schema.yml（版本 ${status.schema.version}）。';
+      message = AppLocalizations.of(
+        context,
+      ).schemaStatusFolder('${status.schema.version}');
     }
 
     return Container(
@@ -71,8 +73,11 @@ class SchemaStatusCard extends StatelessWidget {
               missingFields.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(
-              '新版內建多了景點欄位：${missingFields.map((f) => f.label).join('、')}。'
-              '你的 schema.yml 還沒有，加入才會有對應功能。',
+              AppLocalizations.of(context).schemaMissingFields(
+                missingFields
+                    .map((f) => f.label)
+                    .join(AppLocalizations.of(context).listSeparator),
+              ),
               key: const Key('schema-missing-fields'),
             ),
             const SizedBox(height: 6),

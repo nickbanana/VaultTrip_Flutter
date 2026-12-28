@@ -36,6 +36,7 @@ import 'package:vault_trip/widgets/itinerary/day_plans_view.dart';
 import 'package:vault_trip/widgets/itinerary/expense_dialog.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
 import 'package:vault_trip/widgets/itinerary/departure_lead_sheet.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 寫入成功後重新載入解析結果
@@ -60,14 +61,14 @@ void showDayEditError(
     TimeTidyChangedException() => error.toString(),
     DayNotFoundException() => dayNotEditableMessage,
     SectionNotFoundException() => sectionNotEditableMessage,
-    VaultEditConflict() => '檔案剛被修改，請再試一次',
-    _ => '$what：$error',
+    VaultEditConflict() => activeL10n.errFileJustChanged,
+    _ => activeL10n.errWithReason(what, '$error'),
   };
   messenger.showMessage(message);
 }
 
 /// 畫面上的內容和檔案對不上（檔案在別處改過）時的說明
-const staleReloadedMessage = '內容剛在別處改過，已重新載入，請再試一次。還是不行就到 Obsidian 修改';
+String get staleReloadedMessage => activeL10n.errStaleReloaded;
 
 /// 畫面上的內容和檔案對不上：重新載入再說明，讓使用者直接在同一頁再試一次
 Future<void> reloadStale(

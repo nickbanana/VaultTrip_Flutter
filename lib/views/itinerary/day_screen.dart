@@ -291,7 +291,9 @@ class _DayScreenState extends ConsumerState<DayScreen> {
                   checked: i == ref.read(timelineZoomProvider),
                   value: i,
                   child: Text(
-                    AppLocalizations.of(context).dayTimelineZoom(level.label),
+                    AppLocalizations.of(context).dayTimelineZoom(
+                      level.label(AppLocalizations.of(context)),
+                    ),
                   ),
                 ),
             ],

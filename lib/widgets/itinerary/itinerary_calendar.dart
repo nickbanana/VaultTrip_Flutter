@@ -197,7 +197,9 @@ class _ItineraryCalendarState extends State<ItineraryCalendar> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '${_month.year} 年 ${_month.month} 月',
+                    AppLocalizations.of(
+                      context,
+                    ).yearMonth('${_month.year}', '${_month.month}'),
                     style: theme.textTheme.titleMedium,
                   ),
                   IconButton(

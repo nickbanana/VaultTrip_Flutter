@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vault_trip/l10n/zh_l10n.dart';
 import 'package:vault_trip/providers/timeline_zoom_provider.dart';
 
 void main() {
@@ -7,7 +8,7 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     expect(container.read(timelineZoomProvider), defaultTimelineZoom);
-    expect(timelineZoomLevels[defaultTimelineZoom].label, '中');
+    expect(timelineZoomLevels[defaultTimelineZoom].label(zhL10n), '中');
   });
 
   test('啟動時讀到的大小帶入為初始值；超出範圍退回預設', () {

@@ -112,7 +112,10 @@ class _PostponeSheetState extends State<_PostponeSheet> {
                       ? null
                       : () => _setMinutes(_minutes - _step),
                 ),
-                Text('$_minutes 分', key: const Key('postpone-minutes')),
+                Text(
+                  AppLocalizations.of(context).minutesShort(_minutes),
+                  key: const Key('postpone-minutes'),
+                ),
                 IconButton(
                   key: const Key('postpone-more'),
                   tooltip: AppLocalizations.of(context).postponeMore(_step),
@@ -199,7 +202,9 @@ class _PostponeSheetState extends State<_PostponeSheet> {
                   ),
                 for (final other in preview.overlaps[item.index] ?? const [])
                   Text(
-                    '⚠ 和 ${formatTimeRange(other.time)} ${other.title} 重疊',
+                    AppLocalizations.of(
+                      context,
+                    ).overlapWith(formatTimeRange(other.time), other.title),
                     style: error,
                   ),
               ],

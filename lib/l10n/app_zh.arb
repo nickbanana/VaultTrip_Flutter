@@ -1995,5 +1995,758 @@
         "type": "String"
       }
     }
+  },
+  "aiApplyNothingFound": "找不到 AI 的修改。\n請複製「{mark}」開頭到「{mark} end」的內容，複製整則回覆也可以。",
+  "@aiApplyNothingFound": {
+    "placeholders": {
+      "mark": {
+        "type": "String"
+      }
+    }
+  },
+  "aiApplySemantic": "套用 {title}",
+  "@aiApplySemantic": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "aiApplyNewList": "建立新清單：{name}",
+  "@aiApplyNewList": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commonNone": "沒有",
+  "listSeparator": "、",
+  "aiApplyInterrupted": "寫到一半失敗：{error}\n已寫入：{written}\n還沒寫入：{remaining}",
+  "@aiApplyInterrupted": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      },
+      "written": {
+        "type": "String"
+      },
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "aiApplyBackupAt": "原檔備份在 {path}",
+  "@aiApplyBackupAt": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "aiLinkUnknown": "看不懂：{value}",
+  "@aiLinkUnknown": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "aiLinkMissing": "找不到：{value}",
+  "@aiLinkMissing": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "aiShareSubject": "旅途資料",
+  "exportShareSubject": "行程",
+  "errFileJustChanged": "檔案剛被修改，請再試一次",
+  "errWithReason": "{what}：{error}",
+  "@errWithReason": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errStaleReloaded": "內容剛在別處改過，已重新載入，請再試一次。還是不行就到 Obsidian 修改",
+  "errSectionNotEditable": "這個區塊無法在此修改：內容已變更。請回行程頁下拉重新整理，或到 Obsidian 修改",
+  "errDayNotEditable": "這一天無法在此修改：內容已變更。請回行程頁下拉重新整理，或到 Obsidian 修改",
+  "errPlaceNotEditable": "這個景點無法在此修改：內容已變更，或由兩段合併顯示。請回清單重新整理，或到 Obsidian 修改",
+  "errNoDayDate": "單日標題沒有年月日欄位，無法使用月曆與新增單日。可在 schema.yml 的 day_item.roles.date 指定",
+  "editEmpty": "{what}還沒有內容。\n按「新增項目」或「引用景點」開始。",
+  "@editEmpty": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "itemDeleteTitle": "刪除這個項目？",
+  "itemDeleteWithChildren": "刪除這個項目與它的 {n} 個子項目？",
+  "@itemDeleteWithChildren": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "editNamed": "編輯 {name}",
+  "@editNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moreNamed": "更多 {name}",
+  "@moreNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dayPageNamed": "單日頁 {name}",
+  "@dayPageNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "boughtOfFull": "已買 {bought}／{total}",
+  "@boughtOfFull": {
+    "placeholders": {
+      "bought": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "todoEnableMessage": "會在旅途資料夾的 schema.yml 加入「✅ 待辦事項」區塊（只加兩行，其餘不動）。修改前會先把原檔備份到 .vault_trip/backups/ 底下。",
+  "timesUnsorted": "時間沒有依順序排列",
+  "timesOverlap": "{n} 組時間重疊",
+  "@timesOverlap": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "wishNameHint": "川越一日",
+  "willSaveAs": "存成 {path}",
+  "@willSaveAs": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "pickOnePartly": "已從 {done} 拿掉，但 {left} 還在，請再試一次",
+  "@pickOnePartly": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "returnedToWishlist": "已退回待選：{name}",
+  "@returnedToWishlist": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "errSaveFailed": "儲存失敗",
+  "errRosterFailed": "存進名單失敗",
+  "shoppingGroupMoney": "應收 {receivable}　已收 {collected}",
+  "@shoppingGroupMoney": {
+    "placeholders": {
+      "receivable": {
+        "type": "String"
+      },
+      "collected": {
+        "type": "String"
+      }
+    }
+  },
+  "rateLatest": "最新",
+  "settleRateFetched": "{date} 的匯率，只用在這次結算",
+  "@settleRateFetched": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settleRateLabel": "1 {from} = 幾 {to}（空白不換算）",
+  "@settleRateLabel": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "settleFixedFee": "固定手續費（{unit}）",
+  "@settleFixedFee": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneAlarmAdded": "已送給手機的時鐘 app，請在時鐘確認鬧鐘",
+  "phoneAlarmOutOfRange": "鬧鐘只能設 24 小時內的時間",
+  "phoneAlarmUnavailable": "找不到可以設鬧鐘的時鐘 app",
+  "wishNoFolder": "還沒有待選行程的資料夾。\n可以直接新增，會建立「{folder}」；\n或選一個現有的資料夾，一個檔案就是一個待選行程。",
+  "@wishNoFolder": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "wishFolderEmpty": "「{folder}」裡沒有待選行程。\n可以直接新增，或換一個資料夾。",
+  "@wishFolderEmpty": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "placeSaved": "已儲存「{name}」",
+  "@placeSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filterAll": "全部",
+  "filterReserved": "已預約",
+  "filterUnreserved": "未預約",
+  "filterNoCoordinates": "沒座標",
+  "budgetOf": "預算 {amount}",
+  "@budgetOf": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetTotal": "預算合計 {total}（已預約 {reserved}，未預約 {unreserved}）",
+  "@budgetTotal": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "reserved": {
+        "type": "String"
+      },
+      "unreserved": {
+        "type": "String"
+      }
+    }
+  },
+  "missingCoordsIntro": "{n} 個景點沒有座標。點一個，在地圖上點選位置，座標會寫進筆記。",
+  "@missingCoordsIntro": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "errNoLatLngField": "這份 schema 沒有經緯度欄位，無法寫入座標",
+  "newTripRateOf": "{date} 的匯率",
+  "@newTripRateOf": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "newTripAreasHint": "東京、箱根",
+  "newTripNameHint": "東京冬遊",
+  "newTripFileNames": "{first} … {last}（{n} 份）",
+  "@newTripFileNames": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "schemaEditIntro": "修改只會動 schema.yml 裡對應的那個值，註解與排版不變；存檔前會先把原檔備份在 .vault_trip/backups/。",
+  "schemaEditTimeExample": "新寫入的時間範圍：{range}",
+  "@schemaEditTimeExample": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "schemaEditTidyBody": "統一成 HH:mm（24 小時制），範圍用「{separator}」；先預覽、逐行勾選，修改前備份原檔",
+  "@schemaEditTidyBody": {
+    "placeholders": {
+      "separator": {
+        "type": "String"
+      }
+    }
+  },
+  "schemaEditRateValue": "{rate}（固定匯率，只求大概）",
+  "@schemaEditRateValue": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldTypeText": "文字",
+  "fieldTypeLink": "連結",
+  "fieldTypeLatLng": "經緯度",
+  "fieldTypeNumber": "數字",
+  "fieldTypeCheckbox": "核取方塊",
+  "folderKindItinerary": "行程",
+  "folderKindPlaces": "景點清單",
+  "folderKindWishlist": "待選行程",
+  "schemaEditFolderTitle": "新的{kind}放哪裡",
+  "@schemaEditFolderTitle": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "schemaEditRateFetched": "已填入 {date} 的匯率（{from} → {to}），確認後按「儲存」才會寫入",
+  "@schemaEditRateFetched": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "migrateUnreadable": "這些筆記讀不出來，沒有檢查：{names}",
+  "@migrateUnreadable": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "migrateFailedSuffix": "；{n} 份筆記寫入失敗（{error}）",
+  "@migrateFailedSuffix": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "migrateDone": "已更新 {n} 份筆記，原檔備份在 {path}",
+  "@migrateDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "renameSection": "區塊標題：{from} → {to}",
+  "@renameSection": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "renameField": "景點欄位：{from} → {to}",
+  "@renameField": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "migrateHeadings": "標題 {n} 處",
+  "@migrateHeadings": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "migrateFields": "欄位 {n} 行",
+  "@migrateFields": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "titleWithDetail": "{title}（{detail}）",
+  "@titleWithDetail": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "timeTidyStandard": "HH:mm（24 小時制），範圍用「{separator}」",
+  "@timeTidyStandard": {
+    "placeholders": {
+      "separator": {
+        "type": "String"
+      }
+    }
+  },
+  "timeTidyFailedSuffix": "；{n} 份行程寫入失敗（{error}）",
+  "@timeTidyFailedSuffix": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "timeTidyDone": "已整理 {lines} 行（{files} 份行程），原檔備份在 {path}",
+  "@timeTidyDone": {
+    "placeholders": {
+      "lines": {
+        "type": "int"
+      },
+      "files": {
+        "type": "int"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerReadFailed": "讀取檔案失敗:\n{error}",
+  "@viewerReadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "expensePickDateFor": "選擇要記{keyword}的日期",
+  "@expensePickDateFor": {
+    "placeholders": {
+      "keyword": {
+        "type": "String"
+      }
+    }
+  },
+  "todoCurrent": "進行中",
+  "todoUpcoming": "還沒到",
+  "todoUndated": "沒有日期",
+  "distanceUnder100": "不到 100 公尺",
+  "distanceAboutM": "約 {n} 公尺",
+  "@distanceAboutM": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "distanceAboutKm": "約 {n} 公里",
+  "@distanceAboutKm": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "planBackup": "備案",
+  "stayCancelBy": "取消期限 {when}",
+  "@stayCancelBy": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "alternativesCount": "{n} 個備案",
+  "@alternativesCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "leadMinutes": "{n} 分鐘前",
+  "@leadMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "leadHours": "{n} 小時前",
+  "@leadHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "leadHoursMinutes": "{h} 小時 {m} 分鐘前",
+  "@leadHoursMinutes": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "yearMonth": "{year} 年 {month} 月",
+  "@yearMonth": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "moveCarried": "會一起搬：{items}",
+  "@moveCarried": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "moveToDate": "移到 {date}",
+  "@moveToDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pickOneKeep": "留下：{value}",
+  "@pickOneKeep": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "minutesShort": "{n} 分",
+  "@minutesShort": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "overlapWith": "⚠ 和 {time} {title} 重疊",
+  "@overlapWith": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "shopDeleteMessage": "「{name}」會從筆記刪除{extra}。",
+  "@shopDeleteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "extra": {
+        "type": "String"
+      }
+    }
+  },
+  "shopMigrateIntro": "選擇要從行程筆記搬走的代購項目：原位置會移除，內容、狀態與子行原樣搬過去。修改前會先把原檔備份到 .vault_trip/backups/。",
+  "labelValue": "{label}：{value}",
+  "@labelValue": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "clearNamed": "清除{label}",
+  "@clearNamed": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "todoMigrateIntro": "選擇要從其他區塊搬進來的核取項目：原位置會移除，勾選狀態與日期照舊。修改前會先把原檔備份到 .vault_trip/backups/。",
+  "todoMigrateDue": "替沒有日期的加上截止日：{date}",
+  "@todoMigrateDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTimeNote": "{time}（台灣 {home}）",
+  "@homeTimeNote": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "home": {
+        "type": "String"
+      }
+    }
+  },
+  "overdueLabel": "{date} 已逾期",
+  "@overdueLabel": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "linkOpenFailed": "無法開啟：{url}",
+  "@linkOpenFailed": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "linkUnsupported": "不支援的連結：{url}",
+  "@linkUnsupported": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "folderCreateSchemaAsk": "目前使用內建 schema。要在資料夾建立一份 schema.yml 方便日後調整嗎？（不會覆蓋任何檔案）",
+  "folderCreateFailed": "無法建立檔案：{error}",
+  "@folderCreateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "folderRecognized": "辨識到：行程 {itineraries} 份、景點清單 {places} 份、其他 {others} 份。",
+  "@folderRecognized": {
+    "placeholders": {
+      "itineraries": {
+        "type": "int"
+      },
+      "places": {
+        "type": "int"
+      },
+      "others": {
+        "type": "int"
+      }
+    }
+  },
+  "schemaStatusBroken": "schema.yml 無法使用，目前改用內建 schema（唯讀，不會覆蓋你的檔案）。\n{error}",
+  "@schemaStatusBroken": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "schemaStatusFolder": "使用旅途資料夾內的 schema.yml（版本 {version}）。",
+  "@schemaStatusFolder": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "schemaMissingFields": "新版內建多了景點欄位：{fields}。你的 schema.yml 還沒有，加入才會有對應功能。",
+  "@schemaMissingFields": {
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
+  "timeTidyIntro": "把行首的時間統一成 {standard}。只改時間那一段，其他文字不動；修改前會先把原檔備份到 .vault_trip/backups/。",
+  "@timeTidyIntro": {
+    "placeholders": {
+      "standard": {
+        "type": "String"
+      }
+    }
+  },
+  "zoomSmall": "小",
+  "zoomMedium": "中",
+  "zoomLarge": "大",
+  "dateThenTime": "{date}{time}",
+  "@dateThenTime": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "approxAmount": "約 {amount}",
+  "@approxAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

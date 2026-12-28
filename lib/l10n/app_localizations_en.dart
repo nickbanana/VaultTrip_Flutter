@@ -2811,4 +2811,617 @@ class AppLocalizationsEn extends AppLocalizations {
   String originalLabel(String value) {
     return 'Originally: $value';
   }
+
+  @override
+  String aiApplyNothingFound(String mark) {
+    return 'No AI changes found.\nCopy everything from “$mark” to “$mark end”; copying the whole reply also works.';
+  }
+
+  @override
+  String aiApplySemantic(String title) {
+    return 'Apply $title';
+  }
+
+  @override
+  String aiApplyNewList(String name) {
+    return 'Create new list: $name';
+  }
+
+  @override
+  String get commonNone => 'None';
+
+  @override
+  String get listSeparator => ', ';
+
+  @override
+  String aiApplyInterrupted(String error, String written, String remaining) {
+    return 'Failed partway: $error\nWritten: $written\nNot written yet: $remaining';
+  }
+
+  @override
+  String aiApplyBackupAt(String path) {
+    return 'Originals backed up in $path';
+  }
+
+  @override
+  String aiLinkUnknown(String value) {
+    return 'Couldn\'t understand: $value';
+  }
+
+  @override
+  String aiLinkMissing(String value) {
+    return 'Not found: $value';
+  }
+
+  @override
+  String get aiShareSubject => 'Trip data';
+
+  @override
+  String get exportShareSubject => 'Itinerary';
+
+  @override
+  String get errFileJustChanged =>
+      'The file was just changed; please try again';
+
+  @override
+  String errWithReason(String what, String error) {
+    return '$what: $error';
+  }
+
+  @override
+  String get errStaleReloaded =>
+      'This was just changed elsewhere and has been reloaded; please try again. If it still fails, edit it in Obsidian';
+
+  @override
+  String get errSectionNotEditable =>
+      'This section can\'t be edited here because its content changed. Pull to refresh on the itinerary page, or edit it in Obsidian';
+
+  @override
+  String get errDayNotEditable =>
+      'This day can\'t be edited here because its content changed. Pull to refresh on the itinerary page, or edit it in Obsidian';
+
+  @override
+  String get errPlaceNotEditable =>
+      'This place can\'t be edited here because its content changed or it is shown from two merged entries. Refresh the list, or edit it in Obsidian';
+
+  @override
+  String get errNoDayDate =>
+      'Day headings have no year, month and day fields, so the calendar and adding days are unavailable. Set day_item.roles.date in schema.yml';
+
+  @override
+  String editEmpty(String what) {
+    return '$what has no content yet.\nTap “Add item” or “Link a place” to start.';
+  }
+
+  @override
+  String get itemDeleteTitle => 'Delete this item?';
+
+  @override
+  String itemDeleteWithChildren(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Delete this item and its $n sub-items?',
+      one: 'Delete this item and its sub-item?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String editNamed(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String moreNamed(String name) {
+    return 'More: $name';
+  }
+
+  @override
+  String dayPageNamed(String name) {
+    return 'Day page: $name';
+  }
+
+  @override
+  String boughtOfFull(int bought, int total) {
+    return 'Bought $bought/$total';
+  }
+
+  @override
+  String get todoEnableMessage =>
+      'Adds a “✅ 待辦事項” section to schema.yml in the trip folder (two lines only; nothing else changes). The original is backed up in .vault_trip/backups/ first.';
+
+  @override
+  String get timesUnsorted => 'Times are out of order';
+
+  @override
+  String timesOverlap(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n time overlaps',
+      one: '1 time overlap',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get wishNameHint => 'Kawagoe day trip';
+
+  @override
+  String willSaveAs(String path) {
+    return 'Saved as $path';
+  }
+
+  @override
+  String pickOnePartly(String done, String left) {
+    return 'Removed from $done, but still on $left; please try again';
+  }
+
+  @override
+  String returnedToWishlist(String name) {
+    return 'Returned to wishlist: $name';
+  }
+
+  @override
+  String get errSaveFailed => 'Couldn\'t save';
+
+  @override
+  String get errRosterFailed => 'Couldn\'t save to the client list';
+
+  @override
+  String shoppingGroupMoney(String receivable, String collected) {
+    return 'To collect $receivable　Collected $collected';
+  }
+
+  @override
+  String get rateLatest => 'Latest';
+
+  @override
+  String settleRateFetched(String date) {
+    return '$date rate, used only for this settlement';
+  }
+
+  @override
+  String settleRateLabel(String from, String to) {
+    return '1 $from = how many $to (blank: no conversion)';
+  }
+
+  @override
+  String settleFixedFee(String unit) {
+    return 'Fixed fee ($unit)';
+  }
+
+  @override
+  String get phoneAlarmAdded =>
+      'Sent to the phone\'s clock app; check the alarm there';
+
+  @override
+  String get phoneAlarmOutOfRange =>
+      'Alarms can only be set within the next 24 hours';
+
+  @override
+  String get phoneAlarmUnavailable =>
+      'No clock app that can set alarms was found';
+
+  @override
+  String wishNoFolder(String folder) {
+    return 'There is no wishlist folder yet.\nAdd one now to create “$folder”,\nor choose an existing folder; each file is one wishlist trip.';
+  }
+
+  @override
+  String wishFolderEmpty(String folder) {
+    return '“$folder” has no wishlist trips.\nAdd one, or choose another folder.';
+  }
+
+  @override
+  String placeSaved(String name) {
+    return 'Saved “$name”';
+  }
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get filterReserved => 'Booked';
+
+  @override
+  String get filterUnreserved => 'Not booked';
+
+  @override
+  String get filterNoCoordinates => 'No coordinates';
+
+  @override
+  String budgetOf(String amount) {
+    return 'Budget $amount';
+  }
+
+  @override
+  String budgetTotal(String total, String reserved, String unreserved) {
+    return 'Total budget $total (booked $reserved, not booked $unreserved)';
+  }
+
+  @override
+  String missingCoordsIntro(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n places have no coordinates.',
+      one: '1 place has no coordinates.',
+    );
+    return '$_temp0 Tap one and pick its position on the map; the coordinates are saved to the note.';
+  }
+
+  @override
+  String get errNoLatLngField =>
+      'This schema has no coordinates field, so coordinates can\'t be saved';
+
+  @override
+  String newTripRateOf(String date) {
+    return '$date rate';
+  }
+
+  @override
+  String get newTripAreasHint => '東京、箱根';
+
+  @override
+  String get newTripNameHint => 'Tokyo winter trip';
+
+  @override
+  String newTripFileNames(String first, String last, int n) {
+    return '$first … $last ($n files)';
+  }
+
+  @override
+  String get schemaEditIntro =>
+      'Edits change only that value in schema.yml; comments and layout stay as they are. The original is backed up in .vault_trip/backups/ before saving.';
+
+  @override
+  String schemaEditTimeExample(String range) {
+    return 'New time ranges are written as $range';
+  }
+
+  @override
+  String schemaEditTidyBody(String separator) {
+    return 'Standardizes to HH:mm (24-hour) with “$separator” for ranges. Preview and choose line by line; originals are backed up first';
+  }
+
+  @override
+  String schemaEditRateValue(String rate) {
+    return '$rate (fixed rate, approximate)';
+  }
+
+  @override
+  String get fieldTypeText => 'Text';
+
+  @override
+  String get fieldTypeLink => 'Link';
+
+  @override
+  String get fieldTypeLatLng => 'Coordinates';
+
+  @override
+  String get fieldTypeNumber => 'Number';
+
+  @override
+  String get fieldTypeCheckbox => 'Checkbox';
+
+  @override
+  String get folderKindItinerary => 'Itineraries';
+
+  @override
+  String get folderKindPlaces => 'Place lists';
+
+  @override
+  String get folderKindWishlist => 'Wishlist';
+
+  @override
+  String schemaEditFolderTitle(String kind) {
+    return 'Where to put new notes: $kind';
+  }
+
+  @override
+  String schemaEditRateFetched(String date, String from, String to) {
+    return 'Filled in the $date rate ($from → $to); it is written only after you tap “Save”';
+  }
+
+  @override
+  String migrateUnreadable(String names) {
+    return 'These notes couldn\'t be read and were not checked: $names';
+  }
+
+  @override
+  String migrateFailedSuffix(int n, String error) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '; $n notes failed ($error)',
+      one: '; 1 note failed ($error)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String migrateDone(int n, String path) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Updated $n notes',
+      one: 'Updated 1 note',
+    );
+    return '$_temp0; originals backed up in $path';
+  }
+
+  @override
+  String renameSection(String from, String to) {
+    return 'Section heading: $from → $to';
+  }
+
+  @override
+  String renameField(String from, String to) {
+    return 'Place field: $from → $to';
+  }
+
+  @override
+  String migrateHeadings(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n headings',
+      one: '1 heading',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String migrateFields(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n field lines',
+      one: '1 field line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String titleWithDetail(String title, String detail) {
+    return '$title ($detail)';
+  }
+
+  @override
+  String timeTidyStandard(String separator) {
+    return 'HH:mm (24-hour) with “$separator” for ranges';
+  }
+
+  @override
+  String timeTidyFailedSuffix(int n, String error) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '; $n itineraries failed ($error)',
+      one: '; 1 itinerary failed ($error)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeTidyDone(int lines, int files, String path) {
+    String _temp0 = intl.Intl.pluralLogic(
+      lines,
+      locale: localeName,
+      other: '$lines lines',
+      one: '1 line',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      files,
+      locale: localeName,
+      other: '$files itineraries',
+      one: '1 itinerary',
+    );
+    return 'Tidied $_temp0 in $_temp1; originals backed up in $path';
+  }
+
+  @override
+  String viewerReadFailed(String error) {
+    return 'Couldn\'t read the file:\n$error';
+  }
+
+  @override
+  String expensePickDateFor(String keyword) {
+    return 'Choose the date for this $keyword';
+  }
+
+  @override
+  String get todoCurrent => 'In progress';
+
+  @override
+  String get todoUpcoming => 'Upcoming';
+
+  @override
+  String get todoUndated => 'No date';
+
+  @override
+  String get distanceUnder100 => 'Under 100 m';
+
+  @override
+  String distanceAboutM(int n) {
+    return 'About $n m';
+  }
+
+  @override
+  String distanceAboutKm(String n) {
+    return 'About $n km';
+  }
+
+  @override
+  String get planBackup => 'Backup';
+
+  @override
+  String stayCancelBy(String when) {
+    return 'Cancel by $when';
+  }
+
+  @override
+  String alternativesCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n backups',
+      one: '1 backup',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadMinutes(int n) {
+    return '$n min before';
+  }
+
+  @override
+  String leadHours(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n hours before',
+      one: '1 hour before',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadHoursMinutes(int h, int m) {
+    return '$h hr $m min before';
+  }
+
+  @override
+  String yearMonth(String year, String month) {
+    return '$year/$month';
+  }
+
+  @override
+  String moveCarried(String items) {
+    return 'Also moves: $items';
+  }
+
+  @override
+  String moveToDate(String date) {
+    return 'Move to $date';
+  }
+
+  @override
+  String pickOneKeep(String value) {
+    return 'Keep: $value';
+  }
+
+  @override
+  String minutesShort(int n) {
+    return '$n min';
+  }
+
+  @override
+  String overlapWith(String time, String title) {
+    return '⚠ Overlaps $time $title';
+  }
+
+  @override
+  String shopDeleteMessage(String name, String extra) {
+    return '“$name” will be deleted from the note$extra.';
+  }
+
+  @override
+  String get shopMigrateIntro =>
+      'Choose the shopping items to move out of the itinerary notes. They are removed from their original place; content, status and sub-lines move unchanged. Originals are backed up in .vault_trip/backups/ first.';
+
+  @override
+  String labelValue(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String clearNamed(String label) {
+    return 'Clear $label';
+  }
+
+  @override
+  String get todoMigrateIntro =>
+      'Choose the checkbox items to move in from other sections. They are removed from their original place; checked state and dates stay the same. Originals are backed up in .vault_trip/backups/ first.';
+
+  @override
+  String todoMigrateDue(String date) {
+    return 'Add a due date to undated items: $date';
+  }
+
+  @override
+  String homeTimeNote(String time, String home) {
+    return '$time (Taiwan $home)';
+  }
+
+  @override
+  String overdueLabel(String date) {
+    return '$date overdue';
+  }
+
+  @override
+  String linkOpenFailed(String url) {
+    return 'Couldn\'t open: $url';
+  }
+
+  @override
+  String linkUnsupported(String url) {
+    return 'Unsupported link: $url';
+  }
+
+  @override
+  String get folderCreateSchemaAsk =>
+      'The built-in schema is in use. Create a schema.yml in the folder so you can adjust it later? (No files are overwritten)';
+
+  @override
+  String folderCreateFailed(String error) {
+    return 'Couldn\'t create the file: $error';
+  }
+
+  @override
+  String folderRecognized(int itineraries, int places, int others) {
+    return 'Recognized: itineraries $itineraries, place lists $places, other $others.';
+  }
+
+  @override
+  String schemaStatusBroken(String error) {
+    return 'schema.yml can\'t be used, so the built-in schema is in use (read-only; your file is not overwritten).\n$error';
+  }
+
+  @override
+  String schemaStatusFolder(String version) {
+    return 'Using schema.yml in the trip folder (version $version).';
+  }
+
+  @override
+  String schemaMissingFields(String fields) {
+    return 'The new built-in schema adds place fields: $fields. Your schema.yml does not have them yet; add them to use those features.';
+  }
+
+  @override
+  String timeTidyIntro(String standard) {
+    return 'Standardizes leading times to $standard. Only the time changes; other text stays the same. Originals are backed up in .vault_trip/backups/ first.';
+  }
+
+  @override
+  String get zoomSmall => 'Small';
+
+  @override
+  String get zoomMedium => 'Medium';
+
+  @override
+  String get zoomLarge => 'Large';
+
+  @override
+  String dateThenTime(String date, String time) {
+    return '$date $time';
+  }
+
+  @override
+  String approxAmount(String amount) {
+    return 'about $amount';
+  }
 }

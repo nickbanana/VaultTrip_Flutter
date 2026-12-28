@@ -76,8 +76,7 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '選擇要從其他區塊搬進來的核取項目：原位置會移除，勾選狀態與日期照舊。'
-                  '修改前會先把原檔備份到 .vault_trip/backups/。',
+                  AppLocalizations.of(context).todoMigrateIntro,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -162,7 +161,9 @@ class _MigrationSheetState extends State<_MigrationSheet> {
                     label: Text(
                       _due == null
                           ? AppLocalizations.of(context).todoMigrateDueNone
-                          : '替沒有日期的加上截止日：${formatDate(_due!)}',
+                          : AppLocalizations.of(
+                              context,
+                            ).todoMigrateDue(formatDate(_due!)),
                     ),
                     style: OutlinedButton.styleFrom(
                       alignment: Alignment.centerLeft,

@@ -348,7 +348,9 @@ class SettingsScreen extends ConsumerWidget {
                         for (final (i, level) in timelineZoomLevels.indexed)
                           ChoiceChip(
                             key: Key('timeline-zoom-$i'),
-                            label: Text(level.label),
+                            label: Text(
+                              level.label(AppLocalizations.of(context)),
+                            ),
                             selected: ref.watch(timelineZoomProvider) == i,
                             onSelected: (_) => ref
                                 .read(timelineZoomProvider.notifier)

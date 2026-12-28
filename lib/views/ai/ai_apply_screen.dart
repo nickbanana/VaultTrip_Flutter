@@ -106,7 +106,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
         CenteredMessage(
           widget.reply.trim().isEmpty
               ? AppLocalizations.of(context).aiApplyClipboardEmpty
-              : '找不到 AI 的修改。\n請複製「$aiSegmentMark」開頭到「$aiSegmentMark end」的內容，複製整則回覆也可以。',
+              : AppLocalizations.of(context).aiApplyNothingFound(aiSegmentMark),
         ),
       );
     }
@@ -295,7 +295,9 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
                 Checkbox(
                   key: Key('ai-change-$index'),
                   value: selected,
-                  semanticLabel: '套用 ${change.title}',
+                  semanticLabel: AppLocalizations.of(
+                    context,
+                  ).aiApplySemantic(change.title),
                   onChanged: ready && !_saving
                       ? (v) => setState(
                           () => _chosen[index] = (
@@ -386,7 +388,9 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
               label: AppLocalizations.of(context).aiApplyPutIn,
               value: placement.notePath ?? createNew,
               options: {
-                createNew: '建立新清單：${target.list.split('/').last}',
+                createNew: AppLocalizations.of(
+                  context,
+                ).aiApplyNewList(target.list.split('/').last),
                 for (final path in change.noteOptions) path: aiNoteName(path),
               },
               onChanged: (v) =>
@@ -628,8 +632,6 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
       _saving = true;
       _error = null;
     });
-    final navigator = Navigator.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
     final notes = ref.read(parsedNotesProvider.notifier);
     String? error;
@@ -653,13 +655,18 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
       error = l10n.aiApplyChangedRecheck;
       _chosen.clear();
     } on AiApplyInterrupted catch (e) {
-      String names(List<String> paths) =>
-          paths.isEmpty ? '沒有' : paths.map(aiNoteName).join('、');
+      String names(List<String> paths) => paths.isEmpty
+          ? l10n.commonNone
+          : paths.map(aiNoteName).join(l10n.listSeparator);
       error =
-          '寫到一半失敗：${e.cause}\n'
-          '已寫入：${names(e.written)}\n'
-          '還沒寫入：${names(e.remaining)}'
-          '${e.backupFolder == null ? '' : '\n原檔備份在 ${e.backupFolder}'}';
+          l10n.aiApplyInterrupted(
+            '${e.cause}',
+            names(e.written),
+            names(e.remaining),
+          ) +
+          (e.backupFolder == null
+              ? ''
+              : '\n${l10n.aiApplyBackupAt('${e.backupFolder}')}');
     } catch (e) {
       error = l10n.aiNotWritten(e);
     }
@@ -673,9 +680,6 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
       return;
     }
     setState(() => _saving = false);
-    navigator.pop();
-    messenger.showMessage(
-      AppLocalizations.of(context).aiApplied(selected.length),
-    );
+    popWithMessage(context, l10n.aiApplied(selected.length));
   }
 }

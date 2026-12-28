@@ -14,6 +14,7 @@ import 'package:vault_trip/services/storage/place_editor.dart'
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/views/settings/schema_migration_actions.dart';
 import 'package:vault_trip/views/settings/time_tidy_actions.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 分隔符號的常用選項；也可以自己輸入
@@ -251,10 +252,7 @@ class SchemaEditorScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text(
-                '修改只會動 schema.yml 裡對應的那個值，註解與排版不變；存檔前會先把原檔備份在 '
-                '.vault_trip/backups/。',
-              ),
+              Text(AppLocalizations.of(context).schemaEditIntro),
               const SizedBox(height: 16),
               _heading(
                 context,
@@ -271,8 +269,9 @@ class SchemaEditorScreen extends ConsumerWidget {
                   AppLocalizations.of(context).schemaEditTimeSeparator,
                 ),
                 subtitle: Text(
-                  '新寫入的時間範圍：09:00'
-                  '${schema.dayItem.entryTime.separator}10:30',
+                  AppLocalizations.of(context).schemaEditTimeExample(
+                    '09:00${schema.dayItem.entryTime.separator}10:30',
+                  ),
                 ),
                 trailing: const Icon(Icons.edit_outlined),
                 onTap: () => _editSeparator(context, ref, schema),
@@ -281,8 +280,9 @@ class SchemaEditorScreen extends ConsumerWidget {
                 key: const Key('schema-time-tidy'),
                 title: Text(AppLocalizations.of(context).schemaEditTidyTitle),
                 subtitle: Text(
-                  '統一成 HH:mm（24 小時制），範圍用「${schema.dayItem.entryTime.separator}」；'
-                  '先預覽、逐行勾選，修改前備份原檔',
+                  AppLocalizations.of(
+                    context,
+                  ).schemaEditTidyBody(schema.dayItem.entryTime.separator),
                 ),
                 trailing: const Icon(Icons.cleaning_services_outlined),
                 onTap: () => TimeTidyActions(ref).run(context),
@@ -293,9 +293,11 @@ class SchemaEditorScreen extends ConsumerWidget {
                 subtitle: Text(
                   schema.dayItem.expenses.rate == null
                       ? AppLocalizations.of(context).schemaEditNoRate
-                      : '1 ${schema.dayItem.expenses.unit} ≈ '
-                            '${schema.dayItem.expenses.rate} '
-                            '${schema.dayItem.expenses.rateUnit}（固定匯率，只求大概）',
+                      : AppLocalizations.of(context).schemaEditRateValue(
+                          '1 ${schema.dayItem.expenses.unit} ≈ '
+                          '${schema.dayItem.expenses.rate} '
+                          '${schema.dayItem.expenses.rateUnit}',
+                        ),
                 ),
                 trailing: const Icon(Icons.edit_outlined),
                 onTap: () => _editRate(context, ref, schema),
@@ -308,7 +310,9 @@ class SchemaEditorScreen extends ConsumerWidget {
               for (final kind in NoteFolderKind.values)
                 ListTile(
                   key: Key('schema-folder-${kind.yamlName}'),
-                  title: Text(kind.label),
+                  title: Text(
+                    _folderKindLabel(AppLocalizations.of(context), kind),
+                  ),
                   subtitle: Text(switch (schema.folders.of(kind)) {
                     null => AppLocalizations.of(context).schemaEditNoLocation,
                     '' => AppLocalizations.of(context).schemaEditTopLevel,
@@ -397,11 +401,11 @@ class SchemaEditorScreen extends ConsumerWidget {
   }
 
   String _typeLabel(FieldType type) => switch (type) {
-    FieldType.text => '文字',
-    FieldType.link => '連結',
-    FieldType.latlng => '經緯度',
-    FieldType.number => '數字',
-    FieldType.checkbox => '核取方塊',
+    FieldType.text => activeL10n.fieldTypeText,
+    FieldType.link => activeL10n.fieldTypeLink,
+    FieldType.latlng => activeL10n.fieldTypeLatLng,
+    FieldType.number => activeL10n.fieldTypeNumber,
+    FieldType.checkbox => activeL10n.fieldTypeCheckbox,
   };
 }
 
@@ -435,7 +439,11 @@ class _FolderDialogState extends State<_FolderDialog> {
   Widget build(BuildContext context) {
     final problem = SchemaLoader.folderProblem(widget.kind, _controller.text);
     return AlertDialog(
-      title: Text('新的${widget.kind.label}放哪裡'),
+      title: Text(
+        AppLocalizations.of(context).schemaEditFolderTitle(
+          _folderKindLabel(AppLocalizations.of(context), widget.kind),
+        ),
+      ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -556,9 +564,11 @@ class _RateDialogState extends State<_RateDialog> {
       if (!mounted) return;
       setState(() {
         _controller.text = fetched.rate.toString();
-        _note =
-            '已填入 ${fetched.date ?? '最新'} 的匯率（$from → $to），'
-            '確認後按「儲存」才會寫入';
+        _note = activeL10n.schemaEditRateFetched(
+          fetched.date ?? activeL10n.rateLatest,
+          from,
+          to,
+        );
         _noteIsError = false;
       });
     } on ExchangeRateException catch (e) {
@@ -848,3 +858,10 @@ class _NameDialogState extends State<_NameDialog> {
     );
   }
 }
+
+String _folderKindLabel(AppLocalizations l10n, NoteFolderKind kind) =>
+    switch (kind) {
+      NoteFolderKind.itinerary => l10n.folderKindItinerary,
+      NoteFolderKind.places => l10n.folderKindPlaces,
+      NoteFolderKind.wishlist => l10n.folderKindWishlist,
+    };

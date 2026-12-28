@@ -18,13 +18,14 @@ import 'package:vault_trip/services/schema/section_patcher.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/widgets/itinerary/place_picker_sheet.dart';
 import 'package:vault_trip/widgets/itinerary/time_sheet.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 文字區塊無法定位時的說明（標題或內容已被改過）
-const sectionNotEditableMessage = '這個區塊無法在此修改：內容已變更。請回行程頁下拉重新整理，或到 Obsidian 修改';
+String get sectionNotEditableMessage => activeL10n.errSectionNotEditable;
 
 /// 單日無法定位時的說明（內容已被改過）
-const dayNotEditableMessage = '這一天無法在此修改：內容已變更。請回行程頁下拉重新整理，或到 Obsidian 修改';
+String get dayNotEditableMessage => activeL10n.errDayNotEditable;
 
 /// 編輯單日標題底下的內容（儲存成功 pop(true)）。
 ///
@@ -360,7 +361,11 @@ class _EditDayScreenState extends ConsumerState<EditDayScreen> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            '${_dayMode ? AppLocalizations.of(context).thisDay : AppLocalizations.of(context).thisBlock}還沒有內容。\n按「新增項目」或「引用景點」開始。',
+            AppLocalizations.of(context).editEmpty(
+              _dayMode
+                  ? AppLocalizations.of(context).thisDay
+                  : AppLocalizations.of(context).thisBlock,
+            ),
             textAlign: TextAlign.center,
           ),
         ),

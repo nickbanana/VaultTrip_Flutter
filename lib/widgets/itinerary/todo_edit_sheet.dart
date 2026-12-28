@@ -288,7 +288,12 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
           key: key,
           icon: const Icon(Icons.event, size: 18),
           label: Text(
-            value == null ? '$label：沒有' : '$label：${formatDate(value)}',
+            AppLocalizations.of(context).labelValue(
+              label,
+              value == null
+                  ? AppLocalizations.of(context).commonNone
+                  : formatDate(value),
+            ),
           ),
           style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft),
           onPressed: () async {
@@ -300,7 +305,7 @@ class _TodoEditSheetState extends State<_TodoEditSheet> {
       if (value != null)
         IconButton(
           key: clearKey,
-          tooltip: '清除$label',
+          tooltip: AppLocalizations.of(context).clearNamed(label),
           icon: const Icon(Icons.close),
           onPressed: () => onChanged(null),
         ),

@@ -70,7 +70,9 @@ class HomeExpenseCard extends ConsumerWidget {
         lastDate: dates.last,
         selectableDayPredicate: (d) =>
             editable.containsKey(DateTime(d.year, d.month, d.day)),
-        helpText: '選擇要記${expense.keyword}的日期',
+        helpText: AppLocalizations.of(
+          context,
+        ).expensePickDateFor(expense.keyword),
       );
       if (picked == null) return;
       await record(DateTime(picked.year, picked.month, picked.day));

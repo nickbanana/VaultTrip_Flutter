@@ -8,6 +8,7 @@ import 'package:vault_trip/services/itinerary/shopping_settlement.dart'
     show plainNumber;
 import 'package:vault_trip/services/onboarding/new_trip.dart';
 import 'package:vault_trip/utils/date_format.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 建立旅途表單的結果；取消是 null
@@ -116,7 +117,7 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
     try {
       final fetched = await ref.read(exchangeRateFetcherProvider)(from, to);
       rate = fetched.rate;
-      note = '${fetched.date ?? '最新'} 的匯率';
+      note = l10n.newTripRateOf(fetched.date ?? l10n.rateLatest);
     } catch (_) {
       note = l10n.newTripRateNotFound;
     }
@@ -246,7 +247,7 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
                 controller: _regions,
                 decoration: InputDecoration(
                   labelText: AppLocalizations.of(context).newTripAreas,
-                  hintText: '東京、箱根',
+                  hintText: AppLocalizations.of(context).newTripAreasHint,
                   helperText: AppLocalizations.of(context).newTripAreasHelp,
                   errorText: regions.map(nameProblem).nonNulls.firstOrNull,
                   errorMaxLines: 2,
@@ -311,7 +312,7 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
                   controller: _name,
                   decoration: InputDecoration(
                     labelText: AppLocalizations.of(context).newTripName,
-                    hintText: '東京冬遊',
+                    hintText: AppLocalizations.of(context).newTripNameHint,
                     errorText: nameProblem(_name.text.trim()),
                     errorMaxLines: 2,
                   ),
@@ -408,8 +409,9 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
           .putIfAbsent(path.substring(0, slash), () => [])
           .add(path.substring(slash));
     }
-    String names(List<String> n) =>
-        n.length <= 3 ? n.join('、') : '${n.first} … ${n.last}（${n.length} 份）';
+    String names(List<String> n) => n.length <= 3
+        ? n.join(activeL10n.listSeparator)
+        : activeL10n.newTripFileNames(n.first, n.last, n.length);
     return [
       for (final MapEntry(key: folder, :value) in groups.entries)
         '$folder${folder.isEmpty ? '' : '　'}${names(value)}',

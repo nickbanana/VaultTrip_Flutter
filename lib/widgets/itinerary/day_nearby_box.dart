@@ -7,6 +7,7 @@ import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/itinerary/nearby_places.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 單日頁的「這附近還有」：當天景點一公里內、還沒排進任何一天的景點，
@@ -33,10 +34,10 @@ class DayNearbyBox extends ConsumerWidget {
   });
 
   String _distance(double meters) => meters < 100
-      ? '不到 100 公尺'
+      ? activeL10n.distanceUnder100
       : meters < 1000
-      ? '約 ${(meters / 10).round() * 10} 公尺'
-      : '約 ${(meters / 1000).toStringAsFixed(1)} 公里';
+      ? activeL10n.distanceAboutM((meters / 10).round() * 10)
+      : activeL10n.distanceAboutKm((meters / 1000).toStringAsFixed(1));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

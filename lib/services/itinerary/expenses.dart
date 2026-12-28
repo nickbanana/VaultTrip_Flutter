@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/models/budget.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
@@ -307,5 +308,7 @@ String formatMoney(ExpenseSchema schema, double amount) =>
 String? formatConverted(ExpenseSchema schema, double amount) {
   final rate = schema.rate;
   if (rate == null) return null;
-  return '約 ${formatAmount((amount * rate).roundToDouble())} ${schema.rateUnit}';
+  return activeL10n.approxAmount(
+    '${formatAmount((amount * rate).roundToDouble())} ${schema.rateUnit}',
+  );
 }

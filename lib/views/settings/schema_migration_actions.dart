@@ -9,6 +9,7 @@ import 'package:vault_trip/services/storage/schema_migration_files.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart'
     show reloadParsedNotes, showDayEditError;
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 存了 schema 之後，視情況讓既有筆記跟上：
@@ -55,7 +56,12 @@ class SchemaMigrationActions {
     if (unreadable.isNotEmpty) {
       impact = SchemaImpact(
         renames: impact.renames,
-        warnings: [...impact.warnings, '這些筆記讀不出來，沒有檢查：${unreadable.join('、')}'],
+        warnings: [
+          ...impact.warnings,
+          activeL10n.migrateUnreadable(
+            unreadable.join(activeL10n.listSeparator),
+          ),
+        ],
       );
     }
     if ((files.isEmpty && impact.warnings.isEmpty) || !context.mounted) {
@@ -78,9 +84,12 @@ class SchemaMigrationActions {
       await reloadParsedNotes(ref);
       final failed = outcome.failed.isEmpty
           ? ''
-          : '；${outcome.failed.length} 份筆記寫入失敗（${outcome.failed.values.first}）';
+          : activeL10n.migrateFailedSuffix(
+              outcome.failed.length,
+              outcome.failed.values.first,
+            );
       messenger.showMessage(
-        '已更新 ${outcome.files} 份筆記，原檔備份在 ${outcome.backup}$failed',
+        '${activeL10n.migrateDone(outcome.files, outcome.backup)}$failed',
       );
     } catch (e) {
       showDayEditError(messenger, e, l10n.migrateFailed);
@@ -89,8 +98,8 @@ class SchemaMigrationActions {
 }
 
 String describeRename(SchemaRename r) => switch (r) {
-  SectionRenamed() => '區塊標題：${r.from} → ${r.to}',
-  FieldRenamed() => '景點欄位：${r.from} → ${r.to}',
+  SectionRenamed() => activeL10n.renameSection(r.from, r.to),
+  FieldRenamed() => activeL10n.renameField(r.from, r.to),
 };
 
 class _MigrationDialog extends StatelessWidget {
@@ -124,7 +133,7 @@ class _MigrationDialog extends StatelessWidget {
               ),
               for (final f in files)
                 Text(
-                  '• ${f.title}（${[if (f.count.sections > 0) '標題 ${f.count.sections} 處', if (f.count.fields > 0) '欄位 ${f.count.fields} 行'].join('、')}）',
+                  '• ${activeL10n.titleWithDetail(f.title, [if (f.count.sections > 0) activeL10n.migrateHeadings(f.count.sections), if (f.count.fields > 0) activeL10n.migrateFields(f.count.fields)].join(activeL10n.listSeparator))}',
                 ),
               const SizedBox(height: 4),
               Text(

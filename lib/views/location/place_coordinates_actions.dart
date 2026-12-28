@@ -12,6 +12,7 @@ import 'package:vault_trip/services/schema/place_locator.dart';
 import 'package:vault_trip/services/schema/place_patcher.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
 import 'package:vault_trip/views/location/map_picker_screen.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 把 [point] 寫進 [target] 的座標欄位（只改這兩個欄位，其他字元原樣保留）。
@@ -25,7 +26,7 @@ Future<void> saveCoordinates(
   final schema = ref.read(activeSchemaProvider)!;
   final keys = schema.placeItem.roles[ItemRole.coordinates];
   if (keys == null || keys.length < 2) {
-    throw PlaceInsertException('這份 schema 沒有經緯度欄位，無法寫入座標');
+    throw PlaceInsertException(activeL10n.errNoLatLngField);
   }
   final storage = await ref.read(vaultStorageProvider.future);
   final notes = ref.read(parsedNotesProvider.notifier);

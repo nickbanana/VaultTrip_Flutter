@@ -208,8 +208,10 @@ class RescheduleActions {
       } on PartlyDroppedException catch (e) {
         await reloadParsedNotes(ref);
         messenger.showMessage(
-          '已從 ${days(e.done.contains)} 拿掉，'
-          '但 ${days((p) => !e.done.contains(p))} 還在，請再試一次',
+          l10n.pickOnePartly(
+            days(e.done.contains),
+            days((p) => !e.done.contains(p)),
+          ),
         );
         return;
       }
@@ -400,7 +402,7 @@ class RescheduleActions {
           ? l10n.rescheduleLeaveNotMoved
           : '';
       messenger.showMessage(
-        '已退回待選：${p.basenameWithoutExtension(returnedPath)}$suffix',
+        '${l10n.returnedToWishlist(p.basenameWithoutExtension(returnedPath))}$suffix',
       );
     } catch (e) {
       await reportEditError(ref, messenger, e, l10n.returnToWishlistFailed);

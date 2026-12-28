@@ -84,7 +84,7 @@ class DayPlansView extends ConsumerWidget {
                   children: [
                     ChoiceChip(
                       key: const Key('subplan-all'),
-                      label: const Text('全部'),
+                      label: Text(AppLocalizations.of(context).filterAll),
                       selected: sub == null,
                       onSelected: (_) => notifier.select(subKey, null),
                     ),
@@ -107,7 +107,7 @@ class DayPlansView extends ConsumerWidget {
               key: Key('plan-folded-${p.id}'),
               tilePadding: EdgeInsets.zero,
               title: Text(
-                '${p.adopted ? '' : (all.any((x) => x.adopted) ? '備案 ' : '')}'
+                '${p.adopted ? '' : (all.any((x) => x.adopted) ? '${AppLocalizations.of(context).planBackup} ' : '')}'
                 'Plan ${p.id}'
                 '${p.condition == null ? '' : '（${p.condition}）'}'
                 '${p.title.isEmpty ? '' : '：${p.title}'}',

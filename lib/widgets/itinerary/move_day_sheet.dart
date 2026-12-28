@@ -43,16 +43,15 @@ class _MoveDaySheetState extends State<_MoveDaySheet> {
   bool _submitted = false;
 
   String? _originText() {
-    final parts = <String>[];
+    final l10n = AppLocalizations.of(context);
     final d = widget.date;
-    if (d != null) {
-      parts.add(shortDateWithWeekday(AppLocalizations.of(context), d));
-    }
     final t = widget.summary.time;
-    if (t != null) parts.add(formatTimeRange(t));
-    return parts.isEmpty
-        ? null
-        : AppLocalizations.of(context).originalLabel(parts.join());
+    final date = d == null ? null : shortDateWithWeekday(l10n, d);
+    final time = t == null ? null : formatTimeRange(t);
+    final origin = date != null && time != null
+        ? l10n.dateThenTime(date, time)
+        : date ?? time;
+    return origin == null ? null : l10n.originalLabel(origin);
   }
 
   void _confirm() {
@@ -118,7 +117,11 @@ class _MoveDaySheetState extends State<_MoveDaySheet> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                     child: Text(
-                      '會一起搬：${carried.join('、')}',
+                      AppLocalizations.of(context).moveCarried(
+                        carried.join(
+                          AppLocalizations.of(context).listSeparator,
+                        ),
+                      ),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -149,7 +152,9 @@ class _MoveDaySheetState extends State<_MoveDaySheet> {
                   child: Text(
                     picked == null
                         ? AppLocalizations.of(context).moveToOtherDay
-                        : '移到 ${picked.date.month}/${picked.date.day}',
+                        : AppLocalizations.of(context).moveToDate(
+                            '${picked.date.month}/${picked.date.day}',
+                          ),
                   ),
                 ),
               ),
