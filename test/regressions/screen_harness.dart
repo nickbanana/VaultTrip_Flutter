@@ -1,3 +1,5 @@
+import 'package:vault_trip/l10n/app_localizations.dart';
+import '../support/l10n.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -107,7 +109,13 @@ class Vault {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [...overrides, ...extra],
-        child: MaterialApp(builder: legacyMaterialBridge, home: home),
+        child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: testLocale,
+          builder: legacyMaterialBridge,
+          home: home,
+        ),
       ),
     );
     await settle(tester);

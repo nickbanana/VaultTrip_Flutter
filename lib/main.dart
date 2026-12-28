@@ -67,7 +67,10 @@ class MyApp extends ConsumerWidget {
       locale: ref.watch(languageProvider).locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localeListResolutionCallback: resolveAppLocale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       themeMode: mode.materialThemeMode,
       theme: buildLightTheme(),
       darkTheme: buildDarkTheme(amoled: mode == AppThemeMode.amoled),

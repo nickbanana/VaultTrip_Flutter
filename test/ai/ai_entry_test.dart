@@ -1,3 +1,5 @@
+import 'package:vault_trip/l10n/app_localizations.dart';
+import '../support/l10n.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -194,7 +196,13 @@ void main() {
             (ref) async => builtInSchemaSource,
           ),
         ],
-        child: MaterialApp(builder: legacyMaterialBridge, home: screen),
+        child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: testLocale,
+          builder: legacyMaterialBridge,
+          home: screen,
+        ),
       ),
     );
     await settle(tester);

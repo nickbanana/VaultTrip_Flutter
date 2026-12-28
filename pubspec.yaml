@@ -36,6 +36,7 @@ dev_dependencies:
     sdk: flutter
 
   flutter_lints: ^6.0.0
+  cupertino_ui: ^1.1.7
   visibility_detector: ^0.4.0+2
   shared_preferences_platform_interface: ^2.4.2
   # e2e 測試（patrol_test/，說明見 docs/e2e.md）

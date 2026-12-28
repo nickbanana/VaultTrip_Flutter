@@ -1,3 +1,5 @@
+import 'package:vault_trip/l10n/app_localizations.dart';
+import 'support/l10n.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,7 +64,11 @@ void main() {
             (ref) async => builtInSchemaSource,
           ),
         ],
-        child: const MaterialApp(
+        child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: testLocale,
+
           builder: legacyMaterialBridge,
           home: MainPage(),
         ),

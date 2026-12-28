@@ -1,3 +1,5 @@
+import 'package:vault_trip/l10n/app_localizations.dart';
+import '../support/l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -212,7 +214,11 @@ void main() {
         overrides: [
           appUpdateBackendProvider.overrideWithValue(_DownloadedUpdate()),
         ],
-        child: const MaterialApp(
+        child: MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: testLocale,
+
           home: UpdateCheck(child: Scaffold(body: Text('home'))),
         ),
       ),
