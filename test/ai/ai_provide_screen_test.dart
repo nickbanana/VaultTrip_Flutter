@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:vault_trip/providers/ai_provider.dart';
+import 'package:vault_trip/providers/file_saver_provider.dart';
+import 'package:vault_trip/services/ai/ai_agent.dart';
 import 'package:vault_trip/providers/note_sharer_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
@@ -100,15 +102,24 @@ class _ReloadStorage extends SyncVaultStorage {
   }
 }
 
+class _FixedAgent extends AiAgentNotifier {
+  final AiAgent agent;
+  _FixedAgent(this.agent);
+  @override
+  Future<AiAgent> build() async => agent;
+}
+
 void main() {
   late _FakeSharer sharer;
   late List<String> copied;
+  late List<(String, String)> saved;
 
   setUp(() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
     sharer = _FakeSharer();
     copied = [];
+    saved = [];
     final messenger = TestWidgetsFlutterBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.setData') {
@@ -126,6 +137,7 @@ void main() {
     String fragment, {
     String? vault = 'docs/sample-trip',
     VaultStorage? storage,
+    AiAgent? agent,
   }) async {
     tester.view.physicalSize = const Size(900, 6000);
     tester.view.devicePixelRatio = 1.0;
@@ -142,6 +154,11 @@ void main() {
             (ref) async => builtInSchemaSource,
           ),
           noteSharerProvider.overrideWithValue(sharer),
+          fileSaverProvider.overrideWithValue(
+            (name, bytes) async => saved.add((name, utf8.decode(bytes))),
+          ),
+          if (agent != null)
+            aiAgentProvider.overrideWith(() => _FixedAgent(agent)),
         ],
         child: MaterialApp(
           localizationsDelegates: testLocalizationsDelegates,
@@ -355,6 +372,33 @@ void main() {
       await container.read(aiGuideCopiedProvider.future),
       aiVersion(guide),
     );
+  });
+
+  testWidgets('ChatGPT／Gemini：複製與下載檔案為主，沒有分享檔案', (tester) async {
+    for (final agent in [AiAgent.chatgpt, AiAgent.gemini]) {
+      await open(tester, 'day=2027-03-12', agent: agent);
+      expect(find.byKey(const Key('ai-copy')), findsOneWidget);
+      expect(find.byKey(const Key('ai-download')), findsOneWidget);
+      expect(find.byKey(const Key('ai-file')), findsNothing);
+      expect(find.textContaining('分享時不能選對話'), findsOneWidget);
+    }
+    await tester.tap(find.byKey(const Key('ai-download')));
+    await settle(tester);
+    expect(saved, hasLength(1));
+    expect(saved.single.$2, preview(tester));
+    expect(find.textContaining('已存到'), findsOneWidget);
+  });
+
+  testWidgets('Claude：照舊有分享檔案，沒有下載', (tester) async {
+    await open(tester, 'day=2027-03-12');
+    expect(find.byKey(const Key('ai-file')), findsOneWidget);
+    expect(find.byKey(const Key('ai-download')), findsNothing);
+  });
+
+  testWidgets('Gemini：規則叫 AI 把網址放程式碼區塊', (tester) async {
+    await open(tester, 'guide', agent: AiAgent.gemini);
+    expect(preview(tester), buildAiGuide(builtInSchema, agent: AiAgent.gemini));
+    expect(preview(tester), contains('放進程式碼區塊'));
   });
 
   testWidgets('規則和資料一起要：規則放最前面', (tester) async {

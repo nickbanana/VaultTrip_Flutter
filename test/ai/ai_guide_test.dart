@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/ai/ai_apply.dart';
 import 'package:vault_trip/services/ai/ai_export.dart';
+import 'package:vault_trip/services/ai/ai_agent.dart';
 import 'package:vault_trip/services/ai/ai_guide.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
 import 'package:vault_trip/services/ai/ai_reply.dart';
@@ -35,8 +36,6 @@ void main() {
     final schema = SchemaLoader().parse(_source);
     for (final text in [
       '規則版本 $aiGuideVersion',
-      'Gemini',
-      '分享到蕉遊',
       for (final s in schema.itinerary.sections) s.heading,
       '${schema.dayItem.expenses.keyword}：',
       ...schema.dayItem.expenses.categories,
@@ -141,5 +140,17 @@ void main() {
     expect(guide, isNot(contains('⏰')));
     expect(guide, isNot(contains('取消期限')));
     expect(guide, isNot(contains('委託')));
+  });
+
+  test('依常用的 AI 換規則：Claude 與 ChatGPT 相同，Gemini 用程式碼區塊', () {
+    final schema = SchemaLoader().parse(_source);
+    final claude = buildAiGuide(schema);
+    expect(buildAiGuide(schema, agent: AiAgent.chatgpt), claude);
+    expect(claude, contains('不要放進程式碼區塊'));
+    final gemini = buildAiGuide(schema, agent: AiAgent.gemini);
+    expect(gemini, isNot(claude));
+    expect(gemini, contains('分享到蕉遊'));
+    expect(gemini, isNot(contains('不要放進程式碼區塊')));
+    expect(gemini.length, lessThanOrEqualTo(2500));
   });
 }

@@ -830,5 +830,32 @@
   "zoomMedium": "Medium",
   "zoomLarge": "Large",
   "dateThenTime": "{date} {time}",
-  "approxAmount": "about {amount}"
+  "approxAmount": "about {amount}",
+  "aiAgentTitle": "Preferred AI",
+  "aiProvideDownloadFile": "Download file",
+  "aiProvideDownloaded": "Saved to Downloads: {name}",
+  "@aiProvideDownloaded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aiProvideDownloadFailed": "Couldn't save the file: {error}",
+  "@aiProvideDownloadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "aiProvideOtherAgentNote": "{agent} can't pick a conversation when sharing. Copy (or download the file) and paste it back into the original conversation.",
+  "@aiProvideOtherAgentNote": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "aiProvideLongUseDownload": "The content is long; \"Download file\" is recommended, then attach it in the AI"
 }

@@ -3424,4 +3424,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String approxAmount(String amount) {
     return 'about $amount';
   }
+
+  @override
+  String get aiAgentTitle => 'Preferred AI';
+
+  @override
+  String get aiProvideDownloadFile => 'Download file';
+
+  @override
+  String aiProvideDownloaded(String name) {
+    return 'Saved to Downloads: $name';
+  }
+
+  @override
+  String aiProvideDownloadFailed(Object error) {
+    return 'Couldn\'t save the file: $error';
+  }
+
+  @override
+  String aiProvideOtherAgentNote(String agent) {
+    return '$agent can\'t pick a conversation when sharing. Copy (or download the file) and paste it back into the original conversation.';
+  }
+
+  @override
+  String get aiProvideLongUseDownload =>
+      'The content is long; \"Download file\" is recommended, then attach it in the AI';
 }

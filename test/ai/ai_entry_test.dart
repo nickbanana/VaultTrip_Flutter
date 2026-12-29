@@ -13,6 +13,7 @@ import 'package:vault_trip/main.dart';
 import 'package:vault_trip/providers/ai_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/services/ai/ai_agent.dart';
 import 'package:vault_trip/services/ai/ai_guide.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
@@ -253,6 +254,25 @@ void main() {
       await copied.markCopied('舊規則');
       await settle(tester);
       expect(find.text('規則有更新，請重新複製'), findsOneWidget);
+    });
+
+    testWidgets('換常用的 AI：規則不同，要重新複製；ChatGPT 規則相同', (tester) async {
+      await openScreen(tester, SettingsScreen());
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SettingsScreen)),
+      );
+      await container
+          .read(aiGuideCopiedProvider.notifier)
+          .markCopied(buildAiGuide(builtInSchema));
+      await settle(tester);
+      await tester.ensureVisible(find.byKey(const Key('ai-agent-chatgpt')));
+      await tester.tap(find.byKey(const Key('ai-agent-chatgpt')));
+      await settle(tester);
+      expect(find.text('已複製過，目前是最新的'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('ai-agent-gemini')));
+      await settle(tester);
+      expect(find.text('規則有更新，請重新複製'), findsOneWidget);
+      expect(await container.read(aiAgentProvider.future), AiAgent.gemini);
     });
   });
 

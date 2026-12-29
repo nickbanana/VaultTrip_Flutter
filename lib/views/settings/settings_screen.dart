@@ -11,6 +11,7 @@ import 'package:vault_trip/providers/theme_provider.dart';
 import 'package:vault_trip/widgets/settings/language_picker.dart';
 import 'package:vault_trip/providers/timeline_zoom_provider.dart';
 import 'package:vault_trip/theme/app_theme.dart';
+import 'package:vault_trip/services/ai/ai_agent.dart';
 import 'package:vault_trip/services/ai/ai_guide.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
 import 'package:vault_trip/services/ai/ai_segment.dart';
@@ -514,12 +515,38 @@ class _AiTiles extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final schema = ref.watch(activeSchemaProvider);
     final copied = ref.watch(aiGuideCopiedProvider).value;
+    final agent = ref.watch(aiAgentProvider).value ?? AiAgent.claude;
     final outdated =
         schema != null &&
         copied != null &&
-        copied != aiVersion(buildAiGuide(schema));
+        copied != aiVersion(buildAiGuide(schema, agent: agent));
     return Column(
       children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.smart_toy_outlined),
+          title: Text(l10n.aiAgentTitle),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                for (final a in AiAgent.values)
+                  ChoiceChip(
+                    key: Key('ai-agent-${a.storageValue}'),
+                    label: Text(switch (a) {
+                      AiAgent.claude => 'Claude',
+                      AiAgent.chatgpt => 'ChatGPT',
+                      AiAgent.gemini => 'Gemini',
+                    }),
+                    selected: agent == a,
+                    onSelected: (_) =>
+                        ref.read(aiAgentProvider.notifier).select(a),
+                  ),
+              ],
+            ),
+          ),
+        ),
         ListTile(
           key: const Key('ai-guide'),
           contentPadding: EdgeInsets.zero,

@@ -2748,5 +2748,32 @@
         "type": "String"
       }
     }
-  }
+  },
+  "aiAgentTitle": "常用的 AI",
+  "aiProvideDownloadFile": "下載檔案",
+  "aiProvideDownloaded": "已存到「下載」資料夾：{name}",
+  "@aiProvideDownloaded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aiProvideDownloadFailed": "存檔失敗：{error}",
+  "@aiProvideDownloadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "aiProvideOtherAgentNote": "{agent} 分享時不能選對話。建議複製（或下載檔案），貼回原本的對話。",
+  "@aiProvideOtherAgentNote": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "aiProvideLongUseDownload": "內容較長，建議用「下載檔案」，再到 AI 附上"
 }

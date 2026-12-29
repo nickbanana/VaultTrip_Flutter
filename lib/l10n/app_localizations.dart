@@ -5083,6 +5083,42 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'約 {amount}'**
   String approxAmount(String amount);
+
+  /// No description provided for @aiAgentTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'常用的 AI'**
+  String get aiAgentTitle;
+
+  /// No description provided for @aiProvideDownloadFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'下載檔案'**
+  String get aiProvideDownloadFile;
+
+  /// No description provided for @aiProvideDownloaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已存到「下載」資料夾：{name}'**
+  String aiProvideDownloaded(String name);
+
+  /// No description provided for @aiProvideDownloadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'存檔失敗：{error}'**
+  String aiProvideDownloadFailed(Object error);
+
+  /// No description provided for @aiProvideOtherAgentNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'{agent} 分享時不能選對話。建議複製（或下載檔案），貼回原本的對話。'**
+  String aiProvideOtherAgentNote(String agent);
+
+  /// No description provided for @aiProvideLongUseDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'內容較長，建議用「下載檔案」，再到 AI 附上'**
+  String get aiProvideLongUseDownload;
 }
 
 class _AppLocalizationsDelegate

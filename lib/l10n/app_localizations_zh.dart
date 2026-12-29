@@ -3022,4 +3022,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String approxAmount(String amount) {
     return '約 $amount';
   }
+
+  @override
+  String get aiAgentTitle => '常用的 AI';
+
+  @override
+  String get aiProvideDownloadFile => '下載檔案';
+
+  @override
+  String aiProvideDownloaded(String name) {
+    return '已存到「下載」資料夾：$name';
+  }
+
+  @override
+  String aiProvideDownloadFailed(Object error) {
+    return '存檔失敗：$error';
+  }
+
+  @override
+  String aiProvideOtherAgentNote(String agent) {
+    return '$agent 分享時不能選對話。建議複製（或下載檔案），貼回原本的對話。';
+  }
+
+  @override
+  String get aiProvideLongUseDownload => '內容較長，建議用「下載檔案」，再到 AI 附上';
 }

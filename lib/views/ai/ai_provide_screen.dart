@@ -4,9 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/providers/ai_provider.dart';
+import 'package:vault_trip/providers/file_saver_provider.dart';
 import 'package:vault_trip/providers/note_sharer_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/services/ai/ai_agent.dart';
 import 'package:vault_trip/services/ai/ai_export.dart';
 import 'package:vault_trip/services/ai/ai_guide.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
@@ -108,7 +110,8 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
       );
     }
 
-    final guide = _wantsGuide ? buildAiGuide(vault.schema) : null;
+    final agent = ref.watch(aiAgentProvider).value ?? AiAgent.claude;
+    final guide = _wantsGuide ? buildAiGuide(vault.schema, agent: agent) : null;
     final export = _dataRequests.isEmpty
         ? null
         : buildAiExport(
@@ -121,7 +124,7 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
     return _scaffold(
       _content(export, text),
       // 重新讀取時手上可能是舊內容，先不能送出
-      bottom: _buttons(text, guide: guide, ready: !data.isLoading),
+      bottom: _buttons(text, agent, guide: guide, ready: !data.isLoading),
     );
   }
 
@@ -231,7 +234,12 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
     );
   }
 
-  Widget _buttons(String text, {String? guide, required bool ready}) {
+  Widget _buttons(
+    String text,
+    AiAgent agent, {
+    String? guide,
+    required bool ready,
+  }) {
     final long = text.length > _longText;
     // 三個按鈕並排，窄螢幕要省下左右的空白
     final style = FilledButton.styleFrom(
@@ -272,10 +280,23 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (!agent.canShareToConversation)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  AppLocalizations.of(context).aiProvideOtherAgentNote(
+                    agent == AiAgent.chatgpt ? 'ChatGPT' : 'Gemini',
+                  ),
+                ),
+              ),
             if (long)
               Padding(
-                padding: EdgeInsets.only(bottom: 8),
-                child: Text(AppLocalizations.of(context).aiProvideLongUseFile),
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  agent.canShareToConversation
+                      ? AppLocalizations.of(context).aiProvideLongUseFile
+                      : AppLocalizations.of(context).aiProvideLongUseDownload,
+                ),
               ),
             Row(
               children: [
@@ -292,36 +313,73 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
                   },
                   primary: !long,
                 ),
-                const SizedBox(width: 8),
-                button(
-                  'ai-share',
-                  Icons.share,
-                  AppLocalizations.of(context).viewerShare,
-                  () => sharer.shareText(
-                    text,
-                    title: AppLocalizations.of(context).aiShareSubject,
+                if (agent.canShareToConversation) ...[
+                  const SizedBox(width: 8),
+                  button(
+                    'ai-share',
+                    Icons.share,
+                    AppLocalizations.of(context).viewerShare,
+                    () => sharer.shareText(
+                      text,
+                      title: AppLocalizations.of(context).aiShareSubject,
+                    ),
+                    primary: false,
                   ),
-                  primary: false,
-                ),
-                const SizedBox(width: 8),
-                button(
-                  'ai-file',
-                  Icons.description_outlined,
-                  AppLocalizations.of(context).aiProvideShareFile,
-                  // Gemini 的分享只收 text/plain；用 text/markdown 選單裡不會有它
-                  () => sharer.shareBytes(
-                    utf8.encode(text),
-                    fileName: aiFileName(widget.link.requests),
-                    mimeType: 'text/plain',
+                  const SizedBox(width: 8),
+                  button(
+                    'ai-file',
+                    Icons.description_outlined,
+                    AppLocalizations.of(context).aiProvideShareFile,
+                    // Gemini 的分享只收 text/plain；用 text/markdown 選單裡不會有它
+                    () => sharer.shareBytes(
+                      utf8.encode(text),
+                      fileName: aiFileName(widget.link.requests),
+                      mimeType: 'text/plain',
+                    ),
+                    primary: long,
                   ),
-                  primary: long,
-                ),
+                ] else ...[
+                  const SizedBox(width: 8),
+                  button(
+                    'ai-download',
+                    Icons.download,
+                    AppLocalizations.of(context).aiProvideDownloadFile,
+                    () => _download(text),
+                    primary: long,
+                  ),
+                  const SizedBox(width: 8),
+                  button(
+                    'ai-share',
+                    Icons.share,
+                    AppLocalizations.of(context).viewerShare,
+                    () => sharer.shareText(
+                      text,
+                      title: AppLocalizations.of(context).aiShareSubject,
+                    ),
+                    primary: false,
+                  ),
+                ],
               ],
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// 存到「下載」資料夾，使用者再到 AI 的 app 附上；存好就算送出
+  Future<bool> _download(String text) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    final name = aiFileName(widget.link.requests);
+    try {
+      await ref.read(fileSaverProvider)(name, utf8.encode(text));
+      messenger.showMessage(l10n.aiProvideDownloaded(name));
+      return true;
+    } catch (e) {
+      messenger.showMessage(l10n.aiProvideDownloadFailed(e));
+      return false;
+    }
   }
 
   Future<void> _send(Future<bool> Function() send, String? guide) async {

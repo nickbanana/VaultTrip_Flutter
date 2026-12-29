@@ -5,6 +5,7 @@ import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/providers/wishlist_provider.dart';
+import 'package:vault_trip/services/ai/ai_agent.dart';
 import 'package:vault_trip/services/ai/ai_export.dart';
 import 'package:vault_trip/services/ai/ai_segment.dart';
 import 'package:vault_trip/services/itinerary/wishlist.dart';
@@ -43,6 +44,24 @@ final aiVaultDataProvider = FutureProvider.autoDispose<AiVaultData>((
     ),
   );
 }, retry: (_, _) => null);
+
+const String _agentKey = 'ai_agent';
+
+/// 常用的 AI；沒選過是 Claude
+class AiAgentNotifier extends AsyncNotifier<AiAgent> {
+  @override
+  Future<AiAgent> build() async =>
+      AiAgent.fromStorage(await SharedPreferencesAsync().getString(_agentKey));
+
+  Future<void> select(AiAgent agent) async {
+    state = AsyncData(agent);
+    await SharedPreferencesAsync().setString(_agentKey, agent.storageValue);
+  }
+}
+
+final aiAgentProvider = AsyncNotifierProvider<AiAgentNotifier, AiAgent>(
+  AiAgentNotifier.new,
+);
 
 const String _guideCopiedKey = 'ai_guide_copied';
 
