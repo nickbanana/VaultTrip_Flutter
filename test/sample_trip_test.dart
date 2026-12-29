@@ -1237,4 +1237,10 @@ void main() {
       expect(updated.values.single, contains('訂房代碼：DEMO-12345'));
     });
   });
+
+  test('範例說明提到分享連結到蕉遊（Gemini）', () {
+    final doc = File('docs/sample-trip.md').readAsStringSync();
+    expect(doc, contains('分享到蕉遊'));
+    expect(findAiLinkInText('$aiLinkBase#index'), isNotNull);
+  });
 }

@@ -135,6 +135,11 @@ class MainPageState extends ConsumerState<MainPage> {
         _openAi(AiApplyScreen.route(text));
         return;
       }
+      final aiLink = findAiLinkInText(text);
+      if (aiLink != null) {
+        _openAi(AiProvideScreen.route(aiLink));
+        return;
+      }
       _closeAi(const {AiProvideScreen.routeName});
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => ShareImportScreen(sharedText: text)),

@@ -236,6 +236,17 @@ String _decodeForDisplay(String param) {
 
 /// 解析 AI 給的連結；不是我們的網域與路徑時為 null。
 /// 沒有任何看得懂的參數時給總覽。
+/// 分享進來的文字裡的蕉遊連結（Gemini 等不能點連結的 app 可用分享）。
+/// 只認 [aiLinkHost] 的連結；沒有就回 null，讓其他分享（地圖、Tabelog）照舊。
+AiLink? findAiLinkInText(String text) {
+  for (final match in RegExp(r'https?://[^\s<>()\[\]]+').allMatches(text)) {
+    final uri = Uri.tryParse(match.group(0)!);
+    final link = uri == null ? null : parseAiLink(uri);
+    if (link != null) return link;
+  }
+  return null;
+}
+
 AiLink? parseAiLink(Uri uri) {
   if (uri.scheme != 'https' ||
       uri.host != aiLinkHost ||
