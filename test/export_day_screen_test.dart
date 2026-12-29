@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/providers/file_saver_provider.dart';
 import 'package:vault_trip/providers/note_sharer_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
@@ -53,6 +54,9 @@ const _trip =
     '## 📎 備註\n\n手寫\n';
 
 void main() {
+  final saved = <(String, String, int)>[];
+  setUp(saved.clear);
+
   testWidgets('單日頁匯出：預覽、切換欄位、分享與記住選項', (tester) async {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
@@ -82,6 +86,10 @@ void main() {
             (ref) async => builtInSchemaSource,
           ),
           noteSharerProvider.overrideWithValue(sharer),
+          fileSaverProvider.overrideWithValue(
+            (name, bytes, {mimeType = ''}) async =>
+                saved.add((name, mimeType, bytes.length)),
+          ),
         ],
         child: MaterialApp(
           localizationsDelegates: testLocalizationsDelegates,
@@ -128,6 +136,18 @@ void main() {
     });
     expect(sharer.pdfs, hasLength(1));
     expect(String.fromCharCodes(sharer.pdfs.single.take(5)), '%PDF-');
+
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('export-pdf-download')));
+      for (var i = 0; i < 100 && saved.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await tester.pump();
+      }
+    });
+    expect(saved, hasLength(1));
+    expect(saved.single.$1, endsWith('.pdf'));
+    expect(saved.single.$2, 'application/pdf');
+    expect(saved.single.$3, sharer.pdfs.single.length);
 
     await tester.tap(find.byKey(const Key('export-reset')));
     await settle();

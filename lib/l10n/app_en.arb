@@ -76,7 +76,7 @@
   "settingsBrowseNotes": "Browse notes",
   "settingsBrowseNotesBody": "Browse the files in the trip folder; view or copy the raw Markdown",
   "aiGuideTitle": "Rules for AI",
-  "aiGuideFirst": "Paste into your Claude project's instructions; set up once",
+  "aiGuideFirst": "Paste into your AI project's instructions; set up once",
   "aiGuideOutdated": "The rules have been updated; copy them again",
   "aiGuideCurrent": "Already copied and up to date",
   "aiIndexTitle": "Share trip overview",
@@ -475,7 +475,7 @@
   "aiProvideStayFlightTransport": "Include that day's stays, flights and transport",
   "aiProvidePlaceDetails": "Include the addresses and notes of cited places",
   "aiProvideHideCodesNote": "Only codes written after a field name are hidden; codes inside other text are not, so check before sending. After sending, the other app takes over.",
-  "aiProvideLongUseFile": "The content is long; \"Share file\" is recommended",
+  "aiProvideLongUseFile": "The content is long; \"Share file\" or \"Download file\" is recommended",
   "aiProvideCopiedPaste": "Copied; go back to the AI and paste",
   "aiProvideShareFile": "Share file",
   "commonSelectNone": "Select none",
@@ -830,5 +830,60 @@
   "zoomMedium": "Medium",
   "zoomLarge": "Large",
   "dateThenTime": "{date} {time}",
-  "approxAmount": "about {amount}"
+  "approxAmount": "about {amount}",
+  "aiAgentTitle": "Default AI",
+  "aiProvideDownloadFile": "Download file",
+  "aiProvideDownloaded": "Saved to Downloads: {name}",
+  "@aiProvideDownloaded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aiProvideDownloadFailed": "Couldn't save the file: {error}",
+  "@aiProvideDownloadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "aiProvideOtherAgentNote": "{agent} can't pick a conversation when sharing. To use the original conversation, copy and paste, or download the file and attach it.",
+  "@aiProvideOtherAgentNote": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "exportPdfDownload": "Download PDF",
+  "aiTitleOverview": "Trip overview",
+  "aiTitleShopping": "Shopping",
+  "aiTitleStays": "Stays",
+  "aiTitlePlaces": "Places: {name}",
+  "@aiTitlePlaces": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aiTitlePlacesUnscheduled": "Places: {name} (unscheduled)",
+  "@aiTitlePlacesUnscheduled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aiTitlePlaceLists": "Place lists",
+  "aiMissingCode": "Code {code} (it may have been renamed; share the overview again)",
+  "@aiMissingCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }

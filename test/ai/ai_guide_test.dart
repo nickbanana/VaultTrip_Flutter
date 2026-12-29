@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/ai/ai_apply.dart';
 import 'package:vault_trip/services/ai/ai_export.dart';
+import 'package:vault_trip/services/ai/ai_agent.dart';
 import 'package:vault_trip/services/ai/ai_guide.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
 import 'package:vault_trip/services/ai/ai_reply.dart';
@@ -21,7 +22,7 @@ void main() {
   test('簡短提醒的內容固定', () {
     expect(
       aiReminder(),
-      '【蕉遊旅途資料】規則版本 4\n'
+      '【蕉遊旅途資料】規則版本 5\n'
       '這次貼的是最新資料，取代先前貼過的；以最後貼的為準。\n'
       '要修改時：只回傳有改的段落，每段整段重寫，放在一個程式碼區塊裡，\n'
       '保留 @@蕉遊 開頭的行與〔已隱藏N〕，沒改的行照抄。\n'
@@ -139,5 +140,17 @@ void main() {
     expect(guide, isNot(contains('⏰')));
     expect(guide, isNot(contains('取消期限')));
     expect(guide, isNot(contains('委託')));
+  });
+
+  test('依常用的 AI 換規則：Claude 與 ChatGPT 相同，Gemini 用程式碼區塊', () {
+    final schema = SchemaLoader().parse(_source);
+    final claude = buildAiGuide(schema);
+    expect(buildAiGuide(schema, agent: AiAgent.chatgpt), claude);
+    expect(claude, contains('不要放進程式碼區塊'));
+    final gemini = buildAiGuide(schema, agent: AiAgent.gemini);
+    expect(gemini, isNot(claude));
+    expect(gemini, contains('分享到蕉遊'));
+    expect(gemini, isNot(contains('不要放進程式碼區塊')));
+    expect(gemini.length, lessThanOrEqualTo(2500));
   });
 }

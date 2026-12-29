@@ -4,9 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/providers/ai_provider.dart';
+import 'package:vault_trip/providers/file_saver_provider.dart';
 import 'package:vault_trip/providers/note_sharer_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/services/ai/ai_agent.dart';
 import 'package:vault_trip/services/ai/ai_export.dart';
 import 'package:vault_trip/services/ai/ai_guide.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
@@ -44,6 +46,9 @@ class AiProvideScreen extends ConsumerStatefulWidget {
 class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
   // 不記住：每次都從預設（隱藏）開始
   var _options = const AiExportOptions();
+
+  /// 這一頁選的 AI；沒選就用設定的預設。只影響這一頁，不改預設
+  AiAgent? _picked;
 
   /// 出現過訂房代碼、委託人的開關就一直留著（沒有時停用）。關掉「附上…」後
   /// 它要是消失，下面的開關會往上跳，再按一次就按到別的。
@@ -108,7 +113,8 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
       );
     }
 
-    final guide = _wantsGuide ? buildAiGuide(vault.schema) : null;
+    final agent = _picked ?? ref.watch(aiAgentProvider).value ?? AiAgent.claude;
+    final guide = _wantsGuide ? buildAiGuide(vault.schema, agent: agent) : null;
     final export = _dataRequests.isEmpty
         ? null
         : buildAiExport(
@@ -119,9 +125,9 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
           );
     final text = [?guide, ?export?.text].join('\n\n');
     return _scaffold(
-      _content(export, text),
+      _content(export, text, agent),
       // 重新讀取時手上可能是舊內容，先不能送出
-      bottom: _buttons(text, guide: guide, ready: !data.isLoading),
+      bottom: _buttons(text, agent, guide: guide, ready: !data.isLoading),
     );
   }
 
@@ -142,7 +148,7 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
     bottomNavigationBar: bottom,
   );
 
-  Widget _content(AiExport? export, String text) {
+  Widget _content(AiExport? export, String text, AiAgent agent) {
     final theme = Theme.of(context);
     final problems = [
       for (final u in widget.link.unknown)
@@ -156,12 +162,25 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
     _showClients |= clients > 0;
     return ListView(
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: SegmentedButton<AiAgent>(
+            key: const Key('ai-agent-picker'),
+            showSelectedIcon: false,
+            segments: [
+              for (final a in AiAgent.values)
+                ButtonSegment(value: a, label: Text(a.label), tooltip: a.label),
+            ],
+            selected: {agent},
+            onSelectionChanged: (v) => setState(() => _picked = v.first),
+          ),
+        ),
         ListTile(
           title: Text(
             [
               if (_wantsGuide) AppLocalizations.of(context).aiGuideTitle,
               ...?export?.titles,
-            ].join('、'),
+            ].join(AppLocalizations.of(context).listSeparator),
           ),
           subtitle: Text(
             AppLocalizations.of(context).aiProvideCharCount(text.length),
@@ -231,7 +250,12 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
     );
   }
 
-  Widget _buttons(String text, {String? guide, required bool ready}) {
+  Widget _buttons(
+    String text,
+    AiAgent agent, {
+    String? guide,
+    required bool ready,
+  }) {
     final long = text.length > _longText;
     // 三個按鈕並排，窄螢幕要省下左右的空白
     final style = FilledButton.styleFrom(
@@ -244,7 +268,7 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
       Future<bool> Function() send, {
       required bool primary,
     }) {
-      final onPressed = ready ? () => _send(send, guide) : null;
+      final onPressed = ready ? () => _send(send, guide, agent) : null;
       final child = Text(label, textAlign: TextAlign.center);
       return Expanded(
         child: primary
@@ -272,9 +296,18 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (!agent.canShareToConversation)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  AppLocalizations.of(
+                    context,
+                  ).aiProvideOtherAgentNote(agent.label),
+                ),
+              ),
             if (long)
               Padding(
-                padding: EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(bottom: 8),
                 child: Text(AppLocalizations.of(context).aiProvideLongUseFile),
               ),
             Row(
@@ -303,7 +336,11 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
                   ),
                   primary: false,
                 ),
-                const SizedBox(width: 8),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
                 button(
                   'ai-file',
                   Icons.description_outlined,
@@ -316,6 +353,14 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
                   ),
                   primary: long,
                 ),
+                const SizedBox(width: 8),
+                button(
+                  'ai-download',
+                  Icons.download,
+                  AppLocalizations.of(context).aiProvideDownloadFile,
+                  () => _download(text),
+                  primary: false,
+                ),
               ],
             ),
           ],
@@ -324,13 +369,34 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
     );
   }
 
-  Future<void> _send(Future<bool> Function() send, String? guide) async {
+  /// 存到「下載」資料夾，使用者再到 AI 的 app 附上；存好就算送出
+  Future<bool> _download(String text) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    final name = aiFileName(widget.link.requests);
+    try {
+      await ref.read(fileSaverProvider)(name, utf8.encode(text));
+      messenger.showMessage(l10n.aiProvideDownloaded(name));
+      return true;
+    } catch (e) {
+      messenger.showMessage(l10n.aiProvideDownloadFailed(e));
+      return false;
+    }
+  }
+
+  Future<void> _send(
+    Future<bool> Function() send,
+    String? guide,
+    AiAgent agent,
+  ) async {
     // 之前切出去過不算，要送出之後才離開
     _away = false;
     if (!await send() || !mounted) return;
     _sent = true;
     if (guide != null) {
-      await ref.read(aiGuideCopiedProvider.notifier).markCopied(guide);
+      await ref
+          .read(aiGuideCopiedProvider.notifier)
+          .markCopied(guide, agent: agent);
     }
     _closeIfDone();
   }

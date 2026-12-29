@@ -306,7 +306,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiGuideFirst =>
-      'Paste into your Claude project\'s instructions; set up once';
+      'Paste into your AI project\'s instructions; set up once';
 
   @override
   String get aiGuideOutdated => 'The rules have been updated; copy them again';
@@ -1599,7 +1599,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiProvideLongUseFile =>
-      'The content is long; \"Share file\" is recommended';
+      'The content is long; \"Share file\" or \"Download file\" is recommended';
 
   @override
   String get aiProvideCopiedPaste => 'Copied; go back to the AI and paste';
@@ -3423,5 +3423,56 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String approxAmount(String amount) {
     return 'about $amount';
+  }
+
+  @override
+  String get aiAgentTitle => 'Default AI';
+
+  @override
+  String get aiProvideDownloadFile => 'Download file';
+
+  @override
+  String aiProvideDownloaded(String name) {
+    return 'Saved to Downloads: $name';
+  }
+
+  @override
+  String aiProvideDownloadFailed(Object error) {
+    return 'Couldn\'t save the file: $error';
+  }
+
+  @override
+  String aiProvideOtherAgentNote(String agent) {
+    return '$agent can\'t pick a conversation when sharing. To use the original conversation, copy and paste, or download the file and attach it.';
+  }
+
+  @override
+  String get exportPdfDownload => 'Download PDF';
+
+  @override
+  String get aiTitleOverview => 'Trip overview';
+
+  @override
+  String get aiTitleShopping => 'Shopping';
+
+  @override
+  String get aiTitleStays => 'Stays';
+
+  @override
+  String aiTitlePlaces(String name) {
+    return 'Places: $name';
+  }
+
+  @override
+  String aiTitlePlacesUnscheduled(String name) {
+    return 'Places: $name (unscheduled)';
+  }
+
+  @override
+  String get aiTitlePlaceLists => 'Place lists';
+
+  @override
+  String aiMissingCode(String code) {
+    return 'Code $code (it may have been renamed; share the overview again)';
   }
 }

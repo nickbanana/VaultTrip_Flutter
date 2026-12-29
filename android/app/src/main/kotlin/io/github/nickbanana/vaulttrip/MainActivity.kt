@@ -1,11 +1,15 @@
 package io.github.nickbanana.vaulttrip
 
+import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -88,6 +92,22 @@ class MainActivity : FlutterActivity() {
             null
         }
 
+    /** 存進「下載」資料夾（MediaStore，不需要儲存權限）；同名時系統會自動改名 */
+    private fun saveToDownloads(name: String, bytes: ByteArray, mime: String) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            throw IOException("需要 Android 10 以上")
+        }
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, name)
+            put(MediaStore.Downloads.MIME_TYPE, mime)
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+        }
+        val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: throw IOException("無法建立檔案")
+        val out = contentResolver.openOutputStream(uri) ?: throw IOException("無法寫入檔案")
+        out.use { it.write(bytes) }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vault_trip/share").apply {
@@ -100,6 +120,23 @@ class MainActivity : FlutterActivity() {
                     "takeLink" -> {
                         result.success(pendingLink)
                         pendingLink = null
+                    }
+                    "saveToDownloads" -> {
+                        val name = call.argument<String>("name")
+                        val bytes = call.argument<ByteArray>("bytes")
+                        val mime = call.argument<String>("mimeType") ?: "text/markdown"
+                        if (name == null || bytes == null) {
+                            result.error("args", "缺少檔名或內容", null)
+                        } else {
+                            executor.execute {
+                                try {
+                                    saveToDownloads(name, bytes, mime)
+                                    mainHandler.post { result.success(null) }
+                                } catch (e: Exception) {
+                                    mainHandler.post { result.error("io", e.message ?: e.toString(), null) }
+                                }
+                            }
+                        }
                     }
                     else -> result.notImplemented()
                 }

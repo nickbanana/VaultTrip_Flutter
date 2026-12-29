@@ -557,7 +557,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiGuideFirst.
   ///
   /// In zh, this message translates to:
-  /// **'貼進 Claude 專案的指示，設定一次就好'**
+  /// **'貼進 AI 專案的指示，設定一次就好'**
   String get aiGuideFirst;
 
   /// No description provided for @aiGuideOutdated.
@@ -2951,7 +2951,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiProvideLongUseFile.
   ///
   /// In zh, this message translates to:
-  /// **'內容較長，建議用「分享檔案」'**
+  /// **'內容較長，建議用「分享檔案」或「下載檔案」'**
   String get aiProvideLongUseFile;
 
   /// No description provided for @aiProvideCopiedPaste.
@@ -5083,6 +5083,84 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'約 {amount}'**
   String approxAmount(String amount);
+
+  /// No description provided for @aiAgentTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'預設的 AI'**
+  String get aiAgentTitle;
+
+  /// No description provided for @aiProvideDownloadFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'下載檔案'**
+  String get aiProvideDownloadFile;
+
+  /// No description provided for @aiProvideDownloaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已存到「下載」資料夾：{name}'**
+  String aiProvideDownloaded(String name);
+
+  /// No description provided for @aiProvideDownloadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'存檔失敗：{error}'**
+  String aiProvideDownloadFailed(Object error);
+
+  /// No description provided for @aiProvideOtherAgentNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'{agent} 分享時不能選對話。要放進原本的對話，請複製貼上，或下載檔案後再附上。'**
+  String aiProvideOtherAgentNote(String agent);
+
+  /// No description provided for @exportPdfDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'下載 PDF'**
+  String get exportPdfDownload;
+
+  /// No description provided for @aiTitleOverview.
+  ///
+  /// In zh, this message translates to:
+  /// **'旅途總覽'**
+  String get aiTitleOverview;
+
+  /// No description provided for @aiTitleShopping.
+  ///
+  /// In zh, this message translates to:
+  /// **'代購'**
+  String get aiTitleShopping;
+
+  /// No description provided for @aiTitleStays.
+  ///
+  /// In zh, this message translates to:
+  /// **'住宿'**
+  String get aiTitleStays;
+
+  /// No description provided for @aiTitlePlaces.
+  ///
+  /// In zh, this message translates to:
+  /// **'景點 {name}'**
+  String aiTitlePlaces(String name);
+
+  /// No description provided for @aiTitlePlacesUnscheduled.
+  ///
+  /// In zh, this message translates to:
+  /// **'景點 {name}，還沒排的'**
+  String aiTitlePlacesUnscheduled(String name);
+
+  /// No description provided for @aiTitlePlaceLists.
+  ///
+  /// In zh, this message translates to:
+  /// **'景點清單'**
+  String get aiTitlePlaceLists;
+
+  /// No description provided for @aiMissingCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'代號 {code}（名稱可能改過，請重新提供總覽）'**
+  String aiMissingCode(String code);
 }
 
 class _AppLocalizationsDelegate

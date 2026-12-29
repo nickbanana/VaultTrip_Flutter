@@ -13,6 +13,7 @@ import 'package:vault_trip/main.dart';
 import 'package:vault_trip/providers/ai_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/services/ai/ai_agent.dart';
 import 'package:vault_trip/services/ai/ai_guide.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
@@ -211,7 +212,7 @@ void main() {
   group('設定頁', () {
     testWidgets('複製規則與旅途總覽', (tester) async {
       await openScreen(tester, SettingsScreen());
-      expect(find.text('貼進 Claude 專案的指示，設定一次就好'), findsOneWidget);
+      expect(find.text('貼進 AI 專案的指示，設定一次就好'), findsOneWidget);
       await tester.tap(find.text('給 AI 的規則'));
       await settle(tester);
       expect(_shownRequests(tester), [const AiGuideRequest()]);
@@ -253,6 +254,29 @@ void main() {
       await copied.markCopied('舊規則');
       await settle(tester);
       expect(find.text('規則有更新，請重新複製'), findsOneWidget);
+    });
+
+    testWidgets('預設的 AI：規則的複製狀態分 AI 記錄', (tester) async {
+      await openScreen(tester, SettingsScreen());
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SettingsScreen)),
+      );
+      final notifier = container.read(aiGuideCopiedProvider.notifier);
+      await notifier.markCopied(buildAiGuide(builtInSchema));
+      await notifier.markCopied('舊規則', agent: AiAgent.gemini);
+      await settle(tester);
+      expect(find.text('已複製過，目前是最新的'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('ai-agent-gemini')));
+      await tester.tap(find.byKey(const Key('ai-agent-gemini')));
+      await settle(tester);
+      expect(find.text('規則有更新，請重新複製'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('ai-agent-chatgpt')));
+      await settle(tester);
+      expect(find.text('貼進 AI 專案的指示，設定一次就好'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('ai-agent-claude')));
+      await settle(tester);
+      expect(find.text('已複製過，目前是最新的'), findsOneWidget);
+      expect(await container.read(aiAgentProvider.future), AiAgent.claude);
     });
   });
 

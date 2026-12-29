@@ -1,4 +1,5 @@
 import '../../models/vault_schema.dart';
+import 'ai_agent.dart';
 import '../schema/line_patterns.dart';
 import '../schema/place_inserter.dart';
 import 'ai_link.dart';
@@ -6,7 +7,7 @@ import 'ai_mask.dart';
 import 'ai_segment.dart';
 
 /// 規則的版本；改了格式就加一，AI 才知道手上的規則是不是舊的
-const int aiGuideVersion = 4;
+const int aiGuideVersion = 5;
 
 /// 每次給資料時放在最前面的簡短提醒，沒看過完整規則的對話也能用
 String aiReminder() =>
@@ -49,7 +50,7 @@ String? _samplePlace(ItemSchema item) {
 
 /// 給 AI 的完整規則，貼進 Claude 專案的指示。區塊標題、單日標題、花費的寫法
 /// 都從 [schema] 帶入，改過 `schema.yml` 也對得上。
-String buildAiGuide(VaultSchema schema) {
+String buildAiGuide(VaultSchema schema, {AiAgent agent = AiAgent.claude}) {
   final itinerary = schema.itinerary;
   final expenses = schema.dayItem.expenses;
   final header = _sampleHeader(schema.dayItem);
@@ -73,8 +74,14 @@ String buildAiGuide(VaultSchema schema) {
 
 ## 1. 要資料
 
-用 Markdown 連結輸出，不要放進程式碼區塊，文字寫清楚內容，例如 [開啟 2/20 行程]($aiLinkBase#day=2027-02-20)。
-我點了會開蕉遊，再把內容貼回來。網址是 `$aiLinkBase#` 加上：
+${agent == AiAgent.gemini ? '''網址原樣放進程式碼區塊，不要用 Markdown 連結（會被包成搜尋），前一行寫清楚內容，例如：
+開啟 2/20 行程
+```
+$aiLinkBase#day=2027-02-20
+```
+我會複製網址，用分享選單分享到蕉遊，再把內容貼回來。''' : '''用 Markdown 連結輸出，不要放進程式碼區塊，文字寫清楚內容，例如 [開啟 2/20 行程]($aiLinkBase#day=2027-02-20)。
+我點了會開蕉遊，再把內容貼回來。'''}
+網址是 `$aiLinkBase#` 加上：
 
 - `index`：總覽，有哪些天、區塊、清單，附各自的代號。不知道有什麼就先要這個
 - `k=代號`：總覽裡的一項，代號照抄，優先用這個

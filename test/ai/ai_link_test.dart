@@ -156,4 +156,36 @@ void main() {
       expect(parseAiLink(Uri.parse(url)), isNull);
     }
   });
+
+  group('分享進來的文字裡的連結', () {
+    test('單純的連結、前後有文字、換行都找得到', () {
+      for (final text in [
+        '$_base#day=2027-03-12',
+        '看這個 $_base#day=2027-03-12 謝謝',
+        '$_base#day=2027-03-12\n',
+      ]) {
+        final link = findAiLinkInText(text)!;
+        expect(
+          link.requests.single,
+          AiDays(DateTime(2027, 3, 12), DateTime(2027, 3, 12)),
+        );
+      }
+    });
+
+    test('Markdown 連結不會把括號吃進去', () {
+      expect(
+        findAiLinkInText('[3/12]($_base#index)')!.requests.single,
+        const AiIndex(),
+      );
+    });
+
+    test('別的網址、沒有網址都回 null（地圖分享照舊）', () {
+      expect(findAiLinkInText('https://maps.app.goo.gl/abc'), isNull);
+      expect(
+        findAiLinkInText('https://nickbanana.github.io/other#index'),
+        isNull,
+      );
+      expect(findAiLinkInText('沒有網址'), isNull);
+    });
+  });
 }

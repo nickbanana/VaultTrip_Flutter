@@ -8,6 +8,7 @@ import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/day_export_options_provider.dart';
+import 'package:vault_trip/providers/file_saver_provider.dart';
 import 'package:vault_trip/providers/note_sharer_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
@@ -257,7 +258,18 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
     );
   }
 
-  Future<void> _sharePdf(BuildContext context, String text) async {
+  Future<void> _sharePdf(BuildContext context, String text) =>
+      _outputPdf(context, text, download: false);
+
+  /// 存到「下載」資料夾（分享選單存不了檔的 app 用）
+  Future<void> _downloadPdf(BuildContext context, String text) =>
+      _outputPdf(context, text, download: true);
+
+  Future<void> _outputPdf(
+    BuildContext context,
+    String text, {
+    required bool download,
+  }) async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
     final sharer = ref.read(noteSharerProvider);
@@ -273,11 +285,23 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
         fallbackFontBytes: load(fallback),
         title: title,
       );
-      await sharer.shareBytes(
-        bytes,
-        fileName: '${pdfFileName(title)}.pdf',
-        mimeType: 'application/pdf',
-      );
+      final name = '${pdfFileName(title)}.pdf';
+      if (download) {
+        await ref.read(fileSaverProvider)(
+          name,
+          bytes,
+          mimeType: 'application/pdf',
+        );
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.aiProvideDownloaded(name))),
+        );
+      } else {
+        await sharer.shareBytes(
+          bytes,
+          fileName: name,
+          mimeType: 'application/pdf',
+        );
+      }
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.exportPdfFailed(e))));
     }
@@ -434,6 +458,12 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
                         label: const Text('PDF'),
                         onPressed: () => _sharePdf(context, text),
                       ),
+                    ),
+                    IconButton(
+                      key: const Key('export-pdf-download'),
+                      tooltip: AppLocalizations.of(context).exportPdfDownload,
+                      icon: const Icon(Icons.download),
+                      onPressed: () => _downloadPdf(context, text),
                     ),
                     const SizedBox(width: 12),
                     Expanded(

@@ -276,7 +276,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiGuideTitle => '給 AI 的規則';
 
   @override
-  String get aiGuideFirst => '貼進 Claude 專案的指示，設定一次就好';
+  String get aiGuideFirst => '貼進 AI 專案的指示，設定一次就好';
 
   @override
   String get aiGuideOutdated => '規則有更新，請重新複製';
@@ -1500,7 +1500,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '只會隱藏有寫欄位名稱的代碼，寫在其他文字裡的不會，送出前請看一下。送出後由對方的 app 處理。';
 
   @override
-  String get aiProvideLongUseFile => '內容較長，建議用「分享檔案」';
+  String get aiProvideLongUseFile => '內容較長，建議用「分享檔案」或「下載檔案」';
 
   @override
   String get aiProvideCopiedPaste => '已複製，回到 AI 貼上';
@@ -3021,5 +3021,56 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String approxAmount(String amount) {
     return '約 $amount';
+  }
+
+  @override
+  String get aiAgentTitle => '預設的 AI';
+
+  @override
+  String get aiProvideDownloadFile => '下載檔案';
+
+  @override
+  String aiProvideDownloaded(String name) {
+    return '已存到「下載」資料夾：$name';
+  }
+
+  @override
+  String aiProvideDownloadFailed(Object error) {
+    return '存檔失敗：$error';
+  }
+
+  @override
+  String aiProvideOtherAgentNote(String agent) {
+    return '$agent 分享時不能選對話。要放進原本的對話，請複製貼上，或下載檔案後再附上。';
+  }
+
+  @override
+  String get exportPdfDownload => '下載 PDF';
+
+  @override
+  String get aiTitleOverview => '旅途總覽';
+
+  @override
+  String get aiTitleShopping => '代購';
+
+  @override
+  String get aiTitleStays => '住宿';
+
+  @override
+  String aiTitlePlaces(String name) {
+    return '景點 $name';
+  }
+
+  @override
+  String aiTitlePlacesUnscheduled(String name) {
+    return '景點 $name，還沒排的';
+  }
+
+  @override
+  String get aiTitlePlaceLists => '景點清單';
+
+  @override
+  String aiMissingCode(String code) {
+    return '代號 $code（名稱可能改過，請重新提供總覽）';
   }
 }

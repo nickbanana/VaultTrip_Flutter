@@ -1,6 +1,10 @@
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vault_trip/l10n/active_l10n.dart';
+import 'package:vault_trip/l10n/app_localizations.dart';
+import 'package:vault_trip/l10n/zh_l10n.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/ai/ai_export.dart';
@@ -88,6 +92,43 @@ void main() {
     expect(reference, contains('台東區淺草 2-3-1'));
     expect(result.titles, ['3/12（五）']);
     expect(result.missing, isEmpty);
+  });
+
+  test('介面是英文：畫面標題與找不到的提示是英文，給 AI 的文字不變', () {
+    final requests = [
+      _days(12),
+      const AiIndex(),
+      const AiTodos(),
+      const AiStays(),
+      const AiShopping(),
+      const AiWishlist(),
+      const AiPlaces(),
+      const AiPlaces(unscheduled: true),
+      const AiWish('沒有這個'),
+      const AiCode('000000'),
+    ];
+    final zh = _export(requests);
+    activeL10n = lookupAppLocalizations(const Locale('en'));
+    addTearDown(() => activeL10n = zhL10n);
+    final en = _export(requests);
+
+    expect(en.text, zh.text);
+    expect(zh.titles, containsAll(['3/12（五）', '旅途總覽', '景點 景點-東京，還沒排的']));
+    expect(en.titles, [
+      '3/12 (Fri)',
+      'Trip overview',
+      'To-dos',
+      'Stays',
+      'Shopping',
+      'Wishlist',
+      'Places: 景點-東京',
+      'Places: 景點-東京 (unscheduled)',
+    ]);
+    expect(zh.missing, ['待選行程 沒有這個', '代號 000000（名稱可能改過，請重新提供總覽）']);
+    expect(en.missing, [
+      'Wishlist 沒有這個',
+      'Code 000000 (it may have been renamed; share the overview again)',
+    ]);
   });
 
   test('單日：可以不附景點', () {

@@ -5,6 +5,7 @@ import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/providers/wishlist_provider.dart';
+import 'package:vault_trip/services/ai/ai_agent.dart';
 import 'package:vault_trip/services/ai/ai_export.dart';
 import 'package:vault_trip/services/ai/ai_segment.dart';
 import 'package:vault_trip/services/itinerary/wishlist.dart';
@@ -44,24 +45,55 @@ final aiVaultDataProvider = FutureProvider.autoDispose<AiVaultData>((
   );
 }, retry: (_, _) => null);
 
-const String _guideCopiedKey = 'ai_guide_copied';
+const String _agentKey = 'ai_agent';
 
-/// 上次複製給 AI 的完整規則的版本碼；沒複製過為 null。
-/// 和現在的規則不同，就提醒要重新複製。
-class AiGuideCopiedNotifier extends AsyncNotifier<String?> {
+/// 常用的 AI；沒選過是 Claude
+class AiAgentNotifier extends AsyncNotifier<AiAgent> {
   @override
-  Future<String?> build() async =>
-      SharedPreferencesAsync().getString(_guideCopiedKey);
+  Future<AiAgent> build() async =>
+      AiAgent.fromStorage(await SharedPreferencesAsync().getString(_agentKey));
 
-  Future<void> markCopied(String guide) async {
+  Future<void> select(AiAgent agent) async {
+    state = AsyncData(agent);
+    await SharedPreferencesAsync().setString(_agentKey, agent.storageValue);
+  }
+}
+
+final aiAgentProvider = AsyncNotifierProvider<AiAgentNotifier, AiAgent>(
+  AiAgentNotifier.new,
+);
+
+/// 舊版只記一份（Claude）；其他 AI 另用各自的鍵
+String _guideCopiedKey(AiAgent agent) => agent == AiAgent.claude
+    ? 'ai_guide_copied'
+    : 'ai_guide_copied_${agent.storageValue}';
+
+/// 各個 AI 上次複製的完整規則版本碼；沒複製過的沒有。
+/// 和現在的規則不同，就提醒要重新複製。每個 AI 各記各的，同時用好幾個時才不會誤報。
+class AiGuideCopiedNotifier extends AsyncNotifier<Map<AiAgent, String>> {
+  @override
+  Future<Map<AiAgent, String>> build() async {
+    final prefs = SharedPreferencesAsync();
+    return {
+      for (final agent in AiAgent.values)
+        agent: ?await prefs.getString(_guideCopiedKey(agent)),
+    };
+  }
+
+  Future<void> markCopied(
+    String guide, {
+    AiAgent agent = AiAgent.claude,
+  }) async {
+    // 先等 build 讀完，不然讀到的舊值會蓋掉剛存的
+    final current = await future;
     final version = aiVersion(guide);
-    await SharedPreferencesAsync().setString(_guideCopiedKey, version);
-    state = AsyncData(version);
+    await SharedPreferencesAsync().setString(_guideCopiedKey(agent), version);
+    state = AsyncData({...current, agent: version});
   }
 }
 
 final aiGuideCopiedProvider =
-    AsyncNotifierProvider<AiGuideCopiedNotifier, String?>(
+    AsyncNotifierProvider<AiGuideCopiedNotifier, Map<AiAgent, String>>(
       AiGuideCopiedNotifier.new,
     );
 
