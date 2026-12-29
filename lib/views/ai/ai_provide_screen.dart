@@ -180,7 +180,7 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
             [
               if (_wantsGuide) AppLocalizations.of(context).aiGuideTitle,
               ...?export?.titles,
-            ].join('、'),
+            ].join(AppLocalizations.of(context).listSeparator),
           ),
           subtitle: Text(
             AppLocalizations.of(context).aiProvideCharCount(text.length),

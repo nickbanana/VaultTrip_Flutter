@@ -3448,4 +3448,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportPdfDownload => 'Download PDF';
+
+  @override
+  String get aiTitleOverview => 'Trip overview';
+
+  @override
+  String get aiTitleShopping => 'Shopping';
+
+  @override
+  String get aiTitleStays => 'Stays';
+
+  @override
+  String aiTitlePlaces(String name) {
+    return 'Places: $name';
+  }
+
+  @override
+  String aiTitlePlacesUnscheduled(String name) {
+    return 'Places: $name (unscheduled)';
+  }
+
+  @override
+  String get aiTitlePlaceLists => 'Place lists';
+
+  @override
+  String aiMissingCode(String code) {
+    return 'Code $code (it may have been renamed; share the overview again)';
+  }
 }

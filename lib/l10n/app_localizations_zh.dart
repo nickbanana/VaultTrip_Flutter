@@ -3046,4 +3046,31 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get exportPdfDownload => '下載 PDF';
+
+  @override
+  String get aiTitleOverview => '旅途總覽';
+
+  @override
+  String get aiTitleShopping => '代購';
+
+  @override
+  String get aiTitleStays => '住宿';
+
+  @override
+  String aiTitlePlaces(String name) {
+    return '景點 $name';
+  }
+
+  @override
+  String aiTitlePlacesUnscheduled(String name) {
+    return '景點 $name，還沒排的';
+  }
+
+  @override
+  String get aiTitlePlaceLists => '景點清單';
+
+  @override
+  String aiMissingCode(String code) {
+    return '代號 $code（名稱可能改過，請重新提供總覽）';
+  }
 }

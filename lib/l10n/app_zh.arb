@@ -2775,5 +2775,33 @@
       }
     }
   },
-  "exportPdfDownload": "下載 PDF"
+  "exportPdfDownload": "下載 PDF",
+  "aiTitleOverview": "旅途總覽",
+  "aiTitleShopping": "代購",
+  "aiTitleStays": "住宿",
+  "aiTitlePlaces": "景點 {name}",
+  "@aiTitlePlaces": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aiTitlePlacesUnscheduled": "景點 {name}，還沒排的",
+  "@aiTitlePlacesUnscheduled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aiTitlePlaceLists": "景點清單",
+  "aiMissingCode": "代號 {code}（名稱可能改過，請重新提供總覽）",
+  "@aiMissingCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }

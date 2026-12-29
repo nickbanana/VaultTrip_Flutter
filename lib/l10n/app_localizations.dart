@@ -5119,6 +5119,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'下載 PDF'**
   String get exportPdfDownload;
+
+  /// No description provided for @aiTitleOverview.
+  ///
+  /// In zh, this message translates to:
+  /// **'旅途總覽'**
+  String get aiTitleOverview;
+
+  /// No description provided for @aiTitleShopping.
+  ///
+  /// In zh, this message translates to:
+  /// **'代購'**
+  String get aiTitleShopping;
+
+  /// No description provided for @aiTitleStays.
+  ///
+  /// In zh, this message translates to:
+  /// **'住宿'**
+  String get aiTitleStays;
+
+  /// No description provided for @aiTitlePlaces.
+  ///
+  /// In zh, this message translates to:
+  /// **'景點 {name}'**
+  String aiTitlePlaces(String name);
+
+  /// No description provided for @aiTitlePlacesUnscheduled.
+  ///
+  /// In zh, this message translates to:
+  /// **'景點 {name}，還沒排的'**
+  String aiTitlePlacesUnscheduled(String name);
+
+  /// No description provided for @aiTitlePlaceLists.
+  ///
+  /// In zh, this message translates to:
+  /// **'景點清單'**
+  String get aiTitlePlaceLists;
+
+  /// No description provided for @aiMissingCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'代號 {code}（名稱可能改過，請重新提供總覽）'**
+  String aiMissingCode(String code);
 }
 
 class _AppLocalizationsDelegate

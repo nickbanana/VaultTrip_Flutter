@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import '../../l10n/active_l10n.dart';
 import '../../models/parsed_notes.dart';
 import '../../models/vault_schema.dart';
 import '../../providers/wikilink_index_provider.dart';
+import '../../utils/date_format.dart';
 import '../itinerary/day_places.dart';
 import '../itinerary/day_sections.dart';
 import '../itinerary/note_shopping.dart';
@@ -105,13 +107,13 @@ class AiExportOptions {
 class AiExport {
   final String text;
 
-  /// 畫面上的摘要，例如 `3/12（五）`、`待辦事項`
+  /// 畫面上的摘要，例如 `3/12（五）`、`待辦事項`。跟介面語言走；[text] 固定繁中
   final List<String> titles;
 
   /// 找到幾處訂房代碼、委託人（不管有沒有隱藏）
   final int bookingCodes, clients;
 
-  /// 找不到、或同名而分不出是哪一個的資料
+  /// 找不到、或同名而分不出是哪一個的資料，顯示在畫面上，跟介面語言走
   final List<String> missing;
 
   const AiExport({
@@ -155,6 +157,8 @@ String aiFileName(List<AiRequest> requests) {
   };
   return '蕉遊-$label.md';
 }
+
+const String _ambiguous = '同名的有兩個以上，分不出是哪一個';
 
 const String _weekdays = '一二三四五六日';
 
@@ -289,11 +293,26 @@ class _Builder {
       case AiSection(:final note, :final heading):
         _addSection(note, heading);
       case AiTodos():
-        _addAll('待辦事項', _todoNotes, _schema.itinerary.todoHeading);
+        _addAll(
+          '待辦事項',
+          activeL10n.todoSectionTitle,
+          _todoNotes,
+          _schema.itinerary.todoHeading,
+        );
       case AiShopping():
-        _addAll('代購', _shoppingNotes, _schema.itinerary.shoppingHeading);
+        _addAll(
+          '代購',
+          activeL10n.aiTitleShopping,
+          _shoppingNotes,
+          _schema.itinerary.shoppingHeading,
+        );
       case AiStays():
-        _addAll('住宿', _stayNotes, _schema.itinerary.stayHeading);
+        _addAll(
+          '住宿',
+          activeL10n.aiTitleStays,
+          _stayNotes,
+          _schema.itinerary.stayHeading,
+        );
       case AiPlaces(:final list, :final unscheduled):
         _addPlaces(list, unscheduled);
       case AiPlace(:final list, :final name):
@@ -309,8 +328,9 @@ class _Builder {
     }
   }
 
-  void _notFound(String what, [String reason = '找不到']) {
-    _missing.add(what);
+  /// [what] 寫進給 AI 的文字；[shown] 是畫面上的說法，不給就和 [what] 一樣
+  void _notFound(String what, {String reason = '找不到', String? shown}) {
+    _missing.add(shown ?? what);
     _parts.add('$reason：$what');
   }
 
@@ -350,16 +370,15 @@ class _Builder {
   // ---- 單日 ----
 
   void _addDays(DateTime from, DateTime to) {
-    _titles.add(
-      from == to ? aiDayTitle(from) : '${aiDayTitle(from)}–${aiDayTitle(to)}',
-    );
+    String shown(DateTime d) => shortDateWithWeekday(activeL10n, d);
+    _titles.add(from == to ? shown(from) : '${shown(from)}–${shown(to)}');
     for (
       var date = from;
       !date.isAfter(to);
       date = DateTime(date.year, date.month, date.day + 1)
     ) {
       final found = _days.where((d) => d.date == date).toList();
-      if (found.isEmpty) _notFound(aiDate(date), '還沒有這天');
+      if (found.isEmpty) _notFound(aiDate(date), reason: '還沒有這天');
       if (found.isNotEmpty) _sentDays.add(date);
       for (final day in found) {
         _segment(day.note, dayTarget(date), day.block.raw);
@@ -444,7 +463,7 @@ class _Builder {
       final found = sections.where((s) => s.heading == wanted).toList();
       if (found.isEmpty) continue;
       if (found.length > 1) {
-        return _notFound('$noteName#$wanted', '同名的有兩個以上，分不出是哪一個');
+        return _notFound('$noteName#$wanted', reason: _ambiguous);
       }
       _titles.add(wanted);
       _sentSections.add(sectionTarget(note.filePath, wanted));
@@ -480,15 +499,20 @@ class _Builder {
     ...shoppingNotes(_notes, _schema),
   ], _schema.itinerary.shoppingHeading);
 
-  void _addAll(String title, List<ParsedNote> notes, String? heading) {
-    if (heading == null || notes.isEmpty) return _notFound(title);
+  void _addAll(
+    String title,
+    String shown,
+    List<ParsedNote> notes,
+    String? heading,
+  ) {
+    if (heading == null || notes.isEmpty) return _notFound(title, shown: shown);
     for (final note in notes) {
       _addSection(aiNoteName(note.filePath), heading);
     }
     // 每份筆記各加了一次區塊標題，畫面上只要一個
     _titles
       ..removeWhere((t) => t == heading)
-      ..add(title);
+      ..add(shown);
   }
 
   // ---- 景點 ----
@@ -524,7 +548,9 @@ class _Builder {
     final List<LocationNote> lists;
     if (listName == null) {
       lists = _notes.whereType<LocationNote>().toList();
-      if (lists.isEmpty) return _notFound('景點清單');
+      if (lists.isEmpty) {
+        return _notFound('景點清單', shown: activeL10n.aiTitlePlaceLists);
+      }
     } else {
       final list = _find<LocationNote>(listName);
       if (list == null) return _notFound(listName);
@@ -539,7 +565,11 @@ class _Builder {
               !(unscheduled && _scheduled.containsKey(place.identity)))
             _placeLine(place),
       ];
-      _titles.add(title);
+      _titles.add(
+        unscheduled
+            ? activeL10n.aiTitlePlacesUnscheduled(name)
+            : activeL10n.aiTitlePlaces(name),
+      );
       _parts.add(
         wrapReference(
           title,
@@ -566,7 +596,7 @@ class _Builder {
           .toList();
       if (found.isEmpty) continue;
       if (found.length > 1) {
-        return _notFound('$listName#$wanted', '同名的有兩個以上，分不出是哪一個');
+        return _notFound('$listName#$wanted', reason: _ambiguous);
       }
       _titles.add(wanted);
       return _segment(
@@ -592,7 +622,7 @@ class _Builder {
   ].join('｜');
 
   void _addWishlist() {
-    _titles.add('待選行程');
+    _titles.add(activeL10n.wishlistTitle);
     _parts.add(
       wrapReference(
         '待選行程',
@@ -608,7 +638,11 @@ class _Builder {
       final found = _wishes.where((w) => w.title == wanted).toList();
       if (found.isEmpty) continue;
       if (found.length > 1) {
-        return _notFound('待選行程 $wanted', '同名的有兩個以上，分不出是哪一個');
+        return _notFound(
+          '待選行程 $wanted',
+          reason: _ambiguous,
+          shown: '${activeL10n.wishlistTitle} $wanted',
+        );
       }
       _titles.add(wanted);
       return _segment(
@@ -617,7 +651,7 @@ class _Builder {
         found.single.note.rawContent.trimRight(),
       );
     }
-    _notFound('待選行程 $name');
+    _notFound('待選行程 $name', shown: '${activeL10n.wishlistTitle} $name');
   }
 
   // ---- 總覽 ----
@@ -644,7 +678,10 @@ class _Builder {
   void _addCode(AiCode request) {
     final found = _byCode[request.code] ?? const {};
     if (found.length != 1) {
-      return _notFound('代號 ${request.code}（名稱可能改過，請重新提供總覽）');
+      return _notFound(
+        '代號 ${request.code}（名稱可能改過，請重新提供總覽）',
+        shown: activeL10n.aiMissingCode(request.code),
+      );
     }
     add(switch (found.single) {
       AiPlaces(:final list) => AiPlaces(
@@ -741,7 +778,7 @@ class _Builder {
       if (_wishes.isNotEmpty) ...['', '## 待選行程'],
       for (final trip in _wishes) _wishLine(trip, _coded),
     ];
-    _titles.add('旅途總覽');
+    _titles.add(activeL10n.aiTitleOverview);
     _parts.add(wrapReference('旅途總覽', lines.join('\n')));
   }
 

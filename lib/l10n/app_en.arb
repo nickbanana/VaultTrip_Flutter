@@ -857,5 +857,33 @@
       }
     }
   },
-  "exportPdfDownload": "Download PDF"
+  "exportPdfDownload": "Download PDF",
+  "aiTitleOverview": "Trip overview",
+  "aiTitleShopping": "Shopping",
+  "aiTitleStays": "Stays",
+  "aiTitlePlaces": "Places: {name}",
+  "@aiTitlePlaces": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aiTitlePlacesUnscheduled": "Places: {name} (unscheduled)",
+  "@aiTitlePlacesUnscheduled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aiTitlePlaceLists": "Place lists",
+  "aiMissingCode": "Code {code} (it may have been renamed; share the overview again)",
+  "@aiMissingCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }
