@@ -514,8 +514,8 @@ class _AiTiles extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final schema = ref.watch(activeSchemaProvider);
-    final copied = ref.watch(aiGuideCopiedProvider).value;
     final agent = ref.watch(aiAgentProvider).value ?? AiAgent.claude;
+    final copied = ref.watch(aiGuideCopiedProvider).value?[agent];
     final outdated =
         schema != null &&
         copied != null &&
@@ -534,11 +534,7 @@ class _AiTiles extends ConsumerWidget {
                 for (final a in AiAgent.values)
                   ChoiceChip(
                     key: Key('ai-agent-${a.storageValue}'),
-                    label: Text(switch (a) {
-                      AiAgent.claude => 'Claude',
-                      AiAgent.chatgpt => 'ChatGPT',
-                      AiAgent.gemini => 'Gemini',
-                    }),
+                    label: Text(a.label),
                     selected: agent == a,
                     onSelected: (_) =>
                         ref.read(aiAgentProvider.notifier).select(a),

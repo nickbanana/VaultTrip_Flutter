@@ -557,7 +557,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiGuideFirst.
   ///
   /// In zh, this message translates to:
-  /// **'貼進 Claude 專案的指示，設定一次就好'**
+  /// **'貼進 AI 專案的指示，設定一次就好'**
   String get aiGuideFirst;
 
   /// No description provided for @aiGuideOutdated.
@@ -2951,7 +2951,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiProvideLongUseFile.
   ///
   /// In zh, this message translates to:
-  /// **'內容較長，建議用「分享檔案」'**
+  /// **'內容較長，建議用「分享檔案」或「下載檔案」'**
   String get aiProvideLongUseFile;
 
   /// No description provided for @aiProvideCopiedPaste.
@@ -5087,7 +5087,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiAgentTitle.
   ///
   /// In zh, this message translates to:
-  /// **'常用的 AI'**
+  /// **'預設的 AI'**
   String get aiAgentTitle;
 
   /// No description provided for @aiProvideDownloadFile.
@@ -5111,14 +5111,14 @@ abstract class AppLocalizations {
   /// No description provided for @aiProvideOtherAgentNote.
   ///
   /// In zh, this message translates to:
-  /// **'{agent} 分享時不能選對話。建議複製（或下載檔案），貼回原本的對話。'**
+  /// **'{agent} 分享時不能選對話。要放進原本的對話，請複製貼上，或下載檔案後再附上。'**
   String aiProvideOtherAgentNote(String agent);
 
-  /// No description provided for @aiProvideLongUseDownload.
+  /// No description provided for @exportPdfDownload.
   ///
   /// In zh, this message translates to:
-  /// **'內容較長，建議用「下載檔案」，再到 AI 附上'**
-  String get aiProvideLongUseDownload;
+  /// **'下載 PDF'**
+  String get exportPdfDownload;
 }
 
 class _AppLocalizationsDelegate

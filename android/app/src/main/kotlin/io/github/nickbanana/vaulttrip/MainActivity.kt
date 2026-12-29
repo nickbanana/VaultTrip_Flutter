@@ -93,13 +93,13 @@ class MainActivity : FlutterActivity() {
         }
 
     /** 存進「下載」資料夾（MediaStore，不需要儲存權限）；同名時系統會自動改名 */
-    private fun saveToDownloads(name: String, bytes: ByteArray) {
+    private fun saveToDownloads(name: String, bytes: ByteArray, mime: String) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             throw IOException("需要 Android 10 以上")
         }
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, name)
-            put(MediaStore.Downloads.MIME_TYPE, "text/markdown")
+            put(MediaStore.Downloads.MIME_TYPE, mime)
             put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
         }
         val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
@@ -124,12 +124,13 @@ class MainActivity : FlutterActivity() {
                     "saveToDownloads" -> {
                         val name = call.argument<String>("name")
                         val bytes = call.argument<ByteArray>("bytes")
+                        val mime = call.argument<String>("mimeType") ?: "text/markdown"
                         if (name == null || bytes == null) {
                             result.error("args", "缺少檔名或內容", null)
                         } else {
                             executor.execute {
                                 try {
-                                    saveToDownloads(name, bytes)
+                                    saveToDownloads(name, bytes, mime)
                                     mainHandler.post { result.success(null) }
                                 } catch (e: Exception) {
                                     mainHandler.post { result.error("io", e.message ?: e.toString(), null) }

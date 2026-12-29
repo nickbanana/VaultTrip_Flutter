@@ -176,7 +176,7 @@
   "settingsBrowseNotes": "筆記瀏覽",
   "settingsBrowseNotesBody": "瀏覽旅途資料夾裡的檔案，查看或複製原始 Markdown",
   "aiGuideTitle": "給 AI 的規則",
-  "aiGuideFirst": "貼進 Claude 專案的指示，設定一次就好",
+  "aiGuideFirst": "貼進 AI 專案的指示，設定一次就好",
   "aiGuideOutdated": "規則有更新，請重新複製",
   "aiGuideCurrent": "已複製過，目前是最新的",
   "aiIndexTitle": "提供旅途總覽",
@@ -672,7 +672,7 @@
   "aiProvideStayFlightTransport": "附上當天的住宿、航班與交通",
   "aiProvidePlaceDetails": "附上引用景點的地址與備註",
   "aiProvideHideCodesNote": "只會隱藏有寫欄位名稱的代碼，寫在其他文字裡的不會，送出前請看一下。送出後由對方的 app 處理。",
-  "aiProvideLongUseFile": "內容較長，建議用「分享檔案」",
+  "aiProvideLongUseFile": "內容較長，建議用「分享檔案」或「下載檔案」",
   "aiProvideCopiedPaste": "已複製，回到 AI 貼上",
   "aiProvideShareFile": "分享檔案",
   "commonSelectNone": "全不選",
@@ -2749,7 +2749,7 @@
       }
     }
   },
-  "aiAgentTitle": "常用的 AI",
+  "aiAgentTitle": "預設的 AI",
   "aiProvideDownloadFile": "下載檔案",
   "aiProvideDownloaded": "已存到「下載」資料夾：{name}",
   "@aiProvideDownloaded": {
@@ -2767,7 +2767,7 @@
       }
     }
   },
-  "aiProvideOtherAgentNote": "{agent} 分享時不能選對話。建議複製（或下載檔案），貼回原本的對話。",
+  "aiProvideOtherAgentNote": "{agent} 分享時不能選對話。要放進原本的對話，請複製貼上，或下載檔案後再附上。",
   "@aiProvideOtherAgentNote": {
     "placeholders": {
       "agent": {
@@ -2775,5 +2775,5 @@
       }
     }
   },
-  "aiProvideLongUseDownload": "內容較長，建議用「下載檔案」，再到 AI 附上"
+  "exportPdfDownload": "下載 PDF"
 }

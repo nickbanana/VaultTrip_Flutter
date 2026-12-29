@@ -39,11 +39,16 @@ class ShareChannel {
   }
 
   /// 存成「下載」資料夾裡的檔案（Android 10 以上）。沒有原生端時丟 [UnsupportedError]。
-  static Future<void> saveToDownloads(String fileName, List<int> bytes) async {
+  static Future<void> saveToDownloads(
+    String fileName,
+    List<int> bytes, {
+    String mimeType = 'text/markdown',
+  }) async {
     try {
       await _channel.invokeMethod<void>('saveToDownloads', {
         'name': fileName,
         'bytes': Uint8List.fromList(bytes),
+        'mimeType': mimeType,
       });
     } on MissingPluginException {
       throw UnsupportedError('saveToDownloads');

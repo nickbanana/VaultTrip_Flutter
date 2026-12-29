@@ -10,6 +10,14 @@ enum AiAgent {
   gemini('gemini');
 
   final String storageValue;
+
+  /// 畫面上的名稱
+  String get label => switch (this) {
+    AiAgent.claude => 'Claude',
+    AiAgent.chatgpt => 'ChatGPT',
+    AiAgent.gemini => 'Gemini',
+  };
+
   const AiAgent(this.storageValue);
 
   static AiAgent fromStorage(String? value) => AiAgent.values.firstWhere(

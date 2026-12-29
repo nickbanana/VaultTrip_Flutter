@@ -306,7 +306,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiGuideFirst =>
-      'Paste into your Claude project\'s instructions; set up once';
+      'Paste into your AI project\'s instructions; set up once';
 
   @override
   String get aiGuideOutdated => 'The rules have been updated; copy them again';
@@ -1599,7 +1599,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiProvideLongUseFile =>
-      'The content is long; \"Share file\" is recommended';
+      'The content is long; \"Share file\" or \"Download file\" is recommended';
 
   @override
   String get aiProvideCopiedPaste => 'Copied; go back to the AI and paste';
@@ -3426,7 +3426,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get aiAgentTitle => 'Preferred AI';
+  String get aiAgentTitle => 'Default AI';
 
   @override
   String get aiProvideDownloadFile => 'Download file';
@@ -3443,10 +3443,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String aiProvideOtherAgentNote(String agent) {
-    return '$agent can\'t pick a conversation when sharing. Copy (or download the file) and paste it back into the original conversation.';
+    return '$agent can\'t pick a conversation when sharing. To use the original conversation, copy and paste, or download the file and attach it.';
   }
 
   @override
-  String get aiProvideLongUseDownload =>
-      'The content is long; \"Download file\" is recommended, then attach it in the AI';
+  String get exportPdfDownload => 'Download PDF';
 }

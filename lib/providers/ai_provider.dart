@@ -63,24 +63,37 @@ final aiAgentProvider = AsyncNotifierProvider<AiAgentNotifier, AiAgent>(
   AiAgentNotifier.new,
 );
 
-const String _guideCopiedKey = 'ai_guide_copied';
+/// 舊版只記一份（Claude）；其他 AI 另用各自的鍵
+String _guideCopiedKey(AiAgent agent) => agent == AiAgent.claude
+    ? 'ai_guide_copied'
+    : 'ai_guide_copied_${agent.storageValue}';
 
-/// 上次複製給 AI 的完整規則的版本碼；沒複製過為 null。
-/// 和現在的規則不同，就提醒要重新複製。
-class AiGuideCopiedNotifier extends AsyncNotifier<String?> {
+/// 各個 AI 上次複製的完整規則版本碼；沒複製過的沒有。
+/// 和現在的規則不同，就提醒要重新複製。每個 AI 各記各的，同時用好幾個時才不會誤報。
+class AiGuideCopiedNotifier extends AsyncNotifier<Map<AiAgent, String>> {
   @override
-  Future<String?> build() async =>
-      SharedPreferencesAsync().getString(_guideCopiedKey);
+  Future<Map<AiAgent, String>> build() async {
+    final prefs = SharedPreferencesAsync();
+    return {
+      for (final agent in AiAgent.values)
+        agent: ?await prefs.getString(_guideCopiedKey(agent)),
+    };
+  }
 
-  Future<void> markCopied(String guide) async {
+  Future<void> markCopied(
+    String guide, {
+    AiAgent agent = AiAgent.claude,
+  }) async {
+    // 先等 build 讀完，不然讀到的舊值會蓋掉剛存的
+    final current = await future;
     final version = aiVersion(guide);
-    await SharedPreferencesAsync().setString(_guideCopiedKey, version);
-    state = AsyncData(version);
+    await SharedPreferencesAsync().setString(_guideCopiedKey(agent), version);
+    state = AsyncData({...current, agent: version});
   }
 }
 
 final aiGuideCopiedProvider =
-    AsyncNotifierProvider<AiGuideCopiedNotifier, String?>(
+    AsyncNotifierProvider<AiGuideCopiedNotifier, Map<AiAgent, String>>(
       AiGuideCopiedNotifier.new,
     );
 
