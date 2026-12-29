@@ -156,6 +156,16 @@
 - 不自動偵測筆記內容的語言：旅遊筆記常常中文、日文店名、英文地址混在一起，容易判斷錯；寧可讓使用者自己選。
 - 既有旅途不受影響：內容語言存在旅途資料夾的設定裡（例如 `schema.yml`），沒有就是繁中。
 
+**Google Play 以外的發布**（2026-12-30 討論過，先不做；做法是提案，Nick 尚未定案）。起因是哪天不上架 Google Play、改上 F-Droid 之類的地方。初步方向是 GitHub Release 附 APK，用 Obtainium 追蹤更新：
+
+- 用自己保管的金鑰簽，不用 Play 簽好的 APK：那把簽署金鑰在 Google 手上，離開 Play 後簽不出同簽章的新版。另外產生一把 GitHub 專用的並離線備份，不沿用上傳金鑰；弄丟就不能再更新。
+- `release.yml` 多建一份用這把金鑰簽的 APK，附到 GitHub Release。repo 是公開的，附上去等於任何人都能下載，先確認地圖金鑰在 Google Cloud 有限制 package 名稱、簽章與 API。
+- 新簽章的指紋要加進 `assetlinks.json`（見 [app-link](docs/app-link/README.md)），地圖金鑰有限制簽章的話也要加。
+- 和 Play 版簽章不同，換過去要先解除安裝一次：旅途筆記不受影響，app 設定與資料夾授權要重設。App 內更新只對從 Play 安裝的版本有作用。
+- 之後要自架 F-Droid repo，可沿用同一把金鑰與 APK。IzzyOnDroid 要先查它對專有元件與 APK 大小的限制。
+- F-Droid 官方現在上不了：要換掉 Google 地圖（`google_maps_flutter`，例如改 `flutter_map`）、拿掉 `in_app_update`，並選一個開源授權（目前沒有 LICENSE）。
+- 動手前再查 Google 對 Play 以外的 app 登記開發者身分的規定。
+
 **其他平台**（很遠期，目前只支援 Android）：要做的話依序是 Windows → Web → Linux，沒有打算做 iOS、macOS。從沒用過的平台專案已移除，需要時用 `flutter create --platforms=<平台> .` 重新產生。開始前要補的：
 
 - Windows、Linux：檔案存取可沿用 `IoVaultStorage`；選資料夾要另外做（目前只有 Android 的 SAF）。地圖、提醒、桌面小工具、收分享、App 內更新都只有 Android 的實作。
