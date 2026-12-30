@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
@@ -5,6 +8,18 @@ import 'package:vault_trip/widgets/common/export_menu.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/providers/clock_provider.dart';
+import 'package:vault_trip/services/itinerary/day_progress.dart';
+import 'package:vault_trip/providers/day_view_mode_provider.dart';
+import 'package:vault_trip/providers/place_lookup_provider.dart';
+import 'package:vault_trip/providers/day_plan_selection_provider.dart';
+import 'package:vault_trip/views/itinerary/day_map_page.dart';
+import 'package:vault_trip/widgets/itinerary/day_status_bar.dart';
+import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
+import 'package:vault_trip/widgets/map/day_route_map.dart';
+import 'package:vault_trip/widgets/map/map_parts.dart';
+import 'package:vault_trip/services/itinerary/day_places.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/timeline_zoom_provider.dart';
@@ -19,6 +34,8 @@ import 'package:vault_trip/services/itinerary/trip_notes.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart'
     show collectCalendarDays;
 import 'package:vault_trip/services/schema/day_body.dart';
+import 'package:vault_trip/services/schema/day_timeline.dart'
+    show timelineEventsOf;
 import 'package:vault_trip/views/export/export_day_screen.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
@@ -90,8 +107,82 @@ class _Slot {
       '${note.filePath}|$section|${DayItemView(schema, items[index]).title}';
 }
 
+/// 「地圖」檢視的計時：今天每 30 秒重算，別天等到午夜，看不到時停止
+enum _ClockMode { off, today, untilMidnight }
+
 class _DayScreenState extends ConsumerState<DayScreen> {
   PageController? _pages;
+
+  /// 上面多一塊地圖時，換天的 [PageView] 不重建
+  final GlobalKey _pagesKey = GlobalKey();
+
+  /// 「地圖」檢視選取的項目：block index 與它的文字（不含時間）
+  ({int index, String text})? _selected;
+
+  /// 每次選取加一，同一個項目再點一次也會重新對準
+  int _focusToken = 0;
+
+  /// 正在看的那一天的項目，捲動定位用
+  Map<int, GlobalKey> _itemKeys = {};
+
+  /// 現在時間線，捲動定位用
+  final GlobalKey _nowKey = GlobalKey();
+
+  /// 進入頁面或切到「地圖」時要捲到現在一次；之後不再自動捲，才不會打斷編輯
+  bool _scrollToNow = true;
+
+  Timer? _clock;
+  _ClockMode _clockMode = _ClockMode.off;
+  late final AppLifecycleListener _lifecycle;
+  bool _foreground = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (state) {
+        final foreground =
+            state == AppLifecycleState.resumed ||
+            state == AppLifecycleState.inactive;
+        if (foreground == _foreground) return;
+        _foreground = foreground;
+        if (foreground) {
+          // 重畫：時間立刻是新的，計時也重新開始
+          setState(() {});
+        } else {
+          // 進背景後不會再畫下一格，等 build 來停就來不及了
+          _runClock(_ClockMode.off);
+        }
+      },
+    );
+  }
+
+  DateTime get _now => ref.read(clockProvider)();
+
+  /// 時間到就重畫，讓推算跟著時間走。模式沒變就不重設。
+  void _runClock(_ClockMode mode) {
+    if (mode == _clockMode) return;
+    _clock?.cancel();
+    _clockMode = mode;
+    final now = _now;
+    _clock = switch (mode) {
+      _ClockMode.off => null,
+      _ClockMode.today => Timer.periodic(
+        const Duration(seconds: 30),
+        (_) => setState(() {}),
+      ),
+      _ClockMode.untilMidnight => Timer(
+        DateTime(now.year, now.month, now.day + 1).difference(now),
+        () => setState(() => _clockMode = _ClockMode.off),
+      ),
+    };
+  }
+
+  void _clearSelection() {
+    _selected = null;
+    _itemKeys = {};
+  }
+
   late int _page;
 
   /// 目前顯示的那一天（[_Slot.dayKey]）
@@ -99,6 +190,8 @@ class _DayScreenState extends ConsumerState<DayScreen> {
 
   @override
   void dispose() {
+    _clock?.cancel();
+    _lifecycle.dispose();
     _pages?.dispose();
     super.dispose();
   }
@@ -142,6 +235,302 @@ class _DayScreenState extends ConsumerState<DayScreen> {
     ];
   }
 
+  /// 目前的檢視
+  DayViewMode get _view => ref.watch(dayViewModeProvider);
+
+  DayItemActions _actionsOf(_Slot slot, VaultSchema schema) => DayItemActions(
+    ref: ref,
+    note: slot.note,
+    section: slot.section,
+    items: slot.items,
+    index: slot.index,
+    schema: schema,
+  );
+
+  DayMapData _mapDataOf(_Slot slot, VaultSchema schema) => DayMapData.of(
+    ref,
+    content: DayItemView(schema.dayItem, slot.items[slot.index]).content ?? '',
+    planKey: '${slot.note.filePath}|${slot.section}|${slot.index}',
+    sourcePath: slot.note.filePath,
+  );
+
+  /// 選取的項目還在就回傳它的 block index。內容重新載入後，同一個位置可能換成別的項目，
+  /// 所以連文字（不含時間）一起比對。
+  int? _selectedIn(DayMapData data) {
+    final selected = _selected;
+    if (selected == null) return null;
+    final blocks = data.body.blocks;
+    return selected.index < blocks.length &&
+            blocks[selected.index].body == selected.text
+        ? selected.index
+        : null;
+  }
+
+  void _select(DayMapData data, int index, {bool scroll = false}) {
+    setState(() {
+      _selected = (index: index, text: data.body.blocks[index].body);
+      _focusToken++;
+    });
+    if (scroll) _scrollTo(_itemKeys[index]);
+  }
+
+  /// 把 [key] 的項目捲到看得見。只動最近的捲動區：`Scrollable.ensureVisible`
+  /// 會連外層換天的 [PageView] 一起捲。
+  void _scrollTo(GlobalKey? key) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = key?.currentContext;
+      if (!mounted || target == null) return;
+      final box = target.findRenderObject();
+      if (box == null) return;
+      Scrollable.maybeOf(target)?.position.ensureVisible(
+        box,
+        alignment: 0.3,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  /// 接到時間軸上的編號與選取；[current] 是正在看的那一天
+  TimelineMapLink _linkOf(
+    DayMapData data, {
+    required bool current,
+    required bool today,
+  }) {
+    final route = data.route;
+    return TimelineMapLink(
+      labels: {for (final i in route.placesByBlock.keys) i: ?route.labelOf(i)},
+      mapped: {
+        for (final i in route.placesByBlock.keys)
+          if (data.pointsOf(i).isNotEmpty) i,
+      },
+      selected: current ? _selectedIn(data) : null,
+      onSelect: (i) => _select(data, i),
+      nowMinutes: today ? _minutesOf(_now) : null,
+      itemKey: (i) => current
+          ? _itemKeys.putIfAbsent(i, GlobalKey.new)
+          : ValueKey('timeline-item-$i'),
+      nowKey: current ? _nowKey : null,
+    );
+  }
+
+  static int _minutesOf(DateTime time) => time.hour * 60 + time.minute;
+
+  bool _isToday(_Slot slot, VaultSchema schema) {
+    final date = DayItemView(schema.dayItem, slot.items[slot.index]).date;
+    final now = _now;
+    return date != null &&
+        DateTime(date.year, date.month, date.day) ==
+            DateTime(now.year, now.month, now.day);
+  }
+
+  /// 捲到現在時間線；現在比最後一個項目還晚時沒有線，捲到最後一個項目
+  void _scrollToNowOnce(DayMapData data) {
+    if (!_scrollToNow) return;
+    _scrollToNow = false;
+    final now = _minutesOf(_now);
+    final events = timelineEventsOf(data.body);
+    if (events.isEmpty) return;
+    final last = events.reduce((a, b) => a.endMinutes >= b.endMinutes ? a : b);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_nowKey.currentContext != null) {
+        _scrollTo(_nowKey);
+      } else if (now > last.endMinutes) {
+        _scrollTo(_itemKeys[last.index]);
+      }
+    });
+  }
+
+  /// 今天的進度；不是今天、或景點還沒載入為 null
+  DayProgress? _progressOf(_Slot slot, VaultSchema schema, DayMapData data) {
+    if (!_isToday(slot, schema) || ref.watch(tripPlacesProvider) == null) {
+      return null;
+    }
+    final now = _now;
+    final trip = tripNotesWith(
+      ref.watch(parsedNotesProvider).value?.notes ?? const [],
+      slot.note,
+    );
+    return dayProgress(
+      route: data.route,
+      body: data.body,
+      nowMinutes: _minutesOf(now),
+      departures: departureMinutesOn(now, [
+        for (final t in collectTransports(trip, schema)) t.transport,
+      ]),
+    );
+  }
+
+  /// 同一個景點的標記點一次選一站，再點換下一站
+  void _tapPin(DayMapData data, String identity) {
+    final blocks = {
+      for (final s in data.route.stops)
+        if (s.place.identity == identity) s.blockIndexes.first,
+    }.toList();
+    final at = blocks.indexOf(_selectedIn(data) ?? -1);
+    _select(data, blocks[(at + 1) % blocks.length], scroll: true);
+  }
+
+  void _tapLoose(DayMapData data, ListedPlace place) {
+    final block = data.route.placesByBlock.entries
+        .where((e) => e.value.any((p) => p.identity == place.identity))
+        .firstOrNull
+        ?.key;
+    if (block == null) {
+      // 方案標題裡的景點，時間軸上沒有對應的項目
+      openListedPlace(context, ref, place);
+    } else {
+      _select(data, block, scroll: true);
+    }
+  }
+
+  Widget _map(
+    _Slot slot,
+    VaultSchema schema,
+    DayMapData data,
+    DayProgress? progress,
+  ) {
+    final places = ref.watch(tripPlacesProvider);
+    if (places == null) return const SizedBox.expand();
+    if (places.all.isEmpty) {
+      return MapPlaceholder(
+        key: const Key('day-map-empty'),
+        message: AppLocalizations.of(context).mapNoData,
+        height: double.infinity,
+      );
+    }
+    final route = data.route;
+    final numbers = <String, List<int>>{};
+    for (final s in route.located) {
+      (numbers[s.place.identity] ??= []).add(s.number);
+    }
+    final byIdentity = {
+      for (final s in route.located) s.place.identity: s.place,
+    };
+    final selected = _selectedIn(data);
+    LoosePin pin(ListedPlace p, VoidCallback onTap) =>
+        (id: p.identity, name: p.name, position: latLngOf(p)!, onTap: onTap);
+    return DayRouteMap(
+      dayKey: slot.dayKey(schema.dayItem),
+      pins: [
+        for (final MapEntry(key: id, value: place) in byIdentity.entries)
+          (
+            id: id,
+            label: numbers[id]!.join('·'),
+            name: place.name,
+            position: latLngOf(place)!,
+            onTap: () => _tapPin(data, id),
+          ),
+      ],
+      line: [for (final s in route.located) latLngOf(s.place)!],
+      loose: [
+        for (final p in route.loose)
+          if (p.point != null) pin(p, () => _tapLoose(data, p)),
+      ],
+      unscheduled: [
+        for (final u in places.unscheduled)
+          pin(
+            u.place,
+            () => showUnscheduledPlaceSheet(
+              context,
+              name: u.place.name,
+              onDetails: () => openListedPlace(context, ref, u.place),
+              onAdd: () =>
+                  _actionsOf(slot, schema).addLinkToDay(context, u.wikilink),
+            ),
+          ),
+      ],
+      fallback: [for (final p in places.all) latLngOf(p)!],
+      focus: selected == null ? const <LatLng>[] : data.pointsOf(selected),
+      focusToken: _focusToken,
+      dot: switch (progress?.dot) {
+        final dot? => (
+          from: latLngOf(dot.from.place)!,
+          to: latLngOf(dot.to.place)!,
+          fraction: dot.fraction,
+        ),
+        null => null,
+      },
+      flowing: progress?.flowing ?? false,
+    );
+  }
+
+  /// 上半：所有天共用的地圖與狀態列。換天只換參數，地圖不重新載入。
+  List<Widget> _mapHeader(_Slot slot, VaultSchema schema, double available) {
+    final data = _mapDataOf(slot, schema);
+    final missing = data.route.missing;
+    final progress = _progressOf(slot, schema, data);
+    if (progress != null) {
+      _scrollToNowOnce(data);
+    } else if (ref.watch(tripPlacesProvider) != null) {
+      _scrollToNow = false;
+    }
+    final l10n = AppLocalizations.of(context);
+    final directions = progress?.next?.place.view.directionsUri;
+    return [
+      SizedBox(
+        height: math.min(
+          (available * 0.4).clamp(180.0, 360.0),
+          available * 0.5,
+        ),
+        child: _map(slot, schema, data, progress),
+      ),
+      DayStatusBar(
+        text: progress == null
+            ? l10n.dayMapStops(data.route.stops.length)
+            : dayStatusText(
+                l10n,
+                progress,
+                data.body,
+                stops: data.route.stops.length,
+              ),
+        onDirections: directions == null
+            ? null
+            : () => openDirectionsOrTell(context, directions),
+        missingCount: missing.length,
+        onMissing: () => showMissingPlacesSheet(
+          context,
+          ref,
+          places: missing,
+          schema: schema,
+        ),
+      ),
+    ];
+  }
+
+  Widget _viewSwitch(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+    child: SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<DayViewMode>(
+        key: const Key('day-view-mode'),
+        showSelectedIcon: false,
+        style: SegmentedButton.styleFrom(visualDensity: VisualDensity.compact),
+        segments: [
+          for (final (mode, label) in [
+            (DayViewMode.list, AppLocalizations.of(context).timelineList),
+            (
+              DayViewMode.timeline,
+              AppLocalizations.of(context).timelineTimeline,
+            ),
+            (DayViewMode.map, AppLocalizations.of(context).dayViewMap),
+          ])
+            ButtonSegment(
+              value: mode,
+              // 窄手機加大字級時縮小，不折行
+              label: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+            ),
+        ],
+        selected: {_view},
+        onSelectionChanged: (v) {
+          _scrollToNow = true;
+          ref.read(dayViewModeProvider.notifier).select(v.first);
+        },
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final latest = ref.watch(noteByPathProvider(widget.note.filePath)).value;
@@ -153,6 +542,8 @@ class _DayScreenState extends ConsumerState<DayScreen> {
         body: const Center(child: CircularProgressIndicator()),
       );
     }
+    // 換方案後 block index 指的是別的項目
+    ref.listen(dayPlanSelectionProvider, (_, _) => setState(_clearSelection));
     final slots = _slots(note, schema);
     final first = slots.indexWhere(
       (s) => s.isSame(widget.note.filePath, widget.section, widget.index),
@@ -196,6 +587,19 @@ class _DayScreenState extends ConsumerState<DayScreen> {
     );
     final title = _plain(shownDay.title);
     final date = shownDay.date;
+
+    // 看別天時不必一直算，但跨過午夜可能就變成今天
+    final live =
+        _view == DayViewMode.map &&
+        _foreground &&
+        TickerMode.valuesOf(context).enabled;
+    _runClock(
+      !live
+          ? _ClockMode.off
+          : _isToday(slots[page], schema)
+          ? _ClockMode.today
+          : _ClockMode.untilMidnight,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -319,22 +723,58 @@ class _DayScreenState extends ConsumerState<DayScreen> {
           ).addItem(context, body.suggestedStart(body.blocks.length).minutes);
         },
       ),
-      body: PageView.builder(
-        controller: pages,
-        itemCount: slots.length,
-        onPageChanged: (p) => setState(() {
-          _page = p;
-          _shown = slots[p].dayKey(schema.dayItem);
-        }),
-        itemBuilder: (context, i) => _DayPage(
-          note: slots[i].note,
-          section: slots[i].section,
-          items: slots[i].items,
-          index: slots[i].index,
-          pageKey: i,
-          schema: schema,
-          hourHeight:
-              timelineZoomLevels[ref.watch(timelineZoomProvider)].hourHeight,
+      body: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          children: [
+            _viewSwitch(context),
+            if (_view == DayViewMode.map)
+              ..._mapHeader(slots[page], schema, constraints.maxHeight),
+            Expanded(
+              child: PageView.builder(
+                key: _pagesKey,
+                controller: pages,
+                itemCount: slots.length,
+                onPageChanged: (p) => setState(() {
+                  _page = p;
+                  _clearSelection();
+                  _shown = slots[p].dayKey(schema.dayItem);
+                }),
+                itemBuilder: (context, i) {
+                  final hourHeight =
+                      timelineZoomLevels[ref.watch(timelineZoomProvider)]
+                          .hourHeight;
+                  if (_view == DayViewMode.map) {
+                    final data = _mapDataOf(slots[i], schema);
+                    return DayMapPage(
+                      key: Key('day-page-$i'),
+                      actions: _actionsOf(slots[i], schema),
+                      data: data,
+                      date: DayItemView(
+                        schema.dayItem,
+                        slots[i].items[slots[i].index],
+                      ).date,
+                      hourHeight: hourHeight,
+                      link: _linkOf(
+                        data,
+                        current: i == page,
+                        today: _isToday(slots[i], schema),
+                      ),
+                    );
+                  }
+                  return _DayPage(
+                    note: slots[i].note,
+                    section: slots[i].section,
+                    items: slots[i].items,
+                    index: slots[i].index,
+                    pageKey: i,
+                    schema: schema,
+                    hourHeight: hourHeight,
+                    view: _view,
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -361,6 +801,7 @@ class _DayPage extends ConsumerWidget {
   final int pageKey;
   final dynamic schema;
   final double hourHeight;
+  final DayViewMode view;
 
   const _DayPage({
     required this.note,
@@ -370,6 +811,7 @@ class _DayPage extends ConsumerWidget {
     required this.pageKey,
     required this.schema,
     required this.hourHeight,
+    required this.view,
   });
 
   @override
@@ -430,9 +872,20 @@ class _DayPage extends ConsumerWidget {
         ),
         DayShoppingBox(body: _mapBody(body, plans)),
         if (plans != null)
-          actions.buildPlans(context, body, plans, hourHeight: hourHeight)
+          actions.buildPlans(
+            context,
+            body,
+            plans,
+            hourHeight: hourHeight,
+            view: view,
+          )
         else if (content.isNotEmpty)
-          actions.buildContent(context, content, hourHeight: hourHeight)
+          actions.buildContent(
+            context,
+            content,
+            hourHeight: hourHeight,
+            view: view,
+          )
         else
           Padding(
             padding: EdgeInsets.symmetric(vertical: 24),

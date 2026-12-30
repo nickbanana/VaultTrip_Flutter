@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/providers/day_view_mode_provider.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
 import 'package:vault_trip/services/schema/day_timeline.dart';
@@ -35,6 +36,42 @@ typedef UseAlternativeCallback =
 /// 要看別天的內容，所以不在畫時間軸時每一項都算
 typedef PickOneResolver =
     VoidCallback? Function(int blockIndex, List<String> lines);
+
+/// 單日頁的「地圖」檢視接到時間軸上的東西。index 都是目前畫的內容（[DayContent.body]
+/// 或解析 [DayContent.content] 得到的）的 block index。
+@immutable
+class TimelineMapLink {
+  /// 項目在地圖上的編號（`2`、`2–4`）
+  final Map<int, String> labels;
+
+  /// 在地圖上有點的項目：第一下選取，再點一下才開檢視 modal
+  final Set<int> mapped;
+  final int? selected;
+  final void Function(int index) onSelect;
+
+  /// 現在（午夜起算的分鐘），畫一條線；不是今天為 null
+  final int? nowMinutes;
+
+  /// 掛在項目與現在線上，捲動定位用
+  final Key Function(int index) itemKey;
+  final Key? nowKey;
+
+  const TimelineMapLink({
+    required this.labels,
+    required this.mapped,
+    required this.selected,
+    required this.onSelect,
+    required this.nowMinutes,
+    required this.itemKey,
+    required this.nowKey,
+  });
+
+  /// 點 [index] 時改成選取；已經選取、或地圖上沒有點就回傳 null（照常開 modal）
+  VoidCallback? selectOf(int index) =>
+      mapped.contains(index) && selected != index
+      ? () => onSelect(index)
+      : null;
+}
 
 /// 單日的內容：有行首時間的項目時預設以時間軸顯示，可切換成原本的清單（Markdown）；
 /// 沒有任何時間的項目就只顯示 Markdown，不出現切換。唯讀。
@@ -79,6 +116,12 @@ class DayContent extends StatefulWidget {
   /// 時間軸每小時的高度
   final double hourHeight;
 
+  /// 固定用這種檢視，不顯示切換鈕（單日頁在頁面最上方切換）；null 就有自己的切換鈕
+  final DayViewMode? view;
+
+  /// 接上地圖的編號、選取與現在線（地圖檢視才有）
+  final TimelineMapLink? mapLink;
+
   /// 直接指定要畫的內容（方案檢視用）；指定時不再檢查方案，[content] 是它的原文
   final DayBody? body;
 
@@ -100,6 +143,8 @@ class DayContent extends StatefulWidget {
     this.pickOneOf,
     this.onOpenDay,
     this.hourHeight = defaultTimelineHourHeight,
+    this.view,
+    this.mapLink,
   });
 
   @override
@@ -118,7 +163,29 @@ class _DayContentState extends State<DayContent> {
     );
     final plans = widget.body == null ? body.plansOf() : null;
     if (plans != null) return _buildPlans(context, body, plans);
+    final timeline = DayTimeline(
+      body: body,
+      sourcePath: widget.sourcePath,
+      onEditItem: widget.onEditItem,
+      onAddTodo: widget.onAddTodo,
+      onAddDeparture: widget.onAddDeparture,
+      onAddItem: widget.onAddItem,
+      onMoveItem: widget.onMoveItem,
+      onResizeItem: widget.onResizeItem,
+      onUseAlternative: widget.onUseAlternative,
+      onMoveToDay: widget.onMoveToDay,
+      onReturnToWishlist: widget.onReturnToWishlist,
+      onPostpone: widget.onPostpone,
+      pickOneOf: widget.pickOneOf,
+      onOpenDay: widget.onOpenDay,
+      hourHeight: widget.hourHeight,
+      mapLink: widget.mapLink,
+    );
+    final view = widget.view;
+    // 地圖檢視沒有時間的日子也用時間軸的樣式（只有全日區），才點得到項目
+    if (view == DayViewMode.map) return timeline;
     if (timelineEventsOf(body).isEmpty) return markdown;
+    if (view != null) return view == DayViewMode.list ? markdown : timeline;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -139,26 +206,7 @@ class _DayContentState extends State<DayContent> {
             ),
           ),
         ),
-        if (_timeline)
-          DayTimeline(
-            body: body,
-            sourcePath: widget.sourcePath,
-            onEditItem: widget.onEditItem,
-            onAddTodo: widget.onAddTodo,
-            onAddDeparture: widget.onAddDeparture,
-            onAddItem: widget.onAddItem,
-            onMoveItem: widget.onMoveItem,
-            onResizeItem: widget.onResizeItem,
-            onUseAlternative: widget.onUseAlternative,
-            onMoveToDay: widget.onMoveToDay,
-            onReturnToWishlist: widget.onReturnToWishlist,
-            onPostpone: widget.onPostpone,
-            pickOneOf: widget.pickOneOf,
-            onOpenDay: widget.onOpenDay,
-            hourHeight: widget.hourHeight,
-          )
-        else
-          markdown,
+        if (_timeline) timeline else markdown,
       ],
     );
   }
@@ -242,6 +290,7 @@ class DayTimeline extends StatelessWidget {
   /// 縮小版：點項目或全日區時呼叫（沒有 [onEditItem] 時才用）
   final VoidCallback? onOpenDay;
   final double hourHeight;
+  final TimelineMapLink? mapLink;
 
   const DayTimeline({
     super.key,
@@ -260,6 +309,7 @@ class DayTimeline extends StatelessWidget {
     this.pickOneOf,
     this.onOpenDay,
     this.hourHeight = defaultTimelineHourHeight,
+    this.mapLink,
   });
 
   @override
@@ -285,6 +335,7 @@ class DayTimeline extends StatelessWidget {
             onReturnToWishlist: onReturnToWishlist,
             pickOneOf: pickOneOf,
             onOpenDay: onOpenDay,
+            mapLink: mapLink,
           ),
         if (slots.isNotEmpty)
           _Grid(
@@ -304,6 +355,7 @@ class DayTimeline extends StatelessWidget {
             pickOneOf: pickOneOf,
             onOpenDay: onOpenDay,
             hourHeight: hourHeight,
+            mapLink: mapLink,
           ),
       ],
     );
@@ -321,6 +373,7 @@ class _AllDay extends StatelessWidget {
   final EditItemCallback? onReturnToWishlist;
   final PickOneResolver? pickOneOf;
   final VoidCallback? onOpenDay;
+  final TimelineMapLink? mapLink;
 
   const _AllDay({
     required this.units,
@@ -333,6 +386,7 @@ class _AllDay extends StatelessWidget {
     required this.onReturnToWishlist,
     required this.pickOneOf,
     required this.onOpenDay,
+    required this.mapLink,
   });
 
   @override
@@ -360,56 +414,71 @@ class _AllDay extends StatelessWidget {
             if (unit.isItem && onEditItem != null)
               // 和有時間的項目一樣：點整列先開檢視 modal，按鉛筆才編輯。不能選取文字（選取會吃掉點擊），
               // 標題裡的 wikilink 仍然點得開
-              InkWell(
-                key: Key('all-day-item-${unit.index}'),
-                borderRadius: BorderRadius.circular(6),
-                onTap: () => showItemViewDialog(
-                  context,
-                  label: AppLocalizations.of(context).itemAllDay,
-                  markdown: unit.markdown,
-                  sourcePath: sourcePath,
-                  onEdit: () =>
-                      onEditItem!(unit.index, body.blocks[unit.index].lines),
-                  onAddTodo: onAddTodo == null
-                      ? null
-                      : () => onAddTodo!(
+              _Linked(
+                link: mapLink,
+                index: unit.index,
+                child: InkWell(
+                  key: Key('all-day-item-${unit.index}'),
+                  borderRadius: BorderRadius.circular(6),
+                  onTap:
+                      mapLink?.selectOf(unit.index) ??
+                      () => showItemViewDialog(
+                        context,
+                        label: AppLocalizations.of(context).itemAllDay,
+                        markdown: unit.markdown,
+                        sourcePath: sourcePath,
+                        onEdit: () => onEditItem!(
                           unit.index,
                           body.blocks[unit.index].lines,
                         ),
-                  onUseAlternative: onUseAlternative == null
-                      ? null
-                      : (offset) => onUseAlternative!(
-                          unit.index,
-                          unit.markdown,
-                          offset,
+                        onAddTodo: onAddTodo == null
+                            ? null
+                            : () => onAddTodo!(
+                                unit.index,
+                                body.blocks[unit.index].lines,
+                              ),
+                        onUseAlternative: onUseAlternative == null
+                            ? null
+                            : (offset) => onUseAlternative!(
+                                unit.index,
+                                unit.markdown,
+                                offset,
+                              ),
+                        onMoveToDay:
+                            onMoveToDay == null || body.isPlanLine(unit.index)
+                            ? null
+                            : () => onMoveToDay!(
+                                unit.index,
+                                body.blocks[unit.index].lines,
+                              ),
+                        onReturnToWishlist:
+                            onReturnToWishlist == null ||
+                                body.isPlanLine(unit.index)
+                            ? null
+                            : () => onReturnToWishlist!(
+                                unit.index,
+                                body.blocks[unit.index].lines,
+                              ),
+                        onPickOne: body.isPlanLine(unit.index)
+                            ? null
+                            : pickOneOf?.call(
+                                unit.index,
+                                body.blocks[unit.index].lines,
+                              ),
+                      ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (mapLink?.labels[unit.index] case final number?)
+                        _MapLabel(number, index: unit.index),
+                      Expanded(
+                        child: VaultMarkdownBlock(
+                          data: unit.markdown,
+                          sourcePath: sourcePath,
+                          selectable: false,
                         ),
-                  onMoveToDay:
-                      onMoveToDay == null || body.isPlanLine(unit.index)
-                      ? null
-                      : () => onMoveToDay!(
-                          unit.index,
-                          body.blocks[unit.index].lines,
-                        ),
-                  onReturnToWishlist:
-                      onReturnToWishlist == null || body.isPlanLine(unit.index)
-                      ? null
-                      : () => onReturnToWishlist!(
-                          unit.index,
-                          body.blocks[unit.index].lines,
-                        ),
-                  onPickOne: body.isPlanLine(unit.index)
-                      ? null
-                      : pickOneOf?.call(
-                          unit.index,
-                          body.blocks[unit.index].lines,
-                        ),
-                ),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: VaultMarkdownBlock(
-                    data: unit.markdown,
-                    sourcePath: sourcePath,
-                    selectable: false,
+                      ),
+                    ],
                   ),
                 ),
               )
@@ -445,6 +514,7 @@ class _Grid extends StatelessWidget {
   final PickOneResolver? pickOneOf;
   final VoidCallback? onOpenDay;
   final double hourHeight;
+  final TimelineMapLink? mapLink;
 
   const _Grid({
     required this.slots,
@@ -463,6 +533,7 @@ class _Grid extends StatelessWidget {
     required this.pickOneOf,
     required this.onOpenDay,
     required this.hourHeight,
+    required this.mapLink,
   });
 
   @override
@@ -571,76 +642,92 @@ class _Grid extends StatelessWidget {
                         body.blocks[slot.event.index].lines,
                         start,
                       ),
-                      child: _EventBox(
-                        event: slot.event,
-                        title: plainEventTitle(
-                          body.blocks[slot.event.index].body,
+                      child: _Linked(
+                        link: mapLink,
+                        index: slot.event.index,
+                        child: _EventBox(
+                          event: slot.event,
+                          mapLabel: mapLink?.labels[slot.event.index],
+                          onSelect: mapLink?.selectOf(slot.event.index),
+                          title: plainEventTitle(
+                            body.blocks[slot.event.index].body,
+                          ),
+                          markdown: unitMarkdownOf(body, slot.event.index),
+                          alternatives: body
+                              .alternativesOf(slot.event.index)
+                              .length,
+                          onUseAlternative: onUseAlternative == null
+                              ? null
+                              : (offset) => onUseAlternative!(
+                                  slot.event.index,
+                                  unitMarkdownOf(body, slot.event.index),
+                                  offset,
+                                ),
+                          sourcePath: sourcePath,
+                          onEdit: onEditItem == null
+                              ? null
+                              : () => onEditItem!(
+                                  slot.event.index,
+                                  body.blocks[slot.event.index].lines,
+                                ),
+                          onAddTodo: onAddTodo == null
+                              ? null
+                              : () => onAddTodo!(
+                                  slot.event.index,
+                                  body.blocks[slot.event.index].lines,
+                                ),
+                          onAddDeparture: onAddDeparture == null
+                              ? null
+                              : () => onAddDeparture!(
+                                  slot.event.index,
+                                  body.blocks[slot.event.index].lines,
+                                ),
+                          onMoveToDay:
+                              onMoveToDay == null ||
+                                  body.isPlanLine(slot.event.index)
+                              ? null
+                              : () => onMoveToDay!(
+                                  slot.event.index,
+                                  body.blocks[slot.event.index].lines,
+                                ),
+                          onReturnToWishlist:
+                              onReturnToWishlist == null ||
+                                  body.isPlanLine(slot.event.index)
+                              ? null
+                              : () => onReturnToWishlist!(
+                                  slot.event.index,
+                                  body.blocks[slot.event.index].lines,
+                                ),
+                          onPostpone:
+                              onPostpone == null ||
+                                  body.isPlanLine(slot.event.index)
+                              ? null
+                              : () => onPostpone!(
+                                  slot.event.index,
+                                  body.blocks[slot.event.index].lines,
+                                ),
+                          pickOneOf:
+                              pickOneOf == null ||
+                                  body.isPlanLine(slot.event.index)
+                              ? null
+                              : () => pickOneOf!(
+                                  slot.event.index,
+                                  body.blocks[slot.event.index].lines,
+                                ),
+                          onOpen: onEditItem == null ? onOpenDay : null,
                         ),
-                        markdown: unitMarkdownOf(body, slot.event.index),
-                        alternatives: body
-                            .alternativesOf(slot.event.index)
-                            .length,
-                        onUseAlternative: onUseAlternative == null
-                            ? null
-                            : (offset) => onUseAlternative!(
-                                slot.event.index,
-                                unitMarkdownOf(body, slot.event.index),
-                                offset,
-                              ),
-                        sourcePath: sourcePath,
-                        onEdit: onEditItem == null
-                            ? null
-                            : () => onEditItem!(
-                                slot.event.index,
-                                body.blocks[slot.event.index].lines,
-                              ),
-                        onAddTodo: onAddTodo == null
-                            ? null
-                            : () => onAddTodo!(
-                                slot.event.index,
-                                body.blocks[slot.event.index].lines,
-                              ),
-                        onAddDeparture: onAddDeparture == null
-                            ? null
-                            : () => onAddDeparture!(
-                                slot.event.index,
-                                body.blocks[slot.event.index].lines,
-                              ),
-                        onMoveToDay:
-                            onMoveToDay == null ||
-                                body.isPlanLine(slot.event.index)
-                            ? null
-                            : () => onMoveToDay!(
-                                slot.event.index,
-                                body.blocks[slot.event.index].lines,
-                              ),
-                        onReturnToWishlist:
-                            onReturnToWishlist == null ||
-                                body.isPlanLine(slot.event.index)
-                            ? null
-                            : () => onReturnToWishlist!(
-                                slot.event.index,
-                                body.blocks[slot.event.index].lines,
-                              ),
-                        onPostpone:
-                            onPostpone == null ||
-                                body.isPlanLine(slot.event.index)
-                            ? null
-                            : () => onPostpone!(
-                                slot.event.index,
-                                body.blocks[slot.event.index].lines,
-                              ),
-                        pickOneOf:
-                            pickOneOf == null ||
-                                body.isPlanLine(slot.event.index)
-                            ? null
-                            : () => pickOneOf!(
-                                slot.event.index,
-                                body.blocks[slot.event.index].lines,
-                              ),
-                        onOpen: onEditItem == null ? onOpenDay : null,
                       ),
                     ),
+                  ),
+                if (mapLink?.nowMinutes case final now?
+                    when now >= startHour * 60 && now <= endHour * 60)
+                  Positioned(
+                    key: const Key('timeline-now'),
+                    left: _gutterWidth - 4,
+                    right: 0,
+                    top: top(now) - 4,
+                    height: 8,
+                    child: IgnorePointer(child: _NowLine(key: mapLink?.nowKey)),
                   ),
               ],
             );
@@ -653,6 +740,88 @@ class _Grid extends StatelessWidget {
   double _eventHeight(TimelineEvent event) {
     final h = (event.endMinutes - event.startMinutes) / 60 * hourHeight - 2;
     return h < _minEventHeight ? _minEventHeight : h;
+  }
+}
+
+/// 項目在地圖上的編號
+class _MapLabel extends StatelessWidget {
+  final String number;
+  final int index;
+
+  _MapLabel(this.number, {required this.index})
+    : super(key: Key('timeline-label-$index'));
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      margin: const EdgeInsets.only(right: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primary,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Text(
+        number,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: theme.colorScheme.onPrimary,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+/// 現在時間線：左端一個圓點，其餘是細線
+class _NowLine extends StatelessWidget {
+  const _NowLine({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.error;
+    return Row(
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        Expanded(child: Container(height: 2, color: color)),
+      ],
+    );
+  }
+}
+
+/// 接上地圖時：掛捲動定位的 key，選取時加外框；沒有接上就是原本的 [child]
+class _Linked extends StatelessWidget {
+  final TimelineMapLink? link;
+  final int index;
+  final Widget child;
+
+  const _Linked({required this.link, required this.index, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final link = this.link;
+    if (link == null) return child;
+    final selected = link.selected == index;
+    return Semantics(
+      key: link.itemKey(index),
+      selected: selected,
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(6),
+          border: selected
+              ? Border.all(
+                  color: Theme.of(context).colorScheme.primary,
+                  width: 2,
+                )
+              : null,
+        ),
+        child: child,
+      ),
+    );
   }
 }
 
@@ -676,6 +845,12 @@ class _EventBox extends StatelessWidget {
   /// 縮小版：點項目就開單日頁（沒有 [onEdit] 時）
   final VoidCallback? onOpen;
 
+  /// 在地圖上的編號；沒有為 null
+  final String? mapLabel;
+
+  /// 有的話，點一下只選取、不開檢視 modal
+  final VoidCallback? onSelect;
+
   const _EventBox({
     required this.event,
     required this.title,
@@ -691,6 +866,8 @@ class _EventBox extends StatelessWidget {
     this.onPostpone,
     this.pickOneOf,
     this.onOpen,
+    this.mapLabel,
+    this.onSelect,
   });
 
   @override
@@ -708,26 +885,32 @@ class _EventBox extends StatelessWidget {
         // 可編輯時 modal 上有鉛筆
         onTap: onEdit == null && onOpen != null
             ? onOpen
-            : () => showItemViewDialog(
-                context,
-                label: label,
-                markdown: markdown,
-                sourcePath: sourcePath,
-                onEdit: onEdit,
-                onAddTodo: onAddTodo,
-                onAddDeparture: onAddDeparture,
-                onMoveToDay: onMoveToDay,
-                onReturnToWishlist: onReturnToWishlist,
-                onPostpone: onPostpone,
-                onPickOne: pickOneOf?.call(),
-                onUseAlternative: onUseAlternative,
-              ),
+            : onSelect ??
+                  () => showItemViewDialog(
+                    context,
+                    label: label,
+                    markdown: markdown,
+                    sourcePath: sourcePath,
+                    onEdit: onEdit,
+                    onAddTodo: onAddTodo,
+                    onAddDeparture: onAddDeparture,
+                    onMoveToDay: onMoveToDay,
+                    onReturnToWishlist: onReturnToWishlist,
+                    onPostpone: onPostpone,
+                    onPickOne: pickOneOf?.call(),
+                    onUseAlternative: onUseAlternative,
+                  ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           child: ClipRect(
             child: Text.rich(
               TextSpan(
                 children: [
+                  if (mapLabel case final number?)
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: _MapLabel(number, index: event.index),
+                    ),
                   TextSpan(
                     text: title.isEmpty ? label : title,
                     style: theme.textTheme.bodySmall?.copyWith(

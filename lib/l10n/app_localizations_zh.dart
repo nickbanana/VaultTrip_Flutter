@@ -3130,4 +3130,89 @@ class AppLocalizationsZh extends AppLocalizations {
   String shoppingRenameDone(int lines, int files, String path) {
     return '已整理 $lines 行（$files 份筆記），原檔備份在 $path';
   }
+
+  @override
+  String get dayViewMap => '地圖';
+
+  @override
+  String get mapNotScheduled => '還沒排進任何一天';
+
+  @override
+  String get mapPlaceDetails => '詳情';
+
+  @override
+  String get mapAddToDay => '加進當天';
+
+  @override
+  String dayMapStops(int count) {
+    return '$count 站';
+  }
+
+  @override
+  String dayStatusBeforeFirst(String name, String time) {
+    return '下一站：$name，還有 $time';
+  }
+
+  @override
+  String dayStatusAtStopNext(String here, String time, String name) {
+    return '在$here，$time 到$name';
+  }
+
+  @override
+  String dayStatusAtStop(String here) {
+    return '在$here';
+  }
+
+  @override
+  String dayStatusFree(String name, String time) {
+    return '空檔，離$name還有 $time';
+  }
+
+  @override
+  String dayStatusHeading(String name, String time) {
+    return '往$name，還有 $time';
+  }
+
+  @override
+  String dayStatusRideSoon(String time, String item) {
+    return '再 $time：$item';
+  }
+
+  @override
+  String dayStatusRiding(String item, String time) {
+    return '$item，$time 抵達';
+  }
+
+  @override
+  String dayStatusBusyNext(String item, String time, String name) {
+    return '$item中，$time 到$name';
+  }
+
+  @override
+  String dayStatusBusy(String item) {
+    return '$item中';
+  }
+
+  @override
+  String dayStatusUpcoming(String item, String time) {
+    return '下一個：$item，還有 $time';
+  }
+
+  @override
+  String get dayStatusDone => '今天的行程結束了';
+
+  @override
+  String durationMinutes(int minutes) {
+    return '$minutes 分鐘';
+  }
+
+  @override
+  String durationHours(int hours) {
+    return '$hours 小時';
+  }
+
+  @override
+  String durationHoursMinutes(int hours, int minutes) {
+    return '$hours 小時 $minutes 分';
+  }
 }

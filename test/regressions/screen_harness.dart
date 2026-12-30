@@ -102,8 +102,9 @@ class Vault {
     WidgetTester tester,
     Widget home, {
     List<Override> extra = const [],
+    Size size = const Size(900, 2400),
   }) async {
-    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(

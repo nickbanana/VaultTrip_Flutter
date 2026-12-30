@@ -16,6 +16,8 @@ import 'package:vault_trip/services/export/day_text_export.dart';
 import 'package:vault_trip/services/export/export_options.dart';
 import 'package:vault_trip/services/itinerary/day_list.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
+import 'package:vault_trip/services/itinerary/day_progress.dart';
+import 'package:vault_trip/services/itinerary/day_route.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
 import 'package:vault_trip/services/itinerary/nearby_places.dart';
@@ -335,6 +337,48 @@ void main() {
     expect(points.length, greaterThanOrEqualTo(2));
     expect(routeSegments(points.length), isNotEmpty);
     expect(googleMapsRouteUri(points), isNotNull);
+  });
+
+  test('地圖檢視：3/12 依時間是示範飯店、淺草寺、阿美橫町；3/14 有一個缺座標', () {
+    final days = (itinerary.data['📋 行程概要'] as List)
+        .cast<Map<String, dynamic>>();
+    DayRoute route(int day) => buildDayRoute(
+      body: DayBody.parse(days[day][SchemaParser.itemContentKey] as String),
+      lookup: buildPlaceLookup(
+        notes: [places, itinerary],
+        schema: schema,
+        index: VaultLinkIndex(filePaths: ['景點-東京.md', '行程-東京春遊.md']),
+      ),
+    );
+    expect(
+      [for (final s in route(0).stops) '${s.number} ${s.place.name}'],
+      ['1 示範飯店', '2 淺草寺', '3 阿美橫町'],
+    );
+    expect([for (final p in route(2).missing) p.name], ['築地場外市場']);
+  });
+
+  test('時間推算：3/16 16:20 正搭東武線，從晴空塔往淺草寺走了一半', () {
+    const path = '行程-0316加碼一天.md';
+    final note = parse(path) as ItineraryNote;
+    final day = (note.data['📋 行程概要'] as List).first as Map<String, dynamic>;
+    final body = DayBody.parse(day[SchemaParser.itemContentKey] as String);
+    final progress = dayProgress(
+      route: buildDayRoute(
+        body: body,
+        lookup: buildPlaceLookup(
+          notes: [places, note],
+          schema: schema,
+          index: VaultLinkIndex(filePaths: ['景點-東京.md', path]),
+        ),
+      ),
+      body: body,
+      nowMinutes: 16 * 60 + 20,
+    );
+    expect(progress.phase, DayPhase.riding);
+    expect(progress.dot!.from.place.name, '東京晴空塔');
+    expect(progress.dot!.to.place.name, '淺草寺');
+    expect(progress.dot!.fraction, 0.5);
+    expect(progress.flowing, isTrue);
   });
 
   test('這附近還有：3/12 阿美橫町旁有還沒排進任何一天的上野公園（細節見 day_nearby_test）', () {
