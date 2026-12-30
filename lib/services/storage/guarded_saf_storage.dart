@@ -8,6 +8,7 @@ import 'saf_vault_storage.dart';
 import 'save_journal.dart';
 import 'vault_storage.dart';
 import 'package:vault_trip/l10n/active_l10n.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 
 /// [SafVaultStorage] 加上「存檔中斷」的保護。
 ///
@@ -37,7 +38,7 @@ class GuardedSafStorage implements VaultStorage {
         _settled = true;
       } catch (e) {
         // 不擋住讀取；副本還在，下次讀寫再試
-        debugPrint('處理未完成的存檔失敗：$e');
+        recordError(e, what: '處理未完成的存檔失敗');
       }
     });
   }
@@ -110,7 +111,7 @@ class GuardedSafStorage implements VaultStorage {
       } on FileSystemException catch (e) {
         // 已經存好了；留下的副本下次比對相同就會刪掉
         _settled = false;
-        debugPrint('刪除存檔副本失敗：$e');
+        recordError(e, what: '刪除存檔副本失敗');
       }
     });
   }

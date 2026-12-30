@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
 import 'package:vault_trip/views/ai/ai_provide_screen.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
@@ -50,6 +51,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
     try {
       await saveWishlistFolder(ref, chosen);
     } catch (e) {
+      recordError(e);
       messenger.showMessage(l10n.wishChangeFailed(e));
     }
   }

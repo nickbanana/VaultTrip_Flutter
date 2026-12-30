@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/services/schema/schema_change.dart';
 import 'package:vault_trip/widgets/itinerary/details_input.dart';
 import 'package:vault_trip/views/itinerary/day_item_actions.dart';
@@ -782,6 +783,7 @@ Future<void> openSectionEditor({
       ),
     );
   } catch (e) {
+    recordError(e);
     say(l10n.cantReadWithError(e));
   }
 }

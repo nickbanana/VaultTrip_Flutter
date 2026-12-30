@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/models/budget.dart' show parseAmount;
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
@@ -187,6 +188,7 @@ class _NewTripScreenState extends ConsumerState<NewTripScreen> {
       );
       navigator.pop<NewTripResult>(NewTripCreated(files.length));
     } catch (e) {
+      recordError(e);
       if (!mounted) return;
       setState(() {
         _progress = null;

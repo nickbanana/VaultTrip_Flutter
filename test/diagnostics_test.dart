@@ -8,22 +8,27 @@ import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/services/diagnostics/diagnostics_log.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 
 import 'support/fakes.dart';
 
 void main() {
   late Directory dir;
   late File logFile;
+  late File errorFile;
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('vault_trip_diag');
     logFile = File(p.join(dir.path, 'sub', 'diagnostics.log'));
+    errorFile = File(p.join(dir.path, 'sub', 'errors.log'));
   });
   tearDown(() => dir.delete(recursive: true));
 
   DiagnosticsLog make({bool log = false, bool perf = false, int max = 1024}) =>
       DiagnosticsLog(
         fileProvider: () async => logFile,
+        errorFileProvider: () async => errorFile,
+        maxErrorBytes: 400,
         logEnabled: log,
         perfEnabled: perf,
         maxBytes: max,
@@ -72,6 +77,49 @@ void main() {
     expect(await l.read(), isNotEmpty);
     await l.clear();
     expect(await l.read(), '');
+  });
+
+  test('錯誤：開關都關也記，存在另一個檔案', () async {
+    final l = make();
+    l.error('存檔失敗');
+    expect(await l.read(), contains('[error] 存檔失敗'));
+    expect(errorFile.existsSync(), isTrue);
+    expect(logFile.existsSync(), isFalse);
+  });
+
+  test('錯誤不會被大量的 log 擠掉，分享時排在最前面；一起清除', () async {
+    final l = make(log: true, max: 400);
+    l.error('存檔失敗');
+    for (var i = 0; i < 30; i++) {
+      l.log('第$i筆');
+    }
+    final text = await l.read();
+    expect(text, startsWith('=== 錯誤 ==='));
+    expect(text, contains('存檔失敗'));
+    expect(text, contains('第29筆'));
+    await l.clear();
+    expect(await l.read(), '');
+  });
+
+  test('錯誤：連續重複的只記一次，檔案有上限', () async {
+    final l = make();
+    l.error('同一個');
+    l.error('同一個');
+    expect('同一個'.allMatches(await l.read()), hasLength(1));
+    for (var i = 0; i < 30; i++) {
+      l.error('第$i個');
+    }
+    expect(await l.read(), contains('第29個'));
+    expect(errorFile.lengthSync(), lessThanOrEqualTo(400));
+  });
+
+  test('recordError：記下在做什麼、錯誤種類與堆疊', () {
+    final seen = <String>[];
+    errorSink = seen.add;
+    addTearDown(() => errorSink = null);
+    recordError(const FormatException('壞掉'), what: '儲存失敗');
+    expect(seen.single, startsWith('儲存失敗：FormatException：'));
+    expect(seen.single, contains('diagnostics_test.dart'));
   });
 
   test('開關會同步到紀錄物件', () async {

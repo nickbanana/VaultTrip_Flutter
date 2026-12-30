@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/providers/ai_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
@@ -655,6 +656,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
       error = l10n.aiApplyChangedRecheck;
       _chosen.clear();
     } on AiApplyInterrupted catch (e) {
+      recordError(e.cause);
       String names(List<String> paths) => paths.isEmpty
           ? l10n.commonNone
           : paths.map(aiNoteName).join(l10n.listSeparator);
@@ -668,6 +670,7 @@ class _AiApplyScreenState extends ConsumerState<AiApplyScreen> {
               ? ''
               : '\n${l10n.aiApplyBackupAt('${e.backupFolder}')}');
     } catch (e) {
+      recordError(e);
       error = l10n.aiNotWritten(e);
     }
     await notes.updateAfterWrite();

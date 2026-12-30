@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
@@ -72,11 +73,14 @@ Future<void> pickAndSaveCoordinates(
   try {
     await saveCoordinates(ref, target, picked);
     say(l10n.coordsSaved(target.name));
-  } on PlaceNotFoundException {
+  } on PlaceNotFoundException catch (e) {
+    recordError(e);
     say(l10n.coordsPlaceChanged);
-  } on VaultEditConflict {
+  } on VaultEditConflict catch (e) {
+    recordError(e);
     say(l10n.coordsFileChanged);
   } catch (e) {
+    recordError(e);
     say(l10n.coordsSaveFailed(e));
   }
 }

@@ -1,3 +1,4 @@
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import '../../models/vault_schema.dart';
 import '../schema/time_tidy.dart';
 import 'migration_backup.dart';
@@ -92,10 +93,13 @@ Future<TimeTidyOutcome> applyTimeTidyFiles({
       lines += file.changes.length;
       written++;
     } on TimeTidyChangedException catch (e) {
+      recordError(e);
       failed[file.path] = '$e';
     } on VaultEditConflict catch (e) {
+      recordError(e);
       failed[file.path] = '$e';
     } on VaultStorageException catch (e) {
+      recordError(e);
       failed[file.path] = e.message;
     }
   }

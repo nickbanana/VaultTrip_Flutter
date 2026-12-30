@@ -1,5 +1,5 @@
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/all_vault_files_provider.dart';
@@ -119,7 +119,7 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
       throw unreadable.values.first;
     }
     for (final e in unreadable.values) {
-      debugPrint('略過讀不出來的筆記：$e');
+      recordError(e, what: '略過讀不出來的筆記');
     }
     // 已不存在的檔案不留快取
     _cache.removeWhere((path, _) => !contents.containsKey(path));
@@ -163,7 +163,7 @@ class ParsedNotesNotifier extends AsyncNotifier<ParsedNotesState> {
     try {
       await updateNotes();
     } catch (e) {
-      debugPrint('重新載入筆記失敗: $e');
+      recordError(e, what: '重新載入筆記失敗');
     }
   }
 }

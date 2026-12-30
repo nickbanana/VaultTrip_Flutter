@@ -1,3 +1,4 @@
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import '../../models/vault_schema.dart';
 import '../itinerary/shopping_migration.dart';
 import 'migration_backup.dart';
@@ -101,10 +102,13 @@ Future<ShoppingRenameOutcome> applyShoppingRename({
       lines += file.count;
       written++;
     } on ShoppingRenameChangedException catch (e) {
+      recordError(e);
       failed[file.path] = '$e';
     } on VaultEditConflict catch (e) {
+      recordError(e);
       failed[file.path] = '$e';
     } on VaultStorageException catch (e) {
+      recordError(e);
       failed[file.path] = e.message;
     }
   }

@@ -40,7 +40,7 @@
   "diagLogBody": "Records all logs (including performance); use it when something goes wrong",
   "diagPerfTitle": "Performance",
   "diagPerfBody": "Only records performance, such as how long re-parsing the trip folder takes",
-  "diagNote": "Logs stay inside the app and are never written to the trip folder; beyond about 1 MB the oldest are dropped.",
+  "diagNote": "Errors are always recorded, even with both switches off. Logs stay inside the app and are never written to the trip folder; beyond about 1 MB the oldest are dropped.",
   "diagShare": "Share log",
   "diagEmpty": "No log yet",
   "diagClear": "Clear log",

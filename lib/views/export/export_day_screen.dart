@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/utils/date_format.dart';
 import 'package:vault_trip/services/export/pdf_export.dart';
@@ -303,6 +304,7 @@ class _ExportDayScreenState extends ConsumerState<ExportDayScreen> {
         );
       }
     } catch (e) {
+      recordError(e);
       messenger.showSnackBar(SnackBar(content: Text(l10n.exportPdfFailed(e))));
     }
   }

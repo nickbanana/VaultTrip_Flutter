@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/providers/note_provider.dart';
 import 'package:vault_trip/providers/note_sharer_provider.dart';
@@ -55,6 +56,7 @@ class NoteViewerScreen extends ConsumerWidget {
           await sharer.shareFile(content, fileName: name);
       }
     } catch (e) {
+      recordError(e);
       messenger.showSnackBar(SnackBar(content: Text(l10n.shareFailed(e))));
     }
   }

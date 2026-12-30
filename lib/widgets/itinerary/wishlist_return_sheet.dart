@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/providers/all_vault_files_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
@@ -118,6 +119,7 @@ class _WishlistReturnSheetState extends ConsumerState<_WishlistReturnSheet> {
     try {
       await saveWishlistFolder(ref, chosen);
     } catch (e) {
+      recordError(e);
       messenger.showMessage(l10n.wishChangeFailed(e));
       return;
     }
