@@ -7,6 +7,7 @@ import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/providers/day_view_mode_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
@@ -148,7 +149,9 @@ class DayItemActions {
     BuildContext context,
     String content, {
     double hourHeight = defaultTimelineHourHeight,
+    DayViewMode? view,
   }) => DayContent(
+    view: view,
     content: content,
     sourcePath: note.filePath,
     hourHeight: hourHeight,
@@ -190,8 +193,10 @@ class DayItemActions {
     DayBody body,
     DayPlans plans, {
     double hourHeight = defaultTimelineHourHeight,
+    DayViewMode? view,
   }) => DayPlansView(
-    contentBuilder: (view) => _planContent(context, body, view, hourHeight),
+    contentBuilder: (plan) =>
+        _planContent(context, body, plan, hourHeight, view),
     body: body,
     plans: plans,
     dayKey: '${note.filePath}|$section|$index',
@@ -206,10 +211,12 @@ class DayItemActions {
     DayBody original,
     PlanView view,
     double hourHeight,
+    DayViewMode? mode,
   ) {
     int at(int i) => view.origin[i];
     List<String> lines(int i) => original.blocks[at(i)].lines;
     return DayContent(
+      view: mode,
       content: view.body.toText(),
       body: view.body,
       sourcePath: note.filePath,

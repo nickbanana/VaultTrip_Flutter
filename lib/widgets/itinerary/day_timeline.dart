@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/providers/day_view_mode_provider.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/day_time.dart';
 import 'package:vault_trip/services/schema/day_timeline.dart';
@@ -79,6 +80,9 @@ class DayContent extends StatefulWidget {
   /// 時間軸每小時的高度
   final double hourHeight;
 
+  /// 固定用這種檢視，不顯示切換鈕（單日頁在頁面最上方切換）；null 就有自己的切換鈕
+  final DayViewMode? view;
+
   /// 直接指定要畫的內容（方案檢視用）；指定時不再檢查方案，[content] 是它的原文
   final DayBody? body;
 
@@ -100,6 +104,7 @@ class DayContent extends StatefulWidget {
     this.pickOneOf,
     this.onOpenDay,
     this.hourHeight = defaultTimelineHourHeight,
+    this.view,
   });
 
   @override
@@ -118,7 +123,28 @@ class _DayContentState extends State<DayContent> {
     );
     final plans = widget.body == null ? body.plansOf() : null;
     if (plans != null) return _buildPlans(context, body, plans);
+    final timeline = DayTimeline(
+      body: body,
+      sourcePath: widget.sourcePath,
+      onEditItem: widget.onEditItem,
+      onAddTodo: widget.onAddTodo,
+      onAddDeparture: widget.onAddDeparture,
+      onAddItem: widget.onAddItem,
+      onMoveItem: widget.onMoveItem,
+      onResizeItem: widget.onResizeItem,
+      onUseAlternative: widget.onUseAlternative,
+      onMoveToDay: widget.onMoveToDay,
+      onReturnToWishlist: widget.onReturnToWishlist,
+      onPostpone: widget.onPostpone,
+      pickOneOf: widget.pickOneOf,
+      onOpenDay: widget.onOpenDay,
+      hourHeight: widget.hourHeight,
+    );
+    final view = widget.view;
+    // 地圖檢視沒有時間的日子也用時間軸的樣式（只有全日區），才點得到項目
+    if (view == DayViewMode.map) return timeline;
     if (timelineEventsOf(body).isEmpty) return markdown;
+    if (view != null) return view == DayViewMode.list ? markdown : timeline;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -139,26 +165,7 @@ class _DayContentState extends State<DayContent> {
             ),
           ),
         ),
-        if (_timeline)
-          DayTimeline(
-            body: body,
-            sourcePath: widget.sourcePath,
-            onEditItem: widget.onEditItem,
-            onAddTodo: widget.onAddTodo,
-            onAddDeparture: widget.onAddDeparture,
-            onAddItem: widget.onAddItem,
-            onMoveItem: widget.onMoveItem,
-            onResizeItem: widget.onResizeItem,
-            onUseAlternative: widget.onUseAlternative,
-            onMoveToDay: widget.onMoveToDay,
-            onReturnToWishlist: widget.onReturnToWishlist,
-            onPostpone: widget.onPostpone,
-            pickOneOf: widget.pickOneOf,
-            onOpenDay: widget.onOpenDay,
-            hourHeight: widget.hourHeight,
-          )
-        else
-          markdown,
+        if (_timeline) timeline else markdown,
       ],
     );
   }

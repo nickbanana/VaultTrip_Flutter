@@ -5,6 +5,7 @@ import 'package:vault_trip/widgets/common/export_menu.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/providers/day_view_mode_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/timeline_zoom_provider.dart';
@@ -92,6 +93,9 @@ class _Slot {
 
 class _DayScreenState extends ConsumerState<DayScreen> {
   PageController? _pages;
+
+  /// 上面多一塊地圖時，換天的 [PageView] 不重建
+  final GlobalKey _pagesKey = GlobalKey();
   late int _page;
 
   /// 目前顯示的那一天（[_Slot.dayKey]）
@@ -141,6 +145,36 @@ class _DayScreenState extends ConsumerState<DayScreen> {
         _Slot(note, widget.section, items, i),
     ];
   }
+
+  /// 目前的檢視
+  DayViewMode get _view => ref.watch(dayViewModeProvider) == DayViewMode.list
+      ? DayViewMode.list
+      : DayViewMode.timeline;
+
+  Widget _viewSwitch(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+    child: SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<DayViewMode>(
+        key: const Key('day-view-mode'),
+        showSelectedIcon: false,
+        style: SegmentedButton.styleFrom(visualDensity: VisualDensity.compact),
+        segments: [
+          ButtonSegment(
+            value: DayViewMode.list,
+            label: Text(AppLocalizations.of(context).timelineList),
+          ),
+          ButtonSegment(
+            value: DayViewMode.timeline,
+            label: Text(AppLocalizations.of(context).timelineTimeline),
+          ),
+        ],
+        selected: {_view},
+        onSelectionChanged: (v) =>
+            ref.read(dayViewModeProvider.notifier).select(v.first),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -319,23 +353,32 @@ class _DayScreenState extends ConsumerState<DayScreen> {
           ).addItem(context, body.suggestedStart(body.blocks.length).minutes);
         },
       ),
-      body: PageView.builder(
-        controller: pages,
-        itemCount: slots.length,
-        onPageChanged: (p) => setState(() {
-          _page = p;
-          _shown = slots[p].dayKey(schema.dayItem);
-        }),
-        itemBuilder: (context, i) => _DayPage(
-          note: slots[i].note,
-          section: slots[i].section,
-          items: slots[i].items,
-          index: slots[i].index,
-          pageKey: i,
-          schema: schema,
-          hourHeight:
-              timelineZoomLevels[ref.watch(timelineZoomProvider)].hourHeight,
-        ),
+      body: Column(
+        children: [
+          _viewSwitch(context),
+          Expanded(
+            child: PageView.builder(
+              key: _pagesKey,
+              controller: pages,
+              itemCount: slots.length,
+              onPageChanged: (p) => setState(() {
+                _page = p;
+                _shown = slots[p].dayKey(schema.dayItem);
+              }),
+              itemBuilder: (context, i) => _DayPage(
+                note: slots[i].note,
+                section: slots[i].section,
+                items: slots[i].items,
+                index: slots[i].index,
+                pageKey: i,
+                schema: schema,
+                hourHeight: timelineZoomLevels[ref.watch(timelineZoomProvider)]
+                    .hourHeight,
+                view: _view,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -361,6 +404,7 @@ class _DayPage extends ConsumerWidget {
   final int pageKey;
   final dynamic schema;
   final double hourHeight;
+  final DayViewMode view;
 
   const _DayPage({
     required this.note,
@@ -370,6 +414,7 @@ class _DayPage extends ConsumerWidget {
     required this.pageKey,
     required this.schema,
     required this.hourHeight,
+    required this.view,
   });
 
   @override
@@ -430,9 +475,20 @@ class _DayPage extends ConsumerWidget {
         ),
         DayShoppingBox(body: _mapBody(body, plans)),
         if (plans != null)
-          actions.buildPlans(context, body, plans, hourHeight: hourHeight)
+          actions.buildPlans(
+            context,
+            body,
+            plans,
+            hourHeight: hourHeight,
+            view: view,
+          )
         else if (content.isNotEmpty)
-          actions.buildContent(context, content, hourHeight: hourHeight)
+          actions.buildContent(
+            context,
+            content,
+            hourHeight: hourHeight,
+            view: view,
+          )
         else
           Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
