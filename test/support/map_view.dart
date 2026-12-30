@@ -25,18 +25,27 @@ Future<void> openMapView(
   int index, {
   String path = '行程-東京春遊.md',
   List<Override> extra = const [],
-}) => vault.pump(
-  tester,
-  DayScreen(
+  Widget Function(Widget child)? wrap,
+  Size size = const Size(900, 2400),
+  double textScale = 1,
+}) {
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  final screen = DayScreen(
     note: itineraryOf(vault.read(path), path),
     section: '📋 行程概要',
     index: index,
-  ),
-  extra: [
-    initialDayViewModeProvider.overrideWithValue(DayViewMode.map),
-    ...extra,
-  ],
-);
+  );
+  return vault.pump(
+    tester,
+    wrap?.call(screen) ?? screen,
+    size: size,
+    extra: [
+      initialDayViewModeProvider.overrideWithValue(DayViewMode.map),
+      ...extra,
+    ],
+  );
+}
 
 DayRouteMap routeMap(WidgetTester tester) =>
     tester.widget<DayRouteMap>(find.byType(DayRouteMap));

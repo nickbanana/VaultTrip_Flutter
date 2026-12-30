@@ -5275,6 +5275,90 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{count} 站'**
   String dayMapStops(int count);
+
+  /// No description provided for @dayStatusBeforeFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一站：{name}，還有 {time}'**
+  String dayStatusBeforeFirst(String name, String time);
+
+  /// No description provided for @dayStatusAtStopNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'在{here}，{time} 到{name}'**
+  String dayStatusAtStopNext(String here, String time, String name);
+
+  /// No description provided for @dayStatusAtStop.
+  ///
+  /// In zh, this message translates to:
+  /// **'在{here}'**
+  String dayStatusAtStop(String here);
+
+  /// No description provided for @dayStatusFree.
+  ///
+  /// In zh, this message translates to:
+  /// **'空檔，離{name}還有 {time}'**
+  String dayStatusFree(String name, String time);
+
+  /// No description provided for @dayStatusHeading.
+  ///
+  /// In zh, this message translates to:
+  /// **'往{name}，還有 {time}'**
+  String dayStatusHeading(String name, String time);
+
+  /// No description provided for @dayStatusRideSoon.
+  ///
+  /// In zh, this message translates to:
+  /// **'再 {time}：{item}'**
+  String dayStatusRideSoon(String time, String item);
+
+  /// No description provided for @dayStatusRiding.
+  ///
+  /// In zh, this message translates to:
+  /// **'{item}，{time} 抵達'**
+  String dayStatusRiding(String item, String time);
+
+  /// No description provided for @dayStatusBusyNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'{item}中，{time} 到{name}'**
+  String dayStatusBusyNext(String item, String time, String name);
+
+  /// No description provided for @dayStatusBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'{item}中'**
+  String dayStatusBusy(String item);
+
+  /// No description provided for @dayStatusUpcoming.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一個：{item}，還有 {time}'**
+  String dayStatusUpcoming(String item, String time);
+
+  /// No description provided for @dayStatusDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天的行程結束了'**
+  String get dayStatusDone;
+
+  /// No description provided for @durationMinutes.
+  ///
+  /// In zh, this message translates to:
+  /// **'{minutes} 分鐘'**
+  String durationMinutes(int minutes);
+
+  /// No description provided for @durationHours.
+  ///
+  /// In zh, this message translates to:
+  /// **'{hours} 小時'**
+  String durationHours(int hours);
+
+  /// No description provided for @durationHoursMinutes.
+  ///
+  /// In zh, this message translates to:
+  /// **'{hours} 小時 {minutes} 分'**
+  String durationHoursMinutes(int hours, int minutes);
 }
 
 class _AppLocalizationsDelegate

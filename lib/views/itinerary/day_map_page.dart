@@ -83,7 +83,6 @@ class DayMapPage extends StatelessWidget {
   final DateTime? date;
   final double hourHeight;
   final TimelineMapLink link;
-  final ScrollController? controller;
 
   const DayMapPage({
     super.key,
@@ -92,7 +91,6 @@ class DayMapPage extends StatelessWidget {
     required this.date,
     required this.hourHeight,
     required this.link,
-    this.controller,
   });
 
   @override
@@ -100,7 +98,6 @@ class DayMapPage extends StatelessWidget {
     final content = data.full.toText();
     final plans = data.full.plansOf();
     return SingleChildScrollView(
-      controller: controller,
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
