@@ -24,6 +24,21 @@ class NumberedMarkerCache {
     selected,
   ), () => _draw(label, fill: fill, text: text, selected: selected));
 
+  /// 圓點：紅點與它往下一站的亮點
+  Future<BitmapDescriptor> dot({
+    required Color fill,
+    required Color border,
+    required double diameter,
+  }) => _icons.putIfAbsent(
+    ('dot', fill, border, diameter),
+    () => _toImage(Size.square(diameter), (canvas) {
+      final center = Offset(diameter / 2, diameter / 2);
+      canvas
+        ..drawCircle(center, diameter / 2, Paint()..color = border)
+        ..drawCircle(center, diameter / 2 - 2.5, Paint()..color = fill);
+    }),
+  );
+
   Future<BitmapDescriptor> _draw(
     String label, {
     required Color fill,

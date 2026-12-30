@@ -140,6 +140,7 @@ void main() {
       ]) {
         go(s);
       }
+      await tester.pump();
       now = DateTime(2027, 3, 16, 16, 20);
       await tester.pump(const Duration(minutes: 2));
       expect(statusText(tester), '再 1 分鐘：搭東武線到淺草');
@@ -240,6 +241,19 @@ void main() {
       now = DateTime(2027, 3, 16, 17, 30);
       await tester.pump(const Duration(seconds: 30));
       expect(button, findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('地圖上的紅點跟著推算；別天沒有', (tester) async {
+      now = DateTime(2027, 3, 16, 16, 20);
+      await open(tester);
+      final map = routeMap(tester);
+      expect(map.dot!.fraction, 0.5);
+      expect(map.flowing, isTrue);
+      await tester.tap(find.byKey(const Key('day-prev')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(routeMap(tester).dot, isNull);
       await close(tester);
     });
 

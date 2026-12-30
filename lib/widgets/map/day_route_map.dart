@@ -25,6 +25,15 @@ typedef LoosePin = ({
   VoidCallback onTap,
 });
 
+/// 紅點：在 [from] 往 [to] 的幾分之幾
+typedef MapDot = ({LatLng from, LatLng to, double fraction});
+
+/// [a] 到 [b] 直線上的位置（經緯度線性內插，和畫出來的直線一致）
+LatLng pointAlong(LatLng a, LatLng b, double t) => LatLng(
+  a.latitude + (b.latitude - a.latitude) * t,
+  a.longitude + (b.longitude - a.longitude) * t,
+);
+
 /// 內容改變時鏡頭要做什麼
 enum CameraMove { none, fit, focus }
 
@@ -72,6 +81,12 @@ class DayRouteMap extends StatefulWidget {
   final List<LatLng> focus;
   final int focusToken;
 
+  /// 照時間推算的位置（不是定位）；沒有為 null
+  final MapDot? dot;
+
+  /// 該出發或移動中：有亮點從紅點滑向下一站
+  final bool flowing;
+
   const DayRouteMap({
     super.key,
     required this.dayKey,
@@ -82,15 +97,40 @@ class DayRouteMap extends StatefulWidget {
     this.fallback = const [],
     this.focus = const [],
     this.focusToken = 0,
+    this.dot,
+    this.flowing = false,
   });
 
   @override
   State<DayRouteMap> createState() => _DayRouteMapState();
 }
 
-class _DayRouteMapState extends State<DayRouteMap> {
+class _DayRouteMapState extends State<DayRouteMap>
+    with TickerProviderStateMixin {
   static const _clusterId = ClusterManagerId('unscheduled');
   static const _padding = 48.0;
+
+  /// 動畫每一格都要把標記送到原生端，所以最多每 100 毫秒更新一次
+  static const _frame = Duration(milliseconds: 100);
+  static const _slideTime = Duration(milliseconds: 400);
+  static const _flowTime = Duration(milliseconds: 2500);
+
+  late final AnimationController _slide = AnimationController(
+    vsync: this,
+    duration: _slideTime,
+  )..addListener(_tick);
+  late final AnimationController _flow = AnimationController(
+    vsync: this,
+    duration: _flowTime,
+  )..addListener(_tick);
+
+  /// 紅點換位置時從哪裡滑過來
+  LatLng? _slideFrom;
+
+  /// 上次畫的是第幾格
+  (int, int) _drawn = (0, 0);
+  BitmapDescriptor? _nowIcon;
+  BitmapDescriptor? _flowIcon;
 
   GoogleMapController? _controller;
   NumberedMarkerCache? _cache;
@@ -108,21 +148,71 @@ class _DayRouteMapState extends State<DayRouteMap> {
     if (_cache?.pixelRatio != ratio) {
       _cache = NumberedMarkerCache(pixelRatio: ratio);
       _icons.clear();
+      _nowIcon = _flowIcon = null;
     }
     _loadIcons();
+    _runFlow();
   }
 
   @override
   void didUpdateWidget(DayRouteMap old) {
     super.didUpdateWidget(old);
+    _moveDot(old);
+    _runFlow();
     _loadIcons();
     _move(cameraMoveFor(old, widget));
   }
 
   @override
   void dispose() {
+    _slide.dispose();
+    _flow.dispose();
     _controller?.dispose();
     super.dispose();
+  }
+
+  bool get _still => MediaQuery.disableAnimationsOf(context);
+
+  static LatLng? _target(DayRouteMap map) => switch (map.dot) {
+    final dot? => pointAlong(dot.from, dot.to, dot.fraction),
+    null => null,
+  };
+
+  static int _step(AnimationController c) =>
+      (c.value * c.duration!.inMilliseconds / _frame.inMilliseconds).floor();
+
+  /// 畫到第幾格的進度（0–1）
+  static double _shown(AnimationController c) =>
+      _step(c) * _frame.inMilliseconds / c.duration!.inMilliseconds;
+
+  void _tick() {
+    final now = (_step(_slide), _step(_flow));
+    if (now != _drawn) setState(() => _drawn = now);
+  }
+
+  /// 紅點現在畫在哪裡
+  LatLng? _dotNow(DayRouteMap map) {
+    final target = _target(map);
+    final from = _slideFrom;
+    return target == null || from == null || !_slide.isAnimating
+        ? target
+        : pointAlong(from, target, _shown(_slide));
+  }
+
+  /// 位置改變就滑過去；換天或第一次出現直接到位
+  void _moveDot(DayRouteMap old) {
+    final target = _target(widget);
+    if (_target(old) == target && old.dayKey == widget.dayKey) return;
+    final from = old.dayKey == widget.dayKey ? _dotNow(old) : null;
+    _slide.stop();
+    _slideFrom = from;
+    if (from != null && target != null && !_still) _slide.forward(from: 0);
+  }
+
+  void _runFlow() {
+    final run = widget.flowing && widget.dot != null && !_still;
+    if (run == _flow.isAnimating) return;
+    run ? _flow.repeat() : _flow.reset();
   }
 
   bool _selected(RoutePin pin) => widget.focus.contains(pin.position);
@@ -132,6 +222,19 @@ class _DayRouteMapState extends State<DayRouteMap> {
     if (cache == null) return;
     final dark = _dark;
     final scheme = Theme.of(context).colorScheme;
+    void loadDot(
+      double diameter,
+      Color fill,
+      void Function(BitmapDescriptor icon) use,
+    ) => cache.dot(fill: fill, border: Colors.white, diameter: diameter).then((
+      icon,
+    ) {
+      if (mounted && cache == _cache) setState(() => use(icon));
+    });
+    if (widget.dot != null && _nowIcon == null) {
+      loadDot(22, Colors.red, (icon) => _nowIcon = icon);
+      loadDot(14, Colors.redAccent, (icon) => _flowIcon = icon);
+    }
     for (final pin in widget.pins) {
       final selected = _selected(pin);
       final key = (pin.label, selected, dark);
@@ -192,12 +295,24 @@ class _DayRouteMapState extends State<DayRouteMap> {
     );
   }
 
+  Marker _dotMarker(String id, LatLng position, BitmapDescriptor? icon) =>
+      Marker(
+        markerId: MarkerId(id),
+        position: position,
+        icon: icon ?? _defaultIcon,
+        anchor: const Offset(0.5, 0.5),
+        zIndexInt: id == 'now' ? 5 : 4,
+        consumeTapEvents: true,
+      );
+
   BitmapDescriptor get _defaultIcon => BitmapDescriptor.defaultMarkerWithHue(
     _dark ? BitmapDescriptor.hueOrange : BitmapDescriptor.hueRed,
   );
 
   @override
   Widget build(BuildContext context) {
+    final dot = _dotNow(widget);
+    final flowing = dot != null && widget.flowing;
     return GoogleMap(
       initialCameraPosition: CameraPosition(
         target: fitTargets(widget).firstOrNull ?? const LatLng(0, 0),
@@ -214,6 +329,13 @@ class _DayRouteMapState extends State<DayRouteMap> {
             zIndexInt: 1,
             consumeTapEvents: true,
             onTap: p.onTap,
+          ),
+        if (dot != null) _dotMarker('now', dot, _nowIcon),
+        if (flowing && !_still)
+          _dotMarker(
+            'flow',
+            pointAlong(dot, widget.dot!.to, _shown(_flow)),
+            _flowIcon,
           ),
         for (final p in widget.unscheduled)
           Marker(
@@ -244,6 +366,14 @@ class _DayRouteMapState extends State<DayRouteMap> {
             color: _accent,
             width: 3,
             patterns: [PatternItem.dash(16), PatternItem.gap(10)],
+          ),
+        // 系統關閉動畫時，用加粗的線代替亮點
+        if (flowing && _still)
+          Polyline(
+            polylineId: const PolylineId('segment'),
+            points: [dot, widget.dot!.to],
+            color: _accent,
+            width: 6,
           ),
       },
       onMapCreated: (controller) {

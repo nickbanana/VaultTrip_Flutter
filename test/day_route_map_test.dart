@@ -32,6 +32,8 @@ DayRouteMap m(
   List<LoosePin> loose = const [],
   List<LoosePin> unscheduled = const [],
   List<LatLng> fallback = const [],
+  MapDot? dot,
+  bool flowing = false,
 }) => DayRouteMap(
   dayKey: dayKey,
   pins: [for (final p in points) pin(p)],
@@ -39,6 +41,8 @@ DayRouteMap m(
   loose: loose,
   unscheduled: unscheduled,
   fallback: fallback,
+  dot: dot,
+  flowing: flowing,
   focus: focus,
   focusToken: token,
 );
@@ -211,6 +215,137 @@ void main() {
       expect(one, isA<BytesMapBitmap>());
       expect(identical(await of('1'), one), isTrue);
       expect(identical(await of('1·4'), one), isFalse);
+    });
+  });
+
+  group('紅點', () {
+    final mid = pointAlong(a, b, 0.5);
+    MapDot at(double fraction) => (from: a, to: b, fraction: fraction);
+
+    Future<void> show(
+      WidgetTester tester,
+      MapDot? dot, {
+      bool flowing = false,
+      String dayKey = 'day',
+      bool ticking = true,
+      bool still = false,
+    }) => tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: still),
+          child: TickerMode(
+            enabled: ticking,
+            child: Scaffold(
+              body: m(
+                [a, b],
+                line: [a, b],
+                dayKey: dayKey,
+                dot: dot,
+                flowing: flowing,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    LatLng? marker(WidgetTester tester, String id) =>
+        markersWith(theMap(tester), id).firstOrNull?.position;
+
+    test('pointAlong 頭尾與中點', () {
+      expect(pointAlong(a, b, 0), a);
+      expect(pointAlong(a, b, 1), b);
+      expect(mid.latitude, closeTo(35.005, 1e-9));
+      expect(mid.longitude, closeTo(139.005, 1e-9));
+    });
+
+    testWidgets('dot 為 null 時沒有紅點', (tester) async {
+      await show(tester, null);
+      expect(marker(tester, 'now'), isNull);
+      expect(marker(tester, 'flow'), isNull);
+    });
+
+    testWidgets('位置改變：400 毫秒滑到新位置，倒退也一樣', (tester) async {
+      await show(tester, at(0.5));
+      expect(marker(tester, 'now'), mid, reason: '第一次直接出現');
+      await tester.pump(const Duration(seconds: 1));
+      await show(tester, at(0));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(
+        marker(tester, 'now')!.longitude,
+        allOf(greaterThan(a.longitude), lessThan(mid.longitude)),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(marker(tester, 'now'), a);
+    });
+
+    testWidgets('換天：紅點直接出現在新位置，不從前一天滑過來', (tester) async {
+      await show(tester, at(0.5));
+      await tester.pump(const Duration(seconds: 1));
+      await show(tester, at(0), dayKey: 'x');
+      expect(marker(tester, 'now'), a);
+    });
+
+    testWidgets('流動時亮點從紅點往下一站前進，2.5 秒一輪', (tester) async {
+      await show(tester, at(0.5), flowing: true);
+      await tester.pump();
+      final seen = <double>[];
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+        seen.add(marker(tester, 'flow')!.longitude);
+      }
+      expect(seen, [...seen]..sort());
+      expect(seen.toSet(), hasLength(4));
+      expect(seen.first, greaterThan(mid.longitude));
+      expect(seen.last, lessThan(b.longitude));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(marker(tester, 'flow')!.longitude, lessThan(seen.first));
+      await show(tester, null);
+    });
+
+    testWidgets('更新不超過每 100 毫秒一次', (tester) async {
+      await show(tester, at(0), flowing: true);
+      await tester.pump();
+      mapCalls.clear();
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final updates = mapCalls.where((c) => c.method == 'markers#update');
+      expect(updates.length, inInclusiveRange(5, 10));
+      await show(tester, null);
+    });
+
+    testWidgets('不流動、TickerMode 關閉時沒有排程中的畫面', (tester) async {
+      await show(tester, at(0));
+      await tester.pumpAndSettle();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await show(tester, at(0), flowing: true, ticking: false);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await show(tester, at(0));
+    });
+
+    testWidgets('系統關閉動畫：沒有亮點、紅點直接到位，這段線加粗', (tester) async {
+      await show(tester, at(0.5), flowing: true, still: true);
+      await tester.pumpAndSettle();
+      expect(marker(tester, 'flow'), isNull);
+      final segment = theMap(
+        tester,
+      ).polylines.singleWhere((l) => l.polylineId.value == 'segment');
+      expect(segment.points, [mid, b]);
+      expect(segment.width, 6);
+      await show(tester, at(0), still: true);
+      expect(marker(tester, 'now'), a);
+    });
+
+    testWidgets('動畫不會移動鏡頭', (tester) async {
+      await show(tester, at(0));
+      await tester.pumpAndSettle();
+      mapCalls.clear();
+      await show(tester, at(0.5), flowing: true);
+      await tester.pump(const Duration(seconds: 3));
+      expect(cameraMoves(), isEmpty);
+      await show(tester, null);
     });
   });
 }

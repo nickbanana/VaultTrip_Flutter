@@ -378,7 +378,12 @@ class _DayScreenState extends ConsumerState<DayScreen> {
     }
   }
 
-  Widget _map(_Slot slot, VaultSchema schema, DayMapData data) {
+  Widget _map(
+    _Slot slot,
+    VaultSchema schema,
+    DayMapData data,
+    DayProgress? progress,
+  ) {
     final places = ref.watch(tripPlacesProvider);
     if (places == null) return const SizedBox.expand();
     if (places.all.isEmpty) {
@@ -432,6 +437,15 @@ class _DayScreenState extends ConsumerState<DayScreen> {
       fallback: [for (final p in places.all) latLngOf(p)!],
       focus: selected == null ? const <LatLng>[] : data.pointsOf(selected),
       focusToken: _focusToken,
+      dot: switch (progress?.dot) {
+        final dot? => (
+          from: latLngOf(dot.from.place)!,
+          to: latLngOf(dot.to.place)!,
+          fraction: dot.fraction,
+        ),
+        null => null,
+      },
+      flowing: progress?.flowing ?? false,
     );
   }
 
@@ -453,7 +467,7 @@ class _DayScreenState extends ConsumerState<DayScreen> {
           (available * 0.4).clamp(180.0, 360.0),
           available * 0.5,
         ),
-        child: _map(slot, schema, data),
+        child: _map(slot, schema, data, progress),
       ),
       DayStatusBar(
         text: progress == null
