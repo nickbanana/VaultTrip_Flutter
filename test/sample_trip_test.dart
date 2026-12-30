@@ -15,6 +15,7 @@ import 'package:vault_trip/services/export/day_text_export.dart';
 import 'package:vault_trip/services/export/export_options.dart';
 import 'package:vault_trip/services/itinerary/day_list.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
+import 'package:vault_trip/services/itinerary/day_progress.dart';
 import 'package:vault_trip/services/itinerary/day_route.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
@@ -353,6 +354,30 @@ void main() {
       ['1 示範飯店', '2 淺草寺', '3 阿美橫町'],
     );
     expect([for (final p in route(2).missing) p.name], ['築地場外市場']);
+  });
+
+  test('時間推算：3/16 16:20 正搭東武線，從晴空塔往淺草寺走了一半', () {
+    const path = '行程-0316加碼一天.md';
+    final note = parse(path) as ItineraryNote;
+    final day = (note.data['📋 行程概要'] as List).first as Map<String, dynamic>;
+    final body = DayBody.parse(day[SchemaParser.itemContentKey] as String);
+    final progress = dayProgress(
+      route: buildDayRoute(
+        body: body,
+        lookup: buildPlaceLookup(
+          notes: [places, note],
+          schema: schema,
+          index: VaultLinkIndex(filePaths: ['景點-東京.md', path]),
+        ),
+      ),
+      body: body,
+      nowMinutes: 16 * 60 + 20,
+    );
+    expect(progress.phase, DayPhase.riding);
+    expect(progress.dot!.from.place.name, '東京晴空塔');
+    expect(progress.dot!.to.place.name, '淺草寺');
+    expect(progress.dot!.fraction, 0.5);
+    expect(progress.flowing, isTrue);
   });
 
   test('這附近還有：3/12 阿美橫町旁有還沒排進任何一天的上野公園（細節見 day_nearby_test）', () {
