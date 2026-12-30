@@ -21,6 +21,7 @@ import 'package:vault_trip/views/ai/ai_provide_screen.dart';
 import 'package:vault_trip/widgets/settings/folder_onboarding.dart';
 import 'package:vault_trip/widgets/settings/path_container.dart';
 import 'package:vault_trip/views/settings/schema_editor_screen.dart';
+import 'package:vault_trip/views/settings/shopping_rename_actions.dart';
 import 'package:vault_trip/views/vault_browser/vault_browser_screen.dart';
 import 'package:vault_trip/widgets/settings/schema_status_card.dart';
 import 'package:vault_trip/widgets/update/update_prompt.dart';
@@ -409,6 +410,14 @@ class SettingsScreen extends ConsumerWidget {
                           builder: (_) => const VaultBrowserScreen(),
                         ),
                       ),
+                    ),
+                    ListTile(
+                      key: const Key('shopping-rename'),
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.drive_file_rename_outline),
+                      title: Text(l10n.shoppingRenameTitle),
+                      subtitle: Text(l10n.shoppingRenameBody),
+                      onTap: () => ShoppingRenameActions(ref).run(context),
                     ),
                     _DiagnosticsTile(),
                   ],

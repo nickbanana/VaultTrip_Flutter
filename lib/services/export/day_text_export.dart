@@ -88,9 +88,13 @@ String exportShoppingText(
         ?i.placeName,
         if (showDate && i.date != null) '${i.date!.month}/${i.date!.day}',
         if (options.includeShoppingPrices && i.budget != null)
-          '預算 ${yen(i.budget!)}',
-        if (options.includeShoppingPrices && i.paid != null)
-          '實付 ${yen(i.paid!)}',
+          i.quantity == 1
+              ? '預算 ${yen(i.budget!)}'
+              : '單項預算 ${yen(i.budget!)}（共 ${yen(i.budgetTotal!)}）',
+        if (options.includeShoppingPrices && i.paidTotal != null)
+          i.quantity == 1 || i.paidSum != null
+              ? '實付 ${yen(i.paidTotal!)}'
+              : '單項實付 ${yen(i.paid!)}（共 ${yen(i.paidTotal!)}）',
         ?i.remark,
       ];
       final qty = i.quantity == 1 ? '' : ' ×${i.quantity}';

@@ -515,6 +515,12 @@ void main() {
       expect(first.placeName, '阿美橫町');
       expect(first.urls, ['https://example.com/item/123']);
       expect(structured[1].received, isTrue);
+      // 東京香蕉：單項預算 × 3；實付總額（折扣後）優先於單價 × 數量
+      expect(structured[1].budgetTotal, 4500);
+      expect(structured[1].paidSum, 4100);
+      expect(structured[1].paidTotal, 4100);
+      // 自動鉛筆保留舊寫法 `預算：`，仍讀成單價
+      expect(structured.firstWhere((i) => i.name == '自動鉛筆').budget, 600);
     });
 
     test('摘要與分組', () {
@@ -522,8 +528,8 @@ void main() {
       expect(summary.bought, 2);
       expect(summary.total, 7);
       expect(summary.budget, 10200);
-      expect(summary.receivable, 5120);
-      expect(summary.collected, 4140);
+      expect(summary.receivable, 5080);
+      expect(summary.collected, 4100);
       final groups = groupShopping(items, ShoppingGrouping.client);
       expect(groups.map((g) => g.title), [
         '小明',
@@ -614,7 +620,7 @@ void main() {
           includeShoppingPrices: true,
         ),
       );
-      expect(priced, contains('預算 1,000 円'));
+      expect(priced, contains('單項預算 1,000 円（共 2,000 円）'));
     });
 
     test('地點連到景點：景點詳情的「要買的代購」', () {

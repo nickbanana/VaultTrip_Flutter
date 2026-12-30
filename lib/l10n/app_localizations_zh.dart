@@ -1286,10 +1286,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shopQuantity => '數量';
 
   @override
-  String get shopBudget => '預算（單價）';
+  String get shopBudget => '單項預算';
 
   @override
-  String get shopActual => '實付（單價）';
+  String get shopActual => '單項實付';
 
   @override
   String get shopPlaceMulti => '地點（可加多個候選景點）';
@@ -3072,5 +3072,61 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String aiMissingCode(String code) {
     return '代號 $code（名稱可能改過，請重新提供總覽）';
+  }
+
+  @override
+  String get shopPaidSum => '實付總額（選填）';
+
+  @override
+  String get shopPaidSumHelp => '有折扣或免稅時照收據填；有填就以它為準，沒填用單項實付 × 數量';
+
+  @override
+  String shoppingBudgetTotal(String amount) {
+    return '預算合計 $amount';
+  }
+
+  @override
+  String shoppingBudgetEach(String each, String total) {
+    return '單項預算 $each（共 $total）';
+  }
+
+  @override
+  String shoppingPaidEach(String each, String total) {
+    return '單項實付 $each（共 $total）';
+  }
+
+  @override
+  String shoppingPaidSumAmount(String amount) {
+    return '實付總額 $amount';
+  }
+
+  @override
+  String get shoppingRenameTitle => '整理代購欄位名稱';
+
+  @override
+  String get shoppingRenameBody => '把舊筆記代購項目的「預算：」「實付：」改成「單項預算：」「單項實付：」，金額不變';
+
+  @override
+  String get shoppingRenameNothing => '沒有需要整理的代購欄位';
+
+  @override
+  String shoppingRenameAsk(int lines, int files) {
+    return '$lines 行（$files 份筆記）還在用舊的「預算：」「實付：」。要改成「單項預算：」「單項實付：」嗎？金額不變，景點清單的預算不會動，原檔會先備份。';
+  }
+
+  @override
+  String get shoppingRenameConfirm => '整理';
+
+  @override
+  String get shoppingRenameFailed => '整理失敗';
+
+  @override
+  String shoppingRenameFailedSuffix(int n, String error) {
+    return '；$n 份筆記寫入失敗（$error）';
+  }
+
+  @override
+  String shoppingRenameDone(int lines, int files, String path) {
+    return '已整理 $lines 行（$files 份筆記），原檔備份在 $path';
   }
 }

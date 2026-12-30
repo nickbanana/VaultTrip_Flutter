@@ -29,8 +29,11 @@ class ShoppingSectionMissingException implements Exception {
 enum _Field {
   client(['委託', '委託人']),
   quantity(['數量']),
-  budget(['預算']),
-  paid(['實付']),
+  // 預算、實付是單價（乘以數量才是總額）；舊筆記的「預算」「實付」照樣讀成單價
+  budget(['單項預算', '預算']),
+  paid(['單項實付', '實付']),
+  // 選填：整筆實付的總額（折扣、免稅除不盡時照收據填），有寫就以它為準
+  paidSum(['實付總額']),
   place(['地點']),
   date(['日期', '預計購買日']),
   url(['網址', '參考網址']),
@@ -133,7 +136,7 @@ bool _parseYes(String value) {
 /// - [ ] 小林製藥 退熱貼
 ///   - 委託：小明
 ///   - 數量：2
-///   - 預算：¥1,000
+///   - 單項預算：¥1,000
 ///   - 地點：[[景點-東京#松本清]]
 ///   - 網址：https://example.com/item
 ///   - 備註：藍色包裝
@@ -161,8 +164,11 @@ class ShoppingItem {
   /// 預算（單價，日幣）
   final double? budget;
 
-  /// 實際付的金額（單價，日幣），收款的基準值
+  /// 實際付的金額（單價，日幣）
   final double? paid;
+
+  /// 整筆實付的總額（`實付總額：`，選填）；有寫就以它為準，沒寫由 [paid] × 數量算
+  final double? paidSum;
 
   /// 地點原文（可能含 `[[景點連結]]`）
   final String? place;
@@ -189,6 +195,7 @@ class ShoppingItem {
     this.quantity = 1,
     this.budget,
     this.paid,
+    this.paidSum,
     this.place,
     this.placeName,
     this.date,
@@ -204,8 +211,12 @@ class ShoppingItem {
   /// 預算總額（單價 × 數量）
   double? get budgetTotal => budget == null ? null : budget! * quantity;
 
-  /// 應收（實付 × 數量）；沒有實付為 null
-  double? get paidTotal => paid == null ? null : paid! * quantity;
+  /// 應收，收款的基準值：有 [paidSum] 用它，否則實付（單價）× 數量；都沒有為 null
+  double? get paidTotal => paidSum ?? (paid == null ? null : paid! * quantity);
+
+  /// 實付單價：有寫 [paid] 用它，只寫了 [paidSum] 就用總額 ÷ 數量（可能除不盡，僅供顯示）
+  double? get paidEach =>
+      paid ?? (paidSum == null ? null : paidSum! / quantity);
 }
 
 ShoppingItem? _itemAt(DayBody body, int index) {
@@ -219,7 +230,7 @@ ShoppingItem? _itemAt(DayBody body, int index) {
   String? client, place, remark;
   DateTime? date;
   int quantity = 1;
-  double? budget, paid;
+  double? budget, paid, paidSum;
   var received = false;
   final urls = <String>[];
   final notes = <String>[];
@@ -245,6 +256,8 @@ ShoppingItem? _itemAt(DayBody body, int index) {
         budget = _parseYen(value) ?? budget;
       case _Field.paid:
         paid = _parseYen(value) ?? paid;
+      case _Field.paidSum:
+        paidSum = _parseYen(value) ?? paidSum;
       case _Field.place when value.isNotEmpty && place == null:
         place = value;
       case _Field.date:
@@ -269,6 +282,7 @@ ShoppingItem? _itemAt(DayBody body, int index) {
     quantity: quantity,
     budget: budget,
     paid: paid,
+    paidSum: paidSum,
     place: place,
     placeName: place == null ? null : cleanLinks(place),
     date: date,
@@ -277,6 +291,31 @@ ShoppingItem? _itemAt(DayBody body, int index) {
     remark: remark,
     notes: notes,
   );
+}
+
+/// 代購項目底下舊寫法的 `預算：`、`實付：` 改成 `單項預算：`、`單項實付：`（金額不動，
+/// 冒號、縮排、其他行原樣保留）。回傳新內容與改了幾行；已經是新寫法的不動，所以可重跑。
+({DayBody body, int count}) renameLegacyShoppingFields(DayBody body) {
+  var result = body;
+  var count = 0;
+  for (var i = 0; i < result.blocks.length; i++) {
+    if (_itemAt(result, i) == null) continue;
+    final end = result.unitEnd(i);
+    for (var j = i + 1; j < end; j++) {
+      if (result.depthOf(j) != 1) continue;
+      final text = result.blocks[j].text;
+      final m = _field.firstMatch(text.trim());
+      final key = m?.group(1)!;
+      final f = key == null ? null : _fieldOf(key);
+      if (f != _Field.budget && f != _Field.paid) continue;
+      // 沒有金額的行（例如 `預算：看情況`）不當成欄位，不動
+      if (_parseYen(m!.group(2)!.trim()) == null) continue;
+      if (key!.trim().toLowerCase() == f!.label) continue;
+      result = result.setItemText(j, text.replaceFirst(key.trim(), f.label));
+      count++;
+    }
+  }
+  return (body: result, count: count);
 }
 
 /// 代購區塊內容裡的所有項目（依原文順序）
@@ -298,6 +337,7 @@ class ShoppingDraft {
   final int quantity;
   final double? budget;
   final double? paid;
+  final double? paidSum;
   final String? place;
   final DateTime? date;
   final List<String> urls;
@@ -310,6 +350,7 @@ class ShoppingDraft {
     this.quantity = 1,
     this.budget,
     this.paid,
+    this.paidSum,
     this.place,
     this.date,
     this.urls = const [],
@@ -324,6 +365,7 @@ class ShoppingDraft {
     quantity: quantity,
     budget: budget,
     paid: paid,
+    paidSum: paidSum,
     place: place,
     date: date,
     urls: urls,
@@ -337,6 +379,7 @@ class ShoppingDraft {
     quantity: item.quantity,
     budget: item.budget,
     paid: item.paid,
+    paidSum: item.paidSum,
     place: item.place,
     date: item.date,
     urls: item.urls,
@@ -359,6 +402,7 @@ Map<_Field, List<String>> _wanted(ShoppingDraft d) {
     if (d.quantity != 1) _Field.quantity: ['${d.quantity}'],
     if (d.budget != null) _Field.budget: [_amountText(d.budget!)],
     if (d.paid != null) _Field.paid: [_amountText(d.paid!)],
+    if (d.paidSum != null) _Field.paidSum: [_amountText(d.paidSum!)],
     if (clean(d.place) != null) _Field.place: [clean(d.place)!],
     if (d.date != null) _Field.date: [isoDate(d.date!)],
     if (d.urls.isNotEmpty) _Field.url: [for (final u in d.urls) _withScheme(u)],
@@ -369,7 +413,9 @@ Map<_Field, List<String>> _wanted(ShoppingDraft d) {
 
 /// 某個欄位現有那一行（們）的值，是否已經等於要寫的值（寫法不同也算相同）
 bool _sameValue(_Field f, String existing, String wanted) => switch (f) {
-  _Field.budget || _Field.paid => _parseYen(existing) == _parseYen(wanted),
+  _Field.budget ||
+  _Field.paid ||
+  _Field.paidSum => _parseYen(existing) == _parseYen(wanted),
   _Field.quantity =>
     _quantity.firstMatch(existing)?.group(1) ==
         _quantity.firstMatch(wanted)?.group(1),
@@ -457,7 +503,9 @@ DayBody setShoppingItem(DayBody body, int index, ShoppingDraft draft) {
       // 沒有要寫這個欄位：數量 1 與未收款本來就是預設，現有的行也拿掉
       // 但不認得值的行（例如 `預算：看情況`）保留
       final recognized = switch (f) {
-        _Field.budget || _Field.paid => _parseYen(l.value) != null,
+        _Field.budget ||
+        _Field.paid ||
+        _Field.paidSum => _parseYen(l.value) != null,
         _Field.quantity => _quantity.hasMatch(l.value),
         _Field.date => _parseDate(l.value) != null,
         _Field.received => _parseYes(l.value) || _isNo(l.value),

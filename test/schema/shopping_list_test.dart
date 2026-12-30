@@ -19,6 +19,78 @@ const _sample =
     '  - [官網](https://example.com/)\n';
 
 void main() {
+  group('單項預算與實付總額', () {
+    const text =
+        '- [x] 茶\n'
+        '  - 數量：3\n'
+        '  - 單項預算：¥500\n'
+        '  - 單項實付：¥480\n'
+        '- [x] 餅乾\n'
+        '  - 數量：3\n'
+        '  - 單項實付：¥480\n'
+        '  - 實付總額：¥1,400\n'
+        '- [x] 糖\n'
+        '  - 數量：3\n'
+        '  - 實付總額：¥1,000\n';
+    final items = shoppingItemsOfSection(text);
+
+    test('新寫法與舊寫法都讀成單價', () {
+      expect(items[0].budget, 500);
+      expect(items[0].budgetTotal, 1500);
+      expect(items[0].paid, 480);
+      expect(items[0].paidTotal, 1440);
+      final legacy = shoppingItemsOfSection(
+        '- [ ] 茶\n  - 數量：2\n  - 預算：¥500\n  - 實付：¥480\n',
+      ).single;
+      expect(legacy.budgetTotal, 1000);
+      expect(legacy.paidTotal, 960);
+    });
+
+    test('實付總額優先於單價 × 數量', () {
+      expect(items[1].paidTotal, 1400);
+      expect(items[1].paid, 480);
+      expect(items[2].paid, isNull);
+      expect(items[2].paidTotal, 1000);
+      expect(items[2].paidEach, closeTo(333.33, 0.01));
+    });
+
+    test('新寫入用新名稱，沒變的舊寫法不被改寫', () {
+      final body = DayBody.parse(
+        '- [ ] 茶\n  - 數量：2\n  - 預算：¥500\n  - 實付：¥480\n',
+      );
+      final item = shoppingItemsOf(body).single;
+      // 金額沒變：原樣
+      var d = ShoppingDraft.fromItem(item);
+      expect(setShoppingItem(body, 0, d).toText(), body.toText());
+      // 預算改了：那一行換新名稱，實付沒變仍是舊寫法
+      d = ShoppingDraft(
+        name: '茶',
+        quantity: 2,
+        budget: 600,
+        paid: 480,
+        paidSum: 950,
+      );
+      expect(
+        setShoppingItem(body, 0, d).toText(),
+        '- [ ] 茶\n  - 數量：2\n  - 單項預算：600\n  - 實付：¥480\n  - 實付總額：950\n',
+      );
+    });
+
+    test('舊欄位改名：只改欄位名稱，其餘原樣，可重跑', () {
+      const old =
+          '- [ ] 茶\n  - 數量：2\n  - 預算：¥500\n  - 實付: 480\n'
+          '  - 預算：看情況\n- [ ] 餅\n  - 單項預算：¥1\n';
+      final r = renameLegacyShoppingFields(DayBody.parse(old));
+      expect(r.count, 2);
+      expect(
+        r.body.toText(),
+        '- [ ] 茶\n  - 數量：2\n  - 單項預算：¥500\n  - 單項實付: 480\n'
+        '  - 預算：看情況\n- [ ] 餅\n  - 單項預算：¥1\n',
+      );
+      expect(renameLegacyShoppingFields(r.body).count, 0);
+    });
+  });
+
   group('解析', () {
     final items = shoppingItemsOfSection(_sample);
 
@@ -113,7 +185,7 @@ void main() {
         item.index,
         const ShoppingDraft(name: '茶', client: '小明', quantity: 2, paid: 500),
       ).toText();
-      expect(out, '- [ ] 茶\n  - 委託：小明\n  - 數量：2\n  - 實付：500\n  - 其他說明\n');
+      expect(out, '- [ ] 茶\n  - 委託：小明\n  - 數量：2\n  - 單項實付：500\n  - 其他說明\n');
       final removed = setShoppingItem(
         DayBody.parse(out),
         0,
