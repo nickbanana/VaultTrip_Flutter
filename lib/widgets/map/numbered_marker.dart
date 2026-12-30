@@ -24,15 +24,20 @@ class NumberedMarkerCache {
     selected,
   ), () => _draw(label, fill: fill, text: text, selected: selected));
 
-  /// 圓點：紅點與它往下一站的亮點
+  /// 圓點：紅點與它往下一站的亮點。[corner] 時畫在圖的右上角、中間留透明，
+  /// 疊在編號標記上才看得到編號。
   Future<BitmapDescriptor> dot({
     required Color fill,
     required Color border,
     required double diameter,
+    bool corner = false,
   }) => _icons.putIfAbsent(
-    ('dot', fill, border, diameter),
-    () => _toImage(Size.square(diameter), (canvas) {
-      final center = Offset(diameter / 2, diameter / 2);
+    ('dot', fill, border, diameter, corner),
+    () => _toImage(Size.square(corner ? diameter + 26 : diameter), (canvas) {
+      final center = Offset(
+        corner ? diameter / 2 + 26 : diameter / 2,
+        diameter / 2,
+      );
       canvas
         ..drawCircle(center, diameter / 2, Paint()..color = border)
         ..drawCircle(center, diameter / 2 - 2.5, Paint()..color = fill);

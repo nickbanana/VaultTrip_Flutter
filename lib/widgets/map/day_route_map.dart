@@ -124,6 +124,18 @@ class _DayRouteMapState extends State<DayRouteMap>
     duration: _flowTime,
   )..addListener(_tick);
 
+  // 這兩個類別沒有定義 ==，每次建新的，外掛就會把沒變的標記與線全部重送一次
+  static final _redPin = BitmapDescriptor.defaultMarkerWithHue(
+    BitmapDescriptor.hueRed,
+  );
+  static final _orangePin = BitmapDescriptor.defaultMarkerWithHue(
+    BitmapDescriptor.hueOrange,
+  );
+  static final _bluePin = BitmapDescriptor.defaultMarkerWithHue(
+    BitmapDescriptor.hueAzure,
+  );
+  static final _dashes = [PatternItem.dash(16), PatternItem.gap(10)];
+
   /// 紅點換位置時從哪裡滑過來
   LatLng? _slideFrom;
 
@@ -131,6 +143,9 @@ class _DayRouteMapState extends State<DayRouteMap>
   (int, int) _drawn = (0, 0);
   BitmapDescriptor? _nowIcon;
   BitmapDescriptor? _flowIcon;
+
+  /// 停在站上時的紅點，畫在編號標記的右上角
+  BitmapDescriptor? _stayIcon;
 
   GoogleMapController? _controller;
   NumberedMarkerCache? _cache;
@@ -148,7 +163,7 @@ class _DayRouteMapState extends State<DayRouteMap>
     if (_cache?.pixelRatio != ratio) {
       _cache = NumberedMarkerCache(pixelRatio: ratio);
       _icons.clear();
-      _nowIcon = _flowIcon = null;
+      _nowIcon = _flowIcon = _stayIcon = null;
     }
     _loadIcons();
     _runFlow();
@@ -225,14 +240,21 @@ class _DayRouteMapState extends State<DayRouteMap>
     void loadDot(
       double diameter,
       Color fill,
-      void Function(BitmapDescriptor icon) use,
-    ) => cache.dot(fill: fill, border: Colors.white, diameter: diameter).then((
-      icon,
-    ) {
-      if (mounted && cache == _cache) setState(() => use(icon));
-    });
+      void Function(BitmapDescriptor icon) use, {
+      bool corner = false,
+    }) => cache
+        .dot(
+          fill: fill,
+          border: Colors.white,
+          diameter: diameter,
+          corner: corner,
+        )
+        .then((icon) {
+          if (mounted && cache == _cache) setState(() => use(icon));
+        });
     if (widget.dot != null && _nowIcon == null) {
       loadDot(22, Colors.red, (icon) => _nowIcon = icon);
+      loadDot(22, Colors.red, (icon) => _stayIcon = icon, corner: true);
       loadDot(14, Colors.redAccent, (icon) => _flowIcon = icon);
     }
     for (final pin in widget.pins) {
@@ -295,19 +317,31 @@ class _DayRouteMapState extends State<DayRouteMap>
     );
   }
 
-  Marker _dotMarker(String id, LatLng position, BitmapDescriptor? icon) =>
-      Marker(
-        markerId: MarkerId(id),
-        position: position,
-        icon: icon ?? _defaultIcon,
-        anchor: const Offset(0.5, 0.5),
-        zIndexInt: id == 'now' ? 5 : 4,
-        consumeTapEvents: true,
-      );
+  /// 停在站上時疊在編號的右上角，點了等於點那一站；移動中在線上。
+  Marker _nowMarker(LatLng position) {
+    final stop = widget.pins.where((p) => p.position == position).firstOrNull;
+    return Marker(
+      markerId: const MarkerId('now'),
+      position: position,
+      icon: (stop == null ? _nowIcon : _stayIcon) ?? _defaultIcon,
+      anchor: const Offset(0.5, 0.5),
+      zIndexInt: 5,
+      consumeTapEvents: true,
+      onTap: stop?.onTap,
+    );
+  }
 
-  BitmapDescriptor get _defaultIcon => BitmapDescriptor.defaultMarkerWithHue(
-    _dark ? BitmapDescriptor.hueOrange : BitmapDescriptor.hueRed,
+  /// 往下一站的亮點，在站的標記底下，不擋住編號與點擊
+  Marker _flowMarker(LatLng position) => Marker(
+    markerId: const MarkerId('flow'),
+    position: position,
+    icon: _flowIcon ?? _defaultIcon,
+    anchor: const Offset(0.5, 0.5),
+    zIndexInt: 1,
+    consumeTapEvents: true,
   );
+
+  BitmapDescriptor get _defaultIcon => _dark ? _orangePin : _redPin;
 
   @override
   Widget build(BuildContext context) {
@@ -330,20 +364,14 @@ class _DayRouteMapState extends State<DayRouteMap>
             consumeTapEvents: true,
             onTap: p.onTap,
           ),
-        if (dot != null) _dotMarker('now', dot, _nowIcon),
+        if (dot != null) _nowMarker(dot),
         if (flowing && !_still)
-          _dotMarker(
-            'flow',
-            pointAlong(dot, widget.dot!.to, _shown(_flow)),
-            _flowIcon,
-          ),
+          _flowMarker(pointAlong(dot, widget.dot!.to, _shown(_flow))),
         for (final p in widget.unscheduled)
           Marker(
             markerId: MarkerId('unscheduled_${p.id}'),
             position: p.position,
-            icon: BitmapDescriptor.defaultMarkerWithHue(
-              BitmapDescriptor.hueAzure,
-            ),
+            icon: _bluePin,
             clusterManagerId: _clusterId,
             consumeTapEvents: true,
             onTap: p.onTap,
@@ -365,7 +393,7 @@ class _DayRouteMapState extends State<DayRouteMap>
             points: widget.line,
             color: _accent,
             width: 3,
-            patterns: [PatternItem.dash(16), PatternItem.gap(10)],
+            patterns: _dashes,
           ),
         // 系統關閉動畫時，用加粗的線代替亮點
         if (flowing && _still)

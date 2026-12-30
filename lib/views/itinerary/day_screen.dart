@@ -144,8 +144,15 @@ class _DayScreenState extends ConsumerState<DayScreen> {
         final foreground =
             state == AppLifecycleState.resumed ||
             state == AppLifecycleState.inactive;
-        // 回到前景時重畫，時間立刻是新的
-        if (foreground != _foreground) setState(() => _foreground = foreground);
+        if (foreground == _foreground) return;
+        _foreground = foreground;
+        if (foreground) {
+          // 重畫：時間立刻是新的，計時也重新開始
+          setState(() {});
+        } else {
+          // 進背景後不會再畫下一格，等 build 來停就來不及了
+          _runClock(_ClockMode.off);
+        }
       },
     );
   }
@@ -357,10 +364,10 @@ class _DayScreenState extends ConsumerState<DayScreen> {
 
   /// 同一個景點的標記點一次選一站，再點換下一站
   void _tapPin(DayMapData data, String identity) {
-    final blocks = [
+    final blocks = {
       for (final s in data.route.stops)
         if (s.place.identity == identity) s.blockIndexes.first,
-    ];
+    }.toList();
     final at = blocks.indexOf(_selectedIn(data) ?? -1);
     _select(data, blocks[(at + 1) % blocks.length], scroll: true);
   }

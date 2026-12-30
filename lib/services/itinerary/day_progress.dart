@@ -256,7 +256,14 @@ List<_Arrival> _arrivals(DayRoute route, List<_Unit> units) {
   }
 
   final between = units.where((u) => u.start >= from.at && u.start < to.at);
-  final rides = between.where((u) => u.ride).toList();
+  // 中間有沒座標的站時，去那一站的車程不會往 to 走，只算離開它之後的
+  final leftMissing = arrivals
+      .where(
+        (s) => s.stop.place.point == null && s.at >= from.at && s.at < to.at,
+      )
+      .map((s) => s.at)
+      .fold(from.at, max);
+  final rides = between.where((u) => u.ride && u.start >= leftMissing).toList();
   final int start;
   final int end;
   if (rides.isNotEmpty) {

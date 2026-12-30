@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show instantiateImageCodec;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -12,12 +13,12 @@ const a = LatLng(35, 139);
 const b = LatLng(35.01, 139.01);
 const c = LatLng(35.02, 139.02);
 
-RoutePin pin(LatLng p, [String label = '1']) => (
+RoutePin pin(LatLng p, [String label = '1', VoidCallback? onTap]) => (
   id: '${p.latitude}',
   label: label,
   name: '景點$label',
   position: p,
-  onTap: () {},
+  onTap: onTap ?? () {},
 );
 
 LoosePin place(LatLng p, [VoidCallback? onTap]) =>
@@ -202,6 +203,28 @@ void main() {
     expect(cameraMoves(), isEmpty);
   });
 
+  testWidgets('停在站上的紅點畫在角落，中間是透明的，看得到編號', (tester) async {
+    await tester.runAsync(() async {
+      final cache = NumberedMarkerCache(pixelRatio: 1);
+      final icon =
+          await cache.dot(
+                fill: Colors.red,
+                border: Colors.white,
+                diameter: 22,
+                corner: true,
+              )
+              as BytesMapBitmap;
+      final codec = await instantiateImageCodec(icon.byteData);
+      final image = (await codec.getNextFrame()).image;
+      final data = (await image.toByteData())!;
+      int alpha(int x, int y) => data.getUint8((y * image.width + x) * 4 + 3);
+      final center = image.width ~/ 2;
+      expect(alpha(center, center), 0);
+      expect(alpha(center - 4, center + 5), 0);
+      expect(alpha(image.width - 11, 11), 255);
+    });
+  });
+
   testWidgets('編號圖畫得出來，同樣的編號只畫一次', (tester) async {
     await tester.runAsync(() async {
       final cache = NumberedMarkerCache(pixelRatio: 2);
@@ -323,6 +346,65 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(tester.binding.hasScheduledFrame, isFalse);
       await show(tester, at(0));
+    });
+
+    testWidgets('動畫時只送移動的亮點，其他標記與連線不重送', (tester) async {
+      final unscheduled = [place(c)];
+      Widget build() => MaterialApp(
+        home: Scaffold(
+          body: m(
+            [a, b],
+            line: [a, b],
+            loose: [place(const LatLng(35.03, 139))],
+            unscheduled: unscheduled,
+            dot: at(0),
+            flowing: true,
+          ),
+        ),
+      );
+      await tester.pumpWidget(build());
+      await tester.pump();
+      mapCalls.clear();
+      await tester.pump(const Duration(milliseconds: 1000));
+      final changed = {
+        for (final c in mapCalls.where((c) => c.method == 'markers#update'))
+          for (final x in (c.arguments as Map)['markersToChange'] as List)
+            (x as Map)['markerId'],
+      };
+      expect(changed, {'flow'});
+      final lines = [
+        for (final c in mapCalls.where((c) => c.method == 'polylines#update'))
+          ...(c.arguments as Map)['polylinesToChange'] as List,
+      ];
+      expect(lines, isEmpty);
+      await show(tester, null);
+    });
+
+    testWidgets('停在站上時點紅點等於點那一站；亮點不擋住站的標記', (tester) async {
+      var tapped = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DayRouteMap(
+              dayKey: 'day',
+              pins: [pin(a, '1', () => tapped++), pin(b, '2')],
+              line: const [a, b],
+              dot: at(0),
+              flowing: true,
+            ),
+          ),
+        ),
+      );
+      final markers = theMap(tester).markers;
+      Marker byId(String id) =>
+          markers.singleWhere((x) => x.markerId.value == id);
+      byId('now').onTap!();
+      expect(tapped, 1);
+      expect(
+        byId('flow').zIndexInt,
+        lessThan(markersWith(theMap(tester), 'stop_').first.zIndexInt),
+      );
+      await show(tester, null);
     });
 
     testWidgets('系統關閉動畫：沒有亮點、紅點直接到位，這段線加粗', (tester) async {

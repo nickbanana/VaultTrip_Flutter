@@ -203,6 +203,30 @@ void main() {
     expect(_dot(at('12:00')), '乙→乙 0.0');
   });
 
+  test('車程去的是缺座標的景點：紅點不往再下一站走', () {
+    final at = _day(
+      '- 09:00-10:00 [[P#甲]]\n- 10:30-11:00 搭地鐵到 [[P#缺]]\n- 14:00 [[P#乙]]',
+    );
+    expect(at('10:20').phase, DayPhase.rideSoon);
+    expect(at('10:20').flowing, isFalse);
+    expect(at('10:45').phase, DayPhase.riding);
+    expect(at('10:45').flowing, isFalse);
+    expect(_dot(at('10:45')), '甲→乙 0.0');
+    expect(_dot(at('12:00')), '甲→乙 0.0');
+    expect(_dot(at('13:45')), '甲→乙 0.5');
+  });
+
+  test('缺座標的景點前後都有車程：只有離開它的那一段會移動', () {
+    final at = _day(
+      '- 09:00-10:00 [[P#甲]]\n- 10:30-11:00 搭地鐵\n- 11:00-12:00 [[P#缺]]\n'
+      '- 12:30-13:00 搭公車\n- 14:00 [[P#乙]]',
+    );
+    expect(at('10:45').flowing, isFalse);
+    expect(_dot(at('11:30')), '甲→乙 0.0');
+    expect(at('12:10').flowing, isTrue);
+    expect(_dot(at('12:45')), '甲→乙 0.5');
+  });
+
   test('整天沒有時間：untimed；空的一天也是', () {
     expect(_day('- [[P#甲]]\n- [[P#乙]]')('12:00').phase, DayPhase.untimed);
     expect(_day('- [[P#甲]]')('12:00').dot, isNull);

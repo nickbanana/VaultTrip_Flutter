@@ -119,7 +119,8 @@ class DayStatusBar extends StatelessWidget {
                     child: Text(
                       text,
                       key: const Key('day-status-text'),
-                      maxLines: 1,
+                      // 倒數多半在句尾，字大時折成兩行，不能截掉
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall,
                     ),

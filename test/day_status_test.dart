@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 // ignore: depend_on_referenced_packages
@@ -140,6 +141,9 @@ void main() {
       ]) {
         go(s);
       }
+      // 進背景後系統不再畫下一格，所以計時器要當場就停，不能等重畫
+      await tester.binding.delayed(const Duration(minutes: 2));
+      expect(tester.element(find.byType(DayScreen)).dirty, isFalse);
       await tester.pump();
       now = DateTime(2027, 3, 16, 16, 20);
       await tester.pump(const Duration(minutes: 2));
@@ -267,8 +271,17 @@ void main() {
       expect(find.byKey(const Key('day-status')), findsNothing);
     });
 
-    testWidgets('360 寬、字級 2.0：長狀態省略，不溢出', (tester) async {
+    testWidgets('360 寬、字級 2.0：倒數沒有被截掉，不溢出', (tester) async {
+      now = DateTime(2027, 3, 16, 16, 35);
       await open(tester, size: const Size(360, 640), textScale: 2);
+      expect(statusText(tester), '往淺草寺，還有 25 分鐘');
+      final text = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byKey(const Key('day-status-text')),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(text.didExceedMaxLines, isFalse);
       expect(tester.takeException(), isNull);
       await close(tester);
     });

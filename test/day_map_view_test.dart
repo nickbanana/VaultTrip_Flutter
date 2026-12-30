@@ -134,6 +134,24 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('一個項目來回同一景點，之後又去：每一個項目都輪得到', (tester) async {
+    vault.write(
+      _trip,
+      '## 📋 行程概要\n\n### 📆 2027/03/12（五）\n'
+      '- 09:00-10:00 來回\n  - [[景點-東京#示範飯店]]\n'
+      '  - [[景點-東京#淺草寺]]\n  - [[景點-東京#示範飯店]]\n'
+      '- 11:00 乙 [[景點-東京#淺草寺]]\n- 13:00 丙 [[景點-東京#示範飯店]]\n',
+    );
+    await openMapView(tester, vault, 0);
+    expect(pinLabels(tester)['示範飯店'], '1·3·5');
+    routeMap(tester).pins.first.onTap();
+    await tester.pumpAndSettle();
+    expect(routeMap(tester).focus, hasLength(3));
+    routeMap(tester).pins.first.onTap();
+    await tester.pumpAndSettle();
+    expect(routeMap(tester).focus, hasLength(1), reason: '換到 13:00 那一項');
+  });
+
   testWidgets('拖曳換時間存檔後編號重排，鏡頭不動', (tester) async {
     await openMapView(tester, vault, 0);
     mapCalls.clear();
