@@ -5,6 +5,7 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/itinerary/pick_one.dart';
 import 'package:vault_trip/services/itinerary/postpone.dart';
+import 'package:vault_trip/services/ai/ai_agent.dart';
 import 'package:vault_trip/services/ai/ai_apply.dart';
 import 'package:vault_trip/services/ai/ai_diff.dart';
 import 'package:vault_trip/services/ai/ai_export.dart';
@@ -1248,6 +1249,9 @@ void main() {
     final doc = File('docs/sample-trip.md').readAsStringSync();
     expect(doc, contains('分享到蕉遊'));
     expect(doc, contains('預設的 AI'));
+    for (final agent in AiAgent.values) {
+      expect(doc, contains(agent.label));
+    }
     expect(findAiLinkInText('$aiLinkBase#index'), isNotNull);
   });
 }

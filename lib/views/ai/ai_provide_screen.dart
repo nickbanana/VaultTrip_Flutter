@@ -122,7 +122,7 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
             data: vault,
             requests: _dataRequests,
             options: _options,
-            reminder: aiReminder(),
+            reminder: aiReminder(agent: agent),
           );
     final text = [?guide, ?export?.text].join('\n\n');
     return _scaffold(
