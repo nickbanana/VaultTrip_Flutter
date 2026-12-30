@@ -309,7 +309,7 @@ void main() {
       expect(marker(tester, 'now'), a);
     });
 
-    testWidgets('流動時亮點從紅點往下一站前進，2.5 秒一輪', (tester) async {
+    testWidgets('亮點用 2.5 秒滑到下一站，停到第 10 秒再滑下一次', (tester) async {
       await show(tester, at(0.5), flowing: true);
       await tester.pump();
       final seen = <double>[];
@@ -321,9 +321,32 @@ void main() {
       expect(seen.toSet(), hasLength(4));
       expect(seen.first, greaterThan(mid.longitude));
       expect(seen.last, lessThan(b.longitude));
+      // 停的時候沒有亮點，也不畫任何一格（省電的重點）
       await tester.pump(const Duration(milliseconds: 600));
-      expect(marker(tester, 'flow')!.longitude, lessThan(seen.first));
+      await tester.pump();
+      expect(marker(tester, 'flow'), isNull);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await tester.pump(const Duration(seconds: 7));
+      expect(marker(tester, 'flow'), isNull);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(
+        marker(tester, 'flow')!.longitude,
+        inExclusiveRange(mid.longitude, seen.last),
+      );
       await show(tester, null);
+    });
+
+    testWidgets('停的時候不再需要流動：之後不會再滑', (tester) async {
+      await show(tester, at(0.5), flowing: true);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump();
+      await show(tester, at(0.5));
+      await tester.pump(const Duration(seconds: 10));
+      expect(marker(tester, 'flow'), isNull);
+      expect(tester.binding.hasScheduledFrame, isFalse);
     });
 
     testWidgets('更新不超過每 100 毫秒一次', (tester) async {

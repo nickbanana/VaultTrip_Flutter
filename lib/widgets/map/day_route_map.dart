@@ -115,14 +115,23 @@ class _DayRouteMapState extends State<DayRouteMap>
   static const _slideTime = Duration(milliseconds: 400);
   static const _flowTime = Duration(milliseconds: 2500);
 
+  /// 亮點滑完一次停多久。一直滑會持續吃 CPU（實機約 28% 單核），停的時候完全不重畫
+  static const _flowRest = Duration(milliseconds: 7500);
+
   late final AnimationController _slide = AnimationController(
     vsync: this,
     duration: _slideTime,
   )..addListener(_tick);
-  late final AnimationController _flow = AnimationController(
-    vsync: this,
-    duration: _flowTime,
-  )..addListener(_tick);
+  late final AnimationController _flow =
+      AnimationController(vsync: this, duration: _flowTime)
+        ..addListener(_tick)
+        ..addStatusListener((status) {
+          if (status != AnimationStatus.completed) return;
+          setState(() {});
+          _flowTimer = Timer(_flowRest, () => _flow.forward(from: 0));
+        });
+  Timer? _flowTimer;
+  bool _flowOn = false;
 
   // 這兩個類別沒有定義 ==，每次建新的，外掛就會把沒變的標記與線全部重送一次
   static final _redPin = BitmapDescriptor.defaultMarkerWithHue(
@@ -181,6 +190,7 @@ class _DayRouteMapState extends State<DayRouteMap>
   @override
   void dispose() {
     _slide.dispose();
+    _flowTimer?.cancel();
     _flow.dispose();
     _controller?.dispose();
     super.dispose();
@@ -226,8 +236,10 @@ class _DayRouteMapState extends State<DayRouteMap>
 
   void _runFlow() {
     final run = widget.flowing && widget.dot != null && !_still;
-    if (run == _flow.isAnimating) return;
-    run ? _flow.repeat() : _flow.reset();
+    if (run == _flowOn) return;
+    _flowOn = run;
+    _flowTimer?.cancel();
+    run ? _flow.forward(from: 0) : _flow.reset();
   }
 
   bool _selected(RoutePin pin) => widget.focus.contains(pin.position);
@@ -365,7 +377,7 @@ class _DayRouteMapState extends State<DayRouteMap>
             onTap: p.onTap,
           ),
         if (dot != null) _nowMarker(dot),
-        if (flowing && !_still)
+        if (flowing && !_still && _flow.isAnimating)
           _flowMarker(pointAlong(dot, widget.dot!.to, _shown(_flow))),
         for (final p in widget.unscheduled)
           Marker(
