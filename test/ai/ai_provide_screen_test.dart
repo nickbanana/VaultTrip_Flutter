@@ -375,8 +375,8 @@ void main() {
     );
   });
 
-  testWidgets('ChatGPT／Gemini：四個按鈕都有，並說明分享不能選對話', (tester) async {
-    for (final agent in [AiAgent.chatgpt, AiAgent.gemini]) {
+  testWidgets('ChatGPT／Gemini／Open WebUI：四個按鈕都有，並說明分享不能選對話', (tester) async {
+    for (final agent in [AiAgent.chatgpt, AiAgent.gemini, AiAgent.openWebUi]) {
       await open(tester, 'day=2027-03-12', agent: agent);
       expect(find.byKey(const Key('ai-copy')), findsOneWidget);
       expect(find.byKey(const Key('ai-download')), findsOneWidget);
@@ -419,6 +419,28 @@ void main() {
     await open(tester, 'guide', agent: AiAgent.gemini);
     expect(preview(tester), buildAiGuide(builtInSchema, agent: AiAgent.gemini));
     expect(preview(tester), contains('放進程式碼區塊'));
+  });
+
+  testWidgets('Open WebUI：資料的提醒說明取代知識庫裡的', (tester) async {
+    await open(tester, 'day=2027-03-12', agent: AiAgent.openWebUi);
+    expect(preview(tester), startsWith(aiReminder(agent: AiAgent.openWebUi)));
+  });
+
+  testWidgets('窄螢幕：四個 AI 的切換鈕放得下，可以選 Open WebUI', (tester) async {
+    await open(tester, 'guide');
+    tester.view.physicalSize = const Size(320, 700);
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    final picker = find.byKey(const Key('ai-agent-picker'));
+    expect(tester.getSize(picker).width, lessThanOrEqualTo(320));
+    await tester.tap(
+      find.descendant(of: picker, matching: find.text('Open WebUI')),
+    );
+    await settle(tester);
+    expect(
+      preview(tester),
+      buildAiGuide(builtInSchema, agent: AiAgent.openWebUi),
+    );
   });
 
   testWidgets('規則和資料一起要：規則放最前面', (tester) async {

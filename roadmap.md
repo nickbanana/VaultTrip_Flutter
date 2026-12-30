@@ -77,6 +77,10 @@
 - 路徑安排。
 - 在分享匯入以外的地方建立景點清單筆記。
 
+**AI 協作**
+
+- 設定加「管理 AI 模型」：每個模型可切換有沒有自己的知識庫（決定規則用「對話 → 知識庫 → 詢問」還是「用連結要資料」），用不到的模型可隱藏，不出現在「預設的 AI」和「提供給 AI」的切換鈕。目前寫死在 `AiAgent.hasKnowledgeBase`，只有 Open WebUI 有。
+
 **搜尋、分享與匯出**
 
 - 搜尋：篩選、頁內搜尋、高亮並捲到命中處（見 [全域搜尋](docs/superpowers/specs/2026-12-14-global-search-design.md)）。
@@ -255,7 +259,7 @@
 | 缺座標的景點補選點 | 「沒座標」過濾標籤（PR #46），寫回 `經緯度：` | 21 |
 | 當天地圖 | 虛線、整天路線、各段大眾運輸、候選點（PR #48） | 21、34 |
 | 這附近還有（PR #44） | 當天景點附近還沒排的景點，可加入當天 | 31 |
-| 單日頁的地圖檢視 | 共用一張地圖，依時間編號連線、沒排的景點 cluster、和時間軸互相對應；照行程時間推算紅點與「該不該出發」（[設計](docs/superpowers/specs/2026-12-31-day-map-timeline-design.md)） | 63 |
+| 單日頁的地圖檢視 | 共用一張地圖，依時間編號連線、沒排的景點 cluster、和時間軸互相對應；照行程時間推算紅點與「該不該出發」（[設計](docs/superpowers/specs/2026-12-31-day-map-timeline-design.md)） | 64 |
 
 ### 搜尋、分享與入口
 
@@ -266,6 +270,7 @@
 | 行程匯出 | 單日、整份行程、跨筆記選天；純文字與 PDF（[設計](docs/superpowers/specs/2026-12-16-trip-export-design.md)） | 25 |
 | 提供給 AI | AI 給 https 連結，點了開 app 把那段旅途資料交回去；依 schema 產生的規則、隱藏訂房代碼與委託人；總覽用短代號、太長可分享成檔案（[改善設計](docs/superpowers/specs/2026-12-26-ai-share-polish-design.md)）（[設計](docs/superpowers/specs/2026-12-25-ai-collab-design.md)、[連結的網站檔案](docs/app-link/README.md)） | 44 |
 | 選擇常用的 AI | Claude、ChatGPT、Gemini 各有規則與送出說明；把 AI 的連結分享到蕉遊也能開；檔案與單日 PDF 可存到「下載」資料夾（Android 10 以上） | 60 |
+| Open WebUI | 「預設的 AI」多一個選項；知識庫有 Syncthing 同步的筆記，規則以對話裡貼的為先，再查知識庫，都沒有才要資料 | 63 |
 | 套用 AI 的修改 | 分享或貼回 AI 的回覆，逐行差異、勾選後寫入，先備份；代碼還原有位置限制（同上的設計） | 46 |
 | 底部導覽換成代購清單（PR #54） | 筆記瀏覽移到設定「進階」，搜尋鈕只搜尋 | 38 |
 
