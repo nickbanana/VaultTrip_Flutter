@@ -150,8 +150,10 @@ class DayItemActions {
     String content, {
     double hourHeight = defaultTimelineHourHeight,
     DayViewMode? view,
+    TimelineMapLink? mapLink,
   }) => DayContent(
     view: view,
+    mapLink: mapLink,
     content: content,
     sourcePath: note.filePath,
     hourHeight: hourHeight,
@@ -194,9 +196,16 @@ class DayItemActions {
     DayPlans plans, {
     double hourHeight = defaultTimelineHourHeight,
     DayViewMode? view,
+    TimelineMapLink Function(PlanView view)? mapLinkOf,
   }) => DayPlansView(
-    contentBuilder: (plan) =>
-        _planContent(context, body, plan, hourHeight, view),
+    contentBuilder: (plan) => _planContent(
+      context,
+      body,
+      plan,
+      hourHeight,
+      view,
+      mapLinkOf?.call(plan),
+    ),
     body: body,
     plans: plans,
     dayKey: '${note.filePath}|$section|$index',
@@ -212,11 +221,13 @@ class DayItemActions {
     PlanView view,
     double hourHeight,
     DayViewMode? mode,
+    TimelineMapLink? mapLink,
   ) {
     int at(int i) => view.origin[i];
     List<String> lines(int i) => original.blocks[at(i)].lines;
     return DayContent(
       view: mode,
+      mapLink: mapLink,
       content: view.body.toText(),
       body: view.body,
       sourcePath: note.filePath,
