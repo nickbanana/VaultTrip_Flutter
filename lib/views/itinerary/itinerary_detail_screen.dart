@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:markdown_widget/markdown_widget.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/widgets/itinerary/itinerary_calendar.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
 import 'package:vault_trip/widgets/common/export_menu.dart';
@@ -538,6 +539,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
         ),
       );
     } catch (e) {
+      recordError(e);
       messenger.showMessage(l10n.cantReadWithError(e));
     }
   }

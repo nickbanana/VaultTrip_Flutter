@@ -1,3 +1,4 @@
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/widgets/common/confirm_dialog.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/widgets/location/place_shopping_box.dart';
@@ -80,11 +81,14 @@ class _LocationItemDetailScreenState
       );
       if (place == null) throw const PlaceNotFoundException();
       await action(storage, schema, content, place);
-    } on PlaceNotFoundException {
+    } on PlaceNotFoundException catch (e) {
+      recordError(e);
       if (mounted) _showMessage(placeNotEditableMessage);
-    } on VaultEditConflict {
+    } on VaultEditConflict catch (e) {
+      recordError(e);
       if (mounted) _showMessage(AppLocalizations.of(context).coordsFileChanged);
     } catch (e) {
+      recordError(e);
       if (mounted) _showMessage('$failure：$e');
     } finally {
       _busy = false;

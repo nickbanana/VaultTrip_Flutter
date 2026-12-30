@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/providers/ai_provider.dart';
 import 'package:vault_trip/providers/file_saver_provider.dart';
 import 'package:vault_trip/providers/note_sharer_provider.dart';
@@ -379,6 +380,7 @@ class _AiProvideScreenState extends ConsumerState<AiProvideScreen> {
       messenger.showMessage(l10n.aiProvideDownloaded(name));
       return true;
     } catch (e) {
+      recordError(e);
       messenger.showMessage(l10n.aiProvideDownloadFailed(e));
       return false;
     }

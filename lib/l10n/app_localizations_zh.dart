@@ -157,7 +157,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get diagPerfBody => '只記效能相關紀錄，例如重新解析旅途資料夾花多久';
 
   @override
-  String get diagNote => '紀錄存在 App 內部，不會寫進旅途資料夾；超過約 1 MB 會捨棄最舊的。';
+  String get diagNote =>
+      '錯誤不用開開關，一律會記下來。紀錄存在 App 內部，不會寫進旅途資料夾；超過約 1 MB 會捨棄最舊的。';
 
   @override
   String get diagShare => '分享紀錄';

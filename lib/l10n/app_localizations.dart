@@ -341,7 +341,7 @@ abstract class AppLocalizations {
   /// No description provided for @diagNote.
   ///
   /// In zh, this message translates to:
-  /// **'紀錄存在 App 內部，不會寫進旅途資料夾；超過約 1 MB 會捨棄最舊的。'**
+  /// **'錯誤不用開開關，一律會記下來。紀錄存在 App 內部，不會寫進旅途資料夾；超過約 1 MB 會捨棄最舊的。'**
   String get diagNote;
 
   /// No description provided for @diagShare.

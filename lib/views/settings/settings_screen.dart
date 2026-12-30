@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/providers/ai_provider.dart';
 import 'package:vault_trip/providers/diagnostics_provider.dart';
 import 'package:vault_trip/providers/note_sharer_provider.dart';
@@ -174,6 +175,7 @@ class SettingsScreen extends ConsumerWidget {
         ),
       );
     } catch (e) {
+      recordError(e);
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.schemaCreateFailed(e))),
       );
@@ -222,6 +224,7 @@ class SettingsScreen extends ConsumerWidget {
         ),
       );
     } catch (e) {
+      recordError(e);
       messenger.showSnackBar(SnackBar(content: Text(l10n.addFieldsFailed(e))));
     }
   }

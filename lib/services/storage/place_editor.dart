@@ -15,10 +15,12 @@ import 'vault_storage.dart';
 
 /// 讀取之後、寫入之前，檔案被別的程式（例如同步工具）改過
 class VaultEditConflict implements Exception {
-  const VaultEditConflict();
+  /// 哪個檔案、前後差在哪裡，只給錯誤紀錄看
+  final String? detail;
+  const VaultEditConflict([this.detail]);
 
   @override
-  String toString() => '檔案剛被修改';
+  String toString() => detail == null ? '檔案剛被修改' : '檔案剛被修改（$detail）';
 }
 
 /// 把景點加進 [path] 的 [sectionHeading] 區塊
@@ -107,7 +109,9 @@ Future<void> _editFile(
   if (after == null ||
       after.modified != before.modified ||
       after.size != before.size) {
-    throw const VaultEditConflict();
+    String show(VaultFileStat? s) =>
+        s == null ? '不存在' : '${s.modified.toIso8601String()} ${s.size} bytes';
+    throw VaultEditConflict('$path：${show(before)} → ${show(after)}');
   }
   await storage.writeString(path, updated);
 }

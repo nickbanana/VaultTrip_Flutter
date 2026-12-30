@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vault_trip/services/ai/ai_link.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/services/ai/ai_reply.dart';
 import 'package:vault_trip/views/ai/ai_apply_screen.dart';
 import 'package:vault_trip/views/ai/ai_provide_screen.dart';
@@ -43,6 +44,8 @@ Future<void> main() async {
     originalDebugPrint(message, wrapWidth: wrapWidth);
     if (message != null) diagnostics.log(message);
   };
+  errorSink = diagnostics.error;
+  recordUncaughtErrors();
   runApp(
     ProviderScope(
       overrides: [

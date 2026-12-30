@@ -105,7 +105,7 @@
   "diagLogBody": "記錄全部 log（含效能），出問題時用",
   "diagPerfTitle": "效能",
   "diagPerfBody": "只記效能相關紀錄，例如重新解析旅途資料夾花多久",
-  "diagNote": "紀錄存在 App 內部，不會寫進旅途資料夾；超過約 1 MB 會捨棄最舊的。",
+  "diagNote": "錯誤不用開開關，一律會記下來。紀錄存在 App 內部，不會寫進旅途資料夾；超過約 1 MB 會捨棄最舊的。",
   "diagShare": "分享紀錄",
   "diagEmpty": "目前沒有紀錄",
   "diagClear": "清除紀錄",

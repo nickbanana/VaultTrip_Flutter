@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/views/location/place_coordinates_actions.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/widgets/common/confirm_dialog.dart';
@@ -319,12 +320,16 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
         true,
       );
     } on PlaceInsertException catch (e) {
+      recordError(e);
       if (mounted) _showMessage(e.message);
-    } on PlaceNotFoundException {
+    } on PlaceNotFoundException catch (e) {
+      recordError(e);
       if (mounted) _showMessage(placeNotEditableMessage);
-    } on VaultEditConflict {
+    } on VaultEditConflict catch (e) {
+      recordError(e);
       if (mounted) _showMessage(AppLocalizations.of(context).placeSaveAgain);
     } catch (e) {
+      recordError(e);
       if (mounted) _showMessage(AppLocalizations.of(context).cantSave(e));
     } finally {
       if (mounted) setState(() => _saving = false);

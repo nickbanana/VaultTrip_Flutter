@@ -1,3 +1,4 @@
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import '../../models/vault_schema.dart';
 import '../schema/schema_change.dart';
 import '../schema/schema_migration.dart';
@@ -114,10 +115,13 @@ Future<SchemaMigrationOutcome> applySchemaMigration({
       );
       written++;
     } on SchemaMigrationChangedException catch (e) {
+      recordError(e);
       failed[file.path] = '$e';
     } on VaultEditConflict catch (e) {
+      recordError(e);
       failed[file.path] = '$e';
     } on VaultStorageException catch (e) {
+      recordError(e);
       failed[file.path] = e.message;
     }
   }

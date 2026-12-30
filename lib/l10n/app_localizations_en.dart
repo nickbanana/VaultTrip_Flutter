@@ -181,7 +181,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get diagNote =>
-      'Logs stay inside the app and are never written to the trip folder; beyond about 1 MB the oldest are dropped.';
+      'Errors are always recorded, even with both switches off. Logs stay inside the app and are never written to the trip folder; beyond about 1 MB the oldest are dropped.';
 
   @override
   String get diagShare => 'Share log';

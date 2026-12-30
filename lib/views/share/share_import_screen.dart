@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/widgets/common/centered_message.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/item_views.dart';
@@ -272,8 +273,10 @@ class _ShareImportScreenState extends ConsumerState<ShareImportScreen> {
       }
       _openForm(note);
     } on PlaceInsertException catch (e) {
+      recordError(e);
       _showMessage(e.message);
     } catch (e) {
+      recordError(e);
       _showMessage(AppLocalizations.of(context).shareCreateListFailed(e));
     } finally {
       if (mounted) setState(() => _creating = false);

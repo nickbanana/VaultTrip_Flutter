@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
@@ -92,6 +93,7 @@ class _NewWishScreenState extends ConsumerState<NewWishScreen> {
       await ref.read(parsedNotesProvider.notifier).updateNotes();
       navigator.pop(path);
     } catch (e) {
+      recordError(e);
       if (!mounted) return;
       setState(() {
         _saving = false;

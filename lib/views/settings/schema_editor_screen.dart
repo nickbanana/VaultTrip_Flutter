@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/wishlist_provider.dart';
@@ -61,12 +62,15 @@ class SchemaEditorScreen extends ConsumerWidget {
         ref,
       ).offerAfterSchemaChange(context, before: before, after: after);
     } on SchemaPatchException catch (e) {
+      recordError(e);
       // 可能是檔案在 App 外改過：重新載入，畫面換成最新的內容
       ref.invalidate(schemaStatusProvider);
       messenger.showSnackBar(SnackBar(content: Text('$e')));
-    } on VaultEditConflict {
+    } on VaultEditConflict catch (e) {
+      recordError(e);
       messenger.showSnackBar(SnackBar(content: Text(l10n.schemaEditorChanged)));
     } on VaultStorageException catch (e) {
+      recordError(e);
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.schemaWriteFailed(e))),
       );

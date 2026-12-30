@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/services/schema/section_patcher.dart';
 import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/item_views.dart';
@@ -49,6 +50,7 @@ void showDayEditError(
   Object error,
   String what,
 ) {
+  recordError(error, what: what);
   final message = switch (error) {
     DayExistsException() ||
     DayHeaderUnsupportedException() ||
@@ -73,8 +75,11 @@ String get staleReloadedMessage => activeL10n.errStaleReloaded;
 /// 畫面上的內容和檔案對不上：重新載入再說明，讓使用者直接在同一頁再試一次
 Future<void> reloadStale(
   WidgetRef ref,
-  ScaffoldMessengerState messenger,
-) async {
+  ScaffoldMessengerState messenger, {
+  Object error = const StaleContentException(),
+  String? what,
+}) async {
+  recordError(error, what: what);
   if (ref.context.mounted) await reloadParsedNotes(ref);
   messenger.showMessage(staleReloadedMessage);
 }
@@ -93,7 +98,7 @@ Future<void> reportEditError(
         TodoChangedException() ||
         ShoppingChangedException() ||
         VaultEditConflict():
-      await reloadStale(ref, messenger);
+      await reloadStale(ref, messenger, error: error, what: what);
     default:
       showDayEditError(messenger, error, what);
   }

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/itinerary_detail_screen.dart';
@@ -271,6 +272,37 @@ void main() {
       File('${vault.path}/代購清單.md').readAsStringSync(),
       contains('- [ ] 藥膏\n  - 委託：阿姨\n'),
     );
+  });
+
+  testWidgets('存檔失敗：提示之外也留下錯誤紀錄', (tester) async {
+    final errors = <String>[];
+    errorSink = errors.add;
+    addTearDown(() => errorSink = null);
+    await open(tester);
+    // 畫面開著時在別處改過
+    trip.writeAsStringSync(_trip.replaceFirst('退熱貼', '冰枕'));
+    await tester.tap(find.byKey(const Key('shopping-check-0')));
+    await tester.pumpAndSettle();
+    await settle(tester);
+    expect(errors.single, startsWith('儲存失敗：ShoppingChangedException'));
+    expect(errors.single, contains('shopping_actions.dart'));
+  });
+
+  testWidgets('委託人名單存不進去：留下錯誤紀錄', (tester) async {
+    final errors = <String>[];
+    errorSink = errors.add;
+    addTearDown(() => errorSink = null);
+    // 同名的資料夾擋住了 委託人.md
+    Directory('${vault.path}/委託人.md').createSync();
+    await open(tester);
+    await tester.tap(find.byKey(const Key('shopping-item-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('shopping-save-client')));
+    await tester.tap(find.byKey(const Key('shopping-save')));
+    await tester.pumpAndSettle();
+    await settle(tester);
+    expect(errors.single, startsWith('存進名單失敗：'));
+    expect(errors.single, contains('委託人.md'));
   });
 
   testWidgets('依日期分組：沒填日期的是「未定哪天」', (tester) async {
