@@ -7,7 +7,11 @@ enum AiAgent {
   chatgpt('chatgpt'),
 
   /// 連結會被包成搜尋，網址要放程式碼區塊、複製後分享到蕉遊；分享時也不能選對話
-  gemini('gemini');
+  gemini('gemini'),
+
+  /// 自架的 Open WebUI：操作同 ChatGPT，但知識庫有 Syncthing 同步過去的筆記，
+  /// 對話裡沒有的先查知識庫
+  openWebUi('open_webui');
 
   final String storageValue;
 
@@ -16,6 +20,7 @@ enum AiAgent {
     AiAgent.claude => 'Claude',
     AiAgent.chatgpt => 'ChatGPT',
     AiAgent.gemini => 'Gemini',
+    AiAgent.openWebUi => 'Open WebUI',
   };
 
   const AiAgent(this.storageValue);
@@ -27,4 +32,7 @@ enum AiAgent {
 
   /// 分享（文字或檔案）時能不能指定要放進哪個對話
   bool get canShareToConversation => this == AiAgent.claude;
+
+  /// 知識庫裡有沒有旅途筆記；有的話規則要說明對話與知識庫以哪個為準
+  bool get hasKnowledgeBase => this == AiAgent.openWebUi;
 }

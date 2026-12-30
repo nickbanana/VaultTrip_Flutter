@@ -153,4 +153,36 @@ void main() {
     expect(gemini, isNot(contains('不要放進程式碼區塊')));
     expect(gemini.length, lessThanOrEqualTo(2500));
   });
+
+  test('Open WebUI：對話優先、再查知識庫，都沒有才要資料', () {
+    final schema = SchemaLoader().parse(_source);
+    final guide = buildAiGuide(schema, agent: AiAgent.openWebUi);
+    int at(String text) {
+      expect(guide, contains(text));
+      return guide.indexOf(text);
+    }
+
+    expect(at('1. 對話裡貼的'), lessThan(at('2. 知識庫：')));
+    expect(at('2. 知識庫：'), lessThan(at('3. 都沒有：')));
+    expect(guide, contains('可能有延遲'));
+    expect(guide, contains('以哪個為準？'));
+    expect(guide, contains('以最後貼的為準'));
+    expect(guide, isNot(contains('你看不到')));
+    // 知識庫的原文沒有版本碼，不能直接拿來改
+    expect(guide, contains('知識庫的原文沒有 `v=`'));
+    // 連結可以直接點，寫法同 ChatGPT
+    expect(guide, contains('不要放進程式碼區塊'));
+    // 規則只多了知識庫的說明，其他 AI 不提
+    for (final agent in AiAgent.values) {
+      expect(
+        buildAiGuide(schema, agent: agent).contains('知識庫'),
+        agent == AiAgent.openWebUi,
+      );
+    }
+    expect(
+      aiReminder(agent: AiAgent.openWebUi),
+      contains('取代先前貼過的和知識庫裡的；以最後貼的為準'),
+    );
+    expect(guide.length, lessThanOrEqualTo(2800));
+  });
 }
