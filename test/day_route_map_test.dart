@@ -31,12 +31,14 @@ DayRouteMap m(
   List<LatLng> line = const [],
   List<LoosePin> loose = const [],
   List<LoosePin> unscheduled = const [],
+  List<LatLng> fallback = const [],
 }) => DayRouteMap(
   dayKey: dayKey,
   pins: [for (final p in points) pin(p)],
   line: line,
   loose: loose,
   unscheduled: unscheduled,
+  fallback: fallback,
   focus: focus,
   focusToken: token,
 );
@@ -82,7 +84,9 @@ void main() {
     );
   });
 
-  test('縮放範圍：當天的點；一個都沒有才用沒排的景點', () {
+  test('縮放範圍：當天的點；一個都沒有才用沒排的景點，再沒有才用備用的', () {
+    expect(fitTargets(m([], fallback: [b])), [b]);
+    expect(fitTargets(m([], unscheduled: [place(c)], fallback: [b])), [c]);
     expect(fitTargets(m([a], loose: [place(b)], unscheduled: [place(c)])), [
       a,
       b,

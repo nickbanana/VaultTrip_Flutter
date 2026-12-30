@@ -3130,4 +3130,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String shoppingRenameDone(int lines, int files, String path) {
     return '已整理 $lines 行（$files 份筆記），原檔備份在 $path';
   }
+
+  @override
+  String get dayViewMap => '地圖';
+
+  @override
+  String get mapNotScheduled => '還沒排進任何一天';
+
+  @override
+  String get mapPlaceDetails => '詳情';
+
+  @override
+  String get mapAddToDay => '加進當天';
+
+  @override
+  String dayMapStops(int count) {
+    return '$count 站';
+  }
 }

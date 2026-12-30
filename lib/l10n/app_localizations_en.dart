@@ -3563,4 +3563,27 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Renamed $_temp0 in $_temp1; originals backed up in $path';
   }
+
+  @override
+  String get dayViewMap => 'Map';
+
+  @override
+  String get mapNotScheduled => 'Not on any day yet';
+
+  @override
+  String get mapPlaceDetails => 'Details';
+
+  @override
+  String get mapAddToDay => 'Add to this day';
+
+  @override
+  String dayMapStops(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stops',
+      one: '1 stop',
+    );
+    return '$_temp0';
+  }
 }

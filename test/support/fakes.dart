@@ -56,7 +56,15 @@ void useFakeGoogleMaps() {
 
   mock(
     SystemChannels.platform_views,
-    (call) async => call.method == 'create' ? 0 : null,
+    (call) async => switch (call.method) {
+      'create' => 0,
+      // 原生端回報實際大小
+      'resize' => {
+        'width': (call.arguments as Map)['width'],
+        'height': (call.arguments as Map)['height'],
+      },
+      _ => null,
+    },
   );
   // 地圖畫面的編號在整個測試檔裡遞增，每個畫面各用一個頻道
   for (var id = 0; id < 100; id++) {

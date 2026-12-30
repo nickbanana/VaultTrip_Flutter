@@ -28,13 +28,15 @@ typedef LoosePin = ({
 /// 內容改變時鏡頭要做什麼
 enum CameraMove { none, fit, focus }
 
-/// 縮放要包含的點：當天的點；一個都沒有才用還沒排的景點
+/// 縮放要包含的點：當天的點；一個都沒有才用還沒排的景點，再沒有就用 [DayRouteMap.fallback]
 List<LatLng> fitTargets(DayRouteMap map) {
   final day = [
     for (final p in map.pins) p.position,
     for (final p in map.loose) p.position,
   ];
-  return day.isNotEmpty ? day : [for (final p in map.unscheduled) p.position];
+  if (day.isNotEmpty) return day;
+  final nearby = [for (final p in map.unscheduled) p.position];
+  return nearby.isNotEmpty ? nearby : map.fallback;
 }
 
 /// 換天、點有增減才重新縮放；只改時間或順序時鏡頭不動，旅途中改行程才不會跳走
@@ -63,6 +65,9 @@ class DayRouteMap extends StatefulWidget {
   /// 還沒排進任何一天的景點，距離近的收成 cluster
   final List<LoosePin> unscheduled;
 
+  /// 當天沒有點、也沒有還沒排的景點時，鏡頭看哪裡
+  final List<LatLng> fallback;
+
   /// 選取的點；空的表示沒有選取。[focusToken] 改變時鏡頭對準它們
   final List<LatLng> focus;
   final int focusToken;
@@ -74,6 +79,7 @@ class DayRouteMap extends StatefulWidget {
     required this.line,
     this.loose = const [],
     this.unscheduled = const [],
+    this.fallback = const [],
     this.focus = const [],
     this.focusToken = 0,
   });

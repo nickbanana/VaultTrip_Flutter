@@ -15,6 +15,7 @@ import 'package:vault_trip/services/export/day_text_export.dart';
 import 'package:vault_trip/services/export/export_options.dart';
 import 'package:vault_trip/services/itinerary/day_list.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
+import 'package:vault_trip/services/itinerary/day_route.dart';
 import 'package:vault_trip/services/itinerary/day_sections.dart';
 import 'package:vault_trip/services/itinerary/expenses.dart';
 import 'package:vault_trip/services/itinerary/nearby_places.dart';
@@ -334,6 +335,24 @@ void main() {
     expect(points.length, greaterThanOrEqualTo(2));
     expect(routeSegments(points.length), isNotEmpty);
     expect(googleMapsRouteUri(points), isNotNull);
+  });
+
+  test('地圖檢視：3/12 依時間是示範飯店、淺草寺、阿美橫町；3/14 有一個缺座標', () {
+    final days = (itinerary.data['📋 行程概要'] as List)
+        .cast<Map<String, dynamic>>();
+    DayRoute route(int day) => buildDayRoute(
+      body: DayBody.parse(days[day][SchemaParser.itemContentKey] as String),
+      lookup: buildPlaceLookup(
+        notes: [places, itinerary],
+        schema: schema,
+        index: VaultLinkIndex(filePaths: ['景點-東京.md', '行程-東京春遊.md']),
+      ),
+    );
+    expect(
+      [for (final s in route(0).stops) '${s.number} ${s.place.name}'],
+      ['1 示範飯店', '2 淺草寺', '3 阿美橫町'],
+    );
+    expect([for (final p in route(2).missing) p.name], ['築地場外市場']);
   });
 
   test('這附近還有：3/12 阿美橫町旁有還沒排進任何一天的上野公園（細節見 day_nearby_test）', () {

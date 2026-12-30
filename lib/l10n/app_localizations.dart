@@ -5245,6 +5245,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已整理 {lines} 行（{files} 份筆記），原檔備份在 {path}'**
   String shoppingRenameDone(int lines, int files, String path);
+
+  /// No description provided for @dayViewMap.
+  ///
+  /// In zh, this message translates to:
+  /// **'地圖'**
+  String get dayViewMap;
+
+  /// No description provided for @mapNotScheduled.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒排進任何一天'**
+  String get mapNotScheduled;
+
+  /// No description provided for @mapPlaceDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'詳情'**
+  String get mapPlaceDetails;
+
+  /// No description provided for @mapAddToDay.
+  ///
+  /// In zh, this message translates to:
+  /// **'加進當天'**
+  String get mapAddToDay;
+
+  /// No description provided for @dayMapStops.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 站'**
+  String dayMapStops(int count);
 }
 
 class _AppLocalizationsDelegate

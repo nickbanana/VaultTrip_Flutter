@@ -2884,5 +2884,17 @@
         "type": "String"
       }
     }
+  },
+  "dayViewMap": "地圖",
+  "mapNotScheduled": "還沒排進任何一天",
+  "mapPlaceDetails": "詳情",
+  "mapAddToDay": "加進當天",
+  "dayMapStops": "{count} 站",
+  "@dayMapStops": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }
