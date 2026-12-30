@@ -284,7 +284,7 @@ class _SummaryCard extends StatelessWidget {
             Text(
               AppLocalizations.of(
                 context,
-              ).shoppingBudgetAmount(_money(unit, summary.budget)),
+              ).shoppingBudgetTotal(_money(unit, summary.budget)),
             ),
             Text(
               AppLocalizations.of(
@@ -389,14 +389,25 @@ class _ItemTile extends StatelessWidget {
     final style = item.done
         ? const TextStyle(decoration: TextDecoration.lineThrough)
         : null;
-    final price = item.done && item.paid != null
-        ? AppLocalizations.of(
-            context,
-          ).shoppingPaidAmount(_money(unit, item.paid!))
+    final l10n = AppLocalizations.of(context);
+    final multi = item.quantity != 1;
+    final paidTotal = item.paidTotal;
+    final price = item.done && paidTotal != null
+        ? item.paidSum != null
+              ? l10n.shoppingPaidSumAmount(_money(unit, paidTotal))
+              : multi
+              ? l10n.shoppingPaidEach(
+                  _money(unit, item.paid!),
+                  _money(unit, paidTotal),
+                )
+              : l10n.shoppingPaidAmount(_money(unit, paidTotal))
         : item.budget != null
-        ? AppLocalizations.of(
-            context,
-          ).shoppingBudgetAmount(_money(unit, item.budget!))
+        ? multi
+              ? l10n.shoppingBudgetEach(
+                  _money(unit, item.budget!),
+                  _money(unit, item.budgetTotal!),
+                )
+              : l10n.shoppingBudgetAmount(_money(unit, item.budget!))
         : null;
     final sub = [
       if (item.quantity != 1) '×${item.quantity}',

@@ -103,4 +103,38 @@ void main() {
     expect(names.toSet(), {'退熱貼', '香蕉', '代購事項/示範代購', '淺草和菓子'});
     expect(names, hasLength(4));
   });
+
+  group('舊欄位名稱改名', () {
+    const note =
+        '# 行程\n\n## 🛍️ 購物/代購事項\n\n'
+        '- [ ] 茶\n  - 數量：2\n  - 預算：¥500\n  - 實付：¥480\n\n'
+        '## 📎 備註\n\n- 預算：9999\n';
+
+    test('只改代購區塊，其他區塊的「預算：」不動', () {
+      final r = renameShoppingFieldsInNote(note, schema);
+      expect(r.count, 2);
+      expect(
+        r.content,
+        note
+            .replaceFirst('  - 預算：¥500', '  - 單項預算：¥500')
+            .replaceFirst('  - 實付：¥480', '  - 單項實付：¥480'),
+      );
+      expect(renameShoppingFieldsInNote(r.content, schema).count, 0);
+    });
+
+    test('沒有代購區塊的筆記（景點清單）完全不動', () {
+      const places = '# 景點\n\n## 東京\n\n- 預算：36000\n';
+      final r = renameShoppingFieldsInNote(places, schema);
+      expect(r.count, 0);
+      expect(r.content, places);
+    });
+
+    test('CRLF 換行保留', () {
+      final crlf = note.replaceAll('\n', '\r\n');
+      final r = renameShoppingFieldsInNote(crlf, schema);
+      expect(r.count, 2);
+      expect(r.content, contains('單項預算：¥500\r\n'));
+      expect(r.content.replaceAll('\r\n', ''), isNot(contains('\n')));
+    });
+  });
 }

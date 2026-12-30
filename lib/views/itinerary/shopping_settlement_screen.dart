@@ -185,7 +185,7 @@ class _SettlementState extends ConsumerState<_Settlement> {
     }
     bool isPicked(int i) {
       final item = bought[i].item;
-      return item.paid != null && (_picked[ids[i]] ?? !item.received);
+      return item.paidTotal != null && (_picked[ids[i]] ?? !item.received);
     }
 
     final chosen = [

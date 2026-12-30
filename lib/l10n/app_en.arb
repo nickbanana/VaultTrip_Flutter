@@ -404,8 +404,8 @@
   "shopItemName": "Item name",
   "shopClientHint": "Client (blank means yourself)",
   "shopQuantity": "Quantity",
-  "shopBudget": "Budget (unit price)",
-  "shopActual": "Paid (unit price)",
+  "shopBudget": "Budget per item",
+  "shopActual": "Paid per item",
   "shopPlaceMulti": "Place (you can add several candidates)",
   "shopPickPlace": "Pick place",
   "placeAdd": "Add place",
@@ -885,5 +885,19 @@
         "type": "String"
       }
     }
-  }
+  },
+  "shopPaidSum": "Total paid (optional)",
+  "shopPaidSumHelp": "For discounts or tax-free, copy the receipt. If set it wins; otherwise paid per item × quantity",
+  "shoppingBudgetTotal": "Total budget {amount}",
+  "shoppingBudgetEach": "Budget per item {each} (total {total})",
+  "shoppingPaidEach": "Paid per item {each} (total {total})",
+  "shoppingPaidSumAmount": "Total paid {amount}",
+  "shoppingRenameTitle": "Rename shopping fields",
+  "shoppingRenameBody": "Rename “預算：” and “實付：” on shopping items in old notes to “單項預算：” and “單項實付：”; amounts stay the same",
+  "shoppingRenameNothing": "No shopping fields need renaming",
+  "shoppingRenameAsk": "{lines, plural, =1{1 line} other{{lines} lines}} in {files, plural, =1{1 note} other{{files} notes}} still use the old “預算：” and “實付：”. Rename them to “單項預算：” and “單項實付：”? Amounts stay the same, place budgets are untouched, and originals are backed up first.",
+  "shoppingRenameConfirm": "Rename",
+  "shoppingRenameFailed": "Couldn't rename",
+  "shoppingRenameFailedSuffix": "{n, plural, =1{; 1 note failed ({error})} other{; {n} notes failed ({error})}}",
+  "shoppingRenameDone": "Renamed {lines, plural, =1{1 line} other{{lines} lines}} in {files, plural, =1{1 note} other{{files} notes}}; originals backed up in {path}"
 }

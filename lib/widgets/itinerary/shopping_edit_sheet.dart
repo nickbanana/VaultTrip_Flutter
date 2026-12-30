@@ -72,6 +72,7 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
   late final TextEditingController _client;
   late final TextEditingController _budget;
   late final TextEditingController _paid;
+  late final TextEditingController _paidSum;
   late final TextEditingController _place;
   late List<String> _placeLinks;
   late final TextEditingController _urls;
@@ -96,6 +97,7 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
     _client = TextEditingController(text: i?.client ?? '');
     _budget = TextEditingController(text: amount(i?.budget));
     _paid = TextEditingController(text: amount(i?.paid));
+    _paidSum = TextEditingController(text: amount(i?.paidSum));
     _placeLinks = [...?i?.placeLinks];
     _place = TextEditingController(text: placePlainTextOf(i?.place));
     _urls = TextEditingController(text: (i?.urls ?? const []).join('\n'));
@@ -110,7 +112,16 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
 
   @override
   void dispose() {
-    for (final c in [_name, _client, _budget, _paid, _place, _urls, _remark]) {
+    for (final c in [
+      _name,
+      _client,
+      _budget,
+      _paid,
+      _paidSum,
+      _place,
+      _urls,
+      _remark,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -130,6 +141,7 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
           quantity: _quantity,
           budget: parseAmount(_budget.text),
           paid: parseAmount(_paid.text),
+          paidSum: parseAmount(_paidSum.text),
           place: composePlace(_placeLinks, _place.text),
           date: _date,
           urls: urls,
@@ -354,6 +366,17 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              key: const Key('shopping-paid-sum'),
+              controller: _paidSum,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).shopPaidSum,
+                helperText: AppLocalizations.of(context).shopPaidSumHelp,
+                suffixText: _unit,
+              ),
             ),
             const SizedBox(height: 8),
             TextField(

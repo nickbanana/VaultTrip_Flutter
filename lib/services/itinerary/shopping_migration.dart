@@ -134,3 +134,36 @@ ShoppingMigrationPlan planShoppingMigration({
     lines,
   );
 }
+
+/// [content] 裡代購區塊的舊欄位名稱（`預算：`、`實付：`）改成 `單項預算：`、`單項實付：`。
+/// 只看代購區塊底下的代購項目；景點清單的 `預算：` 和其他區塊都不動。
+/// 回傳新內容與改了幾行；沒有代購區塊或都是新寫法時內容原樣、數量為 0。
+({String content, int count}) renameShoppingFieldsInNote(
+  String content,
+  VaultSchema schema,
+) {
+  final heading = schema.itinerary.shoppingHeading;
+  if (heading == null) return (content: content, count: 0);
+  final sections = findTextSections(
+    content,
+    schema,
+  ).where((s) => s.heading == heading).toList();
+  var count = 0;
+  var result = content;
+  // 由後往前換，前面區塊的位置不受影響
+  for (final section in sections.reversed) {
+    final renamed = renameLegacyShoppingFields(
+      DayBody.parse(sectionBodyOf(section)),
+    );
+    if (renamed.count == 0) continue;
+    count += renamed.count;
+    result = replaceBodyAfterHeader(
+      content: result,
+      start: section.start,
+      end: section.end,
+      raw: section.raw,
+      body: renamed.body.toText(),
+    );
+  }
+  return (content: result, count: count);
+}

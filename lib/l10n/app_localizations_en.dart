@@ -1374,10 +1374,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shopQuantity => 'Quantity';
 
   @override
-  String get shopBudget => 'Budget (unit price)';
+  String get shopBudget => 'Budget per item';
 
   @override
-  String get shopActual => 'Paid (unit price)';
+  String get shopActual => 'Paid per item';
 
   @override
   String get shopPlaceMulti => 'Place (you can add several candidates)';
@@ -3474,5 +3474,93 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String aiMissingCode(String code) {
     return 'Code $code (it may have been renamed; share the overview again)';
+  }
+
+  @override
+  String get shopPaidSum => 'Total paid (optional)';
+
+  @override
+  String get shopPaidSumHelp =>
+      'For discounts or tax-free, copy the receipt. If set it wins; otherwise paid per item × quantity';
+
+  @override
+  String shoppingBudgetTotal(String amount) {
+    return 'Total budget $amount';
+  }
+
+  @override
+  String shoppingBudgetEach(String each, String total) {
+    return 'Budget per item $each (total $total)';
+  }
+
+  @override
+  String shoppingPaidEach(String each, String total) {
+    return 'Paid per item $each (total $total)';
+  }
+
+  @override
+  String shoppingPaidSumAmount(String amount) {
+    return 'Total paid $amount';
+  }
+
+  @override
+  String get shoppingRenameTitle => 'Rename shopping fields';
+
+  @override
+  String get shoppingRenameBody =>
+      'Rename “預算：” and “實付：” on shopping items in old notes to “單項預算：” and “單項實付：”; amounts stay the same';
+
+  @override
+  String get shoppingRenameNothing => 'No shopping fields need renaming';
+
+  @override
+  String shoppingRenameAsk(int lines, int files) {
+    String _temp0 = intl.Intl.pluralLogic(
+      lines,
+      locale: localeName,
+      other: '$lines lines',
+      one: '1 line',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      files,
+      locale: localeName,
+      other: '$files notes',
+      one: '1 note',
+    );
+    return '$_temp0 in $_temp1 still use the old “預算：” and “實付：”. Rename them to “單項預算：” and “單項實付：”? Amounts stay the same, place budgets are untouched, and originals are backed up first.';
+  }
+
+  @override
+  String get shoppingRenameConfirm => 'Rename';
+
+  @override
+  String get shoppingRenameFailed => 'Couldn\'t rename';
+
+  @override
+  String shoppingRenameFailedSuffix(int n, String error) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '; $n notes failed ($error)',
+      one: '; 1 note failed ($error)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shoppingRenameDone(int lines, int files, String path) {
+    String _temp0 = intl.Intl.pluralLogic(
+      lines,
+      locale: localeName,
+      other: '$lines lines',
+      one: '1 line',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      files,
+      locale: localeName,
+      other: '$files notes',
+      one: '1 note',
+    );
+    return 'Renamed $_temp0 in $_temp1; originals backed up in $path';
   }
 }

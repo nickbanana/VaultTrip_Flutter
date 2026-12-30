@@ -601,8 +601,8 @@
   "shopItemName": "品名",
   "shopClientHint": "委託人（沒寫就是自己的）",
   "shopQuantity": "數量",
-  "shopBudget": "預算（單價）",
-  "shopActual": "實付（單價）",
+  "shopBudget": "單項預算",
+  "shopActual": "單項實付",
   "shopPlaceMulti": "地點（可加多個候選景點）",
   "shopPickPlace": "選景點",
   "placeAdd": "新增景點",
@@ -2800,6 +2800,87 @@
   "@aiMissingCode": {
     "placeholders": {
       "code": {
+        "type": "String"
+      }
+    }
+  },
+  "shopPaidSum": "實付總額（選填）",
+  "shopPaidSumHelp": "有折扣或免稅時照收據填；有填就以它為準，沒填用單項實付 × 數量",
+  "shoppingBudgetTotal": "預算合計 {amount}",
+  "@shoppingBudgetTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingBudgetEach": "單項預算 {each}（共 {total}）",
+  "@shoppingBudgetEach": {
+    "placeholders": {
+      "each": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingPaidEach": "單項實付 {each}（共 {total}）",
+  "@shoppingPaidEach": {
+    "placeholders": {
+      "each": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingPaidSumAmount": "實付總額 {amount}",
+  "@shoppingPaidSumAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingRenameTitle": "整理代購欄位名稱",
+  "shoppingRenameBody": "把舊筆記代購項目的「預算：」「實付：」改成「單項預算：」「單項實付：」，金額不變",
+  "shoppingRenameNothing": "沒有需要整理的代購欄位",
+  "shoppingRenameAsk": "{lines} 行（{files} 份筆記）還在用舊的「預算：」「實付：」。要改成「單項預算：」「單項實付：」嗎？金額不變，景點清單的預算不會動，原檔會先備份。",
+  "@shoppingRenameAsk": {
+    "placeholders": {
+      "lines": {
+        "type": "int"
+      },
+      "files": {
+        "type": "int"
+      }
+    }
+  },
+  "shoppingRenameConfirm": "整理",
+  "shoppingRenameFailed": "整理失敗",
+  "shoppingRenameFailedSuffix": "；{n} 份筆記寫入失敗（{error}）",
+  "@shoppingRenameFailedSuffix": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingRenameDone": "已整理 {lines} 行（{files} 份筆記），原檔備份在 {path}",
+  "@shoppingRenameDone": {
+    "placeholders": {
+      "lines": {
+        "type": "int"
+      },
+      "files": {
+        "type": "int"
+      },
+      "path": {
         "type": "String"
       }
     }

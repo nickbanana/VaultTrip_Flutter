@@ -2525,13 +2525,13 @@ abstract class AppLocalizations {
   /// No description provided for @shopBudget.
   ///
   /// In zh, this message translates to:
-  /// **'預算（單價）'**
+  /// **'單項預算'**
   String get shopBudget;
 
   /// No description provided for @shopActual.
   ///
   /// In zh, this message translates to:
-  /// **'實付（單價）'**
+  /// **'單項實付'**
   String get shopActual;
 
   /// No description provided for @shopPlaceMulti.
@@ -5161,6 +5161,90 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'代號 {code}（名稱可能改過，請重新提供總覽）'**
   String aiMissingCode(String code);
+
+  /// No description provided for @shopPaidSum.
+  ///
+  /// In zh, this message translates to:
+  /// **'實付總額（選填）'**
+  String get shopPaidSum;
+
+  /// No description provided for @shopPaidSumHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'有折扣或免稅時照收據填；有填就以它為準，沒填用單項實付 × 數量'**
+  String get shopPaidSumHelp;
+
+  /// No description provided for @shoppingBudgetTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'預算合計 {amount}'**
+  String shoppingBudgetTotal(String amount);
+
+  /// No description provided for @shoppingBudgetEach.
+  ///
+  /// In zh, this message translates to:
+  /// **'單項預算 {each}（共 {total}）'**
+  String shoppingBudgetEach(String each, String total);
+
+  /// No description provided for @shoppingPaidEach.
+  ///
+  /// In zh, this message translates to:
+  /// **'單項實付 {each}（共 {total}）'**
+  String shoppingPaidEach(String each, String total);
+
+  /// No description provided for @shoppingPaidSumAmount.
+  ///
+  /// In zh, this message translates to:
+  /// **'實付總額 {amount}'**
+  String shoppingPaidSumAmount(String amount);
+
+  /// No description provided for @shoppingRenameTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'整理代購欄位名稱'**
+  String get shoppingRenameTitle;
+
+  /// No description provided for @shoppingRenameBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'把舊筆記代購項目的「預算：」「實付：」改成「單項預算：」「單項實付：」，金額不變'**
+  String get shoppingRenameBody;
+
+  /// No description provided for @shoppingRenameNothing.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有需要整理的代購欄位'**
+  String get shoppingRenameNothing;
+
+  /// No description provided for @shoppingRenameAsk.
+  ///
+  /// In zh, this message translates to:
+  /// **'{lines} 行（{files} 份筆記）還在用舊的「預算：」「實付：」。要改成「單項預算：」「單項實付：」嗎？金額不變，景點清單的預算不會動，原檔會先備份。'**
+  String shoppingRenameAsk(int lines, int files);
+
+  /// No description provided for @shoppingRenameConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'整理'**
+  String get shoppingRenameConfirm;
+
+  /// No description provided for @shoppingRenameFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'整理失敗'**
+  String get shoppingRenameFailed;
+
+  /// No description provided for @shoppingRenameFailedSuffix.
+  ///
+  /// In zh, this message translates to:
+  /// **'；{n} 份筆記寫入失敗（{error}）'**
+  String shoppingRenameFailedSuffix(int n, String error);
+
+  /// No description provided for @shoppingRenameDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已整理 {lines} 行（{files} 份筆記），原檔備份在 {path}'**
+  String shoppingRenameDone(int lines, int files, String path);
 }
 
 class _AppLocalizationsDelegate
