@@ -65,7 +65,10 @@ Future<void> pickAndSaveCoordinates(
   final l10n = AppLocalizations.of(context);
   final picked = await Navigator.of(context, rootNavigator: true).push<LatLng>(
     MaterialPageRoute(
-      builder: (_) => MapPickerScreen(fallbackCenter: fallbackCenter),
+      builder: (_) => MapPickerScreen(
+        fallbackCenter: fallbackCenter,
+        placeName: target.name,
+      ),
     ),
   );
   if (picked == null) return;

@@ -654,7 +654,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mapPickerTitle => '在地圖上選位置';
 
   @override
-  String get mapPickerHint => '點地圖放上標記';
+  String get mapPickerHint => '拖動地圖，讓中央的圖釘對準位置';
 
   @override
   String get mapPickerUse => '使用這個位置';

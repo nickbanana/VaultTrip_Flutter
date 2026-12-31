@@ -390,7 +390,7 @@
   "coordsPlaceChanged": "這個景點剛被改過，請回清單重新整理後再試",
   "coordsFileChanged": "檔案剛被修改，請再試一次",
   "mapPickerTitle": "在地圖上選位置",
-  "mapPickerHint": "點地圖放上標記",
+  "mapPickerHint": "拖動地圖，讓中央的圖釘對準位置",
   "mapPickerUse": "使用這個位置",
   "mapTapForDetails": "點這裡看詳情",
   "mapTapToAddToDay": "點這裡加入當天",

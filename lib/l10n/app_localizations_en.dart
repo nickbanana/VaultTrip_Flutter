@@ -717,7 +717,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapPickerTitle => 'Pick a location on the map';
 
   @override
-  String get mapPickerHint => 'Tap the map to drop a marker';
+  String get mapPickerHint => 'Drag the map so the pin points at the spot';
 
   @override
   String get mapPickerUse => 'Use this location';
