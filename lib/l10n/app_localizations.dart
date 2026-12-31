@@ -1259,7 +1259,7 @@ abstract class AppLocalizations {
   /// No description provided for @mapPickerHint.
   ///
   /// In zh, this message translates to:
-  /// **'點地圖放上標記'**
+  /// **'點一下或長按地圖放上標記'**
   String get mapPickerHint;
 
   /// No description provided for @mapPickerUse.

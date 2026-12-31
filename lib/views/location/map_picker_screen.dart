@@ -33,6 +33,8 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
         : CameraPosition(target: start, zoom: widget.initial == null ? 12 : 16);
   }
 
+  void _pick(LatLng position) => setState(() => _picked = position);
+
   @override
   Widget build(BuildContext context) {
     final picked = _picked;
@@ -66,7 +68,8 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
               if (picked != null)
                 Marker(markerId: const MarkerId('picked'), position: picked),
             },
-            onTap: (position) => setState(() => _picked = position),
+            onTap: _pick,
+            onLongPress: _pick,
             myLocationButtonEnabled: false,
             zoomControlsEnabled: false,
           ),

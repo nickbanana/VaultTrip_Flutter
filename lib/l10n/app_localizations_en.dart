@@ -717,7 +717,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapPickerTitle => 'Pick a location on the map';
 
   @override
-  String get mapPickerHint => 'Tap the map to drop a marker';
+  String get mapPickerHint => 'Tap or long-press the map to drop a marker';
 
   @override
   String get mapPickerUse => 'Use this location';

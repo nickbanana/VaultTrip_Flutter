@@ -120,7 +120,7 @@ void main() {
     await openForm(tester);
     await tester.tap(find.byTooltip('在地圖上選位置'));
     await settle(tester);
-    expect(find.text('點地圖放上標記'), findsOneWidget);
+    expect(find.text('點一下或長按地圖放上標記'), findsOneWidget);
     final confirm = find.widgetWithText(FilledButton, '使用這個位置');
     expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
     await tester.pageBack();
