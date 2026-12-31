@@ -21,3 +21,16 @@ const String darkMapStyle = '''
   {"featureType": "water", "elementType": "labels.text.stroke", "stylers": [{"color": "#17263c"}]}
 ]
 ''';
+
+const String _hidePoiRule =
+    '{"featureType": "poi", "stylers": [{"visibility": "off"}]}';
+
+/// 選座標用的樣式：關掉地圖上的店家與景點圖示。
+/// Android 的 Google 地圖點到這些圖示時只會跳出資訊，不會呼叫 `onTap`，
+/// 造成「點了沒反應」。[dark] 為真時沿用深色主題。
+String pickerMapStyle({required bool dark}) {
+  if (!dark) return '[$_hidePoiRule]';
+  // darkMapStyle 的最後一條規則後面接上關閉 POI 的規則
+  final end = darkMapStyle.lastIndexOf(']');
+  return '${darkMapStyle.substring(0, end).trimRight()},\n  $_hidePoiRule\n]';
+}

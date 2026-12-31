@@ -63,7 +63,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
         children: [
           GoogleMap(
             initialCameraPosition: _camera,
-            style: isDarkMode ? darkMapStyle : null,
+            style: pickerMapStyle(dark: isDarkMode),
             markers: {
               if (picked != null)
                 Marker(markerId: const MarkerId('picked'), position: picked),
