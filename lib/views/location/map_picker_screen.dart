@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/widgets/map/map_style.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
-/// 在地圖上點一下選位置，回傳座標。
+/// 拖動地圖讓中央的圖釘對準位置，回傳中央座標（不用點地圖，所以點到 POI 圖示也不受影響）。
 /// 沒有 [initial] 時從 [fallbackCenter]（沒有就是世界地圖）開始。
 class MapPickerScreen extends StatefulWidget {
   final LatLng? initial;
@@ -24,7 +24,8 @@ class MapPickerScreen extends StatefulWidget {
 }
 
 class _MapPickerScreenState extends State<MapPickerScreen> {
-  late LatLng? _picked = widget.initial;
+  /// 目前地圖中央；還沒有起點（世界地圖）時是 null，要拖動後才能確認
+  late LatLng? _center = widget.initial ?? widget.fallbackCenter;
 
   CameraPosition get _camera {
     final start = widget.initial ?? widget.fallbackCenter;
@@ -33,11 +34,9 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
         : CameraPosition(target: start, zoom: widget.initial == null ? 12 : 16);
   }
 
-  void _pick(LatLng position) => setState(() => _picked = position);
-
   @override
   Widget build(BuildContext context) {
-    final picked = _picked;
+    final center = _center;
     final placeName = widget.placeName;
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
@@ -64,38 +63,47 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
           GoogleMap(
             initialCameraPosition: _camera,
             style: isDarkMode ? darkMapStyle : null,
-            markers: {
-              if (picked != null)
-                Marker(markerId: const MarkerId('picked'), position: picked),
-            },
-            onTap: _pick,
-            onLongPress: _pick,
+            onCameraMove: (position) =>
+                setState(() => _center = position.target),
             myLocationButtonEnabled: false,
             zoomControlsEnabled: false,
           ),
-          if (picked == null)
-            Positioned(
-              top: 12,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Card(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    child: Text(AppLocalizations.of(context).mapPickerHint),
-                  ),
+          // 中央的圖釘：尖端（圖示底部）對準地圖中央
+          const IgnorePointer(
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: 48),
+                child: Icon(
+                  Icons.location_on,
+                  key: Key('map-picker-crosshair'),
+                  size: 48,
+                  color: Colors.red,
                 ),
               ),
             ),
+          ),
+          Positioned(
+            top: 12,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Card(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Text(AppLocalizations.of(context).mapPickerHint),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: FilledButton(
-            onPressed: picked == null
+            onPressed: center == null
                 ? null
-                : () => Navigator.of(context).pop(picked),
+                : () => Navigator.of(context).pop(center),
             child: Text(AppLocalizations.of(context).mapPickerUse),
           ),
         ),

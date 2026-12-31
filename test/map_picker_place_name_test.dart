@@ -28,6 +28,7 @@ void main() {
     );
     expect(find.byKey(const Key('map-picker-place-name')), findsOneWidget);
     expect(find.text('築地場外市場'), findsOneWidget);
+    expect(find.byKey(const Key('map-picker-crosshair')), findsOneWidget);
   });
 
   testWidgets('沒有 placeName 時只有標題', (tester) async {

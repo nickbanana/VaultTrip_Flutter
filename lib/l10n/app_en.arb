@@ -193,7 +193,7 @@
   "coordsPlaceChanged": "This place was just changed. Go back to the list, refresh, and try again",
   "coordsFileChanged": "The file was just modified. Please try again",
   "mapPickerTitle": "Pick a location on the map",
-  "mapPickerHint": "Tap or long-press the map to drop a marker. Tapping a shop or landmark icon may not work; tap an empty spot nearby",
+  "mapPickerHint": "Drag the map so the pin points at the spot",
   "mapPickerUse": "Use this location",
   "mapTapForDetails": "Tap here for details",
   "mapTapToAddToDay": "Tap here to add to the day",
