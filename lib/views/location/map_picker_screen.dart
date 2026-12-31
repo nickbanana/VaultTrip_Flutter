@@ -9,7 +9,15 @@ class MapPickerScreen extends StatefulWidget {
   final LatLng? initial;
   final LatLng? fallbackCenter;
 
-  const MapPickerScreen({super.key, this.initial, this.fallbackCenter});
+  /// 正在替哪個地點選座標；有的話一直顯示在標題下方
+  final String? placeName;
+
+  const MapPickerScreen({
+    super.key,
+    this.initial,
+    this.fallbackCenter,
+    this.placeName,
+  });
 
   @override
   State<MapPickerScreen> createState() => _MapPickerScreenState();
@@ -28,9 +36,27 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
   @override
   Widget build(BuildContext context) {
     final picked = _picked;
+    final placeName = widget.placeName;
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context).mapPickerTitle)),
+      appBar: AppBar(
+        title: placeName == null
+            ? Text(AppLocalizations.of(context).mapPickerTitle)
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppLocalizations.of(context).mapPickerTitle,
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                  Text(
+                    placeName,
+                    key: const Key('map-picker-place-name'),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+      ),
       body: Stack(
         children: [
           GoogleMap(
