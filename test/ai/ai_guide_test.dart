@@ -164,7 +164,12 @@ void main() {
 
     expect(at('1. 對話裡貼的'), lessThan(at('2. 知識庫：')));
     expect(at('2. 知識庫：'), lessThan(at('3. 都沒有：')));
-    expect(guide, contains('可能有延遲'));
+    expect(guide, contains('{{CURRENT_DATETIME}}（{{CURRENT_TIMEZONE}}）'));
+    expect(at('1. 對話裡貼的'), lessThan(at('`00-知識庫索引.md`')));
+    expect(guide, contains('不必確認是不是最新'));
+    expect(guide, contains('超過 1 小時'));
+    expect(guide, contains('只有要輸出修改、知識庫沒有、我說剛改過時，才請我提供。'));
+    expect(guide, contains('不確定資料時間'));
     expect(guide, contains('以哪個為準？'));
     expect(guide, contains('以最後貼的為準'));
     expect(guide, isNot(contains('你看不到')));
@@ -178,11 +183,15 @@ void main() {
         buildAiGuide(schema, agent: agent).contains('知識庫'),
         agent == AiAgent.openWebUi,
       );
+      expect(
+        buildAiGuide(schema, agent: agent).contains('CURRENT_DATETIME'),
+        agent == AiAgent.openWebUi,
+      );
     }
     expect(
       aiReminder(agent: AiAgent.openWebUi),
       contains('取代先前貼過的和知識庫裡的；以最後貼的為準'),
     );
-    expect(guide.length, lessThanOrEqualTo(2800));
+    expect(guide.length, lessThanOrEqualTo(3100));
   });
 }
