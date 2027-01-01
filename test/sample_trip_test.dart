@@ -1293,6 +1293,7 @@ void main() {
     final doc = File('docs/sample-trip.md').readAsStringSync();
     expect(doc, contains('分享到蕉遊'));
     expect(doc, contains('預設的 AI'));
+    expect(doc, contains('00-知識庫索引.md'));
     for (final agent in AiAgent.values) {
       expect(doc, contains(agent.label));
     }
