@@ -717,7 +717,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapPickerTitle => 'Pick a location on the map';
 
   @override
-  String get mapPickerHint => 'Tap the map to drop a marker';
+  String get mapPickerHint => 'Drag the map so the pin points at the spot';
 
   @override
   String get mapPickerUse => 'Use this location';
@@ -3562,5 +3562,96 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 note',
     );
     return 'Renamed $_temp0 in $_temp1; originals backed up in $path';
+  }
+
+  @override
+  String get dayViewMap => 'Map';
+
+  @override
+  String get mapNotScheduled => 'Not on any day yet';
+
+  @override
+  String get mapPlaceDetails => 'Details';
+
+  @override
+  String get mapAddToDay => 'Add to this day';
+
+  @override
+  String dayMapStops(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stops',
+      one: '1 stop',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dayStatusBeforeFirst(String name, String time) {
+    return 'Next: $name in $time';
+  }
+
+  @override
+  String dayStatusAtStopNext(String here, String time, String name) {
+    return 'At $here. $name at $time';
+  }
+
+  @override
+  String dayStatusAtStop(String here) {
+    return 'At $here';
+  }
+
+  @override
+  String dayStatusFree(String name, String time) {
+    return 'Free time. $name in $time';
+  }
+
+  @override
+  String dayStatusHeading(String name, String time) {
+    return 'Heading to $name, $time left';
+  }
+
+  @override
+  String dayStatusRideSoon(String time, String item) {
+    return 'In $time: $item';
+  }
+
+  @override
+  String dayStatusRiding(String item, String time) {
+    return '$item, arriving $time';
+  }
+
+  @override
+  String dayStatusBusyNext(String item, String time, String name) {
+    return '$item. $name at $time';
+  }
+
+  @override
+  String dayStatusBusy(String item) {
+    return '$item';
+  }
+
+  @override
+  String dayStatusUpcoming(String item, String time) {
+    return 'Next: $item in $time';
+  }
+
+  @override
+  String get dayStatusDone => 'Nothing left today';
+
+  @override
+  String durationMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String durationHours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String durationHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
   }
 }

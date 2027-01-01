@@ -17,6 +17,7 @@ import 'package:vault_trip/views/share/share_import_screen.dart';
 import 'package:vault_trip/theme/app_theme.dart';
 import 'package:vault_trip/views/itinerary/shopping_list_screen.dart';
 import 'package:vault_trip/views/home/home_screen.dart';
+import 'package:vault_trip/providers/day_view_mode_provider.dart';
 import 'package:vault_trip/views/itinerary/itinerary_list_screen.dart';
 import 'package:vault_trip/views/location/location_list_screen.dart';
 import 'package:vault_trip/views/settings/settings_screen.dart';
@@ -36,6 +37,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final themeMode = await loadSavedThemeMode();
   final timelineZoom = await loadSavedTimelineZoom();
+  final dayViewMode = await loadSavedDayViewMode();
   final language = await loadSavedLanguage();
   final diagnostics = await loadDiagnosticsLog();
   // 「Log」開著時，全部 debugPrint 也寫進紀錄
@@ -52,6 +54,7 @@ Future<void> main() async {
         initialThemeModeProvider.overrideWithValue(themeMode),
         initialLanguageProvider.overrideWithValue(language),
         initialTimelineZoomProvider.overrideWithValue(timelineZoom),
+        initialDayViewModeProvider.overrideWithValue(dayViewMode),
         diagnosticsLogProvider.overrideWithValue(diagnostics),
       ],
       child: MyApp(),

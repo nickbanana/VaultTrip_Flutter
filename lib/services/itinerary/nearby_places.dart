@@ -59,6 +59,31 @@ Set<String> placesUsedAnywhere({
   return used;
 }
 
+/// 景點清單裡有座標、還沒被任何一天引用的景點；
+/// `wikilink` 是加進行程時要寫的連結（`[[檔名#景點|景點]]`）
+typedef UnscheduledPlace = ({ListedPlace place, String wikilink});
+
+List<UnscheduledPlace> unscheduledPlaces({
+  required List<ParsedNote> notes,
+  required VaultSchema schema,
+  required VaultLinkIndex index,
+}) {
+  final used = placesUsedAnywhere(notes: notes, schema: schema, index: index);
+  return [
+    for (final note in notes.whereType<LocationNote>())
+      for (final place in listedPlacesOf(note, schema))
+        if (place.point != null && !used.contains(place.identity))
+          (
+            place: place,
+            wikilink: buildPlaceWikilink(
+              filePath: place.filePath,
+              name: place.name,
+              index: index,
+            ),
+          ),
+  ];
+}
+
 /// 以 [dayPlaces]（當天的景點）為基準，列出 [radius] 公尺內、
 /// 景點清單裡還沒被任何一天引用的景點，由近到遠。
 /// 當天沒有任何有座標的景點、或景點沒有座標，都不會出現。
@@ -74,35 +99,30 @@ List<NearbyPlace> nearbyPlaces({
       if (p.point != null) (name: p.name, point: p.point!),
   ];
   if (anchors.isEmpty) return const [];
-  final used = placesUsedAnywhere(notes: notes, schema: schema, index: index);
   final found = <NearbyPlace>[];
-  for (final note in notes.whereType<LocationNote>()) {
-    for (final place in listedPlacesOf(note, schema)) {
-      final point = place.point;
-      if (point == null || used.contains(place.identity)) continue;
-      String? nearName;
-      var nearest = double.infinity;
-      for (final a in anchors) {
-        final d = distanceMeters(a.point, point);
-        if (d < nearest) {
-          nearest = d;
-          nearName = a.name;
-        }
+  for (final (:place, :wikilink) in unscheduledPlaces(
+    notes: notes,
+    schema: schema,
+    index: index,
+  )) {
+    String? nearName;
+    var nearest = double.infinity;
+    for (final a in anchors) {
+      final d = distanceMeters(a.point, place.point!);
+      if (d < nearest) {
+        nearest = d;
+        nearName = a.name;
       }
-      if (nearest > radius) continue;
-      found.add(
-        NearbyPlace(
-          place: place,
-          nearName: nearName!,
-          meters: nearest,
-          wikilink: buildPlaceWikilink(
-            filePath: place.filePath,
-            name: place.name,
-            index: index,
-          ),
-        ),
-      );
     }
+    if (nearest > radius) continue;
+    found.add(
+      NearbyPlace(
+        place: place,
+        nearName: nearName!,
+        meters: nearest,
+        wikilink: wikilink,
+      ),
+    );
   }
   found.sort((a, b) => a.meters.compareTo(b.meters));
   return found;
