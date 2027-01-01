@@ -170,6 +170,8 @@ void main() {
     expect(guide, contains('超過 1 小時'));
     expect(guide, contains('只有要輸出修改、知識庫沒有、我說剛改過時，才請我提供。'));
     expect(guide, contains('不確定資料時間'));
+    expect(guide, contains('狀態不明或還沒確認過'));
+    expect(guide, contains('匯入失敗'));
     expect(guide, contains('以哪個為準？'));
     expect(guide, contains('以最後貼的為準'));
     expect(guide, isNot(contains('你看不到')));

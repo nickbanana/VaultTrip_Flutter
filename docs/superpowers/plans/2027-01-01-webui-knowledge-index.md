@@ -14,7 +14,7 @@
 
 - 索引檔名固定 `00-知識庫索引.md`；不含 `v=`、hash、沒遮過的內容。
 - 時間寫成 `2027-01-01 15:15 JST（台灣 14:15）`；兩地日期不同時，台灣也寫日期。
-- cron 每 5 分鐘、`flock -n`；Syncthing 隔 30 秒查兩次；索引沒有變化時滿 15 分鐘才重傳。
+- cron 每 5 分鐘、腳本自己用 `fcntl` 加鎖（review 後改，原本是 `flock -n`）；Syncthing 隔 30 秒查兩次；索引沒有變化時滿 15 分鐘才重傳。
 - 索引的狀態存 `~/syncthing/.sync_index.json`，不放進 `.sync_state.json`。
 - 環境變數：`SYNCTHING_API_KEY`、`SYNCTHING_FOLDER_ID`、`SYNCTHING_PHONE_ID`、`SYNCTHING_PC_ID`；缺任何一個，筆記照常同步，索引寫「狀態不明」。
 - 規則版本維持 6，其他 AI 的規則一字不變。
@@ -171,6 +171,6 @@ expect(guide.length, lessThanOrEqualTo(3100));
 ### Task 4: 上線（Nick 同意後）
 
 - [ ] **Step 1:** 備份現有的 `sync_to_webui.py` 到 dev 資料夾；先放 `vault_index.py`，再放 `sync_to_webui.py`（順序反過來，cron 可能剛好找不到模組）。
-- [ ] **Step 2:** 給 Nick VPS 的操作說明：在哪裡找 Syncthing 的 API key、資料夾 ID、裝置 ID；怎麼加環境變數；cron 換成 `*/5 * * * * flock -n <鎖檔> <原本的指令>`。金鑰由 Nick 自己填。
+- [ ] **Step 2:** 給 Nick VPS 的操作說明：在哪裡找 Syncthing 的 API key、資料夾 ID、裝置 ID；怎麼加環境變數；cron 的時間換成 `*/5 * * * *`，指令照舊。金鑰由 Nick 自己填。
 - [ ] **Step 3:** Nick 手動跑一次，確認 log 是 `同步完成！`，知識庫裡只有一份 `00-知識庫索引.md`，手機顯示連線中。
 - [ ] **Step 4:** 依設計第 5 節做實際環境驗證。
