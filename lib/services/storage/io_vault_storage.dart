@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
@@ -106,7 +108,20 @@ class IoVaultStorage implements VaultStorage {
   }
 
   @override
-  Future<bool> createIfMissing(String path, String content) async {
+  Future<Uint8List> readBytes(String path) async {
+    try {
+      return await File(_absolute(path)).readAsBytes();
+    } on FileSystemException catch (e) {
+      throw _wrap(path, e);
+    }
+  }
+
+  @override
+  Future<bool> createIfMissing(String path, String content) =>
+      createBytesIfMissing(path, utf8.encode(content));
+
+  @override
+  Future<bool> createBytesIfMissing(String path, Uint8List bytes) async {
     final file = File(_absolute(path));
     try {
       await file.create(recursive: true, exclusive: true);
@@ -116,7 +131,7 @@ class IoVaultStorage implements VaultStorage {
       throw _wrap(path, e);
     }
     try {
-      await file.writeAsString(content, flush: true);
+      await file.writeAsBytes(bytes, flush: true);
     } on FileSystemException catch (e) {
       // 寫到一半失敗：不要留下空檔案，免得之後被當成「已存在」
       try {

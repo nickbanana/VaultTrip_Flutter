@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 import 'package:flutter_test/flutter_test.dart';
@@ -94,12 +96,20 @@ class SyncVaultStorage extends IoVaultStorage {
       _guard(path, () => File(_abs(path)).readAsStringSync());
 
   @override
-  Future<bool> createIfMissing(String path, String content) async {
+  Future<Uint8List> readBytes(String path) async =>
+      _guard(path, () => File(_abs(path)).readAsBytesSync());
+
+  @override
+  Future<bool> createIfMissing(String path, String content) =>
+      createBytesIfMissing(path, utf8.encode(content));
+
+  @override
+  Future<bool> createBytesIfMissing(String path, Uint8List bytes) async {
     final file = File(_abs(path));
     if (file.existsSync()) return false;
     _guard(path, () {
       file.createSync(recursive: true);
-      file.writeAsStringSync(content);
+      file.writeAsBytesSync(bytes);
     });
     return true;
   }

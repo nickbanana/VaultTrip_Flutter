@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// 旅途資料夾裡的一個項目（檔案或資料夾）
 class VaultEntry {
   /// 相對於旅途資料夾根目錄的路徑，以 `/` 分隔
@@ -116,9 +118,15 @@ abstract class VaultStorage {
   /// 讀取文字檔。檔案不存在時丟出 [VaultStorageException]（`isNotFound`）。
   Future<String> readString(String path);
 
+  /// 讀取原始位元組（圖片）。檔案不存在時丟出 [VaultStorageException]（`isNotFound`）。
+  Future<Uint8List> readBytes(String path);
+
   /// 檔案不存在時才建立並寫入 [content]，回傳 true；
   /// 已存在則什麼都不做並回傳 false，**絕不覆蓋**。會一併建立缺少的上層資料夾。
   Future<bool> createIfMissing(String path, String content);
+
+  /// 同 [createIfMissing]，內容是位元組（圖片）。已存在回傳 false，**絕不覆蓋**。
+  Future<bool> createBytesIfMissing(String path, Uint8List bytes);
 
   /// 以原子方式寫入（寫到暫存檔再取代），避免同步工具抓到寫到一半的檔案。
   /// 會一併建立缺少的上層資料夾。
@@ -157,7 +165,14 @@ class NoVaultStorage implements VaultStorage {
   Future<String> readString(String path) => Future.error(_notFound(path));
 
   @override
+  Future<Uint8List> readBytes(String path) => Future.error(_notFound(path));
+
+  @override
   Future<bool> createIfMissing(String path, String content) =>
+      Future.error(_notFound(path));
+
+  @override
+  Future<bool> createBytesIfMissing(String path, Uint8List bytes) =>
       Future.error(_notFound(path));
 
   @override

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -153,6 +154,37 @@ void main() {
         lessThan(5),
       );
       expect(await storage.stat('沒有.md'), isNull);
+    });
+  });
+
+  group('位元組', () {
+    final bytes = Uint8List.fromList([0xFF, 0xD8, 0x00, 0x80]);
+
+    test('建立缺少的資料夾、讀回相同內容', () async {
+      expect(await storage.createBytesIfMissing('附件/代購/a.jpg', bytes), isTrue);
+      expect(await storage.readBytes('附件/代購/a.jpg'), bytes);
+    });
+
+    test('已存在不覆蓋', () async {
+      await storage.createBytesIfMissing('a.jpg', bytes);
+      expect(
+        await storage.createBytesIfMissing('a.jpg', Uint8List.fromList([1])),
+        isFalse,
+      );
+      expect(await storage.readBytes('a.jpg'), bytes);
+    });
+
+    test('不存在時丟出 notFound', () async {
+      await expectLater(
+        storage.readBytes('沒有.jpg'),
+        throwsA(
+          isA<VaultStorageException>().having(
+            (e) => e.isNotFound,
+            'isNotFound',
+            isTrue,
+          ),
+        ),
+      );
     });
   });
 
