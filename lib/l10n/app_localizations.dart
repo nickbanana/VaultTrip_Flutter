@@ -4610,6 +4610,42 @@ abstract class AppLocalizations {
   /// **'已儲存「{name}」'**
   String placeSaved(String name);
 
+  /// No description provided for @placeRenameTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'把「{from}」改名為「{to}」？'**
+  String placeRenameTitle(String from, String to);
+
+  /// No description provided for @placeRenameAsk.
+  ///
+  /// In zh, this message translates to:
+  /// **'會一起更新 {files} 份筆記裡的 {links} 個連結，原檔會先備份。'**
+  String placeRenameAsk(int files, int links);
+
+  /// No description provided for @placeRenameConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'改名並更新連結'**
+  String get placeRenameConfirm;
+
+  /// No description provided for @placeRenameFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'有些連結沒有更新'**
+  String get placeRenameFailedTitle;
+
+  /// No description provided for @placeRenameFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'景點已經改名，但這些筆記沒有改成，裡面的連結要自己改：\n{paths}'**
+  String placeRenameFailed(String paths);
+
+  /// No description provided for @errPlaceRenameTaken.
+  ///
+  /// In zh, this message translates to:
+  /// **'清單裡已經有「{name}」，連結會分不出是哪一個，請換個名稱'**
+  String errPlaceRenameTaken(String name);
+
   /// No description provided for @filterAll.
   ///
   /// In zh, this message translates to:

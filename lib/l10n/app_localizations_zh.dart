@@ -2680,6 +2680,32 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String placeRenameTitle(String from, String to) {
+    return '把「$from」改名為「$to」？';
+  }
+
+  @override
+  String placeRenameAsk(int files, int links) {
+    return '會一起更新 $files 份筆記裡的 $links 個連結，原檔會先備份。';
+  }
+
+  @override
+  String get placeRenameConfirm => '改名並更新連結';
+
+  @override
+  String get placeRenameFailedTitle => '有些連結沒有更新';
+
+  @override
+  String placeRenameFailed(String paths) {
+    return '景點已經改名，但這些筆記沒有改成，裡面的連結要自己改：\n$paths';
+  }
+
+  @override
+  String errPlaceRenameTaken(String name) {
+    return '清單裡已經有「$name」，連結會分不出是哪一個，請換個名稱';
+  }
+
+  @override
   String get filterAll => '全部';
 
   @override

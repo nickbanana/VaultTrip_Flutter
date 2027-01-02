@@ -6,6 +6,9 @@ import 'package:vault_trip/services/schema/schema_change.dart';
 import 'package:vault_trip/models/budget.dart';
 import 'package:vault_trip/models/item_views.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/services/ai/ai_link.dart';
+import 'package:vault_trip/services/ai/ai_segment.dart';
+import 'package:vault_trip/views/ai/ai_provide_screen.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
@@ -151,7 +154,17 @@ class _LocationDetailScreenState extends ConsumerState<LocationDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(note.title),
-        actions: [ViewSourceMenu(filePath: note.filePath)],
+        actions: [
+          IconButton(
+            key: const Key('place-list-ai'),
+            tooltip: AppLocalizations.of(context).exportMenuAi,
+            icon: const Icon(Icons.auto_awesome_outlined),
+            onPressed: () => AiProvideScreen.open(context, [
+              AiPlaces(list: aiNoteName(note.filePath)),
+            ]),
+          ),
+          ViewSourceMenu(filePath: note.filePath),
+        ],
       ),
       floatingActionButton: placeSectionsOf(note, schema).isEmpty
           ? null

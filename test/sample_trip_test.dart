@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/itinerary/pick_one.dart';
@@ -26,6 +27,7 @@ import 'package:vault_trip/services/itinerary/note_stays.dart';
 import 'package:vault_trip/services/itinerary/note_transports.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/services/itinerary/place_reference.dart';
+import 'package:vault_trip/services/itinerary/place_rename.dart';
 import 'package:vault_trip/services/itinerary/reschedule.dart';
 import 'package:vault_trip/services/itinerary/show_cards.dart';
 import 'package:vault_trip/services/itinerary/wishlist.dart';
@@ -440,6 +442,32 @@ void main() {
         isTrue,
       );
     });
+  });
+
+  test('景點改名：範例裡指到淺草寺的連結全部一起換', () {
+    final contents = {
+      for (final f in Directory(_dir).listSync(recursive: true))
+        if (f is File && f.path.endsWith('.md'))
+          p.relative(f.path, from: _dir).replaceAll(r'\', '/'): f
+              .readAsStringSync(),
+    };
+    final index = VaultLinkIndex(filePaths: contents.keys);
+    final counts = <String, int>{};
+    for (final MapEntry(key: path, value: content) in contents.entries) {
+      final result = rewritePlaceLinks(
+        content,
+        sourcePath: path,
+        index: index,
+        listPath: '景點-東京.md',
+        oldName: '淺草寺',
+        newName: '雷門',
+      );
+      if (result.count > 0) counts[path] = result.count;
+      expect(result.content, isNot(contains('#淺草寺')), reason: path);
+    }
+    expect(counts.keys, containsAll(['行程-東京春遊.md', '行程-0316加碼一天.md']));
+    // 行程與「出門：」待辦
+    expect(counts['行程-東京春遊.md'], greaterThanOrEqualTo(2));
   });
 
   group('schema 改名之後的遷移', () {
