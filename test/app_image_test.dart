@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart' show DeviceGestureSettings;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +60,7 @@ void main() {
     WidgetTester tester,
     Widget child, {
     Override? storage,
+    double? touchSlop,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -73,7 +75,12 @@ void main() {
           localizationsDelegates: testLocalizationsDelegates,
           supportedLocales: const [Locale('zh', 'TW')],
           locale: testLocale,
-          builder: legacyMaterialBridge,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              gestureSettings: DeviceGestureSettings(touchSlop: touchSlop),
+            ),
+            child: legacyMaterialBridge(context, child),
+          ),
           home: Scaffold(body: Center(child: child)),
         ),
       ),
@@ -206,6 +213,78 @@ void main() {
     await finger.up(timeStamp: const Duration(milliseconds: 40));
     await settle(tester);
     expect(find.text('2／2'), findsOneWidget);
+  });
+
+  // 真的手指很少兩指同時移動；手機判定拖動的門檻（8）也比測試預設（18）小
+  group('多張時兩指撐開會放大，不換張', () {
+    const right = Offset(4, 0);
+    for (final page in [0, 1]) {
+      for (final (name, one, two, early, wait) in [
+        ('兩指一起', -right, right, Offset.zero, 1000),
+        ('只有一指動', Offset.zero, right, Offset.zero, 1000),
+        ('先碰的那指先滑了一點', -right, right, const Offset(-10, 0), 1000),
+        ('換張的動畫還沒停', -right, right, Offset.zero, 250),
+      ]) {
+        testWidgets('第 ${page + 1} 張：$name', (tester) async {
+          await show(
+            tester,
+            ImageThumbnail(images: images(['a.png', 'b.png']), title: '退熱貼'),
+            touchSlop: 8,
+          );
+          await tester.tap(find.byType(ImageThumbnail));
+          await settle(tester);
+          final pages = find.byType(PageView);
+          if (page == 1) {
+            await tester.fling(pages, const Offset(-400, 0), 1000);
+            for (var ms = 0; ms < wait; ms += 10) {
+              await tester.pump(const Duration(milliseconds: 10));
+            }
+          }
+
+          final center = tester.getCenter(pages);
+          final a = await tester.startGesture(center - const Offset(50, 0));
+          await a.moveBy(early);
+          await tester.pump(const Duration(milliseconds: 16));
+          final b = await tester.startGesture(center + const Offset(50, 0));
+          for (var i = 0; i < 30; i++) {
+            if (one != Offset.zero) await a.moveBy(one);
+            await b.moveBy(two);
+            await tester.pump(const Duration(milliseconds: 8));
+          }
+          await a.up();
+          await b.up();
+          await settle(tester);
+
+          final viewer = tester.widget<InteractiveViewer>(
+            find.byType(InteractiveViewer),
+          );
+          expect(
+            viewer.transformationController!.value.getMaxScaleOnAxis(),
+            greaterThan(1.5),
+          );
+          expect(find.text('${page + 1}／2'), findsOneWidget);
+        });
+      }
+    }
+  });
+
+  testWidgets('上下滑不換張；往回滑回到上一張', (tester) async {
+    await show(
+      tester,
+      ImageThumbnail(images: images(['a.png', 'b.png']), title: '退熱貼'),
+    );
+    await tester.tap(find.byType(ImageThumbnail));
+    await settle(tester);
+    final pages = find.byType(PageView);
+    await tester.fling(pages, const Offset(-60, -300), 1500);
+    await settle(tester);
+    expect(find.text('1／2'), findsOneWidget);
+    await tester.fling(pages, const Offset(-300, 0), 1000);
+    await settle(tester);
+    expect(find.text('2／2'), findsOneWidget);
+    await tester.fling(pages, const Offset(300, 0), 1000);
+    await settle(tester);
+    expect(find.text('1／2'), findsOneWidget);
   });
 
   testWidgets('放大時拖動不換張', (tester) async {

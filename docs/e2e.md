@@ -6,7 +6,8 @@
 
 | 檔案 | 驗證什麼 |
 |---|---|
-| `shopping_check_test.dart` | 啟動、用系統選擇器（SAF）選資料夾、載入範例行程；再到代購清單勾選「退熱貼」；跑完後 `scripts/e2e/verify_shopping.sh` 檢查手機上的原檔只有那個 `[ ]` 變成 `[x]` |
+| `shopping_check_test.dart` | 啟動、用系統選擇器（SAF）選資料夾、載入範例行程；再到代購清單勾選「退熱貼」；跑完後 `scripts/e2e/verify_shopping.sh` 檢查手機上的原檔只有那個 `[ ]` 變成 `[x]`。最後全螢幕看兩張圖，滑到第二張，兩指撐開放大、放大後單指拖動（觸控是在 App 內模擬的） |
+| `heic_test.dart` | HEIC 照片（`heic_sample.dart`：帶旋轉標記與 GPS）轉成 JPEG：方向正確、沒有拍攝位置。HEIC 靠 Android 解碼，`test/` 測不到 |
 | `reminders_permission_test.dart` | 開啟待辦提醒、允許通知權限、開關維持開啟 |
 
 ## 運作方式
@@ -38,7 +39,7 @@
 powershell -File scripts\e2e\run.ps1
 ```
 
-它會放入範例資料夾（`/sdcard/AAA_VaultTripE2E`）、建置並安裝 `.e2e` 測試版、跑兩條流程，最後檢查檔案。有多支裝置時加 `-Device <adb 序號>`。測試版是另一個 App，不會動到 Play 安裝的正式版，也不會動到你平常的旅途資料夾。
+它會放入範例資料夾（`/sdcard/AAA_VaultTripE2E`）、建置並安裝 `.e2e` 測試版、跑全部流程，最後檢查檔案。有多支裝置時加 `-Device <adb 序號>`。測試版是另一個 App，不會動到 Play 安裝的正式版，也不會動到你平常的旅途資料夾。
 
 **系統的資料夾選擇器**：手機的語言、廠牌、選擇器開在哪裡都可能和模擬器不同，自動操作可能對不上（錯誤訊息會印出原生 UI 階層）。這時改成：先在桌面的「蕉遊 測試版」→ 設定 → 手動選好 `AAA_VaultTripE2E` 資料夾，再加 `-KeepData` 跑：
 
@@ -54,3 +55,18 @@ powershell -File scripts\e2e\run.ps1 -KeepData
 dart pub global activate patrol_cli
 scripts/e2e/run.sh   # 需要已連線的模擬器，並設好 adb
 ```
+
+## 量捲動順不順（只在實機）
+
+模擬器的數字沒有參考價值，debug 版本身就慢，所以用 profile 建置在手機上量。profile 建置也是 `.e2e` 測試版，會蓋掉手機上的 debug 測試版，不會動到正式版。
+
+```bash
+flutter build apk --profile
+adb install -r build/app/outputs/flutter-apk/app-profile.apk
+# 在手機上打開要量的畫面，捲到最上面
+scripts/perf/scroll.sh
+```
+
+腳本會自動來回捲動，再印出平均 fps 與晚到的格數（間隔超過一格半）。
+
+2027-01-02，ASUSAI2501H（120 Hz），代購清單 50 筆都有 1200×1600 的圖：第一次捲動平均 118 fps、晚到 23 格／1,847 格（1.2%），都只晚一到兩格；圖片載入過之後平均 119 fps、晚到 7 格（0.4%）。

@@ -79,6 +79,12 @@ android {
             // 路徑和正式版不同，兩版同時裝時各開各的連結
             manifestPlaceholders["appLinkPath"] = "/trip-test"
         }
+        // 量效能用的 profile 建置（flutter build apk --profile）也是測試版，不碰正式版
+        getByName("profile") {
+            applicationIdSuffix = ".e2e"
+            manifestPlaceholders["appLabel"] = "蕉遊 測試版"
+            manifestPlaceholders["appLinkPath"] = "/trip-test"
+        }
         release {
             // Use the upload key when key.properties exists; otherwise fall back to debug
             // so `flutter run --release` still works on machines without the keystore.
