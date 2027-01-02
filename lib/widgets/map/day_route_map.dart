@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show Factory, setEquals;
 import 'package:flutter/gestures.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/models/place_proximity.dart';
 import 'package:vault_trip/widgets/map/map_parts.dart';
 import 'package:vault_trip/widgets/map/map_style.dart';
 import 'package:vault_trip/widgets/map/numbered_marker.dart';
@@ -37,14 +39,32 @@ LatLng pointAlong(LatLng a, LatLng b, double t) => LatLng(
 /// 內容改變時鏡頭要做什麼
 enum CameraMove { none, fit, focus }
 
-/// 縮放要包含的點：當天的點；一個都沒有才用還沒排的景點，再沒有就用 [DayRouteMap.fallback]
+/// 把 [hotel] 也放進畫面時，[day] 的點會不會擠到疊在一起：範圍變成 6 倍以上就算。
+/// 當天的點本來就很近時當作 300 公尺，走得到的飯店才不會跑出畫面。只有一個點時不會疊。
+bool _cramps(LatLng hotel, List<LatLng> day) {
+  if (day.toSet().length < 2) return false;
+  double size(List<LatLng> points) {
+    final LatLngBounds(:southwest, :northeast) = boundsOf(points);
+    return distanceMeters(
+      (latitude: southwest.latitude, longitude: southwest.longitude),
+      (latitude: northeast.latitude, longitude: northeast.longitude),
+    );
+  }
+
+  return size([...day, hotel]) > 6 * math.max(size(day), 300);
+}
+
+/// 縮放要包含的點：當天的點與不太遠的飯店；一個都沒有才用還沒排的景點，再沒有就用 [DayRouteMap.fallback]
 List<LatLng> fitTargets(DayRouteMap map) {
   final day = [
     for (final p in map.pins) p.position,
     for (final p in map.loose) p.position,
-    for (final p in map.hotels) p.position,
   ];
-  if (day.isNotEmpty) return day;
+  final hotels = [
+    for (final p in map.hotels)
+      if (!_cramps(p.position, day)) p.position,
+  ];
+  if (day.isNotEmpty || hotels.isNotEmpty) return [...day, ...hotels];
   final nearby = [for (final p in map.unscheduled) p.position];
   return nearby.isNotEmpty ? nearby : map.fallback;
 }
