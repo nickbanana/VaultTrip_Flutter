@@ -1317,6 +1317,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shopNote => '備註';
 
   @override
+  String get shopImages => '圖片';
+
+  @override
+  String get shopImageGallery => '從相簿選';
+
+  @override
+  String get shopImageCamera => '拍照';
+
+  @override
+  String get shopImageRemove => '移除圖片';
+
+  @override
+  String shopImageFailed(int count) {
+    return '$count 張圖片讀不出來，沒有加入';
+  }
+
+  @override
+  String get shopImagePickFailed => '無法開啟相簿或相機';
+
+  @override
+  String get shopImageSaveFailed => '圖片沒有存成功，代購項目沒有變更';
+
+  @override
   String get commonSelectAll => '全選';
 
   @override

@@ -2582,6 +2582,48 @@ abstract class AppLocalizations {
   /// **'備註'**
   String get shopNote;
 
+  /// No description provided for @shopImages.
+  ///
+  /// In zh, this message translates to:
+  /// **'圖片'**
+  String get shopImages;
+
+  /// No description provided for @shopImageGallery.
+  ///
+  /// In zh, this message translates to:
+  /// **'從相簿選'**
+  String get shopImageGallery;
+
+  /// No description provided for @shopImageCamera.
+  ///
+  /// In zh, this message translates to:
+  /// **'拍照'**
+  String get shopImageCamera;
+
+  /// No description provided for @shopImageRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除圖片'**
+  String get shopImageRemove;
+
+  /// No description provided for @shopImageFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 張圖片讀不出來，沒有加入'**
+  String shopImageFailed(int count);
+
+  /// No description provided for @shopImagePickFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'無法開啟相簿或相機'**
+  String get shopImagePickFailed;
+
+  /// No description provided for @shopImageSaveFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'圖片沒有存成功，代購項目沒有變更'**
+  String get shopImageSaveFailed;
+
   /// No description provided for @commonSelectAll.
   ///
   /// In zh, this message translates to:

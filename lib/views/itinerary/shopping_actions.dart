@@ -4,6 +4,7 @@ import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
+import 'package:vault_trip/services/images/image_files.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/services/itinerary/shopping_migration.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
@@ -123,6 +124,29 @@ class ShoppingActions {
     return true;
   }
 
+  /// 先把新圖片存進旅途資料夾，回傳帶著圖片連結的草稿；之後才改筆記，
+  /// 筆記就不會連到不存在的檔案。存不成時提示並回傳 null，筆記不動。
+  Future<ShoppingDraft?> _saveImages(
+    ScaffoldMessengerState messenger,
+    ShoppingEditResult result,
+  ) async {
+    final draft = result.draft;
+    if (result.newImages.isEmpty) return draft;
+    try {
+      final paths = await saveImages(
+        storage: await ref.read(vaultStorageProvider.future),
+        folder: shoppingImageFolder,
+        name: draft.name,
+        images: result.newImages,
+        now: DateTime.now(),
+      );
+      return draft.withImages([...draft.images, ...paths]);
+    } catch (e) {
+      await reportEditError(ref, messenger, e, activeL10n.shopImageSaveFailed);
+      return null;
+    }
+  }
+
   /// 開編輯面板；完成才寫入，取消就什麼都不改
   Future<void> edit(
     BuildContext context,
@@ -137,14 +161,17 @@ class ShoppingActions {
       item: item,
       clients: clients,
       roster: roster,
+      sourcePath: path,
     );
     if (result == null) return;
+    final draft = await _saveImages(messenger, result);
+    if (draft == null) return;
     await _write(
       messenger,
       path,
       onShoppingItem(item.index, item.line, (b, i) {
         if (result.delete) return b.deleteUnit(i);
-        final next = setShoppingItem(b, i, result.draft);
+        final next = setShoppingItem(b, i, draft);
         return setShoppingDone(next, i, result.done);
       }),
     );
@@ -166,6 +193,8 @@ class ShoppingActions {
       roster: roster,
     );
     if (result == null || result.delete) return;
+    final draft = await _saveImages(messenger, result);
+    if (draft == null) return;
     var path = standalonePath;
     if (path == null) {
       try {
@@ -177,7 +206,7 @@ class ShoppingActions {
       }
     }
     await _write(messenger, path, (b) {
-      final added = addShoppingItem(b, result.draft);
+      final added = addShoppingItem(b, draft);
       return result.done
           ? setShoppingDone(added.body, added.index, true)
           : added.body;

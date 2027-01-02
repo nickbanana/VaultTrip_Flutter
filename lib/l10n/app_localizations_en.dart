@@ -1404,6 +1404,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shopNote => 'Note';
 
   @override
+  String get shopImages => 'Images';
+
+  @override
+  String get shopImageGallery => 'Choose from gallery';
+
+  @override
+  String get shopImageCamera => 'Take photo';
+
+  @override
+  String get shopImageRemove => 'Remove image';
+
+  @override
+  String shopImageFailed(int count) {
+    return '$count image(s) could not be read and were not added';
+  }
+
+  @override
+  String get shopImagePickFailed => 'Could not open the gallery or camera';
+
+  @override
+  String get shopImageSaveFailed =>
+      'Images could not be saved; the item was not changed';
+
+  @override
   String get commonSelectAll => 'Select all';
 
   @override

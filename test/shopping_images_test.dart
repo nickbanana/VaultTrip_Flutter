@@ -1,12 +1,17 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:material_ui/material_ui.dart';
+import 'package:vault_trip/providers/image_picking_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
+import 'package:vault_trip/providers/vault_storage_provider.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
 import 'package:vault_trip/views/itinerary/shopping_list_screen.dart';
@@ -27,6 +32,15 @@ const _list =
     '- [ ] 護手霜\n'
     '- [ ] 眼藥水\n'
     '  - 圖片：![[還沒同步.jpg]]\n';
+
+/// 圖片寫不進去
+class _NoImageWrite extends SyncVaultStorage {
+  const _NoImageWrite(super.rootPath);
+
+  @override
+  Future<bool> createBytesIfMissing(String path, Uint8List bytes) async =>
+      throw const FileSystemException('空間不足');
+}
 
 void main() {
   late Directory vault;
@@ -51,6 +65,7 @@ void main() {
     Size size = const Size(900, 2400),
     double textScale = 1,
     List<Override> overrides = const [],
+    Override? storage,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -58,7 +73,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          syncVaultOverride,
+          storage ?? syncVaultOverride,
           settingsProvider.overrideWith(() => FakeSettings(vault.path)),
           builtInSchemaSourceProvider.overrideWith(
             (ref) async => builtInSchemaSource,
@@ -184,5 +199,221 @@ void main() {
         expect(find.byType(ShoppingListScreen), findsNothing);
       });
     }
+  });
+
+  group('編輯面板', () {
+    const gallery = Key('shopping-images-gallery');
+    const save = Key('shopping-save');
+
+    /// 選到的第 n 張內容是 [n]，處理後前面多一個 0xFF
+    List<Override> picking(
+      int count, {
+      Future<Uint8List> Function(Uint8List)? process,
+    }) => [
+      imagePickingProvider.overrideWithValue(
+        ({required bool camera}) async => [
+          for (var n = 0; n < count; n++)
+            XFile.fromData(Uint8List.fromList([n]), name: '$n.jpg'),
+        ],
+      ),
+      imageProcessingProvider.overrideWithValue(
+        process ?? (b) async => Uint8List.fromList([0xFF, ...b]),
+      ),
+    ];
+
+    Future<void> tapKey(WidgetTester tester, Key key) async {
+      await tester.ensureVisible(find.byKey(key));
+      await tester.tap(find.byKey(key));
+      await settle(tester);
+    }
+
+    Future<void> edit(WidgetTester tester, String name) async {
+      await tester.tap(find.text(name));
+      await settle(tester);
+    }
+
+    /// 測試開始後才出現的圖片檔
+    List<File> savedImages() => [
+      for (final f in Directory('${vault.path}/附件/代購').listSync())
+        if (f is File && f.path.endsWith('.jpg')) f,
+    ]..sort((a, b) => a.path.length.compareTo(b.path.length));
+
+    testWidgets('加兩張再儲存：存檔並各寫一行，其他行不變', (tester) async {
+      await open(tester, overrides: picking(2));
+      await edit(tester, '護手霜');
+      await tapKey(tester, gallery);
+      await tapKey(tester, save);
+      final files = savedImages();
+      expect(
+        [for (final f in files) f.readAsBytesSync()],
+        [
+          [0xFF, 0],
+          [0xFF, 1],
+        ],
+      );
+      final names = [for (final f in files) f.uri.pathSegments.last];
+      expect(names.first, startsWith('護手霜-'));
+      expect(
+        list.readAsStringSync(),
+        _list.replaceFirst(
+          '- [ ] 護手霜\n',
+          '- [ ] 護手霜\n'
+              '  - 圖片：![[附件/代購/${names[0]}]]\n'
+              '  - 圖片：![[附件/代購/${names[1]}]]\n',
+        ),
+      );
+    });
+
+    testWidgets('拍照走相機', (tester) async {
+      final calls = <bool>[];
+      await open(
+        tester,
+        overrides: [
+          imagePickingProvider.overrideWithValue(({
+            required bool camera,
+          }) async {
+            calls.add(camera);
+            return [];
+          }),
+        ],
+      );
+      await edit(tester, '護手霜');
+      await tapKey(tester, const Key('shopping-images-camera'));
+      await tapKey(tester, gallery);
+      expect(calls, [true, false]);
+    });
+
+    testWidgets('還沒有代購筆記時新增品項加圖：筆記與圖片都建立', (tester) async {
+      list.deleteSync();
+      await open(tester, overrides: picking(1));
+      await tapKey(tester, const Key('shopping-add'));
+      await tester.enterText(nameField, '藥膏');
+      await tapKey(tester, gallery);
+      await tapKey(tester, save);
+      final name = savedImages().single.uri.pathSegments.last;
+      expect(
+        list.readAsStringSync(),
+        endsWith('- [ ] 藥膏\n  - 圖片：![[附件/代購/$name]]\n'),
+      );
+    });
+
+    testWidgets('移除舊圖：拿掉那一行，檔案留著', (tester) async {
+      await open(tester);
+      await edit(tester, '退熱貼');
+      await tapKey(tester, const Key('shopping-image-remove-0'));
+      await tapKey(tester, save);
+      expect(
+        list.readAsStringSync(),
+        _list.replaceFirst('  - 圖片：![[附件/代購/a.png]]\n', ''),
+      );
+      expect(File('${vault.path}/附件/代購/a.png').existsSync(), isTrue);
+    });
+
+    testWidgets('取消：什麼都不寫', (tester) async {
+      await open(tester, overrides: picking(1));
+      await edit(tester, '護手霜');
+      await tapKey(tester, gallery);
+      expect(find.byKey(const Key('shopping-image-0')), findsOneWidget);
+      await tester.ensureVisible(find.text('取消'));
+      await tester.tap(find.text('取消'));
+      await settle(tester);
+      expect(savedImages(), isEmpty);
+      expect(list.readAsStringSync(), _list);
+    });
+
+    testWidgets('圖片寫不進去：筆記不變，並提示', (tester) async {
+      await open(
+        tester,
+        overrides: picking(1),
+        storage: vaultStorageProvider.overrideWith(
+          (ref) async => _NoImageWrite(vault.path),
+        ),
+      );
+      await edit(tester, '護手霜');
+      await tapKey(tester, gallery);
+      await tapKey(tester, save);
+      expect(find.textContaining('圖片沒有存成功，代購項目沒有變更'), findsOneWidget);
+      expect(list.readAsStringSync(), _list);
+    });
+
+    testWidgets('三張裡有一張讀不出來：其他兩張照樣加入，並提示', (tester) async {
+      await open(
+        tester,
+        overrides: picking(
+          3,
+          process: (b) async => b.single == 1 ? throw Exception('壞檔') : b,
+        ),
+      );
+      await edit(tester, '護手霜');
+      await tapKey(tester, gallery);
+      expect(find.byKey(const Key('shopping-image-1')), findsOneWidget);
+      expect(find.byKey(const Key('shopping-image-2')), findsNothing);
+      expect(find.text('1 張圖片讀不出來，沒有加入'), findsOneWidget);
+    });
+
+    testWidgets('處理中不能儲存，處理完可以', (tester) async {
+      final done = Completer<Uint8List>();
+      await open(tester, overrides: picking(1, process: (_) => done.future));
+      await edit(tester, '護手霜');
+      await tapKey(tester, gallery);
+      bool enabled() =>
+          tester.widget<FilledButton>(find.byKey(save)).onPressed != null;
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(enabled(), isFalse);
+      done.complete(Uint8List.fromList([1]));
+      await settle(tester);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(enabled(), isTrue);
+    });
+
+    testWidgets('處理中關掉面板：不出錯，也不寫檔', (tester) async {
+      final done = Completer<Uint8List>();
+      await open(tester, overrides: picking(1, process: (_) => done.future));
+      await edit(tester, '護手霜');
+      await tapKey(tester, gallery);
+      await tester.ensureVisible(find.text('取消'));
+      await tester.tap(find.text('取消'));
+      await settle(tester);
+      expect(nameField, findsNothing);
+      done.complete(Uint8List.fromList([1]));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(savedImages(), isEmpty);
+      expect(list.readAsStringSync(), _list);
+    });
+
+    testWidgets('打不開相簿：提示，面板照常', (tester) async {
+      await open(
+        tester,
+        overrides: [
+          imagePickingProvider.overrideWithValue(
+            ({required bool camera}) async => throw Exception('沒有相機'),
+          ),
+        ],
+      );
+      await edit(tester, '護手霜');
+      await tapKey(tester, gallery);
+      expect(find.text('無法開啟相簿或相機'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('在清單標記已收款：圖片行不變', (tester) async {
+      final done = _list.replaceFirst('- [ ] 退熱貼', '- [x] 退熱貼');
+      list.writeAsStringSync(done);
+      await open(tester);
+      await tester.tap(
+        find.descendant(
+          of: row('退熱貼'),
+          matching: find.byWidgetPredicate(
+            (w) => '${w.key}'.contains('shopping-received-'),
+          ),
+        ),
+      );
+      await settle(tester);
+      expect(
+        list.readAsStringSync(),
+        done.replaceFirst('b.png]]\n', 'b.png]]\n  - 已收款：是\n'),
+      );
+    });
   });
 }
