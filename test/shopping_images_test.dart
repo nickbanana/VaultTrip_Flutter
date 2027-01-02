@@ -297,6 +297,25 @@ void main() {
       );
     });
 
+    testWidgets('「圖片」標題和預計購買日一樣大，不貼著縮圖', (tester) async {
+      await open(tester);
+      await edit(tester, '退熱貼');
+
+      double sizeOf(Finder text) => tester
+          .widget<RichText>(
+            find.descendant(of: text, matching: find.byType(RichText)),
+          )
+          .text
+          .style!
+          .fontSize!;
+      final title = find.text('圖片');
+      expect(sizeOf(title), sizeOf(find.text('預計購買日')));
+      final gap =
+          tester.getTopLeft(find.byKey(const Key('shopping-image-0'))).dy -
+          tester.getBottomLeft(title).dy;
+      expect(gap, greaterThanOrEqualTo(8));
+    });
+
     testWidgets('移除舊圖：拿掉那一行，檔案留著', (tester) async {
       await open(tester);
       await edit(tester, '退熱貼');

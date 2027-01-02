@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show DeviceGestureSettings;
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 import 'package:vault_trip/widgets/common/app_image.dart';
@@ -77,13 +78,22 @@ class _ImageViewerScreenState extends State<_ImageViewerScreen> {
           _zoom.value = Matrix4.identity();
           setState(() => _index = i);
         },
-        itemBuilder: (context, i) => InteractiveViewer(
-          // 滑動途中會同時有兩頁，只有目前這頁接縮放
-          transformationController: i == _index ? _zoom : null,
-          panEnabled: _zoomed,
-          maxScale: 5,
-          child: SizedBox.expand(
-            child: AppImageView(image: widget.images[i], showName: true),
+        itemBuilder: (context, i) => MediaQuery(
+          // 沒放大時，單指拖動一律留給換張：滑得快的時候，第一下移動就超過
+          // 縮放手勢的門檻，會被它搶走而不換張。雙指縮放用另一個門檻，不受影響。
+          data: MediaQuery.of(context).copyWith(
+            gestureSettings: _zoomed
+                ? null
+                : const DeviceGestureSettings(touchSlop: 100000),
+          ),
+          child: InteractiveViewer(
+            // 滑動途中會同時有兩頁，只有目前這頁接縮放
+            transformationController: i == _index ? _zoom : null,
+            panEnabled: _zoomed,
+            maxScale: 5,
+            child: SizedBox.expand(
+              child: AppImageView(image: widget.images[i], showName: true),
+            ),
           ),
         ),
       ),

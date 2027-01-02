@@ -236,9 +236,12 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.shopImages, style: Theme.of(context).textTheme.bodySmall),
-        if (images.isNotEmpty)
+        // 和上面「預計購買日」的標題同樣大小
+        Text(l10n.shopImages, style: Theme.of(context).textTheme.bodyLarge),
+        const SizedBox(height: 8),
+        if (images.isNotEmpty) ...[
           Wrap(
+            runSpacing: 8,
             children: [
               for (var i = 0; i < images.length; i++)
                 Row(
@@ -262,6 +265,8 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
                 ),
             ],
           ),
+          const SizedBox(height: 8),
+        ],
         Wrap(
           spacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
