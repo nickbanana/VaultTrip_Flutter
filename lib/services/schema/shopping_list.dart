@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import '../../models/budget.dart';
 import '../../models/vault_schema.dart';
 import '../../utils/date_format.dart';
+import '../images/image_links.dart';
+import '../wikilink/wikilink_resolver.dart';
 import 'day_body.dart';
 import 'day_patcher.dart';
 import 'section_patcher.dart';
@@ -37,6 +39,7 @@ enum _Field {
   place(['地點']),
   date(['日期', '預計購買日']),
   url(['網址', '參考網址']),
+  image(['圖片', '參考圖片']),
   received(['已收款', '收款']),
   remark(['備註']);
 
@@ -66,6 +69,16 @@ final RegExp _quantity = RegExp(r'^[×xX]?\s*(\d+)\s*(?:個|件|盒|包|瓶)?$')
 List<String> placeLinksOf(String? place) => [
   for (final m in _wikilink.allMatches(place ?? ''))
     m.group(0)!.substring(2, m.group(0)!.length - 2),
+];
+
+/// 欄位值裡的圖片連結（`![[…]]`、`[[…]]`）的路徑，不含尺寸
+List<String> _imagesOf(String value) => [
+  for (final link in placeLinksOf(value))
+    if (parseLinktext(link).path case final path when isImagePath(path)) path,
+];
+
+List<String> _urlsOf(String value) => [
+  for (final m in _urlPattern.allMatches(value)) m.group(0)!,
 ];
 
 /// 地點原文拿掉景點連結之後剩下的純文字（用頓號、逗號分隔；名稱裡的空白保留）
@@ -179,6 +192,9 @@ class ShoppingItem {
   /// 預計哪一天買（`日期：2027-03-12`）；沒寫就是還沒定哪天
   final DateTime? date;
   final List<String> urls;
+
+  /// 參考圖片的路徑（`圖片：![[…]]`，不含 `|尺寸`），依出現順序
+  final List<String> images;
   final bool received;
   final String? remark;
 
@@ -200,6 +216,7 @@ class ShoppingItem {
     this.placeName,
     this.date,
     this.urls = const [],
+    this.images = const [],
     this.received = false,
     this.remark,
     this.notes = const [],
@@ -233,6 +250,7 @@ ShoppingItem? _itemAt(DayBody body, int index) {
   double? budget, paid, paidSum;
   var received = false;
   final urls = <String>[];
+  final images = <String>[];
   final notes = <String>[];
   for (var j = index + 1; j < end; j++) {
     if (body.depthOf(j) != 1) {
@@ -263,7 +281,9 @@ ShoppingItem? _itemAt(DayBody body, int index) {
       case _Field.date:
         date = _parseDate(value) ?? date;
       case _Field.url:
-        urls.addAll(_urlPattern.allMatches(value).map((u) => u.group(0)!));
+        urls.addAll(_urlsOf(value));
+      case _Field.image when _imagesOf(value).isNotEmpty:
+        images.addAll(_imagesOf(value));
       case _Field.received:
         received = _parseYes(value);
       case _Field.remark when value.isNotEmpty && remark == null:
@@ -287,6 +307,7 @@ ShoppingItem? _itemAt(DayBody body, int index) {
     placeName: place == null ? null : cleanLinks(place),
     date: date,
     urls: urls,
+    images: images,
     received: received,
     remark: remark,
     notes: notes,
@@ -341,6 +362,7 @@ class ShoppingDraft {
   final String? place;
   final DateTime? date;
   final List<String> urls;
+  final List<String> images;
   final bool received;
   final String? remark;
 
@@ -354,12 +376,18 @@ class ShoppingDraft {
     this.place,
     this.date,
     this.urls = const [],
+    this.images = const [],
     this.received = false,
     this.remark,
   });
 
   /// 只換「已收款」，其餘照舊
-  ShoppingDraft withReceived(bool value) => ShoppingDraft(
+  ShoppingDraft withReceived(bool value) => _with(received: value);
+
+  /// 只換圖片，其餘照舊
+  ShoppingDraft withImages(List<String> value) => _with(images: value);
+
+  ShoppingDraft _with({bool? received, List<String>? images}) => ShoppingDraft(
     name: name,
     client: client,
     quantity: quantity,
@@ -369,7 +397,8 @@ class ShoppingDraft {
     place: place,
     date: date,
     urls: urls,
-    received: value,
+    images: images ?? this.images,
+    received: received ?? this.received,
     remark: remark,
   );
 
@@ -383,6 +412,7 @@ class ShoppingDraft {
     place: item.place,
     date: item.date,
     urls: item.urls,
+    images: item.images,
     received: item.received,
     remark: item.remark,
   );
@@ -406,6 +436,8 @@ Map<_Field, List<String>> _wanted(ShoppingDraft d) {
     if (clean(d.place) != null) _Field.place: [clean(d.place)!],
     if (d.date != null) _Field.date: [isoDate(d.date!)],
     if (d.urls.isNotEmpty) _Field.url: [for (final u in d.urls) _withScheme(u)],
+    if (d.images.isNotEmpty)
+      _Field.image: [for (final path in d.images) '![[$path]]'],
     if (d.received) _Field.received: ['是'],
     if (clean(d.remark) != null) _Field.remark: [clean(d.remark)!],
   };
@@ -493,8 +525,14 @@ DayBody setShoppingItem(DayBody body, int index, ShoppingDraft draft) {
       continue;
     }
     if (isText) seenText.add(f);
-    // 沒有網址的「網址」行（例如 `網址：店員會傳`）也不動
-    if (f == _Field.url && !_urlPattern.hasMatch(l.value)) {
+    // 可以有很多個的欄位（網址、圖片）這一行有哪些；其他欄位是 null
+    final many = switch (f) {
+      _Field.url => _urlsOf(l.value),
+      _Field.image => [for (final path in _imagesOf(l.value)) '![[$path]]'],
+      _ => null,
+    };
+    // 沒有網址的「網址」行（例如 `網址：店員會傳`）也不動，圖片也一樣
+    if (many != null && many.isEmpty) {
       out.add(l.line);
       continue;
     }
@@ -514,16 +552,11 @@ DayBody setShoppingItem(DayBody body, int index, ShoppingDraft draft) {
       if (!recognized) out.add(l.line);
       continue;
     }
-    if (f == _Field.url) {
-      // 網址整組比對：現有每行保留還在清單裡的，其餘拿掉；清單裡多的加在後面
-      final urlsHere = _urlPattern
-          .allMatches(l.value)
-          .map((u) => u.group(0)!)
-          .toList();
-      if (urlsHere.isNotEmpty && urlsHere.every(want.contains)) {
-        for (final u in urlsHere) {
-          written.add(f);
-          wanted[f] = [...wanted[f]!]..remove(u);
+    if (many != null) {
+      // 整組比對：現有每行保留還在清單裡的，其餘拿掉；清單裡多的加在後面
+      if (many.every(want.contains)) {
+        for (final v in many) {
+          wanted[f] = [...wanted[f]!]..remove(v);
         }
         out.add(l.line);
         lastFieldAt = out.length - 1;
@@ -539,13 +572,12 @@ DayBody setShoppingItem(DayBody body, int index, ShoppingDraft draft) {
     );
     lastFieldAt = out.length - 1;
   }
-  // 還沒寫出的欄位（含網址的剩餘項目），依標準順序加在最後一個欄位行之後
+  // 還沒寫出的欄位（含網址、圖片的剩餘項目），依標準順序加在最後一個欄位行之後
   final pending = <String>[
     for (final f in _Field.values)
-      if (wanted[f] != null && (f == _Field.url || !written.contains(f)))
-        for (final v in (f == _Field.url ? wanted[f]! : [wanted[f]!.first]))
-          if (f != _Field.url || v.isNotEmpty)
-            '$childIndent$marker${f.label}：$v',
+      if (!written.contains(f))
+        for (final v in wanted[f] ?? const <String>[])
+          if (v.isNotEmpty) '$childIndent$marker${f.label}：$v',
   ];
   out.insertAll(lastFieldAt + 1, pending);
 
@@ -553,6 +585,32 @@ DayBody setShoppingItem(DayBody body, int index, ShoppingDraft draft) {
   if (listEquals(before, out)) return result;
   return result.replaceChildren(index, out);
 }
+
+/// 只改 [index] 的「已收款」。其他欄位用檔案裡現在的值：畫面開著時同步進來的
+/// 內容（例如電腦加的圖片）不會被畫面上的舊資料蓋掉。
+DayBody setShoppingReceived(DayBody body, int index, bool received) {
+  final item = _itemAt(body, index);
+  assert(item != null);
+  if (item == null) return body;
+  return setShoppingItem(
+    body,
+    index,
+    ShoppingDraft.fromItem(item).withReceived(received),
+  );
+}
+
+/// [index] 的項目現在有的圖片，拿掉 [removed]、最後加上 [added]。
+/// 和 [setShoppingReceived] 一樣從檔案現在的內容算，不動同步進來的圖片。
+List<String> mergeShoppingImages(
+  DayBody body,
+  int index, {
+  required Iterable<String> removed,
+  required Iterable<String> added,
+}) => [
+  for (final path in _itemAt(body, index)?.images ?? const <String>[])
+    if (!removed.contains(path)) path,
+  ...added,
+];
 
 /// 在區塊最後新增一筆（未買），回傳新的內容與新項目的 index
 ({DayBody body, int index}) addShoppingItem(DayBody body, ShoppingDraft draft) {

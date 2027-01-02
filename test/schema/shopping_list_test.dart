@@ -19,6 +19,79 @@ const _sample =
     '  - [官網](https://example.com/)\n';
 
 void main() {
+  group('圖片', () {
+    const text =
+        '- [ ] 退熱貼\n'
+        '  - 委託：小明\n'
+        '  - 圖片：![[附件/代購/a.jpg]]\n'
+        '  - 圖片：[[b.PNG|300]] ![[c.webp]]\n'
+        '  - 圖片：小明會傳\n'
+        '  - 圖片：https://example.com/d.jpg\n';
+    final body = DayBody.parse(text);
+    final item = shoppingItemsOf(body).single;
+    final draft = ShoppingDraft.fromItem(item);
+
+    test('讀取：嵌入與連結都認得，尺寸略過；沒有圖片連結的行當成說明', () {
+      expect(item.images, ['附件/代購/a.jpg', 'b.PNG', 'c.webp']);
+      expect(item.notes, ['圖片：小明會傳', '圖片：https://example.com/d.jpg']);
+    });
+
+    test('連到一般筆記的不算圖片', () {
+      final other = shoppingItemsOfSection('- [ ] 茶\n  - 圖片：[[別的筆記]]\n').single;
+      expect(other.images, isEmpty);
+      expect(other.notes, ['圖片：[[別的筆記]]']);
+    });
+
+    test('標記已收款：圖片行不變', () {
+      expect(
+        setShoppingItem(body, 0, draft.withReceived(true)).toText(),
+        text.replaceFirst('![[c.webp]]\n', '![[c.webp]]\n  - 已收款：是\n'),
+      );
+    });
+
+    test('沒改任何欄位：一個字都不變', () {
+      expect(setShoppingItem(body, 0, draft).toText(), text);
+    });
+
+    test('移除一張：只有那一行改寫', () {
+      final next = draft.withImages(['附件/代購/a.jpg', 'b.PNG']);
+      expect(
+        setShoppingItem(body, 0, next).toText(),
+        text.replaceFirst('[[b.PNG|300]] ![[c.webp]]', '![[b.PNG]]'),
+      );
+    });
+
+    test('移除全部：說明與網址那兩行還在', () {
+      expect(
+        setShoppingItem(body, 0, draft.withImages(const [])).toText(),
+        '- [ ] 退熱貼\n'
+        '  - 委託：小明\n'
+        '  - 圖片：小明會傳\n'
+        '  - 圖片：https://example.com/d.jpg\n',
+      );
+    });
+
+    test('新增：一張一行，排在網址後面', () {
+      final r = addShoppingItem(
+        DayBody.parse(''),
+        const ShoppingDraft(
+          name: '茶',
+          urls: ['https://a.b/c'],
+          images: ['附件/代購/x.jpg', '附件/代購/y.jpg'],
+          remark: '綠茶',
+        ),
+      );
+      expect(
+        r.body.toText().trim(),
+        '- [ ] 茶\n'
+        '  - 網址：https://a.b/c\n'
+        '  - 圖片：![[附件/代購/x.jpg]]\n'
+        '  - 圖片：![[附件/代購/y.jpg]]\n'
+        '  - 備註：綠茶',
+      );
+    });
+  });
+
   group('單項預算與實付總額', () {
     const text =
         '- [x] 茶\n'

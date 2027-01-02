@@ -611,6 +611,20 @@
   "shopClearDate": "清除日期",
   "shopUrls": "參考網址（一行一個）",
   "shopNote": "備註",
+  "shopImages": "圖片",
+  "shopImageGallery": "從相簿選",
+  "shopImageCamera": "拍照",
+  "shopImageRemove": "移除圖片",
+  "shopImageFailed": "{count} 張圖片讀不出來，沒有加入",
+  "@shopImageFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopImagePickFailed": "無法開啟相簿或相機",
+  "shopImageSaveFailed": "圖片沒有存成功，代購項目沒有變更",
   "commonSelectAll": "全選",
   "commonNoContent": "（沒有內容）",
   "shopMigrateOldStyle": "舊寫法（沒有核取方塊）",
@@ -1812,6 +1826,26 @@
       },
       "host": {
         "type": "String"
+      }
+    }
+  },
+  "imageNotFound": "找不到圖片：{name}",
+  "@imageNotFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "imageOpenFull": "放大圖片",
+  "imageViewerCount": "{index}／{total}",
+  "@imageViewerCount": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
       }
     }
   },

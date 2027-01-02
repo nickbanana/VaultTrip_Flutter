@@ -49,6 +49,24 @@ void main() {
     );
   });
 
+  test('搬移時圖片行跟著走', () {
+    const line = '  - 圖片：![[附件/代購/a.jpg]]';
+    final content = _trip.replaceFirst('  - 委託：小明', '  - 委託：小明\n$line');
+    final note =
+        SchemaParser(schema).parse(filePath: 'trip.md', content: content)
+            as ItineraryNote;
+    final move = findMovableShopping(collectShopping([note], schema)).first;
+    expect(move.item.images, ['附件/代購/a.jpg']);
+    final plan = planShoppingMigration(
+      schema: schema,
+      moves: [move],
+      sourceContents: {'trip.md': content},
+      targetContent: newShoppingNoteContent(schema),
+    );
+    expect(plan.sources['trip.md'], isNot(contains('a.jpg')));
+    expect(plan.target, contains(line));
+  });
+
   test('原位置的那一行被改過就丟例外，什麼都不改', () {
     expect(
       () => takeShoppingItems(

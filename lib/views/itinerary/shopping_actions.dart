@@ -4,6 +4,7 @@ import 'package:vault_trip/widgets/common/messages.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
+import 'package:vault_trip/services/images/image_files.dart';
 import 'package:vault_trip/services/itinerary/note_shopping.dart';
 import 'package:vault_trip/services/itinerary/shopping_migration.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
@@ -78,18 +79,15 @@ class ShoppingActions {
     String path,
     ShoppingItem item,
     bool received,
-  ) {
-    final draft = ShoppingDraft.fromItem(item).withReceived(received);
-    return _write(
-      ScaffoldMessenger.of(context),
-      path,
-      onShoppingItem(
-        item.index,
-        item.line,
-        (b, i) => setShoppingItem(b, i, draft),
-      ),
-    );
-  }
+  ) => _write(
+    ScaffoldMessenger.of(context),
+    path,
+    onShoppingItem(
+      item.index,
+      item.line,
+      (b, i) => setShoppingReceived(b, i, received),
+    ),
+  );
 
   /// 把 [items] 都標成已收款；每個檔案只寫一次。有檔案寫不進去就停下，回傳 false
   Future<bool> markReceived(
@@ -110,17 +108,34 @@ class ShoppingActions {
           (b, item) => onShoppingItem(
             item.index,
             item.line,
-            (b, i) => setShoppingItem(
-              b,
-              i,
-              ShoppingDraft.fromItem(item).withReceived(true),
-            ),
+            (b, i) => setShoppingReceived(b, i, true),
           )(b),
         ),
       );
       if (!saved) return false;
     }
     return true;
+  }
+
+  /// 先把新圖片存進旅途資料夾，回傳它們的路徑；之後才改筆記，
+  /// 筆記就不會連到不存在的檔案。存不成時提示並回傳 null，筆記不動。
+  Future<List<String>?> _saveImages(
+    ScaffoldMessengerState messenger,
+    ShoppingEditResult result,
+  ) async {
+    if (result.newImages.isEmpty) return const [];
+    try {
+      return await saveImages(
+        storage: await ref.read(vaultStorageProvider.future),
+        folder: shoppingImageFolder,
+        name: result.draft.name,
+        images: result.newImages,
+        now: DateTime.now(),
+      );
+    } catch (e) {
+      await reportEditError(ref, messenger, e, activeL10n.shopImageSaveFailed);
+      return null;
+    }
   }
 
   /// 開編輯面板；完成才寫入，取消就什麼都不改
@@ -137,14 +152,24 @@ class ShoppingActions {
       item: item,
       clients: clients,
       roster: roster,
+      sourcePath: path,
     );
     if (result == null) return;
+    final added = await _saveImages(messenger, result);
+    if (added == null) return;
+    final removed = item.images.toSet().difference(result.draft.images.toSet());
     await _write(
       messenger,
       path,
       onShoppingItem(item.index, item.line, (b, i) {
         if (result.delete) return b.deleteUnit(i);
-        final next = setShoppingItem(b, i, result.draft);
+        final images = mergeShoppingImages(
+          b,
+          i,
+          removed: removed,
+          added: added,
+        );
+        final next = setShoppingItem(b, i, result.draft.withImages(images));
         return setShoppingDone(next, i, result.done);
       }),
     );
@@ -166,6 +191,8 @@ class ShoppingActions {
       roster: roster,
     );
     if (result == null || result.delete) return;
+    final images = await _saveImages(messenger, result);
+    if (images == null) return;
     var path = standalonePath;
     if (path == null) {
       try {
@@ -177,7 +204,7 @@ class ShoppingActions {
       }
     }
     await _write(messenger, path, (b) {
-      final added = addShoppingItem(b, result.draft);
+      final added = addShoppingItem(b, result.draft.withImages(images));
       return result.done
           ? setShoppingDone(added.body, added.index, true)
           : added.body;

@@ -1,15 +1,19 @@
 // ignore_for_file: depend_on_referenced_packages
 
 import 'support/l10n.dart';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
+import 'package:vault_trip/providers/vault_image_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
 import 'package:vault_trip/services/external_link.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
+import 'package:vault_trip/widgets/common/app_image.dart';
 import 'package:vault_trip/widgets/markdown/vault_markdown.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
@@ -54,7 +58,10 @@ void main() {
       ProviderScope(
         overrides: [
           wikiLinkIndexProvider.overrideWith(
-            (ref) => VaultLinkIndex(filePaths: const []),
+            (ref) => VaultLinkIndex(filePaths: const ['附件/a.png']),
+          ),
+          vaultImageProvider.overrideWith(
+            (ref, path) async => MemoryImage(Uint8List.fromList([1, 2, 3])),
           ),
         ],
         child: MaterialApp(
@@ -91,6 +98,24 @@ void main() {
       expect(launcher.opened, isEmpty);
     });
   }
+
+  for (final full in [false, true]) {
+    testWidgets('資料夾裡的圖片直接顯示，點了開全螢幕（整頁：$full）', (tester) async {
+      await show(tester, '前面 ![[a.png|300]] 後面', full: full);
+      final view = find.byType(AppImageView);
+      expect(view, findsOneWidget);
+      expect(tester.getSize(view).height, lessThanOrEqualTo(240));
+      await tester.tap(view);
+      await tester.pumpAndSettle();
+      expect(find.byType(PageView), findsOneWidget);
+      expect(launcher.opened, isEmpty);
+    });
+  }
+
+  testWidgets('資料夾裡找不到的圖片：顯示檔名', (tester) async {
+    await show(tester, '![[附件/沒有.png]]');
+    expect(find.text('找不到圖片：沒有.png'), findsOneWidget);
+  });
 
   testWidgets('大寫的 HTTPS 也一樣；沒有說明文字時顯示「圖片」', (tester) async {
     await show(tester, '![](HTTPS://Example.com/a.png)');

@@ -1,3 +1,4 @@
+import '../images/image_links.dart';
 import 'wikilink_resolver.dart';
 
 /// 內部連結轉成 markdown 連結時使用的自訂 scheme
@@ -5,7 +6,8 @@ const wikiLinkScheme = 'obsidian-link:';
 
 /// 將 `[[目標#標題|顯示文字]]` 轉成 `[顯示文字](obsidian-link:編碼後的目標)`。
 ///
-/// 圍籬程式碼區塊、同一行內的 code span、`![[嵌入]]` 與 `\[[` 都保持原樣。
+/// 嵌入的圖片 `![[圖.png|300]]` 轉成 `![圖.png](obsidian-link:…)`（尺寸略過）。
+/// 圍籬程式碼區塊、同一行內的 code span、其他的 `![[嵌入]]` 與 `\[[` 都保持原樣。
 String preprocessWikiLinks(String markdown) {
   if (!markdown.contains('[[')) return markdown;
 
@@ -59,7 +61,15 @@ final _token = RegExp(
 );
 
 String _convertLine(String line) => line.replaceAllMapped(_token, (match) {
-  final raw = (match as RegExpMatch).namedGroup('link');
+  match as RegExpMatch;
+  final embed = match.namedGroup('embed');
+  if (embed != null) {
+    final target = parseLinktext(embed.substring(3, embed.length - 2));
+    if (!isImagePath(target.path)) return embed;
+    final name = target.path.substring(target.path.lastIndexOf('/') + 1);
+    return '![${_escape(name)}](${encodeWikiLinkHref(target)})';
+  }
+  final raw = match.namedGroup('link');
   if (raw == null) return match[0]!;
 
   final target = parseLinktext(raw);

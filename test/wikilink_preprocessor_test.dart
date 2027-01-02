@@ -84,11 +84,34 @@ void main() {
     });
   });
 
+  group('嵌入的圖片', () {
+    test('轉成 markdown 圖片：尺寸略過，空白與括號編碼', () {
+      final href = encodeWikiLinkHref(parseLinktext('附件/地 圖(1).png'));
+      expect(
+        preprocessWikiLinks('前 ![[附件/地 圖(1).png|300]] 後'),
+        '前 ![地 圖(1).png]($href) 後',
+      );
+    });
+
+    test('程式碼裡的不轉', () {
+      for (final text in ['```\n![[a.png]]\n```', '`![[a.png]]`']) {
+        expect(preprocessWikiLinks(text), text);
+      }
+    });
+
+    test('驚嘆號跳脫時是文字加連結，不是圖片', () {
+      expect(
+        preprocessWikiLinks(r'\![[a.png]]'),
+        r'\![a.png](obsidian-link:a.png)',
+      );
+    });
+  });
+
   group('不轉換', () {
     void expectUnchanged(String markdown) =>
         expect(preprocessWikiLinks(markdown), markdown);
 
-    test('嵌入', () => expectUnchanged('![[地圖.png]] ![[川越#交通|300]]'));
+    test('嵌入', () => expectUnchanged('![[川越#交通|300]] ![[川越]]'));
 
     test('空的或未結束的連結', () => expectUnchanged('[[]] [[ ]] [[川越] [[川越'));
     test('跳脫', () => expectUnchanged(r'\[[川越]]'));

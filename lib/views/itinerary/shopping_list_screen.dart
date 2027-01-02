@@ -15,6 +15,7 @@ import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
 import 'package:vault_trip/views/itinerary/shopping_actions.dart';
 import 'package:vault_trip/views/itinerary/shopping_settlement_screen.dart';
 import 'package:vault_trip/widgets/markdown/open_wikilink.dart';
+import 'package:vault_trip/widgets/common/app_image.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
 
 /// 開啟代購清單。整個旅途共用一份：獨立的代購清單筆記，加上行程筆記裡舊寫法的代購區塊
@@ -184,6 +185,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
             for (final item in g.items)
               _ItemTile(
                 item: item,
+                sourcePath: sourceOf[item]!.note.filePath,
                 unit: unit,
                 onToggle: actions == null
                     ? null
@@ -368,8 +370,12 @@ class _ItemTile extends StatelessWidget {
   final ValueChanged<bool>? onToggleReceived;
   final VoidCallback? onEdit;
   final VoidCallback? onOpenPlace;
+
+  /// 項目所在的筆記，找圖片用
+  final String sourcePath;
   const _ItemTile({
     required this.item,
+    required this.sourcePath,
     required this.unit,
     required this.onToggle,
     required this.onToggleReceived,
@@ -417,56 +423,81 @@ class _ItemTile extends StatelessWidget {
       if (item.date != null) formatDate(item.date!),
       ?item.remark,
     ].join('　');
+    final state = item.hasCheckbox
+        ? Checkbox(
+            key: Key('shopping-check-${item.index}'),
+            value: item.done,
+            onChanged: onToggle == null ? null : (v) => onToggle!(v!),
+          )
+        : const Icon(Icons.shopping_basket_outlined);
+    final actions = [
+      if (item.done && item.client != null)
+        IconButton(
+          key: Key('shopping-received-${item.index}'),
+          tooltip: item.received
+              ? AppLocalizations.of(context).shoppingReceivedUndo
+              : AppLocalizations.of(context).shoppingUnreceivedMark,
+          icon: Icon(
+            item.received ? Icons.paid : Icons.currency_exchange_outlined,
+          ),
+          onPressed: onToggleReceived == null
+              ? null
+              : () => onToggleReceived!(!item.received),
+        ),
+      if (onOpenPlace != null)
+        IconButton(
+          key: Key('shopping-place-${item.index}'),
+          tooltip: item.placeLinks.length > 1
+              ? AppLocalizations.of(context).shoppingPickCandidate
+              : AppLocalizations.of(context).shoppingOpenPlace(item.placeName!),
+          icon: const Icon(Icons.place_outlined),
+          onPressed: onOpenPlace,
+        ),
+      if (item.urls.isNotEmpty)
+        IconButton(
+          key: Key('shopping-link-${item.index}'),
+          tooltip: item.urls.first,
+          icon: const Icon(Icons.link),
+          onPressed: () => _open(item.urls.first),
+        ),
+    ];
+    // 有縮圖的列，按鈕多時移到下面，品名才有位置
+    final actionsBelow = item.images.isNotEmpty && actions.length > 1;
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 2),
       child: ListTile(
         key: Key('shopping-item-${item.index}'),
-        leading: item.hasCheckbox
-            ? Checkbox(
-                key: Key('shopping-check-${item.index}'),
-                value: item.done,
-                onChanged: onToggle == null ? null : (v) => onToggle!(v!),
-              )
-            : const Icon(Icons.shopping_basket_outlined),
+        leading: item.images.isEmpty
+            ? state
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  state,
+                  const SizedBox(width: 4),
+                  ImageThumbnail(
+                    key: Key('shopping-thumb-${item.index}'),
+                    title: item.name,
+                    images: [
+                      for (final link in item.images)
+                        VaultAppImage(link, sourcePath: sourcePath),
+                    ],
+                  ),
+                ],
+              ),
         title: Text(item.name, style: style),
-        subtitle: sub.isEmpty ? null : Text(sub),
+        subtitle: sub.isEmpty && !actionsBelow
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (sub.isNotEmpty) Text(sub),
+                  if (actionsBelow) Wrap(children: actions),
+                ],
+              ),
         onTap: onEdit,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (item.done && item.client != null)
-              IconButton(
-                key: Key('shopping-received-${item.index}'),
-                tooltip: item.received
-                    ? AppLocalizations.of(context).shoppingReceivedUndo
-                    : AppLocalizations.of(context).shoppingUnreceivedMark,
-                icon: Icon(
-                  item.received ? Icons.paid : Icons.currency_exchange_outlined,
-                ),
-                onPressed: onToggleReceived == null
-                    ? null
-                    : () => onToggleReceived!(!item.received),
-              ),
-            if (onOpenPlace != null)
-              IconButton(
-                key: Key('shopping-place-${item.index}'),
-                tooltip: item.placeLinks.length > 1
-                    ? AppLocalizations.of(context).shoppingPickCandidate
-                    : AppLocalizations.of(
-                        context,
-                      ).shoppingOpenPlace(item.placeName!),
-                icon: const Icon(Icons.place_outlined),
-                onPressed: onOpenPlace,
-              ),
-            if (item.urls.isNotEmpty)
-              IconButton(
-                key: Key('shopping-link-${item.index}'),
-                tooltip: item.urls.first,
-                icon: const Icon(Icons.link),
-                onPressed: () => _open(item.urls.first),
-              ),
-          ],
-        ),
+        trailing: actionsBelow
+            ? null
+            : Row(mainAxisSize: MainAxisSize.min, children: actions),
       ),
     );
   }

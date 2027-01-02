@@ -119,6 +119,16 @@ void main() {
       expect(utf8.decode(args['bytes'] as Uint8List), 'x');
     });
 
+    test('createBytesIfMissing 原樣送出位元組，不覆蓋', () async {
+      handler = (call) => false;
+      final bytes = Uint8List.fromList([0xFF, 0xD8, 0x00, 0x80]);
+      expect(await storage.createBytesIfMissing('a/b.jpg', bytes), isFalse);
+      expect(calls.single.method, 'write');
+      final args = calls.single.arguments as Map;
+      expect(args['createOnly'], true);
+      expect(args['bytes'], bytes);
+    });
+
     test('writeString 允許覆蓋', () async {
       handler = (call) => true;
       await storage.writeString('a/b.md', '內容');

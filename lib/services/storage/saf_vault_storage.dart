@@ -95,7 +95,7 @@ class SafVaultStorage implements VaultStorage {
     ),
   );
 
-  /// 讀取原始位元組（寫到一半的檔案可能不是有效的 UTF-8）
+  @override
   Future<Uint8List> readBytes(String path) async =>
       await _call<Uint8List>('read', normalizeVaultPath(path)) ?? Uint8List(0);
 
@@ -110,9 +110,13 @@ class SafVaultStorage implements VaultStorage {
   }
 
   @override
-  Future<bool> createIfMissing(String path, String content) async =>
+  Future<bool> createIfMissing(String path, String content) =>
+      createBytesIfMissing(path, utf8.encode(content));
+
+  @override
+  Future<bool> createBytesIfMissing(String path, Uint8List bytes) async =>
       await _call<bool>('write', normalizeVaultPath(path), {
-        'bytes': Uint8List.fromList(utf8.encode(content)),
+        'bytes': bytes,
         'createOnly': true,
       }) ??
       false;

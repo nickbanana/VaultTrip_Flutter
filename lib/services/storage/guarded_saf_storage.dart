@@ -123,6 +123,12 @@ class GuardedSafStorage implements VaultStorage {
   }
 
   @override
+  Future<bool> createBytesIfMissing(String path, Uint8List bytes) async {
+    await _settle();
+    return _inner.createBytesIfMissing(path, bytes);
+  }
+
+  @override
   Future<bool> exists(String path) async {
     await _settle();
     return _inner.exists(path);
@@ -153,6 +159,12 @@ class GuardedSafStorage implements VaultStorage {
   Future<String> readString(String path) async {
     await _settle();
     return _inner.readString(path);
+  }
+
+  @override
+  Future<Uint8List> readBytes(String path) async {
+    await _settle();
+    return _inner.readBytes(path);
   }
 
   @override

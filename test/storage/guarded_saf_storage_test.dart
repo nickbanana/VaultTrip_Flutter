@@ -104,6 +104,18 @@ void main() {
     });
   }
 
+  test('讀圖片、存圖片之前也先補完沒存完的筆記', () async {
+    await interrupt(7);
+    expect(await open().readBytes('a.md'), bytes(_new));
+
+    files['a.md'] = bytes(_old);
+    await interrupt(7);
+    final image = Uint8List.fromList([0xFF, 0xD8]);
+    expect(await open().createBytesIfMissing('b.jpg', image), isTrue);
+    expect(text('a.md'), _new);
+    expect(files['b.jpg'], image);
+  });
+
   test('存檔其實寫完了：檔案不動，刪掉副本', () async {
     await interrupt(bytes(_new).length);
     expect(await open().readString('a.md'), _new);

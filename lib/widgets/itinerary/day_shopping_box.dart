@@ -61,7 +61,11 @@ class DayShoppingBox extends ConsumerWidget {
               ),
               const SizedBox(height: 4),
               for (final f in found)
-                ShoppingLine(item: f.shopping.item, placeName: f.placeName),
+                ShoppingLine(
+                  item: f.shopping.item,
+                  sourcePath: f.shopping.note.filePath,
+                  placeName: f.placeName,
+                ),
             ],
           ),
         ),

@@ -1,9 +1,15 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/utils/date_format.dart';
+import 'package:vault_trip/services/diagnostics/error_log.dart';
+import 'package:vault_trip/widgets/common/app_image.dart';
 import 'package:vault_trip/widgets/common/confirm_dialog.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/models/vault_schema.dart';
+import 'package:vault_trip/providers/image_picking_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
@@ -23,44 +29,56 @@ class ShoppingEditResult {
   /// 把委託人的名字存進 `委託人.md` 名單
   final bool saveClient;
 
+  /// 新加、還沒存檔的圖片；[draft] 的 `images` 只有留下來的舊圖
+  final List<Uint8List> newImages;
+
   const ShoppingEditResult.save(
     this.draft, {
     required this.done,
     this.saveClient = false,
+    this.newImages = const [],
   }) : delete = false;
 
   const ShoppingEditResult.delete()
     : delete = true,
       draft = const ShoppingDraft(name: ''),
       done = false,
-      saveClient = false;
+      saveClient = false,
+      newImages = const [];
 }
 
 /// 開代購編輯面板。[item] 為 null 是新增；[clients] 是委託人的選項，
 /// [roster] 是 `委託人.md` 名單（輸入名單以外的名字時，可以選擇存進名單）。
-/// 取消回傳 null。
+/// [sourcePath] 是項目所在的筆記，找圖片用。取消回傳 null。
 Future<ShoppingEditResult?> showShoppingEditSheet(
   BuildContext context, {
   ShoppingItem? item,
   List<String> clients = const [],
   List<String> roster = const [],
+  String? sourcePath,
 }) => showModalBottomSheet<ShoppingEditResult>(
   context: context,
   useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
-  builder: (_) =>
-      _ShoppingEditSheet(item: item, clients: clients, roster: roster),
+  builder: (_) => _ShoppingEditSheet(
+    item: item,
+    clients: clients,
+    roster: roster,
+    sourcePath: sourcePath,
+  ),
 );
 
 class _ShoppingEditSheet extends ConsumerStatefulWidget {
   final ShoppingItem? item;
   final List<String> clients;
   final List<String> roster;
+  final String? sourcePath;
   const _ShoppingEditSheet({
     required this.item,
     required this.clients,
     required this.roster,
+    required this.sourcePath,
   });
 
   @override
@@ -82,6 +100,12 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
   late bool _received;
   DateTime? _date;
   bool _saveClient = false;
+
+  /// 留下來的舊圖（連結路徑）與新加、已處理好的圖
+  late List<String> _images = [...?widget.item?.images];
+  final List<Uint8List> _newImages = [];
+  bool _addingImages = false;
+  String? _imageError;
 
   String get _unit =>
       (ref.read(activeSchemaProvider)?.dayItem.expenses ??
@@ -145,12 +169,128 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
           place: composePlace(_placeLinks, _place.text),
           date: _date,
           urls: urls,
+          images: _images,
           received: _received,
           remark: _remark.text.trim(),
         ),
         done: _done,
         saveClient: _saveClient && _canSaveClient,
+        newImages: _newImages,
       ),
+    );
+  }
+
+  /// 選圖或拍照，處理好先放著，按儲存才寫檔。
+  /// 一張一張處理：手機原圖很大，不要同時全部放進記憶體。
+  Future<void> _addImages({required bool camera}) async {
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _addingImages = true;
+      _imageError = null;
+    });
+    String? error;
+    try {
+      final process = ref.read(imageProcessingProvider);
+      final List<XFile> files = await ref.read(imagePickingProvider)(
+        camera: camera,
+      );
+      var failed = 0;
+      for (final file in files) {
+        if (!mounted) return;
+        try {
+          final image = await process(await file.readAsBytes());
+          if (!mounted) return;
+          setState(() => _newImages.add(image));
+        } catch (e) {
+          recordError(e, what: l10n.shopImageFailed(1));
+          failed++;
+        }
+      }
+      if (failed > 0) error = l10n.shopImageFailed(failed);
+    } catch (e) {
+      recordError(e, what: l10n.shopImagePickFailed);
+      error = l10n.shopImagePickFailed;
+    }
+    if (!mounted) return;
+    setState(() {
+      _addingImages = false;
+      _imageError = error;
+    });
+  }
+
+  /// 舊圖在前、新圖在後的第 [index] 張
+  void _removeImage(int index) => setState(() {
+    if (index < _images.length) {
+      _images = [..._images]..removeAt(index);
+    } else {
+      _newImages.removeAt(index - _images.length);
+    }
+  });
+
+  Widget _imageSection(AppLocalizations l10n) {
+    final images = <AppImage>[
+      for (final link in _images)
+        VaultAppImage(link, sourcePath: widget.sourcePath),
+      for (final bytes in _newImages) MemoryAppImage(bytes),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.shopImages, style: Theme.of(context).textTheme.bodySmall),
+        if (images.isNotEmpty)
+          Wrap(
+            children: [
+              for (var i = 0; i < images.length; i++)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ImageThumbnail(
+                      key: Key('shopping-image-$i'),
+                      images: images,
+                      initial: i,
+                      title: _name.text.trim(),
+                      size: 72,
+                      showCount: false,
+                    ),
+                    IconButton(
+                      key: Key('shopping-image-remove-$i'),
+                      tooltip: l10n.shopImageRemove,
+                      icon: const Icon(Icons.close),
+                      onPressed: () => _removeImage(i),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ActionChip(
+              key: const Key('shopping-images-gallery'),
+              avatar: const Icon(Icons.photo_library_outlined, size: 18),
+              label: Text(l10n.shopImageGallery),
+              onPressed: _addingImages ? null : () => _addImages(camera: false),
+            ),
+            ActionChip(
+              key: const Key('shopping-images-camera'),
+              avatar: const Icon(Icons.photo_camera_outlined, size: 18),
+              label: Text(l10n.shopImageCamera),
+              onPressed: _addingImages ? null : () => _addImages(camera: true),
+            ),
+            if (_addingImages)
+              const SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+          ],
+        ),
+        if (_imageError case final error?)
+          Text(
+            error,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+      ],
     );
   }
 
@@ -453,6 +593,8 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
               ),
             ),
             const SizedBox(height: 8),
+            _imageSection(AppLocalizations.of(context)),
+            const SizedBox(height: 8),
             TextField(
               key: const Key('shopping-remark'),
               controller: _remark,
@@ -490,7 +632,9 @@ class _ShoppingEditSheetState extends ConsumerState<_ShoppingEditSheet> {
                 ),
                 FilledButton(
                   key: const Key('shopping-save'),
-                  onPressed: _name.text.trim().isEmpty ? null : _save,
+                  onPressed: _name.text.trim().isEmpty || _addingImages
+                      ? null
+                      : _save,
                   child: Text(AppLocalizations.of(context).commonSave),
                 ),
               ],
