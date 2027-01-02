@@ -26,7 +26,7 @@ void main() {
       final rel = f.path.substring(sample.length + 1);
       File('${vault.path}/$rel')
         ..createSync(recursive: true)
-        ..writeAsStringSync(f.readAsStringSync());
+        ..writeAsBytesSync(f.readAsBytesSync());
     }
   });
 

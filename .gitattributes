@@ -2,3 +2,5 @@
 assets/schemas/** text eol=lf
 test/fixtures/** text eol=lf
 docs/sample-trip/** text eol=lf
+# 圖片不能換行轉換
+docs/sample-trip/**/*.jpg binary

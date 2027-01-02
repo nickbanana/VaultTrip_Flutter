@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
@@ -540,6 +541,14 @@ void main() {
       );
       expect(plan.sources[itinerary.filePath], isNot(contains('自己想吃的零食')));
       expect(plan.target, contains('自己想吃的零食'));
+    });
+
+    test('退熱貼有參考圖片，檔案存在', () {
+      final path = items.firstWhere((i) => i.name == '退熱貼').images.single;
+      expect(path, '附件/代購/退熱貼-20270102-153012.jpg');
+      final bytes = File('$_dir/$path').readAsBytesSync();
+      expect(bytes.length, lessThan(100 * 1024));
+      expect(img.decodeJpg(bytes), isNotNull);
     });
 
     test('結算：小明已買未收款的抹茶巧克力換算成台幣', () {
