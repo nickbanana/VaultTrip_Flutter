@@ -79,18 +79,15 @@ class ShoppingActions {
     String path,
     ShoppingItem item,
     bool received,
-  ) {
-    final draft = ShoppingDraft.fromItem(item).withReceived(received);
-    return _write(
-      ScaffoldMessenger.of(context),
-      path,
-      onShoppingItem(
-        item.index,
-        item.line,
-        (b, i) => setShoppingItem(b, i, draft),
-      ),
-    );
-  }
+  ) => _write(
+    ScaffoldMessenger.of(context),
+    path,
+    onShoppingItem(
+      item.index,
+      item.line,
+      (b, i) => setShoppingReceived(b, i, received),
+    ),
+  );
 
   /// 把 [items] 都標成已收款；每個檔案只寫一次。有檔案寫不進去就停下，回傳 false
   Future<bool> markReceived(
@@ -111,11 +108,7 @@ class ShoppingActions {
           (b, item) => onShoppingItem(
             item.index,
             item.line,
-            (b, i) => setShoppingItem(
-              b,
-              i,
-              ShoppingDraft.fromItem(item).withReceived(true),
-            ),
+            (b, i) => setShoppingReceived(b, i, true),
           )(b),
         ),
       );
@@ -124,23 +117,21 @@ class ShoppingActions {
     return true;
   }
 
-  /// 先把新圖片存進旅途資料夾，回傳帶著圖片連結的草稿；之後才改筆記，
+  /// 先把新圖片存進旅途資料夾，回傳它們的路徑；之後才改筆記，
   /// 筆記就不會連到不存在的檔案。存不成時提示並回傳 null，筆記不動。
-  Future<ShoppingDraft?> _saveImages(
+  Future<List<String>?> _saveImages(
     ScaffoldMessengerState messenger,
     ShoppingEditResult result,
   ) async {
-    final draft = result.draft;
-    if (result.newImages.isEmpty) return draft;
+    if (result.newImages.isEmpty) return const [];
     try {
-      final paths = await saveImages(
+      return await saveImages(
         storage: await ref.read(vaultStorageProvider.future),
         folder: shoppingImageFolder,
-        name: draft.name,
+        name: result.draft.name,
         images: result.newImages,
         now: DateTime.now(),
       );
-      return draft.withImages([...draft.images, ...paths]);
     } catch (e) {
       await reportEditError(ref, messenger, e, activeL10n.shopImageSaveFailed);
       return null;
@@ -164,14 +155,21 @@ class ShoppingActions {
       sourcePath: path,
     );
     if (result == null) return;
-    final draft = await _saveImages(messenger, result);
-    if (draft == null) return;
+    final added = await _saveImages(messenger, result);
+    if (added == null) return;
+    final removed = item.images.toSet().difference(result.draft.images.toSet());
     await _write(
       messenger,
       path,
       onShoppingItem(item.index, item.line, (b, i) {
         if (result.delete) return b.deleteUnit(i);
-        final next = setShoppingItem(b, i, draft);
+        final images = mergeShoppingImages(
+          b,
+          i,
+          removed: removed,
+          added: added,
+        );
+        final next = setShoppingItem(b, i, result.draft.withImages(images));
         return setShoppingDone(next, i, result.done);
       }),
     );
@@ -193,8 +191,8 @@ class ShoppingActions {
       roster: roster,
     );
     if (result == null || result.delete) return;
-    final draft = await _saveImages(messenger, result);
-    if (draft == null) return;
+    final images = await _saveImages(messenger, result);
+    if (images == null) return;
     var path = standalonePath;
     if (path == null) {
       try {
@@ -206,7 +204,7 @@ class ShoppingActions {
       }
     }
     await _write(messenger, path, (b) {
-      final added = addShoppingItem(b, draft);
+      final added = addShoppingItem(b, result.draft.withImages(images));
       return result.done
           ? setShoppingDone(added.body, added.index, true)
           : added.body;

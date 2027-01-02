@@ -46,7 +46,7 @@ class AppImageView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     switch (image) {
       case MemoryAppImage(:final bytes):
-        return _decoded(bytes, '');
+        return _decoded(MemoryImage(bytes), '');
       case VaultAppImage(:final link, :final sourcePath):
         final name = link.substring(link.lastIndexOf('/') + 1);
         final index = ref.watch(wikiLinkIndexProvider).value;
@@ -56,16 +56,16 @@ class AppImageView extends ConsumerWidget {
         return ref
             .watch(vaultImageProvider(path))
             .when(
-              data: (bytes) => _decoded(bytes, name),
+              data: (source) => _decoded(source, name),
               loading: SizedBox.shrink,
               error: (_, _) => _Broken(name: showName ? name : null),
             );
     }
   }
 
-  Widget _decoded(Uint8List bytes, String name) => Image(
+  Widget _decoded(ImageProvider source, String name) => Image(
     image: ResizeImage(
-      MemoryImage(bytes),
+      source,
       width: maxPixels,
       height: maxPixels,
       policy: ResizeImagePolicy.fit,

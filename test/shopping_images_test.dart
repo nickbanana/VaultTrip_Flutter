@@ -397,6 +397,48 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsNothing);
     });
 
+    group('畫面開著時，電腦同步進來一張新圖', () {
+      const synced = '  - 圖片：![[附件/代購/電腦加的.png]]\n';
+
+      testWidgets('標記已收款：新圖還在', (tester) async {
+        final done = _list.replaceFirst('- [ ] 退熱貼', '- [x] 退熱貼');
+        list.writeAsStringSync(done);
+        await open(tester);
+        final now = done.replaceFirst('b.png]]\n', 'b.png]]\n$synced');
+        list.writeAsStringSync(now);
+        await tester.tap(
+          find.descendant(
+            of: row('退熱貼'),
+            matching: find.byWidgetPredicate(
+              (w) => '${w.key}'.contains('shopping-received-'),
+            ),
+          ),
+        );
+        await settle(tester);
+        expect(
+          list.readAsStringSync(),
+          now.replaceFirst(synced, '$synced  - 已收款：是\n'),
+        );
+      });
+
+      testWidgets('編輯面板移除一張、加一張：新圖還在', (tester) async {
+        await open(tester, overrides: picking(1));
+        await edit(tester, '退熱貼');
+        final now = _list.replaceFirst('b.png]]\n', 'b.png]]\n$synced');
+        list.writeAsStringSync(now);
+        await tapKey(tester, const Key('shopping-image-remove-0'));
+        await tapKey(tester, gallery);
+        await tapKey(tester, save);
+        final added = savedImages().single.uri.pathSegments.last;
+        expect(
+          list.readAsStringSync(),
+          now
+              .replaceFirst('  - 圖片：![[附件/代購/a.png]]\n', '')
+              .replaceFirst(synced, '$synced  - 圖片：![[附件/代購/$added]]\n'),
+        );
+      });
+    });
+
     testWidgets('在清單標記已收款：圖片行不變', (tester) async {
       final done = _list.replaceFirst('- [ ] 退熱貼', '- [x] 退熱貼');
       list.writeAsStringSync(done);

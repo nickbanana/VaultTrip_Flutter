@@ -586,6 +586,32 @@ DayBody setShoppingItem(DayBody body, int index, ShoppingDraft draft) {
   return result.replaceChildren(index, out);
 }
 
+/// 只改 [index] 的「已收款」。其他欄位用檔案裡現在的值：畫面開著時同步進來的
+/// 內容（例如電腦加的圖片）不會被畫面上的舊資料蓋掉。
+DayBody setShoppingReceived(DayBody body, int index, bool received) {
+  final item = _itemAt(body, index);
+  assert(item != null);
+  if (item == null) return body;
+  return setShoppingItem(
+    body,
+    index,
+    ShoppingDraft.fromItem(item).withReceived(received),
+  );
+}
+
+/// [index] 的項目現在有的圖片，拿掉 [removed]、最後加上 [added]。
+/// 和 [setShoppingReceived] 一樣從檔案現在的內容算，不動同步進來的圖片。
+List<String> mergeShoppingImages(
+  DayBody body,
+  int index, {
+  required Iterable<String> removed,
+  required Iterable<String> added,
+}) => [
+  for (final path in _itemAt(body, index)?.images ?? const <String>[])
+    if (!removed.contains(path)) path,
+  ...added,
+];
+
 /// 在區塊最後新增一筆（未買），回傳新的內容與新項目的 index
 ({DayBody body, int index}) addShoppingItem(DayBody body, ShoppingDraft draft) {
   final tops = shoppingItemsOf(body);

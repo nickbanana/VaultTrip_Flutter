@@ -126,7 +126,28 @@ void main() {
     final done = container.read(parsedNotesProvider.notifier).updateNotes();
     await settle(tester);
     await done;
-    expect(container.read(vaultImageProvider('附件/a.png')).value, next);
+    expect(
+      container.read(vaultImageProvider('附件/a.png')).value,
+      isA<VaultFileImage>().having((i) => i.size, 'size', next.length),
+    );
+  });
+
+  testWidgets('捲走再捲回來：同一張圖不會一直佔新的快取', (tester) async {
+    final cache = PaintingBinding.instance.imageCache;
+    cache.clear();
+    addTearDown(cache.clear);
+    for (var round = 0; round < 3; round++) {
+      await show(tester, AppImageView(image: VaultAppImage('a.png')));
+      // 解碼要用真實時間跑
+      for (var i = 0; i < 100 && cache.pendingImageCount > 0; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      expect(cache.currentSize, 1, reason: '第 ${round + 1} 次');
+      await show(tester, const SizedBox());
+    }
   });
 
   testWidgets('縮圖：多張才顯示張數', (tester) async {

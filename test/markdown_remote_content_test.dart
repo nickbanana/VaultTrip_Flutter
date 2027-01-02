@@ -61,7 +61,7 @@ void main() {
             (ref) => VaultLinkIndex(filePaths: const ['附件/a.png']),
           ),
           vaultImageProvider.overrideWith(
-            (ref, path) async => Uint8List.fromList([1, 2, 3]),
+            (ref, path) async => MemoryImage(Uint8List.fromList([1, 2, 3])),
           ),
         ],
         child: MaterialApp(
