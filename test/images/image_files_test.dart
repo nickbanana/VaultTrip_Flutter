@@ -50,4 +50,29 @@ void main() {
     expect(path, '附件/代購/${safeFileStem(name)}-20270102-153012.jpg');
     expect(parseLinktext(path).path, path);
   });
+
+  test('資料夾放 .nomedia，手機相簿不列出這些圖；已有的不動', () async {
+    await save('退熱貼', [a]);
+    const marker = '附件/代購/.nomedia';
+    expect(await storage.readBytes(marker), isEmpty);
+
+    await storage.writeString(marker, 'x');
+    await save('護手霜', [a]);
+    expect(await storage.readString(marker), 'x');
+  });
+
+  test('.nomedia 寫不進去：圖片照樣存', () async {
+    storage = _NoMarker(storage.rootPath);
+    expect(await save('退熱貼', [a]), ['附件/代購/退熱貼-20270102-153012.jpg']);
+  });
+}
+
+class _NoMarker extends IoVaultStorage {
+  const _NoMarker(super.rootPath);
+
+  @override
+  Future<bool> createBytesIfMissing(String path, Uint8List bytes) async =>
+      path.endsWith('.nomedia')
+      ? throw const FileSystemException('不能建立')
+      : super.createBytesIfMissing(path, bytes);
 }

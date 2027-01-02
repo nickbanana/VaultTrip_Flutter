@@ -184,6 +184,30 @@ void main() {
     expect(find.byType(PageView), findsNothing);
   });
 
+  testWidgets('滑得很快（第一下就移動很遠）也會換張', (tester) async {
+    await show(
+      tester,
+      ImageThumbnail(images: images(['a.png', 'b.png']), title: '退熱貼'),
+    );
+    await tester.tap(find.byType(ImageThumbnail));
+    await settle(tester);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(PageView)),
+    );
+    // 手機上快速滑動時，第一個移動事件就可能超過縮放手勢的門檻
+    await finger.moveBy(
+      const Offset(-100, 0),
+      timeStamp: const Duration(milliseconds: 16),
+    );
+    await finger.moveBy(
+      const Offset(-200, 0),
+      timeStamp: const Duration(milliseconds: 32),
+    );
+    await finger.up(timeStamp: const Duration(milliseconds: 40));
+    await settle(tester);
+    expect(find.text('2／2'), findsOneWidget);
+  });
+
   testWidgets('放大時拖動不換張', (tester) async {
     await show(
       tester,

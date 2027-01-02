@@ -549,6 +549,8 @@ void main() {
       final bytes = File('$_dir/$path').readAsBytesSync();
       expect(bytes.length, lessThan(100 * 1024));
       expect(img.decodeJpg(bytes), isNotNull);
+      // 手機相簿不列出這個資料夾的圖
+      expect(File('$_dir/附件/代購/.nomedia').existsSync(), isTrue);
     });
 
     test('結算：小明已買未收款的抹茶巧克力換算成台幣', () {
