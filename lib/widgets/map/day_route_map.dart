@@ -42,6 +42,7 @@ List<LatLng> fitTargets(DayRouteMap map) {
   final day = [
     for (final p in map.pins) p.position,
     for (final p in map.loose) p.position,
+    for (final p in map.hotels) p.position,
   ];
   if (day.isNotEmpty) return day;
   final nearby = [for (final p in map.unscheduled) p.position];
@@ -71,6 +72,9 @@ class DayRouteMap extends StatefulWidget {
   final List<LatLng> line;
   final List<LoosePin> loose;
 
+  /// 早上出發、晚上回去的飯店，用床的圖示
+  final List<LoosePin> hotels;
+
   /// 還沒排進任何一天的景點，距離近的收成 cluster
   final List<LoosePin> unscheduled;
 
@@ -93,6 +97,7 @@ class DayRouteMap extends StatefulWidget {
     required this.pins,
     required this.line,
     this.loose = const [],
+    this.hotels = const [],
     this.unscheduled = const [],
     this.fallback = const [],
     this.focus = const [],
@@ -156,6 +161,9 @@ class _DayRouteMapState extends State<DayRouteMap>
   /// 停在站上時的紅點，畫在編號標記的右上角
   BitmapDescriptor? _stayIcon;
 
+  /// 飯店圖示；key 是深淺色
+  final Map<bool, BitmapDescriptor> _hotelIcons = {};
+
   GoogleMapController? _controller;
   NumberedMarkerCache? _cache;
 
@@ -172,6 +180,7 @@ class _DayRouteMapState extends State<DayRouteMap>
     if (_cache?.pixelRatio != ratio) {
       _cache = NumberedMarkerCache(pixelRatio: ratio);
       _icons.clear();
+      _hotelIcons.clear();
       _nowIcon = _flowIcon = _stayIcon = null;
     }
     _loadIcons();
@@ -269,6 +278,17 @@ class _DayRouteMapState extends State<DayRouteMap>
       loadDot(22, Colors.red, (icon) => _stayIcon = icon, corner: true);
       loadDot(14, Colors.redAccent, (icon) => _flowIcon = icon);
     }
+    if (widget.hotels.isNotEmpty && !_hotelIcons.containsKey(dark)) {
+      cache
+          .hotel(
+            fill: dark ? Colors.teal.shade200 : Colors.teal.shade700,
+            text: dark ? Colors.black : Colors.white,
+          )
+          .then((icon) {
+            if (!mounted || cache != _cache) return;
+            setState(() => _hotelIcons[dark] = icon);
+          });
+    }
     for (final pin in widget.pins) {
       final selected = _selected(pin);
       final key = (pin.label, selected, dark);
@@ -329,17 +349,35 @@ class _DayRouteMapState extends State<DayRouteMap>
     );
   }
 
-  /// 停在站上時疊在編號的右上角，點了等於點那一站；移動中在線上。
+  Marker _hotelMarker(LoosePin hotel) {
+    final icon = _hotelIcons[_dark];
+    return Marker(
+      markerId: MarkerId('hotel_${hotel.id}'),
+      position: hotel.position,
+      icon: icon ?? _defaultIcon,
+      anchor: icon == null ? const Offset(0.5, 1) : const Offset(0.5, 0.5),
+      zIndexInt: 2,
+      consumeTapEvents: true,
+      onTap: hotel.onTap,
+    );
+  }
+
+  /// 停在站或飯店時疊在標記的右上角，點了等於點那裡；移動中在線上。
   Marker _nowMarker(LatLng position) {
-    final stop = widget.pins.where((p) => p.position == position).firstOrNull;
+    final onTap = [
+      for (final p in widget.pins)
+        if (p.position == position) p.onTap,
+      for (final p in widget.hotels)
+        if (p.position == position) p.onTap,
+    ].firstOrNull;
     return Marker(
       markerId: const MarkerId('now'),
       position: position,
-      icon: (stop == null ? _nowIcon : _stayIcon) ?? _defaultIcon,
+      icon: (onTap == null ? _nowIcon : _stayIcon) ?? _defaultIcon,
       anchor: const Offset(0.5, 0.5),
       zIndexInt: 5,
       consumeTapEvents: true,
-      onTap: stop?.onTap,
+      onTap: onTap,
     );
   }
 
@@ -367,6 +405,7 @@ class _DayRouteMapState extends State<DayRouteMap>
       style: _dark ? darkMapStyle : null,
       markers: {
         for (final pin in widget.pins) _pinMarker(pin),
+        for (final p in widget.hotels) _hotelMarker(p),
         for (final p in widget.loose)
           Marker(
             markerId: MarkerId('loose_${p.id}'),

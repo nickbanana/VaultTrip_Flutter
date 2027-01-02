@@ -2192,6 +2192,12 @@ abstract class AppLocalizations {
   /// **'到下一站（大眾運輸）'**
   String get mapNextStopTransit;
 
+  /// No description provided for @mapHotelTransit.
+  ///
+  /// In zh, this message translates to:
+  /// **'回今晚的飯店（大眾運輸）'**
+  String get mapHotelTransit;
+
   /// No description provided for @placeNoCoords.
   ///
   /// In zh, this message translates to:
@@ -5437,6 +5443,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'今天的行程結束了'**
   String get dayStatusDone;
+
+  /// No description provided for @dayStatusAtStopHotel.
+  ///
+  /// In zh, this message translates to:
+  /// **'在{here}，之後回{hotel}'**
+  String dayStatusAtStopHotel(String here, String hotel);
+
+  /// No description provided for @dayStatusDoneHotel.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天的行程結束了，今晚住{hotel}'**
+  String dayStatusDoneHotel(String hotel);
 
   /// No description provided for @durationMinutes.
   ///

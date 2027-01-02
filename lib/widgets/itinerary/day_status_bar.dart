@@ -28,6 +28,7 @@ String dayStatusText(
   final left = _duration(l10n, progress.minutesLeft ?? 0);
   String clock(int? minutes) => ClockTime(minutes ?? 0).format();
   final hasNext = progress.next != null;
+  final hotel = progress.returnTo?.name;
   return switch (progress.phase) {
     DayPhase.untimed => l10n.dayMapStops(stops),
     DayPhase.beforeFirst => l10n.dayStatusBeforeFirst(name, left),
@@ -38,6 +39,8 @@ String dayStatusText(
               clock(progress.nextAt),
               name,
             )
+          : hotel != null
+          ? l10n.dayStatusAtStopHotel(progress.here!.place.name, hotel)
           : l10n.dayStatusAtStop(progress.here!.place.name),
     DayPhase.free => l10n.dayStatusFree(name, left),
     DayPhase.heading => l10n.dayStatusHeading(name, left),
@@ -48,7 +51,8 @@ String dayStatusText(
           ? l10n.dayStatusBusyNext(item, clock(progress.nextAt), name)
           : l10n.dayStatusBusy(item),
     DayPhase.upcoming => l10n.dayStatusUpcoming(item, left),
-    DayPhase.done => l10n.dayStatusDone,
+    DayPhase.done =>
+      hotel != null ? l10n.dayStatusDoneHotel(hotel) : l10n.dayStatusDone,
   };
 }
 
@@ -57,8 +61,11 @@ String dayStatusText(
 class DayStatusBar extends StatelessWidget {
   final String text;
 
-  /// 開到下一站的路線；沒有下一站為 null，不顯示按鈕
+  /// 開到下一站（都走完了就是今晚的飯店）的路線；沒有為 null，不顯示按鈕
   final VoidCallback? onDirections;
+
+  /// 沒給就是「到下一站」
+  final String? directionsTooltip;
   final int missingCount;
   final VoidCallback? onMissing;
 
@@ -66,6 +73,7 @@ class DayStatusBar extends StatelessWidget {
     super.key,
     required this.text,
     this.onDirections,
+    this.directionsTooltip,
     this.missingCount = 0,
     this.onMissing,
   });
@@ -128,7 +136,7 @@ class DayStatusBar extends StatelessWidget {
                   if (onDirections != null)
                     IconButton(
                       key: const Key('day-status-directions'),
-                      tooltip: l10n.mapNextStopTransit,
+                      tooltip: directionsTooltip ?? l10n.mapNextStopTransit,
                       visualDensity: VisualDensity.compact,
                       icon: const Icon(Icons.directions_transit),
                       onPressed: onDirections,

@@ -349,6 +349,7 @@
   "mapDriving": "Driving",
   "mapOpenDayRoute": "Open the day's route in Google Maps",
   "mapNextStopTransit": "To the next stop (public transit)",
+  "mapHotelTransit": "To tonight's hotel (public transit)",
   "placeNoCoords": "No coordinates",
   "mapPickPoint": "Pick point",
   "nearbyHelp": "Places not scheduled on any day; expand to also mark them on the day's map",
@@ -966,6 +967,8 @@
   "dayStatusBusy": "{item}",
   "dayStatusUpcoming": "Next: {item} in {time}",
   "dayStatusDone": "Nothing left today",
+  "dayStatusAtStopHotel": "At {here}, then back to {hotel}",
+  "dayStatusDoneHotel": "Nothing left today. Staying at {hotel}",
   "durationMinutes": "{minutes} min",
   "durationHours": "{hours} h",
   "durationHoursMinutes": "{hours} h {minutes} min"

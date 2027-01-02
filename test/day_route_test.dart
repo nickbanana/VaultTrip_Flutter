@@ -2,9 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
+import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/itinerary/day_route.dart';
 import 'package:vault_trip/services/itinerary/nearby_places.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
+import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
 
 import 'support/fakes.dart';
 import 'support/route_fixture.dart';
@@ -84,6 +86,58 @@ void main() {
     expect(r.timed, isFalse);
   });
 
+  group('飯店', () {
+    ListedPlace place(String name) =>
+        fixtureLookup(parseLinktext('P#$name'), sourcePath: null)!;
+    DayRoute route(String content, List<String> starts, List<String> ends) =>
+        routeOf(
+          content,
+          hotels: (
+            starts: [for (final n in starts) place(n)],
+            ends: [for (final n in ends) place(n)],
+          ),
+        );
+    List<String> path(DayRoute r) => [for (final p in r.path) p.name];
+    List<String> pins(DayRoute r) => [for (final p in r.hotelPins) p.name];
+
+    test('接在頭尾，不編號', () {
+      final r = route('- 09:00 [[P#甲]]\n- 12:00 [[P#乙]]', ['丙'], ['丙']);
+      expect(path(r), ['丙', '甲', '乙', '丙']);
+      expect(pins(r), ['丙']);
+      expect(r.labelOf(0), '1');
+    });
+
+    test('第一站或最後一站就是飯店時不重複', () {
+      final r = route('- 09:00 [[P#甲]]\n- 12:00 [[P#乙]]', ['甲'], ['乙']);
+      expect(path(r), ['甲', '乙']);
+      expect(pins(r), isEmpty);
+      expect((r.startHotel, r.endHotel), (null, null));
+    });
+
+    test('飯店是中間的站：只有編號標記，線照樣連', () {
+      final r = route(
+        '- 09:00 [[P#甲]]\n- 11:00 [[P#丙]]\n- 12:00 [[P#乙]]',
+        ['丙'],
+        ['丙'],
+      );
+      expect(path(r), ['丙', '甲', '丙', '乙', '丙']);
+      expect(pins(r), isEmpty);
+    });
+
+    test('當天沒有站：不同間才連線', () {
+      expect(path(route('- 09:00 早餐', ['甲'], ['乙'])), ['甲', '乙']);
+      expect(path(route('- 09:00 早餐', ['甲'], ['甲'])), isEmpty);
+      expect(pins(route('- 09:00 早餐', ['甲'], ['甲'])), ['甲']);
+    });
+
+    test('沒有座標算進缺座標；分不出哪一間時只標點', () {
+      final r = route('- 09:00 [[P#甲]]', ['缺'], ['乙', '丙']);
+      expect([for (final p in r.missing) p.name], ['缺']);
+      expect(path(r), isEmpty);
+      expect(pins(r), ['乙', '丙']);
+    });
+  });
+
   test('unscheduledPlaces 不限距離、不含已排與沒座標的', () {
     const dir = 'docs/sample-trip';
     final names = ['行程-東京春遊.md', '行程-0316加碼一天.md', '景點-東京.md'];
@@ -99,7 +153,7 @@ void main() {
       schema: builtInSchema,
       index: VaultLinkIndex(filePaths: names),
     );
-    expect([for (final p in found) p.place.name], ['上野公園']);
-    expect(found.single.wikilink, '[[景點-東京#上野公園|上野公園]]');
+    expect([for (final p in found) p.place.name], ['示範青年旅館', '上野公園']);
+    expect(found.last.wikilink, '[[景點-東京#上野公園|上野公園]]');
   });
 }

@@ -31,6 +31,7 @@ DayRouteMap m(
   int token = 0,
   List<LatLng> line = const [],
   List<LoosePin> loose = const [],
+  List<LoosePin> hotels = const [],
   List<LoosePin> unscheduled = const [],
   List<LatLng> fallback = const [],
   MapDot? dot,
@@ -40,6 +41,7 @@ DayRouteMap m(
   pins: [for (final p in points) pin(p)],
   line: line,
   loose: loose,
+  hotels: hotels,
   unscheduled: unscheduled,
   fallback: fallback,
   dot: dot,
@@ -67,6 +69,26 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: map)));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('飯店：畫成圖示，鏡頭範圍包含它；紅點停在飯店時點了等於點飯店', (tester) async {
+    var taps = 0;
+    final map = m(
+      [a],
+      hotels: [place(b, () => taps++)],
+      dot: (from: b, to: a, fraction: 0),
+    );
+    expect(fitTargets(map), [a, b]);
+    expect(cameraMoveFor(m([a]), map), CameraMove.fit);
+    await tester.runAsync(() async {
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: map)));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pump();
+    final hotel = markersWith(theMap(tester), 'hotel_').single;
+    expect(hotel.anchor, const Offset(0.5, 0.5), reason: '圖畫好了');
+    markersWith(theMap(tester), 'now').single.onTap!();
+    expect(taps, 1);
+  });
 
   test('鏡頭：首次、換天、點有增減才縮放；順序改變不動；選取才對準', () {
     expect(cameraMoveFor(null, m([a, b])), CameraMove.fit);

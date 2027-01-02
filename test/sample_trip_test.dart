@@ -17,6 +17,7 @@ import 'package:vault_trip/services/ai/ai_reply.dart';
 import 'package:vault_trip/services/export/day_text_export.dart';
 import 'package:vault_trip/services/export/export_options.dart';
 import 'package:vault_trip/services/itinerary/day_list.dart';
+import 'package:vault_trip/services/itinerary/day_hotels.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/itinerary/day_progress.dart';
 import 'package:vault_trip/services/itinerary/day_route.dart';
@@ -358,6 +359,40 @@ void main() {
       ['1 示範飯店', '2 淺草寺', '3 阿美橫町'],
     );
     expect([for (final p in route(2).missing) p.name], ['築地場外市場']);
+  });
+
+  test('地圖檢視的飯店：3/13 用名稱對到、3/15 換飯店、3/16 用連結對到', () {
+    final paths = ['景點-東京.md', '行程-東京春遊.md', '行程-0316加碼一天.md'];
+    final notes = [for (final p in paths) parse(p)];
+    final stays = collectStays(notes.whereType<ItineraryNote>(), schema);
+    (List<String>, List<String>) hotels(int day) {
+      final found = hotelsOfDay(
+        date: DateTime(2027, 3, day),
+        stays: stays,
+        listed: listedPlacesOf(places, schema),
+        lookup: buildPlaceLookup(
+          notes: notes,
+          schema: schema,
+          index: VaultLinkIndex(filePaths: paths),
+        ),
+      );
+      final all = [...found.starts, ...found.ends];
+      expect(all.map((p) => p.point), everyElement(isNotNull));
+      return (
+        [for (final p in found.starts) p.name],
+        [for (final p in found.ends) p.name],
+      );
+    }
+
+    expect(hotels(12).$1, isEmpty);
+    expect(hotels(12).$2, ['示範飯店']);
+    expect(hotels(13).$1, ['示範飯店']);
+    expect(hotels(13).$2, ['示範飯店']);
+    expect(hotels(15).$1, ['示範飯店']);
+    expect(hotels(15).$2, ['示範青年旅館']);
+    expect(hotels(16).$1, ['示範青年旅館']);
+    expect(hotels(16).$2, ['示範青年旅館']);
+    expect([for (final s in stays) s.stay.linkedName != null], [false, true]);
   });
 
   test('時間推算：3/16 16:20 正搭東武線，從晴空塔往淺草寺走了一半', () {

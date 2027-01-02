@@ -1122,6 +1122,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mapNextStopTransit => '到下一站（大眾運輸）';
 
   @override
+  String get mapHotelTransit => '回今晚的飯店（大眾運輸）';
+
+  @override
   String get placeNoCoords => '沒有座標';
 
   @override
@@ -3262,6 +3265,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get dayStatusDone => '今天的行程結束了';
+
+  @override
+  String dayStatusAtStopHotel(String here, String hotel) {
+    return '在$here，之後回$hotel';
+  }
+
+  @override
+  String dayStatusDoneHotel(String hotel) {
+    return '今天的行程結束了，今晚住$hotel';
+  }
 
   @override
   String durationMinutes(int minutes) {

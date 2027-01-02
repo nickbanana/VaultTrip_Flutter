@@ -546,6 +546,7 @@
   "mapDriving": "開車",
   "mapOpenDayRoute": "用 Google 地圖開整天路線",
   "mapNextStopTransit": "到下一站（大眾運輸）",
+  "mapHotelTransit": "回今晚的飯店（大眾運輸）",
   "placeNoCoords": "沒有座標",
   "mapPickPoint": "選點",
   "nearbyHelp": "還沒排進任何一天的景點，展開後也標在當天地圖上",
@@ -3082,6 +3083,25 @@
     }
   },
   "dayStatusDone": "今天的行程結束了",
+  "dayStatusAtStopHotel": "在{here}，之後回{hotel}",
+  "@dayStatusAtStopHotel": {
+    "placeholders": {
+      "here": {
+        "type": "String"
+      },
+      "hotel": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStatusDoneHotel": "今天的行程結束了，今晚住{hotel}",
+  "@dayStatusDoneHotel": {
+    "placeholders": {
+      "hotel": {
+        "type": "String"
+      }
+    }
+  },
   "durationMinutes": "{minutes} 分鐘",
   "@durationMinutes": {
     "placeholders": {

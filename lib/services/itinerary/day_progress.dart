@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../schema/day_body.dart';
 import '../schema/day_timeline.dart';
 import '../schema/transport_list.dart';
+import 'day_places.dart';
 import 'day_route.dart';
 
 /// 出發前多久開始提示、沒有車程時多久前開始移動（分鐘）
@@ -70,6 +71,9 @@ class DayProgress {
   /// 該出發或移動中：地圖上要顯示往下一站的流動效果
   final bool flowing;
 
+  /// 後面沒有任何項目了，該回今晚的這間飯店；還沒到、或最後一站就是它時為 null
+  final ListedPlace? returnTo;
+
   const DayProgress({
     required this.phase,
     this.here,
@@ -80,6 +84,7 @@ class DayProgress {
     this.itemEnd,
     this.dot,
     this.flowing = false,
+    this.returnTo,
   });
 }
 
@@ -150,6 +155,12 @@ DayProgress dayProgress({
     next: next?.stop,
     nextAt: next?.at,
     minutesLeft: minutesLeft ?? (next == null ? null : next.at - now),
+    returnTo:
+        next == null &&
+            coming == null &&
+            (phase == DayPhase.atStop || phase == DayPhase.done)
+        ? route.endHotel
+        : null,
     item: item?.index,
     itemEnd: item?.end,
     dot: position?.dot,
@@ -180,11 +191,15 @@ DayProgress dayProgress({
   if (here != null) return result(DayPhase.atStop, item: active, here: here);
   if (active != null) return result(DayPhase.busy, item: active);
   if (next != null) {
-    if (!arrivals.any((s) => s.at <= now)) return result(DayPhase.beforeFirst);
+    // 從飯店出發也會提示該走了；沒有起點時只有「下一站」
+    final started = arrivals.any((s) => s.at <= now);
+    if (started && next.at - now <= departureNoticeMinutes) {
+      return result(DayPhase.heading);
+    }
     return result(
-      next.at - now <= departureNoticeMinutes
-          ? DayPhase.heading
-          : DayPhase.free,
+      arrivals.any((s) => s.at <= now && s.stop.number > 0)
+          ? DayPhase.free
+          : DayPhase.beforeFirst,
     );
   }
   if (coming != null) {
@@ -203,7 +218,21 @@ typedef _Arrival = ({RouteStop stop, int at});
 /// `[[甲]] → [[乙]]`），最後一個是目的地，車程結束才到。
 List<_Arrival> _arrivals(DayRoute route, List<_Unit> units) {
   final byIndex = {for (final u in units) u.index: u};
+  final hotel = route.startHotel;
   final arrivals = [
+    // 飯店當作 00:00 就在的第 0 站。當天沒有畫得出來的站時不算，
+    // 否則退房搭飛機後紅點還留在飯店
+    if (hotel?.point != null && route.located.isNotEmpty)
+      (
+        stop: RouteStop(
+          number: 0,
+          blockIndexes: const [-1],
+          start: 0,
+          end: 0,
+          place: hotel!,
+        ),
+        at: 0,
+      ),
     for (final stop in route.stops)
       if (byIndex[stop.blockIndexes.first] case final unit?)
         (

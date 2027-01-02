@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../schema/day_body.dart';
 import '../schema/day_timeline.dart';
 import '../wikilink/wikilink_resolver.dart';
+import 'day_hotels.dart';
 import 'day_places.dart';
 
 /// 當天路線上的一站。去兩次同一個景點是兩站；中間沒有別站的連續兩個項目合併成一站。
@@ -40,11 +41,45 @@ class DayRoute {
   /// 最上層項目（block index）連到的景點
   final Map<int, List<ListedPlace>> placesByBlock;
 
+  /// 早上出發與晚上回去的飯店，不編號
+  final DayHotels hotels;
+
   const DayRoute({
     required this.stops,
     required this.loose,
     required this.placesByBlock,
+    this.hotels = noHotels,
   });
+
+  /// 第一站之前的起點。第一站就是它、或分不出是哪一間時為 null
+  ListedPlace? get startHotel => _single(hotels.starts, stops.firstOrNull);
+
+  /// 最後一站之後要回去的飯店。最後一站就是它、或分不出是哪一間時為 null
+  ListedPlace? get endHotel => _single(hotels.ends, stops.lastOrNull);
+
+  static ListedPlace? _single(List<ListedPlace> hotels, RouteStop? stop) =>
+      hotels.length == 1 && hotels.single.identity != stop?.place.identity
+      ? hotels.single
+      : null;
+
+  /// 要用飯店標記畫的：有座標、而且不是當天的站（站用編號標記）
+  List<ListedPlace> get hotelPins {
+    final numbered = {for (final s in stops) s.place.identity};
+    return _unique([
+      for (final p in [...hotels.starts, ...hotels.ends])
+        if (p.point != null && !numbered.contains(p.identity)) p,
+    ]);
+  }
+
+  /// 依序連線的點，頭尾是飯店；沒有座標的略過
+  List<ListedPlace> get path {
+    final points = [
+      for (final p in [?startHotel, for (final s in stops) s.place, ?endHotel])
+        if (p.point != null) p,
+    ];
+    // 都在同一間飯店，沒有線可畫
+    return _unique(points).length < 2 ? const [] : points;
+  }
 
   /// 站有沒有時間（沒有就不能推算位置）
   bool get timed => stops.any((s) => s.start != null);
@@ -57,7 +92,12 @@ class DayRoute {
 
   /// 沒有座標的景點，同一個只列一次
   List<ListedPlace> get missing => _unique([
-    for (final p in [for (final s in stops) s.place, ...loose])
+    for (final p in [
+      for (final s in stops) s.place,
+      ...loose,
+      ...hotels.starts,
+      ...hotels.ends,
+    ])
       if (p.point == null) p,
   ]);
 
@@ -85,6 +125,7 @@ DayRoute buildDayRoute({
   required PlaceLookup lookup,
   String? sourcePath,
   List<String> headings = const [],
+  DayHotels hotels = noHotels,
 }) {
   Iterable<ListedPlace> placesIn(String text) => wikilinkPattern
       .allMatches(text)
@@ -159,5 +200,6 @@ DayRoute buildDayRoute({
       for (final h in headings) ...placesIn(h),
     ]).where((p) => !used.contains(p.identity)).toList(),
     placesByBlock: placesByBlock,
+    hotels: hotels,
   );
 }
