@@ -8,6 +8,7 @@ import 'package:vault_trip/providers/day_plan_selection_provider.dart';
 import 'package:vault_trip/providers/day_view_mode_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/place_lookup_provider.dart';
+import 'package:vault_trip/services/itinerary/day_hotels.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/itinerary/day_route.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
@@ -39,6 +40,7 @@ class DayMapData {
     required String content,
     required String planKey,
     required String sourcePath,
+    DayHotels hotels = noHotels,
   }) {
     final full = DayBody.parse(content);
     final plans = full.plansOf();
@@ -64,6 +66,7 @@ class DayMapData {
               lookup: places.lookup,
               sourcePath: sourcePath,
               headings: headings,
+              hotels: hotels,
             ),
     );
   }

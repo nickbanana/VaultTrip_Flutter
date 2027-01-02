@@ -1205,6 +1205,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapNextStopTransit => 'To the next stop (public transit)';
 
   @override
+  String get mapHotelTransit => 'To tonight\'s hotel (public transit)';
+
+  @override
   String get placeNoCoords => 'No coordinates';
 
   @override
@@ -3714,6 +3717,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dayStatusDone => 'Nothing left today';
+
+  @override
+  String dayStatusAtStopHotel(String here, String hotel) {
+    return 'At $here, then back to $hotel';
+  }
+
+  @override
+  String dayStatusDoneHotel(String hotel) {
+    return 'Nothing left today. Staying at $hotel';
+  }
 
   @override
   String durationMinutes(int minutes) {

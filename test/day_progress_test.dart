@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/itinerary/day_progress.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
 import 'package:vault_trip/services/schema/transport_list.dart';
+import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
 
 import 'support/route_fixture.dart';
 
@@ -10,12 +12,20 @@ int _minutes(String hhmm) {
   return int.parse(parts[0]) * 60 + int.parse(parts[1]);
 }
 
+ListedPlace? _hotel(String? name) =>
+    name == null ? null : fixtureLookup(parseLinktext('P#$name'));
+
 DayProgress Function(String) _day(
   String content, {
   Set<int> departures = const {},
+  String? from,
+  String? to,
 }) =>
     (now) => dayProgress(
-      route: routeOf(content),
+      route: routeOf(
+        content,
+        hotels: (starts: [?_hotel(from)], ends: [?_hotel(to)]),
+      ),
       body: DayBody.parse(content),
       nowMinutes: _minutes(now),
       departures: departures,
@@ -30,6 +40,63 @@ String _dot(DayProgress p) {
 }
 
 void main() {
+  group('飯店', () {
+    test('早上停在飯店，30 分鐘前往第一站移動', () {
+      final at = _day('- 09:00-10:00 [[P#甲]]', from: '丙');
+      expect(at('00:00').phase, DayPhase.beforeFirst);
+      expect(_dot(at('08:29')), '丙→甲 0.0');
+      expect(at('08:29').phase, DayPhase.beforeFirst);
+      expect(at('08:29').minutesLeft, 31);
+      expect(at('08:29').flowing, isFalse);
+      expect(at('08:30').phase, DayPhase.heading);
+      expect(at('08:30').flowing, isTrue);
+      expect(_dot(at('08:45')), '丙→甲 0.5');
+      expect(at('09:00').phase, DayPhase.atStop);
+      expect(_dot(at('09:00')), '甲→甲 0.0');
+    });
+
+    test('第一站前有車程就照車程走，有早餐就等吃完', () {
+      final ride = _day('- 08:00-08:30 搭地鐵\n- 10:00 [[P#甲]]', from: '丙');
+      expect(ride('07:45').phase, DayPhase.rideSoon);
+      expect(ride('07:45').flowing, isTrue);
+      expect(_dot(ride('08:15')), '丙→甲 0.5');
+      final breakfast = _day('- 08:00-08:50 早餐\n- 09:00 [[P#甲]]', from: '丙');
+      expect(breakfast('08:40').phase, DayPhase.busy);
+      expect(_dot(breakfast('08:40')), '丙→甲 0.0');
+      expect(_dot(breakfast('08:55')), '丙→甲 0.5');
+    });
+
+    test('第一站在午夜開始', () {
+      final at = _day('- 00:00-01:00 [[P#甲]]\n- 09:00 [[P#乙]]', from: '丙');
+      expect(at('00:30').phase, DayPhase.atStop);
+      expect(_dot(at('00:30')), startsWith('甲→乙'));
+    });
+
+    test('沒有有座標的站、或飯店沒有座標：沒有紅點', () {
+      final at = _day('- 17:00-20:00 搭飛機', from: '丙');
+      expect(at('12:00').dot, isNull);
+      expect(at('21:00').dot, isNull);
+      final missing = _day('- 09:00 [[P#甲]]', from: '缺');
+      expect(missing('08:45').dot, isNull);
+      expect(missing('08:45').phase, DayPhase.beforeFirst);
+    });
+
+    test('後面沒有項目才提回飯店，紅點不走回去', () {
+      final at = _day('- 09:00-10:00 [[P#甲]]\n- 11:00-12:00 [[P#乙]]', to: '丙');
+      expect(at('09:30').returnTo, isNull);
+      expect(at('11:30').returnTo!.name, '丙');
+      expect(at('23:00').returnTo!.name, '丙');
+      expect(_dot(at('23:00')), '乙→乙 0.0');
+      expect(at('23:00').flowing, isFalse);
+      final later = _day('- 09:00-10:00 [[P#甲]]\n- 20:00-21:00 看夜景', to: '丙');
+      expect(later('09:30').returnTo, isNull);
+      expect(later('15:00').returnTo, isNull);
+      expect(later('20:30').returnTo, isNull);
+      expect(later('21:00').returnTo!.name, '丙');
+      expect(_day('- 09:00 [[P#丙]]', to: '丙')('12:00').returnTo, isNull);
+    });
+  });
+
   test('沒有車程', () {
     final at = _day('- 09:00-10:00 [[P#甲]]\n- 12:00-13:00 [[P#乙]]');
     expect(at('08:59').phase, DayPhase.beforeFirst);

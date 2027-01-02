@@ -18,6 +18,7 @@ import 'package:vault_trip/widgets/itinerary/day_status_bar.dart';
 import 'package:vault_trip/widgets/itinerary/day_timeline.dart';
 import 'package:vault_trip/widgets/map/day_route_map.dart';
 import 'package:vault_trip/widgets/map/map_parts.dart';
+import 'package:vault_trip/services/itinerary/day_hotels.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
@@ -252,7 +253,25 @@ class _DayScreenState extends ConsumerState<DayScreen> {
     content: DayItemView(schema.dayItem, slot.items[slot.index]).content ?? '',
     planKey: '${slot.note.filePath}|${slot.section}|${slot.index}',
     sourcePath: slot.note.filePath,
+    hotels: _hotelsOf(slot, schema),
   );
+
+  /// 昨晚與今晚的飯店；住宿找所有行程筆記，連住幾晚的只寫在其中一份
+  DayHotels _hotelsOf(_Slot slot, VaultSchema schema) {
+    final date = DayItemView(schema.dayItem, slot.items[slot.index]).date;
+    final places = ref.watch(tripPlacesProvider);
+    if (date == null || places == null) return noHotels;
+    final trip = tripNotesWith(
+      ref.watch(parsedNotesProvider).value?.notes ?? const [],
+      slot.note,
+    );
+    return hotelsOfDay(
+      date: date,
+      stays: collectStays(trip, schema),
+      listed: places.listed,
+      lookup: places.lookup,
+    );
+  }
 
   /// 選取的項目還在就回傳它的 block index。內容重新載入後，同一個位置可能換成別的項目，
   /// 所以連文字（不含時間）一起比對。
@@ -378,7 +397,7 @@ class _DayScreenState extends ConsumerState<DayScreen> {
         .firstOrNull
         ?.key;
     if (block == null) {
-      // 方案標題裡的景點，時間軸上沒有對應的項目
+      // 飯店、方案標題裡的景點，時間軸上沒有對應的項目
       openListedPlace(context, ref, place);
     } else {
       _select(data, block, scroll: true);
@@ -408,6 +427,8 @@ class _DayScreenState extends ConsumerState<DayScreen> {
     final byIdentity = {
       for (final s in route.located) s.place.identity: s.place,
     };
+    final hotels = route.hotelPins;
+    final hotelIds = {for (final p in hotels) p.identity};
     final selected = _selectedIn(data);
     LoosePin pin(ListedPlace p, VoidCallback onTap) =>
         (id: p.identity, name: p.name, position: latLngOf(p)!, onTap: onTap);
@@ -423,23 +444,26 @@ class _DayScreenState extends ConsumerState<DayScreen> {
             onTap: () => _tapPin(data, id),
           ),
       ],
-      line: [for (final s in route.located) latLngOf(s.place)!],
+      line: [for (final p in route.path) latLngOf(p)!],
       loose: [
         for (final p in route.loose)
-          if (p.point != null) pin(p, () => _tapLoose(data, p)),
+          if (p.point != null && !hotelIds.contains(p.identity))
+            pin(p, () => _tapLoose(data, p)),
       ],
+      hotels: [for (final p in hotels) pin(p, () => _tapLoose(data, p))],
       unscheduled: [
         for (final u in places.unscheduled)
-          pin(
-            u.place,
-            () => showUnscheduledPlaceSheet(
-              context,
-              name: u.place.name,
-              onDetails: () => openListedPlace(context, ref, u.place),
-              onAdd: () =>
-                  _actionsOf(slot, schema).addLinkToDay(context, u.wikilink),
+          if (!hotelIds.contains(u.place.identity))
+            pin(
+              u.place,
+              () => showUnscheduledPlaceSheet(
+                context,
+                name: u.place.name,
+                onDetails: () => openListedPlace(context, ref, u.place),
+                onAdd: () =>
+                    _actionsOf(slot, schema).addLinkToDay(context, u.wikilink),
+              ),
             ),
-          ),
       ],
       fallback: [for (final p in places.all) latLngOf(p)!],
       focus: selected == null ? const <LatLng>[] : data.pointsOf(selected),
@@ -467,7 +491,8 @@ class _DayScreenState extends ConsumerState<DayScreen> {
       _scrollToNow = false;
     }
     final l10n = AppLocalizations.of(context);
-    final directions = progress?.next?.place.view.directionsUri;
+    final returnTo = progress?.returnTo;
+    final directions = (progress?.next?.place ?? returnTo)?.view.directionsUri;
     return [
       SizedBox(
         height: math.min(
@@ -488,6 +513,7 @@ class _DayScreenState extends ConsumerState<DayScreen> {
         onDirections: directions == null
             ? null
             : () => openDirectionsOrTell(context, directions),
+        directionsTooltip: returnTo == null ? null : l10n.mapHotelTransit,
         missingCount: missing.length,
         onMissing: () => showMissingPlacesSheet(
           context,

@@ -34,9 +34,43 @@ void main() {
   testWidgets('3/12：照時間編號、連線，沒排的上野公園另外標', (tester) async {
     await openMapView(tester, vault, 0);
     expect(pinLabels(tester), {'示範飯店': '1', '淺草寺': '2', '阿美橫町': '3'});
-    expect(routeMap(tester).line, hasLength(3));
-    expect([for (final p in routeMap(tester).unscheduled) p.name], ['上野公園']);
+    // 今晚的飯店已經是第 1 站：不另外標，線繞回去
+    expect(routeMap(tester).line, hasLength(4));
+    expect(routeMap(tester).line.last, routeMap(tester).line.first);
+    expect(routeMap(tester).hotels, isEmpty);
+    expect(
+      [for (final p in routeMap(tester).unscheduled) p.name],
+      ['示範青年旅館', '上野公園'],
+    );
     expect(statusText(tester), '3 站');
+  });
+
+  testWidgets('3/15 換飯店：起點與終點是不同間；點飯店開詳情', (tester) async {
+    await openMapView(tester, vault, 3);
+    final map = routeMap(tester);
+    expect([for (final p in map.hotels) p.name], ['示範飯店', '示範青年旅館']);
+    expect(map.line, [for (final p in map.hotels) p.position]);
+    expect([for (final p in map.unscheduled) p.name], ['上野公園']);
+    expect(statusText(tester), '0 站');
+    map.hotels.first.onTap();
+    await settle(tester);
+    expect(find.byType(LocationDetailScreen), findsOneWidget);
+  });
+
+  testWidgets('飯店也連在全日項目：只標飯店，點了選取項目', (tester) async {
+    vault.write(
+      _trip,
+      vault
+          .read(_trip)
+          .replaceFirst('- 13:30 取行李，前往機場', '- 取行李 [[景點-東京#示範飯店]]'),
+    );
+    await openMapView(tester, vault, 2);
+    final map = routeMap(tester);
+    expect([for (final p in map.hotels) p.name], ['示範飯店']);
+    expect(map.loose, isEmpty);
+    map.hotels.single.onTap();
+    await tester.pumpAndSettle();
+    expect(routeMap(tester).focus, [map.hotels.single.position]);
   });
 
   testWidgets('從切換鈕進地圖檢視，再切回時間軸', (tester) async {
@@ -175,13 +209,13 @@ void main() {
   testWidgets('加進當天：檔案多一行 wikilink，變成不編號的點', (tester) async {
     await openMapView(tester, vault, 0);
     mapCalls.clear();
-    routeMap(tester).unscheduled.single.onTap();
+    routeMap(tester).unscheduled.last.onTap();
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('unscheduled-add')));
     await settle(tester);
     expect(vault.read(_trip), contains('- [[景點-東京#上野公園|上野公園]]'));
     expect([for (final p in routeMap(tester).loose) p.name], ['上野公園']);
-    expect(routeMap(tester).unscheduled, isEmpty);
+    expect([for (final p in routeMap(tester).unscheduled) p.name], ['示範青年旅館']);
     expect(_cameraMoves(), isNotEmpty, reason: '點增加了，重新縮放');
     // 不編號的點：選取對應的全日項目
     routeMap(tester).loose.single.onTap();
@@ -191,7 +225,7 @@ void main() {
 
   testWidgets('沒排的景點可以看詳情', (tester) async {
     await openMapView(tester, vault, 0);
-    routeMap(tester).unscheduled.single.onTap();
+    routeMap(tester).unscheduled.last.onTap();
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('unscheduled-details')));
     await settle(tester);

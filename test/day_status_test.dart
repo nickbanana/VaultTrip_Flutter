@@ -11,6 +11,7 @@ import 'package:vault_trip/providers/clock_provider.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/services/itinerary/day_progress.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
+import 'package:vault_trip/services/wikilink/wikilink_resolver.dart';
 import 'package:vault_trip/views/itinerary/day_screen.dart';
 import 'package:vault_trip/widgets/itinerary/day_status_bar.dart';
 
@@ -65,6 +66,26 @@ void main() {
         expect(dayStatusText(AppLocalizationsEn(), p, body, stops: 2), en);
       });
     }
+
+    test('回今晚的飯店', () {
+      const day = '- 09:00-10:00 [[P#甲]]';
+      for (final (now, zh, en) in [
+        (570, '在甲，之後回丙', 'At 甲, then back to 丙'),
+        (700, '今天的行程結束了，今晚住丙', 'Nothing left today. Staying at 丙'),
+      ]) {
+        final body = DayBody.parse(day);
+        final p = dayProgress(
+          route: routeOf(
+            day,
+            hotels: (starts: [], ends: [fixtureLookup(parseLinktext('P#丙'))!]),
+          ),
+          body: body,
+          nowMinutes: now,
+        );
+        expect(dayStatusText(zhL10n, p, body, stops: 1), zh);
+        expect(dayStatusText(AppLocalizationsEn(), p, body, stops: 1), en);
+      }
+    });
 
     test('沒有時間的日子：站數', () {
       final body = DayBody.parse('- [[P#甲]]');
@@ -189,7 +210,7 @@ void main() {
     testWidgets('跨過午夜：原本那頁變成站數，隔天那頁開始推算', (tester) async {
       now = DateTime(2027, 3, 15, 23, 59, 50);
       await open(tester, index: 3, path: _trip);
-      expect(statusText(tester), '今天的行程結束了');
+      expect(statusText(tester), '今天的行程結束了，今晚住示範青年旅館');
       now = DateTime(2027, 3, 16, 0, 0, 20);
       await tester.pump(const Duration(seconds: 30));
       expect(statusText(tester), '0 站');
@@ -230,7 +251,7 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('🚆 開到下一站的大眾運輸；沒有下一站就不顯示', (tester) async {
+    testWidgets('🚆 開到下一站的大眾運輸；最後一站之後改成回今晚的飯店', (tester) async {
       final original = UrlLauncherPlatform.instance;
       final launcher = UrlLauncherPlatform.instance = _Launcher();
       addTearDown(() => UrlLauncherPlatform.instance = original);
@@ -244,6 +265,26 @@ void main() {
 
       now = DateTime(2027, 3, 16, 17, 30);
       await tester.pump(const Duration(seconds: 30));
+      expect(statusText(tester), '在淺草寺，之後回示範青年旅館');
+      expect(tester.widget<IconButton>(button).tooltip, '回今晚的飯店（大眾運輸）');
+      await tester.tap(button);
+      await tester.pump();
+      expect(
+        Uri.parse(launcher.urls.last).queryParameters['destination'],
+        contains('35.72'),
+      );
+
+      // 當天退房：沒有下一站也沒有今晚的飯店，不顯示
+      vault.write(
+        _extra,
+        vault.read(_extra).replaceFirst('退房：2027-03-17', '退房：2027-03-16'),
+      );
+      await containerOf(
+        tester,
+        DayScreen,
+      ).read(parsedNotesProvider.notifier).updateNotes();
+      await settle(tester);
+      expect(statusText(tester), '在淺草寺');
       expect(button, findsNothing);
       await close(tester);
     });

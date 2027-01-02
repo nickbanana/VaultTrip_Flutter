@@ -1,5 +1,6 @@
 import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/wikilink_index_provider.dart';
+import 'package:vault_trip/services/itinerary/day_hotels.dart';
 import 'package:vault_trip/services/itinerary/day_places.dart';
 import 'package:vault_trip/services/itinerary/day_route.dart';
 import 'package:vault_trip/services/schema/day_body.dart';
@@ -37,9 +38,13 @@ final PlaceLookup fixtureLookup = buildPlaceLookup(
   index: VaultLinkIndex(filePaths: ['P.md']),
 );
 
-DayRoute routeOf(String content, {List<String> headings = const []}) =>
-    buildDayRoute(
-      body: DayBody.parse(content),
-      lookup: fixtureLookup,
-      headings: headings,
-    );
+DayRoute routeOf(
+  String content, {
+  List<String> headings = const [],
+  DayHotels hotels = noHotels,
+}) => buildDayRoute(
+  body: DayBody.parse(content),
+  lookup: fixtureLookup,
+  headings: headings,
+  hotels: hotels,
+);

@@ -24,6 +24,19 @@ class NumberedMarkerCache {
     selected,
   ), () => _draw(label, fill: fill, text: text, selected: selected));
 
+  /// 飯店：和編號標記一樣大，中間是床的圖示
+  Future<BitmapDescriptor> hotel({required Color fill, required Color text}) =>
+      _icons.putIfAbsent(
+        ('hotel', fill, text),
+        () => _draw(
+          String.fromCharCode(Icons.hotel.codePoint),
+          fill: fill,
+          text: text,
+          selected: false,
+          icon: Icons.hotel,
+        ),
+      );
+
   /// 圓點：紅點與它往下一站的亮點。[corner] 時畫在圖的右上角、中間留透明，
   /// 疊在編號標記上才看得到編號。
   Future<BitmapDescriptor> dot({
@@ -49,6 +62,7 @@ class NumberedMarkerCache {
     required Color fill,
     required Color text,
     required bool selected,
+    IconData? icon,
   }) async {
     final height = selected ? 38.0 : 28.0;
     final painter = TextPainter(
@@ -56,13 +70,15 @@ class NumberedMarkerCache {
         text: label,
         style: TextStyle(
           color: text,
-          fontSize: selected ? 18 : 14,
-          fontWeight: FontWeight.w700,
+          fontSize: icon != null ? 18 : (selected ? 18 : 14),
+          fontWeight: icon == null ? FontWeight.w700 : null,
+          fontFamily: icon?.fontFamily,
+          package: icon?.fontPackage,
         ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    final width = max(height, painter.width + 16);
+    final width = icon != null ? height : max(height, painter.width + 16);
     final size = Size(width, height);
     final image = await _toImage(size, (canvas) {
       final shape = RRect.fromRectAndRadius(
