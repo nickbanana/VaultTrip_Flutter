@@ -16,6 +16,9 @@ import 'reminder_zones.dart';
 ///
 /// 日期一律寫完整的 `YYYY-MM-DD`（可接 `HH:mm` 與時區簡稱）。不認得的子項目放進 [notes]。
 class Stay {
+  /// 最上層那一行 bullet 之後的原文，改寫時用來找回那一行
+  final String text;
+
   /// 名稱，連結已換成顯示的文字
   final String name;
 
@@ -42,6 +45,7 @@ class Stay {
 
   const Stay({
     required this.name,
+    this.text = '',
     this.linkedName,
     this.checkIn,
     this.checkInHasTime = false,
@@ -162,6 +166,7 @@ List<Stay> staysOfSection(String body) {
     stays.add(
       Stay(
         name: name,
+        text: block.text.trim(),
         linkedName: hasLink(block.text) ? block.text.trim() : null,
         checkIn: checkIn?.at,
         checkInHasTime: checkIn?.hasTime ?? false,

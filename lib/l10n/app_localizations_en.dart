@@ -3716,6 +3716,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get stayUnlinked =>
+      'Not matched to a place list, so the map view leaves it out';
+
+  @override
+  String get stayLinkTitle => 'Turn this line into a place link?';
+
+  @override
+  String stayLinkSame(int count) {
+    return '$count stays in this note are written the same way. All of them will change.';
+  }
+
+  @override
+  String get stayLinkConfirm => 'Use link';
+
+  @override
   String get dayStatusDone => 'Nothing left today';
 
   @override

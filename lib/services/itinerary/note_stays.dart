@@ -68,6 +68,7 @@ Stay? _merge(Stay a, Stay b) {
   final cancel = a.cancelBy != null ? a : b;
   return Stay(
     name: a.name,
+    text: a.text,
     linkedName: a.linkedName ?? b.linkedName,
     checkIn: a.checkIn,
     checkInHasTime: a.checkInHasTime,

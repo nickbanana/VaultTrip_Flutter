@@ -3264,6 +3264,20 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get stayUnlinked => '沒對到景點清單，地圖檢視不會顯示這間';
+
+  @override
+  String get stayLinkTitle => '把這行改成景點連結？';
+
+  @override
+  String stayLinkSame(int count) {
+    return '這份筆記有 $count 筆寫法相同的住宿，會一起改。';
+  }
+
+  @override
+  String get stayLinkConfirm => '改成連結';
+
+  @override
   String get dayStatusDone => '今天的行程結束了';
 
   @override

@@ -392,7 +392,24 @@ void main() {
     expect(hotels(15).$2, ['示範青年旅館']);
     expect(hotels(16).$1, ['示範青年旅館']);
     expect(hotels(16).$2, ['示範青年旅館']);
-    expect([for (final s in stays) s.stay.linkedName != null], [false, true]);
+    expect(
+      [for (final s in stays) s.stay.linkedName != null],
+      [false, true, false],
+    );
+    // 卡片會提示選景點的只有這一間
+    final lookup = buildPlaceLookup(
+      notes: notes,
+      schema: schema,
+      index: VaultLinkIndex(filePaths: paths),
+    );
+    expect(
+      [
+        for (final s in stays)
+          if (placeOfStay(s, listedPlacesOf(places, schema), lookup) == null)
+            s.stay.name,
+      ],
+      ['示範膠囊旅館（備選，還沒決定）'],
+    );
   });
 
   test('時間推算：3/16 16:20 正搭東武線，從晴空塔往淺草寺走了一半', () {
