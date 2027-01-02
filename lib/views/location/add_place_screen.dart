@@ -17,6 +17,7 @@ import 'package:vault_trip/services/schema/place_inserter.dart';
 import 'package:vault_trip/services/schema/place_locator.dart';
 import 'package:vault_trip/services/schema/place_patcher.dart';
 import 'package:vault_trip/services/storage/place_editor.dart';
+import 'package:vault_trip/services/storage/place_rename_files.dart';
 import 'package:vault_trip/views/location/map_picker_screen.dart';
 import 'package:vault_trip/l10n/active_l10n.dart';
 import 'package:vault_trip/l10n/app_localizations.dart';
@@ -193,16 +194,49 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
     final item = schema.placeItem;
     final changes = _changes(item);
     final notes = ref.read(parsedNotesProvider.notifier);
-    await editPlace(
-      storage: await ref.read(vaultStorageProvider.future),
-      path: widget.note.filePath,
+    final storage = await ref.read(vaultStorageProvider.future);
+    final rename = await planPlaceRename(
+      storage: storage,
       schema: schema,
+      path: widget.note.filePath,
       ref: editing,
       changes: changes,
       targetSection: section,
     );
+    var failed = const <String>{};
+    if (rename == null) {
+      await editPlace(
+        storage: storage,
+        path: widget.note.filePath,
+        schema: schema,
+        ref: editing,
+        changes: changes,
+        targetSection: section,
+      );
+    } else {
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      final confirmed = await confirmDialog(
+        context,
+        title: l10n.placeRenameTitle(rename.oldName, rename.newName),
+        message: l10n.placeRenameAsk(rename.files, rename.links),
+        confirmLabel: l10n.placeRenameConfirm,
+        confirmKey: const Key('place-rename-confirm'),
+        filled: true,
+      );
+      if (!confirmed) return;
+      failed = await applyPlaceRename(
+        storage: storage,
+        schema: schema,
+        plan: rename,
+      );
+    }
     await notes.updateAfterWrite();
     if (!mounted) return;
+    if (failed.isNotEmpty) {
+      await _showRenameFailed(failed);
+      if (!mounted) return;
+    }
     popWithMessage(
       context,
       AppLocalizations.of(
@@ -211,6 +245,28 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
       true,
     );
   }
+
+  /// 哪些筆記的連結沒改成；要自己處理，所以用對話框而不是會消失的訊息
+  Future<void> _showRenameFailed(Set<String> paths) => showDialog<void>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: Text(AppLocalizations.of(dialog).placeRenameFailedTitle),
+      content: SingleChildScrollView(
+        child: Text(
+          AppLocalizations.of(
+            dialog,
+          ).placeRenameFailed(paths.map((path) => '・$path').join('\n')),
+        ),
+      ),
+      actions: [
+        TextButton(
+          key: const Key('place-rename-failed-ok'),
+          onPressed: () => Navigator.pop(dialog),
+          child: Text(MaterialLocalizations.of(dialog).okButtonLabel),
+        ),
+      ],
+    ),
+  );
 
   TextEditingController _controller(String key) =>
       _controllers.putIfAbsent(key, TextEditingController.new);
@@ -325,6 +381,9 @@ class _AddPlaceScreenState extends ConsumerState<AddPlaceScreen> {
     } on PlaceNotFoundException catch (e) {
       recordError(e);
       if (mounted) _showMessage(placeNotEditableMessage);
+    } on PlaceRenameChangedException catch (e) {
+      recordError(e);
+      if (mounted) _showMessage(AppLocalizations.of(context).placeSaveAgain);
     } on VaultEditConflict catch (e) {
       recordError(e);
       if (mounted) _showMessage(AppLocalizations.of(context).placeSaveAgain);

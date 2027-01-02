@@ -10,6 +10,8 @@ import 'package:vault_trip/models/parsed_notes.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/settings_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
+import 'package:vault_trip/services/ai/ai_link.dart';
+import 'package:vault_trip/views/ai/ai_provide_screen.dart';
 import 'package:vault_trip/services/schema/schema_parser.dart';
 import 'package:vault_trip/services/storage/vault_storage.dart';
 import 'package:vault_trip/theme/legacy_material_bridge.dart';
@@ -25,6 +27,16 @@ class _ReadOnlyStorage extends SyncVaultStorage {
   @override
   Future<void> writeString(String path, String content) async =>
       throw VaultStorageException(path, '沒有寫入權限');
+}
+
+class _TripReadOnlyStorage extends SyncVaultStorage {
+  const _TripReadOnlyStorage(super.rootPath);
+
+  @override
+  Future<void> writeString(String path, String content) async =>
+      path == 'trip.md'
+      ? throw VaultStorageException(path, '沒有寫入權限')
+      : await super.writeString(path, content);
 }
 
 /// 測試環境的預設實作沒有地面覆蓋層；地圖重建時會呼叫到
@@ -252,5 +264,92 @@ void main() {
     await save(tester);
     await settleUntilList(tester);
     expect(file.readAsStringSync(), '$content  - 帶護照\n');
+  });
+
+  group('改名與連結', () {
+    late File trip;
+    const itinerary = '- [[list#甲]]\n- [[list#甲|甲]]\n';
+
+    Future<void> rename(
+      WidgetTester tester, {
+      List<Override>? overrides,
+    }) async {
+      trip = File('${vault.path}/trip.md')..writeAsStringSync(itinerary);
+      await openDetail(tester, overrides: overrides);
+      await openForm(tester);
+      await tester.enterText(input(_name), '乙');
+      await save(tester);
+    }
+
+    testWidgets('先問再改：景點與行程的連結一起換', (tester) async {
+      await rename(tester);
+      expect(find.text('會一起更新 1 份筆記裡的 2 個連結，原檔會先備份。'), findsOneWidget);
+      expect(file.readAsStringSync(), _original);
+      await tester.tap(find.byKey(const Key('place-rename-confirm')));
+      await settle(tester);
+      await settleUntilList(tester);
+      expect(file.readAsStringSync(), contains('### 乙'));
+      expect(trip.readAsStringSync(), '- [[list#乙]]\n- [[list#乙|乙]]\n');
+      expect(find.text('已儲存「乙」'), findsOneWidget);
+    });
+
+    testWidgets('取消：什麼都不改，表單還在', (tester) async {
+      await rename(tester);
+      await tester.tap(find.widgetWithText(TextButton, '取消'));
+      await settle(tester);
+      expect(file.readAsStringSync(), _original);
+      expect(trip.readAsStringSync(), itinerary);
+      expect(text(tester, _name), '乙');
+    });
+
+    testWidgets('有筆記沒改成：列出是哪一份', (tester) async {
+      await rename(
+        tester,
+        overrides: [
+          vaultStorageProvider.overrideWith(
+            (ref) async => _TripReadOnlyStorage(vault.path),
+          ),
+        ],
+      );
+      await tester.tap(find.byKey(const Key('place-rename-confirm')));
+      await settle(tester);
+      expect(find.textContaining('trip.md'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('place-rename-failed-ok')));
+      await settleUntilList(tester);
+      expect(file.readAsStringSync(), contains('### 乙'));
+      expect(trip.readAsStringSync(), itinerary);
+    });
+
+    testWidgets('沒有連結的景點改名：不問直接存', (tester) async {
+      await openDetail(tester);
+      await openForm(tester);
+      await tester.enterText(input(_name), '乙');
+      await save(tester);
+      await settleUntilList(tester);
+      expect(file.readAsStringSync(), contains('### 乙'));
+    });
+  });
+
+  group('提供給 AI', () {
+    List<AiRequest> requests(WidgetTester tester) => tester
+        .widget<AiProvideScreen>(find.byType(AiProvideScreen))
+        .link
+        .requests;
+
+    testWidgets('景點頁帶這個景點', (tester) async {
+      await openDetail(tester);
+      await tester.tap(find.byKey(const Key('place-ai')));
+      await settle(tester);
+      expect(requests(tester), [const AiPlace('list', '甲')]);
+    });
+
+    testWidgets('清單頁帶這份清單', (tester) async {
+      await openDetail(tester);
+      await tester.pageBack();
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('place-list-ai')));
+      await settle(tester);
+      expect(requests(tester), [const AiPlaces(list: 'list')]);
+    });
   });
 }

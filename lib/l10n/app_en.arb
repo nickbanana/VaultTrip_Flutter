@@ -752,6 +752,46 @@
   "wishNoFolder": "There is no wishlist folder yet.\nAdd one now to create “{folder}”,\nor choose an existing folder; each file is one wishlist trip.",
   "wishFolderEmpty": "“{folder}” has no wishlist trips.\nAdd one, or choose another folder.",
   "placeSaved": "Saved “{name}”",
+  "placeRenameTitle": "Rename “{from}” to “{to}”?",
+  "@placeRenameTitle": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "placeRenameAsk": "This also updates {links, plural, =1{1 link} other{{links} links}} in {files, plural, =1{1 note} other{{files} notes}}; originals are backed up first.",
+  "@placeRenameAsk": {
+    "placeholders": {
+      "files": {
+        "type": "int"
+      },
+      "links": {
+        "type": "int"
+      }
+    }
+  },
+  "placeRenameConfirm": "Rename and update links",
+  "placeRenameFailedTitle": "Some links weren't updated",
+  "placeRenameFailed": "The place was renamed, but these notes couldn't be changed. Update their links yourself:\n{paths}",
+  "@placeRenameFailed": {
+    "placeholders": {
+      "paths": {
+        "type": "String"
+      }
+    }
+  },
+  "errPlaceRenameTaken": "The list already has “{name}”, so links couldn't tell them apart. Choose another name",
+  "@errPlaceRenameTaken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "filterAll": "All",
   "filterReserved": "Booked",
   "filterUnreserved": "Not booked",

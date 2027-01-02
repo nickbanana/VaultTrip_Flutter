@@ -2237,6 +2237,46 @@
       }
     }
   },
+  "placeRenameTitle": "把「{from}」改名為「{to}」？",
+  "@placeRenameTitle": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "placeRenameAsk": "會一起更新 {files} 份筆記裡的 {links} 個連結，原檔會先備份。",
+  "@placeRenameAsk": {
+    "placeholders": {
+      "files": {
+        "type": "int"
+      },
+      "links": {
+        "type": "int"
+      }
+    }
+  },
+  "placeRenameConfirm": "改名並更新連結",
+  "placeRenameFailedTitle": "有些連結沒有更新",
+  "placeRenameFailed": "景點已經改名，但這些筆記沒有改成，裡面的連結要自己改：\n{paths}",
+  "@placeRenameFailed": {
+    "placeholders": {
+      "paths": {
+        "type": "String"
+      }
+    }
+  },
+  "errPlaceRenameTaken": "清單裡已經有「{name}」，連結會分不出是哪一個，請換個名稱",
+  "@errPlaceRenameTaken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "filterAll": "全部",
   "filterReserved": "已預約",
   "filterUnreserved": "未預約",

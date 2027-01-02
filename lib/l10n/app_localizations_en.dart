@@ -3020,6 +3020,44 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String placeRenameTitle(String from, String to) {
+    return 'Rename “$from” to “$to”?';
+  }
+
+  @override
+  String placeRenameAsk(int files, int links) {
+    String _temp0 = intl.Intl.pluralLogic(
+      links,
+      locale: localeName,
+      other: '$links links',
+      one: '1 link',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      files,
+      locale: localeName,
+      other: '$files notes',
+      one: '1 note',
+    );
+    return 'This also updates $_temp0 in $_temp1; originals are backed up first.';
+  }
+
+  @override
+  String get placeRenameConfirm => 'Rename and update links';
+
+  @override
+  String get placeRenameFailedTitle => 'Some links weren\'t updated';
+
+  @override
+  String placeRenameFailed(String paths) {
+    return 'The place was renamed, but these notes couldn\'t be changed. Update their links yourself:\n$paths';
+  }
+
+  @override
+  String errPlaceRenameTaken(String name) {
+    return 'The list already has “$name”, so links couldn\'t tell them apart. Choose another name';
+  }
+
+  @override
   String get filterAll => 'All';
 
   @override

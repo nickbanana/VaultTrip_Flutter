@@ -5,6 +5,9 @@ import 'package:vault_trip/widgets/location/place_shopping_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vault_trip/models/parsed_notes.dart';
+import 'package:vault_trip/services/ai/ai_link.dart';
+import 'package:vault_trip/services/ai/ai_segment.dart';
+import 'package:vault_trip/views/ai/ai_provide_screen.dart';
 import 'package:vault_trip/providers/parsed_notes_provider.dart';
 import 'package:vault_trip/providers/schema_provider.dart';
 import 'package:vault_trip/providers/vault_storage_provider.dart';
@@ -176,6 +179,20 @@ class _LocationItemDetailScreenState
             child: ListView(
               padding: const EdgeInsets.all(16.0),
               children: [
+                // 標題列已經有三個按鈕，放不下；沒有名稱就要不到這個景點
+                if (item.name case final placeName?
+                    when placeName.trim().isNotEmpty)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      key: const Key('place-ai'),
+                      icon: const Icon(Icons.auto_awesome_outlined),
+                      label: Text(AppLocalizations.of(context).exportMenuAi),
+                      onPressed: () => AiProvideScreen.open(context, [
+                        AiPlace(aiNoteName(sourcePath), placeName.trim()),
+                      ]),
+                    ),
+                  ),
                 PlaceShoppingBox(filePath: sourcePath, placeName: name),
                 ...keys.map((key) {
                   final value = itemData[key];
