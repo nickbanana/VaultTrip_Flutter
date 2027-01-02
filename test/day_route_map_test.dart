@@ -90,6 +90,28 @@ void main() {
     expect(taps, 1);
   });
 
+  test('飯店太遠會讓當天的點疊在一起時，鏡頭只看當天的點', () {
+    const far = LatLng(35.44, 138.8);
+    const near = LatLng(35.03, 139.03);
+    // 每間分開看
+    expect(fitTargets(m([a, b], hotels: [place(near), place(far)])), [
+      a,
+      b,
+      near,
+    ]);
+    // 只有一個點不會疊；沒有點時看飯店
+    expect(fitTargets(m([a], hotels: [place(far)])), [a, far]);
+    expect(fitTargets(m([], hotels: [place(near), place(far)])), [near, far]);
+    // 兩站只差約 50 公尺：約 1 公里的飯店仍在畫面裡，約 4 公里的不在
+    const beside = LatLng(35.0005, 139);
+    const walk = LatLng(35.01, 139);
+    expect(fitTargets(m([a, beside], hotels: [place(walk), place(near)])), [
+      a,
+      beside,
+      walk,
+    ]);
+  });
+
   test('鏡頭：首次、換天、點有增減才縮放；順序改變不動；選取才對準', () {
     expect(cameraMoveFor(null, m([a, b])), CameraMove.fit);
     expect(cameraMoveFor(m([a, b]), m([b, a])), CameraMove.none);
