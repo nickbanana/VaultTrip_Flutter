@@ -4106,6 +4106,24 @@ abstract class AppLocalizations {
   /// **'{name}（點一下從 {host} 載入）'**
   String imageTapToLoad(String name, String host);
 
+  /// No description provided for @imageNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到圖片：{name}'**
+  String imageNotFound(String name);
+
+  /// No description provided for @imageOpenFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'放大圖片'**
+  String get imageOpenFull;
+
+  /// No description provided for @imageViewerCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{index}／{total}'**
+  String imageViewerCount(int index, int total);
+
   /// No description provided for @openFailed.
   ///
   /// In zh, this message translates to:

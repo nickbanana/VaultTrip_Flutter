@@ -1815,6 +1815,26 @@
       }
     }
   },
+  "imageNotFound": "找不到圖片：{name}",
+  "@imageNotFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "imageOpenFull": "放大圖片",
+  "imageViewerCount": "{index}／{total}",
+  "@imageViewerCount": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "openFailed": "無法開啟：{url}",
   "@openFailed": {
     "placeholders": {

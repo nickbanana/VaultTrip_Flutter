@@ -2630,6 +2630,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String imageNotFound(String name) {
+    return 'Image not found: $name';
+  }
+
+  @override
+  String get imageOpenFull => 'View image';
+
+  @override
+  String imageViewerCount(int index, int total) {
+    return '$index / $total';
+  }
+
+  @override
   String openFailed(String url) {
     return 'Couldn\'t open: $url';
   }

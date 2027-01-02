@@ -2336,6 +2336,19 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String imageNotFound(String name) {
+    return '找不到圖片：$name';
+  }
+
+  @override
+  String get imageOpenFull => '放大圖片';
+
+  @override
+  String imageViewerCount(int index, int total) {
+    return '$index／$total';
+  }
+
+  @override
   String openFailed(String url) {
     return '無法開啟：$url';
   }
