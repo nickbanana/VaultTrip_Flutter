@@ -350,6 +350,7 @@ class ItineraryDetailScreen extends ConsumerWidget {
                       ...safeContentConfigs(
                         context,
                         MarkdownConfig.defaultConfig,
+                        sourcePath: current.filePath,
                       ),
                       H3Config(
                         style: TextStyle(
