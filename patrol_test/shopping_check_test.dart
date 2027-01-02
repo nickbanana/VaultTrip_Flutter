@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:patrol/patrol.dart';
+import 'package:vault_trip/views/common/image_viewer_screen.dart';
 import 'package:vault_trip/widgets/common/app_image.dart';
 
 import 'e2e_helpers.dart';
@@ -31,23 +34,34 @@ void main() {
   });
 }
 
-/// 開全螢幕看圖，兩指撐開後圖片放大，放大後單指拖動是移動圖片。
+/// 全螢幕看圖放兩張，滑到第二張後兩指撐開放大，放大後單指拖動是移動圖片。
+/// 要用兩張：只有一張時沒有換張來搶手勢，測不出放大失敗。
 Future<void> _pinchReferenceImage(PatrolIntegrationTester $) async {
-  await $(ListTile).containing('退熱貼').$(ImageThumbnail).tap();
+  final thumbnail = $(ListTile).containing('退熱貼').$(ImageThumbnail);
+  final image = $.tester.widget<ImageThumbnail>(thumbnail).images.single;
+  unawaited(
+    openImageViewer(
+      $.tester.element(thumbnail),
+      title: '退熱貼',
+      images: [image, image],
+    ),
+  );
   final viewer = $(InteractiveViewer);
   await viewer.waitUntilVisible();
+  await $.tester.fling(viewer, const Offset(-250, 0), 1500);
+  await $('2／2').waitUntilVisible();
+
   Matrix4 zoom() => $.tester
       .widget<InteractiveViewer>(viewer)
       .transformationController!
       .value
       .clone();
-
+  // 只有右手指動：真的手指很少兩指同時移動
   final center = $.tester.getCenter(viewer);
-  final left = await $.tester.startGesture(center - const Offset(30, 0));
-  final right = await $.tester.startGesture(center + const Offset(30, 0));
-  for (var i = 0; i < 10; i++) {
-    await left.moveBy(const Offset(-10, 0));
-    await right.moveBy(const Offset(10, 0));
+  final left = await $.tester.startGesture(center - const Offset(50, 0));
+  final right = await $.tester.startGesture(center + const Offset(20, 0));
+  for (var i = 0; i < 25; i++) {
+    await right.moveBy(const Offset(4, 0));
     await $.pump(const Duration(milliseconds: 16));
   }
   await left.up();
@@ -56,8 +70,8 @@ Future<void> _pinchReferenceImage(PatrolIntegrationTester $) async {
   final zoomed = zoom();
   expect(zoomed.getMaxScaleOnAxis(), greaterThan(1.5));
 
-  await $.tester.drag(viewer, const Offset(-80, 0));
+  await $.tester.drag(viewer, const Offset(-60, 0));
   await $.pumpAndSettle();
   expect(zoom().getTranslation().x, lessThan(zoomed.getTranslation().x - 20));
-  expect(zoom().getMaxScaleOnAxis(), closeTo(zoomed.getMaxScaleOnAxis(), 0.01));
+  expect($('2／2'), findsOneWidget);
 }

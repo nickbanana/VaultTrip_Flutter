@@ -6,7 +6,7 @@
 
 | 檔案 | 驗證什麼 |
 |---|---|
-| `shopping_check_test.dart` | 啟動、用系統選擇器（SAF）選資料夾、載入範例行程；再到代購清單勾選「退熱貼」；跑完後 `scripts/e2e/verify_shopping.sh` 檢查手機上的原檔只有那個 `[ ]` 變成 `[x]`。最後開「退熱貼」的參考圖片，兩指撐開放大、放大後單指拖動（觸控是在 App 內模擬的） |
+| `shopping_check_test.dart` | 啟動、用系統選擇器（SAF）選資料夾、載入範例行程；再到代購清單勾選「退熱貼」；跑完後 `scripts/e2e/verify_shopping.sh` 檢查手機上的原檔只有那個 `[ ]` 變成 `[x]`。最後全螢幕看兩張圖，滑到第二張，兩指撐開放大、放大後單指拖動（觸控是在 App 內模擬的） |
 | `heic_test.dart` | HEIC 照片（`heic_sample.dart`：帶旋轉標記與 GPS）轉成 JPEG：方向正確、沒有拍攝位置。HEIC 靠 Android 解碼，`test/` 測不到 |
 | `reminders_permission_test.dart` | 開啟待辦提醒、允許通知權限、開關維持開啟 |
 
