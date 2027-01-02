@@ -20,7 +20,7 @@ DayHotels hotelsOfDay({
     final places = staysOnNight(
       stays,
       night,
-    ).map((s) => _placeOf(s, listed, lookup)).nonNulls;
+    ).map((s) => placeOfStay(s, listed, lookup)).nonNulls;
     return {for (final p in places) p.identity: p}.values.toList();
   }
 
@@ -32,8 +32,9 @@ DayHotels hotelsOfDay({
 
 final RegExp _parenthesized = RegExp('[（(][^（）()]*[）)]');
 
+/// 住宿對到景點清單的哪個景點，對不到為 null。
 /// 名稱是連結就用連結，否則比對名稱（忽略括號裡的字）；有好幾個同名的當作對不到
-ListedPlace? _placeOf(
+ListedPlace? placeOfStay(
   NoteStay stay,
   List<ListedPlace> listed,
   PlaceLookup lookup,

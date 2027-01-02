@@ -5438,6 +5438,30 @@ abstract class AppLocalizations {
   /// **'下一個：{item}，還有 {time}'**
   String dayStatusUpcoming(String item, String time);
 
+  /// No description provided for @stayUnlinked.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒對到景點清單，地圖檢視不會顯示這間'**
+  String get stayUnlinked;
+
+  /// No description provided for @stayLinkTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'把這行改成景點連結？'**
+  String get stayLinkTitle;
+
+  /// No description provided for @stayLinkSame.
+  ///
+  /// In zh, this message translates to:
+  /// **'這份筆記有 {count} 筆寫法相同的住宿，會一起改。'**
+  String stayLinkSame(int count);
+
+  /// No description provided for @stayLinkConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'改成連結'**
+  String get stayLinkConfirm;
+
   /// No description provided for @dayStatusDone.
   ///
   /// In zh, this message translates to:

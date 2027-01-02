@@ -47,6 +47,7 @@ import 'package:vault_trip/widgets/itinerary/day_map_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_nearby_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_shopping_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_sections_box.dart';
+import 'package:vault_trip/views/itinerary/stay_link_actions.dart';
 import 'package:vault_trip/widgets/itinerary/day_stay_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_todo_box.dart';
 import 'package:vault_trip/widgets/itinerary/day_transport_box.dart';
@@ -840,6 +841,22 @@ class _DayPage extends ConsumerWidget {
     required this.view,
   });
 
+  /// 對不到景點清單的住宿，地圖檢視不會顯示：可以選一個景點。
+  /// 一個景點都沒有時不提示，沒有東西可選。
+  VoidCallback? _linkOfStay(
+    BuildContext context,
+    WidgetRef ref,
+    NoteStay stay,
+    VaultSchema schema,
+  ) {
+    final places = ref.watch(tripPlacesProvider);
+    return places == null ||
+            places.listed.isEmpty ||
+            placeOfStay(stay, places.listed, places.lookup) != null
+        ? null
+        : () => linkStayToPlace(context, ref, stay: stay, schema: schema);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final day = DayItemView(schema.dayItem, items[index]);
@@ -878,6 +895,7 @@ class _DayPage extends ConsumerWidget {
             stays: uniqueStays(
               staysOnNight(collectStays(trip, schema), day.date!),
             ),
+            onLink: (stay) => _linkOfStay(context, ref, stay, schema),
           ),
         if (day.date != null)
           DayTransportBox(

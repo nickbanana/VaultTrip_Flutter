@@ -3082,6 +3082,17 @@
       }
     }
   },
+  "stayUnlinked": "沒對到景點清單，地圖檢視不會顯示這間",
+  "stayLinkTitle": "把這行改成景點連結？",
+  "stayLinkSame": "這份筆記有 {count} 筆寫法相同的住宿，會一起改。",
+  "@stayLinkSame": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stayLinkConfirm": "改成連結",
   "dayStatusDone": "今天的行程結束了",
   "dayStatusAtStopHotel": "在{here}，之後回{hotel}",
   "@dayStatusAtStopHotel": {
