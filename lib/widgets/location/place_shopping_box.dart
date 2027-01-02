@@ -60,7 +60,8 @@ class PlaceShoppingBox extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 4),
-              for (final s in items) ShoppingLine(item: s.item),
+              for (final s in items)
+                ShoppingLine(item: s.item, sourcePath: s.note.filePath),
             ],
           ),
         ),
